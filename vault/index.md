@@ -1,0 +1,27 @@
+# Index — Claude GUI Pixel
+
+Einstiegspunkt in den Vault. Hier die wichtigsten Seiten verlinken und aktuell halten.
+
+## Start
+- [[purpose]] — Ziel & Scope
+- [[schema]] — Seitentypen
+- [[log]] — Arbeitsprotokoll
+
+## Entscheidungen
+- [[decisions/tech-stack-electron]] — Electron + TypeScript + Agent SDK; Wechselkriterien zu Tauri
+- [[decisions/integration-max-abo]] — Max-Abo-Login statt API-Key; Fallback CLI-Stream-JSON
+
+## Lessons Learned
+<!-- entstehen ab der ersten Arbeitssession; mit area: ui|engine|art|training|infra|general -->
+
+## Entities
+<!-- Kernbausteine, sobald sie existieren: chat-panel, event-mapper, sprite-player, training-tab … -->
+
+## Concepts
+- [[concepts/agent-event-mapping]] — ein Eventstrom speist Chat, Charaktere, Status
+- [[concepts/xp-training-loop]] — Training/XP: Eval-Schleife, ehrliche Grenzen, Inflations-Schutz
+
+## Sources
+- [[sources/pi-emote]] — Vorbild Pixel-Charakter auf Agent-Events
+- [[sources/hermes-agent]] — Vorbild Agent-Desktop (Skills, Delegation, Sandboxing)
+- [[sources/stil-referenzen]] — Typo-, Farb- und Charakter-Referenzen des Users

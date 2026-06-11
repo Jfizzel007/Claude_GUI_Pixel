@@ -1,0 +1,76 @@
+# Plan — Claude GUI Pixel
+
+> MVP in kleine, **verifizierbare** Schritte zerlegt. Jeder Schritt hat ein Erfolgskriterium (Gate).
+> Status: [ ] offen · [~] in Arbeit · [x] verifiziert fertig.
+
+## MVP-Ziel
+
+**Stufe 1 = „erster Abend auf CachyOS":** Desktop-App startet, Claude-Chat läuft über das Max-Abo,
+Tool-Aufrufe erscheinen als grafische Blöcke, Arbeitsordner wählbar, Permission-Modus umschaltbar.
+Ohne Charakter, ohne Pixel-Design — Funktion vor Stil.
+
+## Meilenstein 0 — Fundament (erst auf CachyOS ausführbar)
+
+- [ ] 0.1 GitHub-Remote verbinden & Scaffold pushen (`git remote add origin …`, `git push -u origin main`) — *Gate:* Repo auf GitHub zeigt alle Scaffold-Dateien — *Modell:* Sonnet
+- [ ] 0.2 Dev-Umgebung auf CachyOS: Node LTS (pacman), Claude Code CLI installiert + Max-Abo-Login — *Gate:* `node --version` + `claude --version` laufen; `claude` antwortet im Terminal — *Modell:* Sonnet
+- [ ] 0.3 Electron-Grundgerüst (TypeScript, electron-vite o. ä.): leeres Fenster „Claude GUI Pixel"; `npm run verify` einrichten (typecheck + lint) — *Gate:* `npm start` öffnet Fenster; `npm run verify` grün — *Modell:* Sonnet
+
+## Meilenstein 1 — Motor (= Stufe-1-Erfolgskriterium)
+
+- [ ] 1.1 Agent-SDK-Anbindung im Hauptprozess: Prompt senden, Antwort streamt ins UI (Rohdarstellung reicht) — *Gate:* Frage → gestreamte Antwort sichtbar; **Probe:** Stop-Button mitten im Stream → sauberer Abbruch, kein Crash. Bestätigt nebenbei den Max-Abo-Auth-Weg — *Modell:* Opus (Architektur: IPC-Schnitt Haupt↔Renderer)
+- [ ] 1.2 Tool-Events als grafische Blöcke im Verlauf (Read/Write/Edit/Bash/Web, ein-/ausklappbar mit Detail) — *Gate:* „Lies Datei X und fasse zusammen" zeigt Tool-Block mit Dateiname + Ergebnis; **Probe:** unbekannter Event-Typ → generischer Block statt Crash — *Modell:* Sonnet
+- [ ] 1.3 Ordnerwahl: nativer Dialog setzt `cwd` der Session; aktueller Ordner immer sichtbar — *Gate:* „Lege test.txt an" landet im gewählten Ordner; **Probe:** Ordnerwechsel während laufender Antwort wird sauber verhindert/angekündigt — *Modell:* Sonnet
+- [ ] 1.4 Permission-Schalter (default / acceptEdits / plan / bypass) mit Warnstufe bei bypass — *Gate:* in `default` fragt die App vor Edits, in `acceptEdits` nicht; **Probe:** bypass nur nach explizitem Warn-Dialog aktivierbar — *Modell:* Opus (sicherheitsrelevant)
+- [ ] 1.5 Eingebettetes echtes Terminal (xterm.js + node-pty) als eigenes Panel/Tab — *Gate:* `ls` läuft; **Probe:** Terminal offen + Claude-Session gleichzeitig aktiv → keine gegenseitige Störung — *Modell:* Sonnet
+
+## Meilenstein 2 — Pixel-Design-System
+
+- [ ] 2.1 Vier anklickbare HTML-Design-Richtungen (`design/`) generieren: z. B. bunt-chunky (PixelLab-Typo), Milady-hell, pastell-chibi, minimal-pixel — User wählt/kommentiert — *Gate:* 4 HTML-Dateien öffnen sich im Browser; Favorit + Begründung in `vault/decisions/` — *Modell:* Opus (Design) — Tipp: `/fast` zum Iterieren
+- [ ] 2.2 Design-Tokens + Pixel-Font + Dark/Light-Paletten-Toggle in der App — *Gate:* Umschalten ändert nur Farben (Screenshot-Vergleich), Layout identisch — *Modell:* Sonnet
+- [ ] 2.3 Sidebar-Gerüst mit allen Tabs (Dashboard · Gehirn · Agents · Skills · Ordner · TODOs · Notizen · Training), Platzhalter-Inhalte — *Gate:* Navigation funktioniert; **Probe:** Fenster schmal ziehen → nichts überlappt unlesbar — *Modell:* Sonnet
+- [ ] 2.4 Pixel-Hintergrundszene (Baum & Deko) hinter dem Verlauf, dezent — *Gate:* Verlauf bleibt voll lesbar (Kontrast-Check in beiden Paletten) — *Modell:* Sonnet + Aseprite-MCP
+
+## Meilenstein 3 — Kontrolle
+
+- [ ] 3.1 Tool-/MCP-/Skill-Übersicht mit An/Aus-Schiebern — *Gate:* deaktiviertes Tool wird real verweigert (**Probe:** Claude auffordern, es zu nutzen → Ablehnung sichtbar im Verlauf) — *Modell:* Opus (greift in Permissions ein)
+- [ ] 3.2 Agents- & Skills-Ansicht: listet `~/.claude/` + Projekt-Ebene — *Gate:* vorhandene Einträge erscheinen mit Beschreibung; **Probe:** leerer Ordner → leere Ansicht ohne Fehler — *Modell:* Sonnet
+- [ ] 3.3 TODOs- & Notizen-Tab (einfache Markdown-Dateien im App-Datenordner) — *Gate:* Eintrag anlegen/abhaken überlebt App-Neustart — *Modell:* Sonnet
+
+## Meilenstein 4 — Gehirn (Obsidian)
+
+- [ ] 4.1 Vault-Auswahl + Markdown-Renderer + klickbare `[[Wikilinks]]` — *Gate:* `vault/` dieses Projekts öffnen, `index.md` lesbar, Links navigieren; **Probe:** kaputter Wikilink → Hinweis statt Crash — *Modell:* Sonnet
+- [ ] 4.2 Gehirn-Aktivität: wenn Claude in den Vault schreibt, zeigt der Tab es (Datei-Watcher + Markierung) — *Gate:* `/lesson` aus der App heraus → neue Datei erscheint live im Tab — *Modell:* Sonnet
+
+## Meilenstein 5 — Charaktere
+
+- [ ] 5.1 Sprite-Player in der UI: Zustände idle/think/read/write/tool/success/failure, Frames aus Sprite-Sheets — *Gate:* Test-Sprite durchläuft per Debug-Menü alle Zustände flüssig — *Modell:* Sonnet
+- [ ] 5.2 Event-Mapping live: SDK-Events → Charakter-Zustände (siehe `vault/concepts/agent-event-mapping.md`) — *Gate:* echte Session → Animationen wechseln passend; **Probe:** unbekanntes Event → idle, kein Hängen nach Session-Ende — *Modell:* Opus (Zustandsmaschine)
+- [ ] 5.3 Charakter-1-Assets im Chibi-Pixel-Stil (Aseprite-MCP + händischer Feinschliff), alle Zustände — *Gate:* User-Abnahme; jede Animation hat ≥2 Frames und loopt sauber — *Modell:* Opus + Aseprite-MCP (Vision!)
+- [ ] 5.4 Sprechblasen: kurze Kommentare zu Ereignissen (Start, Erfolg, Fehler …) — *Gate:* erscheinen/verschwinden animiert; **Probe:** viele Events schnell hintereinander → keine Blasen-Flut (Queue/Drosselung) — *Modell:* Sonnet
+
+## Meilenstein 6 — Training (XP-System)
+
+- [ ] 6.1 Trainings-Konzept festziehen: Metriken je Tool-Typ, Level-Schwellen, Gehirn-Dateien auf User-Ebene (`~/.claude/`), Schutz vor Selbstbewertungs-Inflation — *Gate:* Decision in `vault/decisions/`, vom User abgenickt — *Modell:* Opus
+- [ ] 6.2 Training-Tab: Spezialisten-Liste, XP-Balken, Level, Verlaufskurve, Gehirn-Viewer — *Gate:* mit Mock-Daten korrekt gerendert; **Probe:** Agent ohne Trainingshistorie → Level 0, keine NaN-Anzeige — *Modell:* Sonnet
+- [ ] 6.3 Trainings-Loop v1 (Beispiel Aseprite): Lauf → Eval (objektive Metrik + strenger Judge) → Lesson ins Gehirn → XP-Update — *Gate:* ein kompletter Lauf erzeugt Score, Gehirn-Eintrag und XP; **Probe:** absichtlich schlechtes Ergebnis → Score sinkt, kein Level-Up — *Modell:* Opus
+
+## Backlog (nach MVP)
+
+- Charakter 2 dauerhaft an Subagenten-Aktivität gekoppelt (eigene Animationen).
+- Diff-Ansicht für Edits (VS-Code-Niveau und besser, im Pixel-Stil).
+- Theme-Editor (eigene Paletten bauen).
+- llm_wiki auf `vault/` (Graph + semantische Suche) bei großem Volumen.
+- Öffentliche, kostenlose Version (Repo-Public-Schalter, Doku, Setup-Anleitung).
+
+## Offene Fragen
+
+- Auth-Detail: SDK-Session über Max-Abo-Login auf Linux — wird durch Gate 1.1 praktisch verifiziert
+  (Fallback: CLI-Wrapper `claude -p --output-format stream-json`, gleiche Eventdaten).
+- Electron-RAM auf dem Laptop akzeptabel? Wechselkriterien in `vault/decisions/tech-stack-electron.md`.
+
+---
+*Arbeitsweise:* `/next` (= Schritt nehmen → delegieren/umsetzen → **`/gate`** → bei grün abhaken,
+**committen**, Lesson/Decision in `vault/`) → nächster Schritt. Bei Gate-Fail: **Triage**, dann auf
+Opus eskalieren (siehe CLAUDE.md).
+*Gates gut formulieren:* prüfbar (Befehl/sichtbares Verhalten), plus möglichst **eine Probe abseits
+des Happy Path** (z. B. „… und bei leerer Eingabe kein Crash").

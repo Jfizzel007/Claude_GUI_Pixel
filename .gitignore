@@ -1,0 +1,19 @@
+# Dependencies & Build
+node_modules/
+dist/
+out/
+.vite/
+*.tsbuildinfo
+
+# Logs & OS
+*.log
+.DS_Store
+Thumbs.db
+
+# Secrets & lokale Einstellungen
+.env
+.env.*
+.claude/settings.local.json
+
+# Obsidian-Workspace (lokaler UI-Zustand, kein Wissen)
+vault/.obsidian/workspace*
