@@ -1,8 +1,8 @@
 # Spec — Claude GUI Pixel
 
-> Persönliches Claude-Code-Desktop-Cockpit im bunten Pixel-Art-Stil für CachyOS — voller
-> Funktionsumfang ohne Einschränkungen gegenüber der VS-Code-Extension, mit animierten
-> Pixel-Charakteren, die live auf Agent-Events reagieren.
+> Persönliches Claude-Code-Desktop-Cockpit im bunten Pixel-Art-Stil — **eine Codebase für
+> Windows und CachyOS** — voller Funktionsumfang ohne Einschränkungen gegenüber der
+> VS-Code-Extension, mit animierten Pixel-Charakteren, die live auf Agent-Events reagieren.
 
 ## Vision
 
@@ -18,16 +18,19 @@ Evtl. später kostenlos öffentlich — keine Anforderung für jetzt.
 
 ## Architektur
 
-- **Desktop-App: Electron + TypeScript** (Entscheidung: [[vault/decisions/tech-stack-electron]]).
+- **Desktop-App: Electron + TypeScript — cross-platform** (Entscheidungen:
+  [[vault/decisions/tech-stack-electron]] · [[vault/decisions/cross-platform-ein-codebase]]).
   Ein Tech-Stack für alles: Node-Hauptprozess trägt das Agent SDK, Renderer trägt UI + xterm.js.
-  Alternative Tauri nur, falls RAM-Verbrauch später stört (Decision dokumentiert Wechselkriterien).
+  Läuft identisch auf Windows 11 und CachyOS (wie VS Code/Discord/Obsidian — auch Electron).
+- **OS-Weiche an genau einer Stelle** (`platform`-Modul): Shell-Wahl (PowerShell ↔ bash),
+  Pfad-Helper, OS-Eigenheiten. Nirgendwo sonst OS-Abfragen im Code.
 - **Motor: Claude Agent SDK** (`@anthropic-ai/claude-agent-sdk`, TypeScript) über das **Max-Abo**
   (Login-Auth, kein API-Key) — Entscheidung: [[vault/decisions/integration-max-abo]].
 - **Eventstrom:** Das SDK streamt jede Aktion (Denken, Text, Tool-Aufrufe, Ergebnisse, Subagenten).
   Dieser eine Strom speist drei Verbraucher: Chat-Verlauf (grafische Tool-Blöcke), Charakter-
   Animationen, Statusanzeigen. Konzept: [[vault/concepts/agent-event-mapping]].
 - **Eingebettetes Terminal:** xterm.js + node-pty als echtes Shell-Panel (zusätzlich zum
-  Claude-Chat) — beides in der App, stören sich nicht.
+  Claude-Chat) — Shell je nach OS (PowerShell/bash), beides in der App, stören sich nicht.
 
 ## Layout (Blaupause vom User, 2026-06-11)
 
@@ -41,8 +44,8 @@ Evtl. später kostenlos öffentlich — keine Anforderung für jetzt.
 
 ## Kern-Features
 
-1. **Ordnerwahl** für den Arbeitsbereich (Projektordner bis „ganzes System"; bypass-artige Modi
-   nur mit deutlicher Warnstufe).
+1. **Ordnerwahl** für den Arbeitsbereich (Projektordner bis „ganzes System" — `C:\` bzw. `/`;
+   bypass-artige Modi nur mit deutlicher Warnstufe).
 2. **Permission-Schalter:** Modi (default / acceptEdits / plan / bypassPermissions) sichtbar
    umschaltbar.
 3. **Tool-Übersicht mit An/Aus-Schiebern** — eingebaute Tools, MCP-Server, Skills; auch
@@ -70,26 +73,33 @@ Evtl. später kostenlos öffentlich — keine Anforderung für jetzt.
 
 ## Stufenplan (grob — Details in PLAN.md)
 
-1. **Stufe 1 = Erfolgskriterium „erster Abend auf CachyOS":** Chat + sichtbare Tool-Nutzung +
-   Ordnerwahl + Permission-Schalter. **Ohne Charakter.**
+1. **Stufe 1 = Erfolgskriterium „erster Abend":** Chat + sichtbare Tool-Nutzung + Ordnerwahl +
+   Permission-Schalter. **Ohne Charakter.** (Jetzt auf Windows; auf CachyOS nach dem Umzug
+   erneut validiert — Meilenstein 7.)
 2. Pixel-Design-System (HTML-Entwürfe → Auswahl), Sidebar-Gerüst.
 3. Tool-Schieber, Agents/Skills-Ansichten, TODOs/Notizen.
 4. Obsidian-„Gehirn".
 5. Charaktere + Animationen + Sprechblasen.
 6. Training-Tab + XP-Loop; Charakter 2 = Subagenten-Visualisierung.
+7. CachyOS-Umzug & Cross-Platform-Validierung.
 
 ## Constraints
 
-- **Entwicklung startet erst auf CachyOS** (Arch-basiert). Scaffold entstand auf Windows —
-  nur Textdateien, format-sicher; Transfer via GitHub-Push oder Ordnerkopie.
+- **Entwicklung ab sofort auf Windows 11**; Zweitplattform **CachyOS** nach der Installation
+  (Meilenstein 7 validiert alle Stufe-1-Gates dort erneut). **Eine Codebase, kein Fork.**
+- **OS-Spezifika nur im `platform`-Modul** (Shell, Pfade via `path.join`, Laufwerke) —
+  per Gate durchgesetzt (grep-Probe auf verstreute `process.platform`-Abfragen).
+- Zeilenenden LF erzwungen (`.gitattributes`) — verhindert CRLF-Chaos beim Plattformwechsel.
 - Max-Abo (kein API-Key-Budget); Trainingsläufe sind tokenintensiv → bewusst dosieren.
 - Versionierung: regelmäßig privat zu GitHub pushen; Commit nach jedem bestandenen Gate.
 - UI-Sprache: Deutsch.
 
 ## Erfolgskriterien („fertig & gut")
 
-- Stufe 1 läuft am ersten CachyOS-Abend: Frage stellen → Antwort streamt, Tool-Aufrufe als Blöcke
-  sichtbar, Arbeitsordner wählbar, Permission-Modus umschaltbar — ohne Absturz.
+- Stufe 1 läuft am ersten Abend auf Windows: Frage stellen → Antwort streamt, Tool-Aufrufe als
+  Blöcke sichtbar, Arbeitsordner wählbar, Permission-Modus umschaltbar — ohne Absturz.
+- **Cross-platform bewiesen:** Nach dem CachyOS-Umzug bestehen alle Stufe-1-Gates auch dort
+  (Meilenstein 7), ohne Code-Fork.
 - Kein Funktionsverlust gegenüber VS-Code-Extension im Alltag (Diff ansehen, Tools, MCP, Skills,
   Subagenten nutzbar).
 - Charaktere reagieren live und korrekt auf echte Sessions (kein Zustand „hängt").

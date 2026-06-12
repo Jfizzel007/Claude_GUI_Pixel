@@ -5,23 +5,24 @@
 
 ## MVP-Ziel
 
-**Stufe 1 = „erster Abend auf CachyOS":** Desktop-App startet, Claude-Chat läuft über das Max-Abo,
+**Stufe 1 = „erster Abend":** Desktop-App startet auf Windows, Claude-Chat läuft über das Max-Abo,
 Tool-Aufrufe erscheinen als grafische Blöcke, Arbeitsordner wählbar, Permission-Modus umschaltbar.
-Ohne Charakter, ohne Pixel-Design — Funktion vor Stil.
+Ohne Charakter, ohne Pixel-Design — Funktion vor Stil. (CachyOS-Validierung später: Meilenstein 7.)
 
-## Meilenstein 0 — Fundament (erst auf CachyOS ausführbar)
+## Meilenstein 0 — Fundament (Windows, ab sofort)
 
-- [ ] 0.1 GitHub-Remote verbinden & Scaffold pushen (`git remote add origin …`, `git push -u origin main`) — *Gate:* Repo auf GitHub zeigt alle Scaffold-Dateien — *Modell:* Sonnet
-- [ ] 0.2 Dev-Umgebung auf CachyOS: Node LTS (pacman), Claude Code CLI installiert + Max-Abo-Login — *Gate:* `node --version` + `claude --version` laufen; `claude` antwortet im Terminal — *Modell:* Sonnet
-- [ ] 0.3 Electron-Grundgerüst (TypeScript, electron-vite o. ä.): leeres Fenster „Claude GUI Pixel"; `npm run verify` einrichten (typecheck + lint) — *Gate:* `npm start` öffnet Fenster; `npm run verify` grün — *Modell:* Sonnet
+- [ ] 0.1 Scaffold zu GitHub pushen (`git push -u origin main` — Remote ist schon gesetzt) — *Gate:* Repo auf GitHub zeigt alle Scaffold-Dateien — *Modell:* Sonnet
+- [ ] 0.2 Windows-Dev-Umgebung prüfen/komplettieren: Node LTS + Git (winget falls fehlt); Claude Code CLI läuft mit Max-Abo-Login (vorhanden) — *Gate:* `node --version` (≥ LTS) + `git --version` + `claude --version` laufen in PowerShell — *Modell:* Sonnet
+- [ ] 0.3 Electron-Grundgerüst (TypeScript strict, electron-vite o. ä.): leeres Fenster „Claude GUI Pixel"; `npm run verify` einrichten (typecheck + lint) — *Gate:* `npm start` öffnet Fenster auf Windows; `npm run verify` grün — *Modell:* Sonnet
+- [ ] 0.4 OS-Weiche als Modul (`src/main/platform.ts`): Shell-Wahl (win32 → `powershell.exe`, linux → `bash`), Pfad-Helper; einzige erlaubte Stelle für OS-Abfragen — *Gate:* Unit-Test für beide OS-Zweige grün; **Probe:** grep findet kein `process.platform` außerhalb des Moduls — *Modell:* Sonnet
 
 ## Meilenstein 1 — Motor (= Stufe-1-Erfolgskriterium)
 
-- [ ] 1.1 Agent-SDK-Anbindung im Hauptprozess: Prompt senden, Antwort streamt ins UI (Rohdarstellung reicht) — *Gate:* Frage → gestreamte Antwort sichtbar; **Probe:** Stop-Button mitten im Stream → sauberer Abbruch, kein Crash. Bestätigt nebenbei den Max-Abo-Auth-Weg — *Modell:* Opus (Architektur: IPC-Schnitt Haupt↔Renderer)
+- [ ] 1.1 Agent-SDK-Anbindung im Hauptprozess: Prompt senden, Antwort streamt ins UI (Rohdarstellung reicht) — *Gate:* Frage → gestreamte Antwort sichtbar; **Probe:** Stop-Button mitten im Stream → sauberer Abbruch, kein Crash. Bestätigt nebenbei den Max-Abo-Auth-Weg auf Windows — *Modell:* Opus (Architektur: IPC-Schnitt Haupt↔Renderer)
 - [ ] 1.2 Tool-Events als grafische Blöcke im Verlauf (Read/Write/Edit/Bash/Web, ein-/ausklappbar mit Detail) — *Gate:* „Lies Datei X und fasse zusammen" zeigt Tool-Block mit Dateiname + Ergebnis; **Probe:** unbekannter Event-Typ → generischer Block statt Crash — *Modell:* Sonnet
-- [ ] 1.3 Ordnerwahl: nativer Dialog setzt `cwd` der Session; aktueller Ordner immer sichtbar — *Gate:* „Lege test.txt an" landet im gewählten Ordner; **Probe:** Ordnerwechsel während laufender Antwort wird sauber verhindert/angekündigt — *Modell:* Sonnet
+- [ ] 1.3 Ordnerwahl: nativer Dialog setzt `cwd` der Session; aktueller Ordner immer sichtbar — *Gate:* „Lege test.txt an" landet im gewählten Ordner (Windows-Pfad mit Leerzeichen testen!); **Probe:** Ordnerwechsel während laufender Antwort wird sauber verhindert/angekündigt — *Modell:* Sonnet
 - [ ] 1.4 Permission-Schalter (default / acceptEdits / plan / bypass) mit Warnstufe bei bypass — *Gate:* in `default` fragt die App vor Edits, in `acceptEdits` nicht; **Probe:** bypass nur nach explizitem Warn-Dialog aktivierbar — *Modell:* Opus (sicherheitsrelevant)
-- [ ] 1.5 Eingebettetes echtes Terminal (xterm.js + node-pty) als eigenes Panel/Tab — *Gate:* `ls` läuft; **Probe:** Terminal offen + Claude-Session gleichzeitig aktiv → keine gegenseitige Störung — *Modell:* Sonnet
+- [ ] 1.5 Eingebettetes echtes Terminal (xterm.js + node-pty, Shell aus `platform.ts`; Windows: ConPTY, `electron-rebuild` für node-pty einplanen) — *Gate:* `Get-ChildItem` läuft im Panel; **Probe:** Terminal offen + Claude-Session gleichzeitig aktiv → keine gegenseitige Störung — *Modell:* Sonnet
 
 ## Meilenstein 2 — Pixel-Design-System
 
@@ -33,7 +34,7 @@ Ohne Charakter, ohne Pixel-Design — Funktion vor Stil.
 ## Meilenstein 3 — Kontrolle
 
 - [ ] 3.1 Tool-/MCP-/Skill-Übersicht mit An/Aus-Schiebern — *Gate:* deaktiviertes Tool wird real verweigert (**Probe:** Claude auffordern, es zu nutzen → Ablehnung sichtbar im Verlauf) — *Modell:* Opus (greift in Permissions ein)
-- [ ] 3.2 Agents- & Skills-Ansicht: listet `~/.claude/` + Projekt-Ebene — *Gate:* vorhandene Einträge erscheinen mit Beschreibung; **Probe:** leerer Ordner → leere Ansicht ohne Fehler — *Modell:* Sonnet
+- [ ] 3.2 Agents- & Skills-Ansicht: listet `~/.claude/` (Windows: `C:\Users\<name>\.claude\`) + Projekt-Ebene — *Gate:* vorhandene Einträge erscheinen mit Beschreibung; **Probe:** leerer Ordner → leere Ansicht ohne Fehler — *Modell:* Sonnet
 - [ ] 3.3 TODOs- & Notizen-Tab (einfache Markdown-Dateien im App-Datenordner) — *Gate:* Eintrag anlegen/abhaken überlebt App-Neustart — *Modell:* Sonnet
 
 ## Meilenstein 4 — Gehirn (Obsidian)
@@ -54,18 +55,29 @@ Ohne Charakter, ohne Pixel-Design — Funktion vor Stil.
 - [ ] 6.2 Training-Tab: Spezialisten-Liste, XP-Balken, Level, Verlaufskurve, Gehirn-Viewer — *Gate:* mit Mock-Daten korrekt gerendert; **Probe:** Agent ohne Trainingshistorie → Level 0, keine NaN-Anzeige — *Modell:* Sonnet
 - [ ] 6.3 Trainings-Loop v1 (Beispiel Aseprite): Lauf → Eval (objektive Metrik + strenger Judge) → Lesson ins Gehirn → XP-Update — *Gate:* ein kompletter Lauf erzeugt Score, Gehirn-Eintrag und XP; **Probe:** absichtlich schlechtes Ergebnis → Score sinkt, kein Level-Up — *Modell:* Opus
 
+## Meilenstein 7 — CachyOS-Umzug & Cross-Platform-Validierung (nach der Linux-Installation)
+
+> Kann vorgezogen werden, sobald CachyOS installiert ist — sinnvoll frühestens nach Meilenstein 1.
+
+- [ ] 7.1 Setup auf CachyOS: Repo klonen, Node LTS + Git (pacman), Claude CLI + Max-Abo-Login, `npm install` (+ node-pty-Rebuild) — *Gate:* `npm run verify` grün auf Linux — *Modell:* Sonnet
+- [ ] 7.2 Alle Stufe-1-Gates (1.1–1.5) auf CachyOS erneut durchlaufen: Shell = bash, Pfade, Auth, Terminal — *Gate:* alle grün ohne Code-Fork; jede nötige Abweichung landet in `platform.ts` + als Lesson (`area: infra`) — *Modell:* Opus bei Fails, sonst Sonnet
+- [ ] 7.3 Optisches Abnahme-Pärchen: gleiche Session auf beiden OS, Screenshots vergleichen (Fonts/Rendering) — *Gate:* keine sichtbaren Layout-Brüche — *Modell:* Opus (Vision)
+
 ## Backlog (nach MVP)
 
 - Charakter 2 dauerhaft an Subagenten-Aktivität gekoppelt (eigene Animationen).
 - Diff-Ansicht für Edits (VS-Code-Niveau und besser, im Pixel-Stil).
 - Theme-Editor (eigene Paletten bauen).
 - llm_wiki auf `vault/` (Graph + semantische Suche) bei großem Volumen.
+- Packaging: electron-builder (Windows: portable/NSIS · Linux: AppImage) — erst wenn täglich genutzt.
 - Öffentliche, kostenlose Version (Repo-Public-Schalter, Doku, Setup-Anleitung).
 
 ## Offene Fragen
 
-- Auth-Detail: SDK-Session über Max-Abo-Login auf Linux — wird durch Gate 1.1 praktisch verifiziert
+- Auth-Detail: SDK-Session über Max-Abo-Login — Gate 1.1 verifiziert Windows, Gate 7.2 Linux
   (Fallback: CLI-Wrapper `claude -p --output-format stream-json`, gleiche Eventdaten).
+- node-pty + Electron auf Windows: falls `electron-rebuild` zickt → Lesson (`area: infra`) und
+  ggf. prebuilt-Alternative dokumentieren.
 - Electron-RAM auf dem Laptop akzeptabel? Wechselkriterien in `vault/decisions/tech-stack-electron.md`.
 
 ---

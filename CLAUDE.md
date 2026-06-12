@@ -1,7 +1,8 @@
 # Claude GUI Pixel
 
-> Persönliches Claude-Code-Desktop-Cockpit im bunten Pixel-Art-Stil für CachyOS — voller
-> Funktionsumfang, animierte Pixel-Charaktere, alles sichtbar und klickbar.
+> Persönliches Claude-Code-Desktop-Cockpit im bunten Pixel-Art-Stil — eine Codebase für
+> Windows und CachyOS — voller Funktionsumfang, animierte Pixel-Charaktere, alles sichtbar
+> und klickbar.
 
 ## ▶ Weitermachen (lies das zuerst bei Session-Start in diesem Ordner)
 Dieses Projekt ist **eigenständig** — du brauchst kein externes Skill. Wenn der User „mach weiter"
@@ -10,11 +11,15 @@ Manuell ist das: `PLAN.md` (nächster `[ ]`-Schritt) + `spec.md` + `vault/index.
 Lessons) lesen → Schritt als **Orchestrator** abarbeiten (s. „Modell-Routing") → **Gate** → bei grün
 abhaken, committen, Decision/Lesson in `vault/`.
 
-## Plattform-Hinweis (wichtig für die ersten Sessions)
-- Scaffold entstand am 2026-06-11 auf **Windows**; Entwicklung läuft auf **CachyOS** (Arch-basiert).
+## Plattform-Hinweis (wichtig)
+- **Eine Codebase, zwei Plattformen:** Entwicklung läuft **ab sofort auf Windows 11**
+  (dieser Ordner, `Claude_GUI_Pixel_W`). **CachyOS** kommt nach der Linux-Installation dazu —
+  Meilenstein 7 validiert dort alle Stufe-1-Gates erneut. **Kein OS-Fork!**
+- **OS-Spezifika nur in `src/main/platform.ts`** (Shell-Wahl PowerShell↔bash, Pfad-Helper).
+  Überall sonst sind direkte `process.platform`-Abfragen verboten (Gate 0.4 prüft das per grep).
 - Bis Schritt 0.3 abgeschlossen ist, existiert **noch kein Code** — `npm run verify` gibt es erst
   danach. Vorher gilt als Gate: das im PLAN-Schritt genannte sichtbare Verhalten.
-- Erststart auf CachyOS: Repo klonen (oder Ordner kopieren) → `/next` beginnt bei Meilenstein 0.
+- Shell auf Windows ist **PowerShell** (kein `&&`-Chaining in PS 5.1; Pfade mit Leerzeichen quoten).
 
 ## Projekt-Commands (in `.claude/commands/`)
 `/next` nächster PLAN-Schritt komplett · `/gate` Verifikation + adversarialer Review ·
@@ -23,14 +28,16 @@ abhaken, committen, Decision/Lesson in `vault/`.
 (eingebautes Primitive — Plan sichtbar, nichts geht verloren).
 
 ## Überblick
-- **Typ:** Desktop-App (Electron) · **Tech-Stack:** Electron · TypeScript ·
-  `@anthropic-ai/claude-agent-sdk` (Max-Abo-Login, kein API-Key) · xterm.js + node-pty
+- **Typ:** Desktop-App (Electron, cross-platform Windows + Linux) · **Tech-Stack:** Electron ·
+  TypeScript · `@anthropic-ai/claude-agent-sdk` (Max-Abo-Login, kein API-Key) · xterm.js + node-pty
 - **Spec:** `spec.md` · **Plan:** `PLAN.md` · **Gedächtnis:** `vault/` (Obsidian)
 - **Design:** Pixel-Art bunt, Design-Tokens, Dark/Light = reiner Paletten-Wechsel. UI-Texte Deutsch.
 
 ## Konventionen
 - TypeScript `strict`. Renderer ohne Node-Zugriff (`contextIsolation: true`), alles über
   Preload-IPC — der Agent-SDK-Code lebt **nur** im Hauptprozess.
+- **Pfade immer über `path.join()`/`path`-API** — nie Strings mit `/` oder `\` zusammenbauen.
+  OS-Weiche ausschließlich in `platform.ts`.
 - Farben/Abstände **nur** über Design-Tokens, nie hartkodiert (Dark/Light-Versprechen).
 - Agent-Events: ein zentraler Event-Mapper (`vault/concepts/agent-event-mapping.md`) — Chat,
   Charaktere und Statusanzeigen hängen alle an demselben Strom, kein Sonderweg.
@@ -54,7 +61,7 @@ Erst weiter, wenn grün. Bei Fehlschlag: Ursache fixen, nicht drumherum bauen.
 ## Git-Disziplin (Sicherheitsnetz)
 - **Commit nach jedem bestandenen Gate** (kleine, benannte Commits) → billiges Rollback, sauberer Diff.
 - Regelmäßig zum privaten GitHub-Repo pushen (`Jfizzel007/Claude_GUI_Pixel`) — das ist zugleich
-  das Backup (Laptop-Formatierung!).
+  das Backup (geplante Laptop-Formatierung!) und die Brücke zwischen Windows und CachyOS.
 - In-Session-Rollback: Checkpoints via `Esc Esc` / `/rewind`. Beides ersetzt einander nicht.
 - Vor riskanten Experimenten: Branch (oder `claude --worktree` für Parallel-Versuche).
 
@@ -63,7 +70,8 @@ Erst weiter, wenn grün. Bei Fehlschlag: Ursache fixen, nicht drumherum bauen.
 - **Routine-Subtasks → Sonnet-Subagenten** (`claude-sonnet-4-6`); siehe `.claude/agents/`.
 - **Schwierig/mehrdeutig oder nach Gate-Fail → Opus** (`claude-opus-4-8`). In diesem Projekt
   grundsätzlich Opus: IPC-/Sicherheits-Architektur (1.1, 1.4, 3.1), Zustandsmaschine Charaktere
-  (5.2), Design-Richtungen (2.1), Pixel-Art mit Vision (5.3), Trainings-Konzept (6.1/6.3).
+  (5.2), Design-Richtungen (2.1), Pixel-Art mit Vision (5.3), Trainings-Konzept (6.1/6.3),
+  Cross-Platform-Fails (7.2).
 - **Eskalation:** Gate gescheitert → Triage, dann Subtask auf Opus neu; zweimal gescheitert →
   anhalten + Lesson in `vault/lessons/`.
 - **Effort pro Agent** (`effort:`-Frontmatter): Default **`high`**; **Review/höchste Denkleistung →
@@ -89,7 +97,7 @@ Erst weiter, wenn grün. Bei Fehlschlag: Ursache fixen, nicht drumherum bauen.
   relevanten Regeln/Lessons/Dateien — **nicht** den ganzen Vault/alle Lessons. Projektweite Regeln
   hier in `CLAUDE.md`, rollen-spezifische in `.claude/agents/<name>.md`.
   **Areas dieses Projekts:** `ui` · `engine` (SDK/IPC/Permissions) · `art` (Pixel-Assets/Charaktere) ·
-  `training` (XP/Evals) · `infra` (Build/Git/CachyOS) · `general`.
+  `training` (XP/Evals) · `infra` (Build/Git/Windows/CachyOS) · `general`.
 
 ## Empfohlene Settings (Session)
 **Opus 4.8** als Orchestrator (`/model opus`; Budget-Alternative: **`/model opusplan`** = Opus plant,
