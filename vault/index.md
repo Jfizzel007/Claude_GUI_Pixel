@@ -16,6 +16,7 @@ Einstiegspunkt in den Vault. Hier die wichtigsten Seiten verlinken und aktuell h
 ## Lessons Learned
 <!-- entstehen ab der ersten Arbeitssession; mit area: ui|engine|art|training|infra|general -->
 - [[lessons/electron-run-as-node-vscode]] — `area: infra` · electron-vite-Start-Crash durch ELECTRON_RUN_AS_NODE (VSCode-Terminal)
+- [[lessons/git-commit-message-powershell]] — `area: infra` · Windows/PowerShell: Commit-Message per `git commit -F` statt `-m`
 
 ## Entities
 <!-- Kernbausteine, sobald sie existieren: chat-panel, event-mapper, sprite-player, training-tab … -->

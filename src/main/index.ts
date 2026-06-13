@@ -1,8 +1,8 @@
 import { app, shell, BrowserWindow } from 'electron'
 import { join } from 'path'
 
-// Hinweis: Keine direkten process.platform-Abfragen hier — die OS-Weiche kommt
-// in Schritt 0.4 nach src/main/platform.ts (per Gate 0.4 erzwungen).
+// Hinweis: Keine direkten OS-Abfragen hier — die OS-Weiche lebt allein in
+// src/main/platform.ts (per Gate 0.4 erzwungen).
 function createWindow(): void {
   const mainWindow = new BrowserWindow({
     width: 1280,

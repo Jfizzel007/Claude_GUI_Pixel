@@ -7,7 +7,7 @@ import { spawn } from 'node:child_process'
 // ist undefined und die App crasht beim Start. Wir entfernen die Variable NUR für den
 // Kindprozess, das aktuelle Terminal bleibt unangetastet.
 //
-// Bewusst ohne process.platform (Gate 0.4): shell:true lässt 'electron-vite' cross-platform
+// Bewusst ohne OS-Abfrage (Gate 0.4): shell:true lässt 'electron-vite' cross-platform
 // über die node_modules/.bin-PATH-Auflösung laufen (Windows: .cmd via PATHEXT, Linux: sh).
 const env = { ...process.env }
 delete env.ELECTRON_RUN_AS_NODE

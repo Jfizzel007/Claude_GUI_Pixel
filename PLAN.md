@@ -14,7 +14,7 @@ Ohne Charakter, ohne Pixel-Design — Funktion vor Stil. (CachyOS-Validierung sp
 - [x] 0.1 Scaffold zu GitHub pushen (`git push -u origin main` — Remote ist schon gesetzt) — *Gate:* Repo auf GitHub zeigt alle Scaffold-Dateien — *Modell:* Sonnet
 - [x] 0.2 Windows-Dev-Umgebung prüfen/komplettieren: Node LTS + Git (winget falls fehlt); Claude Code CLI läuft mit Max-Abo-Login (vorhanden) — *Gate:* `node --version` (≥ LTS) + `git --version` + `claude --version` laufen in PowerShell — *Modell:* Sonnet
 - [x] 0.3 Electron-Grundgerüst (TypeScript strict, electron-vite o. ä.): leeres Fenster „Claude GUI Pixel"; `npm run verify` einrichten (typecheck + lint) — *Gate:* `npm start` öffnet Fenster auf Windows; `npm run verify` grün — *Modell:* Sonnet
-- [ ] 0.4 OS-Weiche als Modul (`src/main/platform.ts`): Shell-Wahl (win32 → `powershell.exe`, linux → `bash`), Pfad-Helper; einzige erlaubte Stelle für OS-Abfragen — *Gate:* Unit-Test für beide OS-Zweige grün; **Probe:** grep findet kein `process.platform` außerhalb des Moduls — *Modell:* Sonnet
+- [x] 0.4 OS-Weiche als Modul (`src/main/platform.ts`): Shell-Wahl (win32 → `powershell.exe`, linux → `bash`), Pfad-Helper; einzige erlaubte Stelle für OS-Abfragen — *Gate:* Unit-Test für beide OS-Zweige grün; **Probe:** grep findet kein `process.platform` außerhalb des Moduls — *Modell:* Sonnet
 
 ## Meilenstein 1 — Motor (= Stufe-1-Erfolgskriterium)
 

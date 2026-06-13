@@ -2,6 +2,19 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-13 — 0.4 erledigt: OS-Weiche platform.ts + Vitest → Meilenstein 0 fertig 🎉
+- **Gate 0.4 grün:** `src/main/platform.ts` als einzige OS-Weiche (Shell win32→powershell.exe /
+  linux→bash; System-Root C:\ bzw. /). Reine, für BEIDE Zweige testbare Funktionen → 4 Vitest-Tests
+  grün. grep-Probe sauber: `process.platform` nur in platform.ts.
+- **Vitest** eingerichtet (vitest.config.ts, `test`-Script) und in `npm run verify` eingehängt →
+  verify = typecheck + lint + **test**.
+- **npm audit ehrlich eingeordnet:** `dependencies` ist leer → `npm audit --omit=dev` = **0 Findings**.
+  Alle 7 Audit-Treffer (inkl. 1 critical) stecken im Dev-Tooling (vitest/esbuild-Kette), nichts
+  davon wird in der App ausgeliefert.
+- Lesson: [[lessons/git-commit-message-powershell]] (commit -F statt -m auf Windows).
+- **Meilenstein 0 (Fundament) komplett** (0.1–0.4). Nächster: **1.1 Agent-SDK-Anbindung** im
+  Hauptprozess (Opus: IPC-Schnitt Haupt↔Renderer; bestätigt nebenbei Max-Abo-Auth auf Windows).
+
 ## 2026-06-13 — 0.3 erledigt: Electron-Grundgerüst läuft (Fenster offen)
 - **Gate 0.3 grün (visuell bestätigt per Screenshot):** `npm run verify` (typecheck strict + lint)
   grün, `npm run build` baut main/preload/renderer, `npm start` öffnet das Fenster „Claude GUI Pixel".

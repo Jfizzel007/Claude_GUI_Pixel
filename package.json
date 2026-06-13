@@ -15,7 +15,8 @@
     "typecheck:web": "tsc --noEmit -p tsconfig.web.json --composite false",
     "typecheck": "npm run typecheck:node && npm run typecheck:web",
     "lint": "eslint . --ext .ts,.tsx,.cts,.mts",
-    "verify": "npm run typecheck && npm run lint"
+    "test": "vitest run",
+    "verify": "npm run typecheck && npm run lint && npm run test"
   },
   "dependencies": {},
   "devDependencies": {
@@ -33,6 +34,7 @@
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "typescript": "^5.5.3",
-    "vite": "^5.3.4"
+    "vite": "^5.3.4",
+    "vitest": "^2.1.0"
   }
 }
