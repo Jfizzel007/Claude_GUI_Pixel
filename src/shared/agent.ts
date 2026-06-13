@@ -4,10 +4,25 @@
 
 export type AgentStatus = 'thinking' | 'idle'
 
+/**
+ * Tool-Aufruf des Agenten (Read/Write/Edit/Bash/Web/…). `input` bleibt roh
+ * (`Record<string, unknown>`) — die UI extrahiert sich die Kurzfassung (Dateiname,
+ * Befehl …) selbst und kann das volle Objekt im Detail ausklappen. `id` korreliert
+ * den späteren `tool_result` (Verzahnung im Verlauf, siehe agent-event-mapping.md).
+ */
+export interface ToolUse {
+  id: string
+  name: string
+  input: Record<string, unknown>
+}
+
 /** Normalisiertes Event aus dem Hauptprozess an alle UI-Verbraucher. */
 export type AgentEvent =
   | { kind: 'status'; status: AgentStatus }
   | { kind: 'text'; text: string }
+  | { kind: 'tool_use'; tool: ToolUse }
+  // `content` ist bereits zu lesbarem Text reduziert (quellen-neutral, UI bleibt simpel).
+  | { kind: 'tool_result'; toolUseId: string; content: string; isError: boolean }
   | { kind: 'done' }
   | { kind: 'error'; message: string }
   | { kind: 'aborted' }

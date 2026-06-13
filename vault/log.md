@@ -2,6 +2,22 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-13 — 1.2 erledigt: Tool-Events als grafische Blöcke 🎉
+- **Gate 1.2 grün (visuell bestätigt per Screenshot):** „Lies CLAUDE.md und fasse zusammen" →
+  aufklappbarer **Read**-Block (Dateiname + Ergebnis, Status *läuft…*→*fertig*), danach die
+  Zusammenfassung als Text-Bubble. Probe (Nicht-Hängen) deterministisch abgesichert.
+- **Architektur:** Eventstrom um `tool_use`/`tool_result` erweitert (`src/shared/agent.ts`);
+  `mapSdkMessage` mappt assistant→`tool_use` (Text NICHT erneut — der streamt über Deltas),
+  user→`tool_result`, `system/permission_denied`→`tool_result`-Fehler (schließt pending-Block).
+  Verlaufs-Verzahnung als reine, testbare Reducer (`src/renderer/src/transcript.ts`),
+  ein-/ausklappbarer `ToolBlock.tsx` mit generischem Fallback; `App.tsx` = reine React-Schicht.
+- **Nicht-Hängen-Garantie (ohne Permission-UI — die kommt erst 1.4):** `runQuery` aktiviert NUR
+  lesende Tools (`tools`=`allowedTools`=Read/Glob/Grep/WebFetch/WebSearch) + `permissionMode:'dontAsk'`
+  → keine Tool-Anfrage kann je auf eine UI-Antwort warten. Lesson: [[lessons/tool-events-dontask-nonblocking]].
+- 39/39 Vitest grün (Mapper 24 + Reducer 11 + platform 4), `verify` + `build` grün, dyn-`import()`
+  im CJS-Output erhalten; adversariales Review (reviewer-Subagent, read-only) **PASS** mit eigenen Probes.
+- **Nächster Schritt:** 1.3 (Ordnerwahl: nativer Dialog setzt `cwd` der Session).
+
 ## 2026-06-13 — 1.1 erledigt: Claude-Chat streamt im Fenster (über Max-Abo) 🎉
 - **Gate 1.1 grün (visuell bestätigt):** Frage → Antwort streamt live; Stop greift sofort & sauber
   (auch beim „Denken"); kein Crash; Neu-Senden ok. Max-Abo-Auth auf Windows bestätigt.

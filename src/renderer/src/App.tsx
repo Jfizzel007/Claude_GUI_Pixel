@@ -1,40 +1,45 @@
 import { useEffect, useRef, useState } from 'react'
 import './App.css'
 import type { AgentEvent } from '../../shared/agent'
-
-interface ChatMessage {
-  role: 'user' | 'assistant'
-  text: string
-  state?: 'streaming' | 'done' | 'error' | 'aborted'
-}
+import { ToolBlock } from './ToolBlock'
+import { appendText, finalize, finishTool, startTool } from './transcript'
+import type { TranscriptItem } from './transcript'
 
 function App(): JSX.Element {
-  const [messages, setMessages] = useState<ChatMessage[]>([])
+  const [items, setItems] = useState<TranscriptItem[]>([])
   const [input, setInput] = useState('')
   const [running, setRunning] = useState(false)
   const transcriptRef = useRef<HTMLDivElement>(null)
+  const idRef = useRef(0)
 
-  // Den einen Eventstrom abonnieren: Text-Chunks an die laufende Antwort anhängen,
-  // Lifecycle-Events (done/error/aborted) finalisieren sie.
+  // Eindeutige id für Text-Bubbles. Außerhalb des setItems-Updaters aufrufen (der bleibt rein);
+  // eine gelegentlich ungenutzte id (Counter springt) ist unkritisch — sie muss nur eindeutig sein.
+  function freshId(): string {
+    idRef.current += 1
+    return `m${idRef.current}`
+  }
+
+  // Den EINEN Eventstrom abonnieren und in Verlaufs-Items übersetzen (Logik in transcript.ts).
   useEffect(() => {
     const off = window.api.agent.onEvent((event: AgentEvent) => {
       if (event.kind === 'text') {
-        setMessages((prev) => updateLastAssistant(prev, (m) => ({ ...m, text: m.text + event.text })))
-      } else if (event.kind === 'error') {
-        setRunning(false)
-        setMessages((prev) =>
-          updateLastAssistant(prev, (m) => ({ ...m, state: 'error', text: `${m.text}\n[Fehler: ${event.message}]` }))
-        )
-      } else if (event.kind === 'aborted') {
-        setRunning(false)
-        setMessages((prev) =>
-          updateLastAssistant(prev, (m) => ({ ...m, state: 'aborted', text: `${m.text}\n[abgebrochen]` }))
-        )
+        const newId = freshId()
+        setItems((prev) => appendText(prev, event.text, newId))
+      } else if (event.kind === 'tool_use') {
+        setItems((prev) => startTool(prev, event.tool))
+      } else if (event.kind === 'tool_result') {
+        setItems((prev) => finishTool(prev, event.toolUseId, event.content, event.isError))
       } else if (event.kind === 'done') {
         setRunning(false)
-        setMessages((prev) => updateLastAssistant(prev, (m) => ({ ...m, state: 'done' })))
+        setItems((prev) => finalize(prev, 'done'))
+      } else if (event.kind === 'error') {
+        setRunning(false)
+        setItems((prev) => finalize(prev, 'error', `[Fehler: ${event.message}]`, freshId()))
+      } else if (event.kind === 'aborted') {
+        setRunning(false)
+        setItems((prev) => finalize(prev, 'aborted', '[abgebrochen]', freshId()))
       }
-      // status-Events haben in 1.1 noch keine UI-Wirkung (Charaktere/Status: spätere Schritte).
+      // status-Events haben noch keine UI-Wirkung (Charaktere/Status: spätere Schritte).
     })
     return off
   }, [])
@@ -43,17 +48,20 @@ function App(): JSX.Element {
   useEffect(() => {
     const el = transcriptRef.current
     if (el) el.scrollTop = el.scrollHeight
-  }, [messages])
+  }, [items])
 
   async function handleSend(): Promise<void> {
     const prompt = input.trim()
     if (!prompt || running) return
     setInput('')
     setRunning(true)
-    setMessages((prev) => [
+    const userId = freshId()
+    const assistantId = freshId()
+    setItems((prev) => [
       ...prev,
-      { role: 'user', text: prompt },
-      { role: 'assistant', text: '', state: 'streaming' }
+      { type: 'message', id: userId, role: 'user', text: prompt },
+      // Platzhalter-Bubble („…") als sofortiger Anker; wird gefüllt, oder bei Tool/Ende entfernt.
+      { type: 'message', id: assistantId, role: 'assistant', text: '', state: 'streaming' }
     ])
     try {
       await window.api.agent.send(prompt)
@@ -68,15 +76,19 @@ function App(): JSX.Element {
 
   return (
     <div className="app">
-      <header className="app__header">Claude GUI Pixel — Chat (Schritt 1.1)</header>
+      <header className="app__header">Claude GUI Pixel — Chat (Schritt 1.2)</header>
       <div className="transcript" ref={transcriptRef}>
-        {messages.length === 0 && <p className="hint">Stelle Claude eine Frage…</p>}
-        {messages.map((m, i) => (
-          <div key={i} className={`msg msg--${m.role}`}>
-            <span className="msg__role">{m.role === 'user' ? 'Du' : 'Claude'}</span>
-            <pre className="msg__text">{m.text || (m.state === 'streaming' ? '…' : '')}</pre>
-          </div>
-        ))}
+        {items.length === 0 && <p className="hint">Stelle Claude eine Frage…</p>}
+        {items.map((item) =>
+          item.type === 'tool' ? (
+            <ToolBlock key={item.id} item={item} />
+          ) : (
+            <div key={item.id} className={`msg msg--${item.role}`}>
+              <span className="msg__role">{item.role === 'user' ? 'Du' : 'Claude'}</span>
+              <pre className="msg__text">{item.text || (item.state === 'streaming' ? '…' : '')}</pre>
+            </div>
+          )
+        )}
       </div>
       <div className="composer">
         <textarea
@@ -103,22 +115,6 @@ function App(): JSX.Element {
       </div>
     </div>
   )
-}
-
-/** Ersetzt die letzte Assistant-Nachricht via Updater (immutabel). */
-function updateLastAssistant(
-  messages: ChatMessage[],
-  update: (message: ChatMessage) => ChatMessage
-): ChatMessage[] {
-  const next = messages.slice()
-  for (let i = next.length - 1; i >= 0; i--) {
-    const message = next[i]
-    if (message.role === 'assistant') {
-      next[i] = update(message)
-      break
-    }
-  }
-  return next
 }
 
 export default App

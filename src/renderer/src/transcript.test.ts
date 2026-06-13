@@ -1,0 +1,108 @@
+import { describe, it, expect } from 'vitest'
+import { appendText, finalize, finishTool, startTool } from './transcript'
+import type { TranscriptItem } from './transcript'
+
+// Die Reducer sind die heikle Verzahnung des Verlaufs (Text ↔ Tool, Endzustände). Hier ohne GUI
+// getestet — zusammen mit agent.test.ts (SDK-Message → Event) deckt das die ganze Kette bis zum
+// Rendering ab. Schwerpunkt: das Gate-Szenario UND „nie hängend" bei Abbruch.
+
+const user = (text: string): TranscriptItem => ({ type: 'message', id: 'u', role: 'user', text })
+const openAssistant = (text = ''): TranscriptItem => ({ type: 'message', id: 'a', role: 'assistant', text, state: 'streaming' })
+
+describe('appendText', () => {
+  it('hängt an die offene Assistant-Bubble an', () => {
+    expect(appendText([openAssistant('Hal')], 'lo', 'x')).toEqual([{ type: 'message', id: 'a', role: 'assistant', text: 'Hallo', state: 'streaming' }])
+  })
+
+  it('beginnt eine neue Bubble, wenn die letzte nicht offen ist (z. B. nach User)', () => {
+    expect(appendText([user('Frage')], 'Antwort', 'a1')).toEqual([
+      user('Frage'),
+      { type: 'message', id: 'a1', role: 'assistant', text: 'Antwort', state: 'streaming' }
+    ])
+  })
+})
+
+describe('startTool', () => {
+  it('verwirft die leere Platzhalter-Bubble und hängt den pending-Block an', () => {
+    const out = startTool([user('f'), openAssistant('')], { id: 'tu1', name: 'Read', input: { file_path: 'a.txt' } })
+    expect(out).toEqual([
+      user('f'),
+      { type: 'tool', id: 'tu1', name: 'Read', input: { file_path: 'a.txt' }, result: '', state: 'pending' }
+    ])
+  })
+
+  it('schließt eine gefüllte offene Bubble (streaming → done), bevor das Tool folgt', () => {
+    const out = startTool([openAssistant('Ich schaue nach.')], { id: 't', name: 'Glob', input: {} })
+    expect(out).toEqual([
+      { type: 'message', id: 'a', role: 'assistant', text: 'Ich schaue nach.', state: 'done' },
+      { type: 'tool', id: 't', name: 'Glob', input: {}, result: '', state: 'pending' }
+    ])
+  })
+})
+
+describe('finishTool', () => {
+  it('ordnet Ergebnis + Status dem passenden Block zu', () => {
+    const start: TranscriptItem[] = [{ type: 'tool', id: 'tu1', name: 'Read', input: {}, result: '', state: 'pending' }]
+    expect(finishTool(start, 'tu1', 'Inhalt', false)).toEqual([
+      { type: 'tool', id: 'tu1', name: 'Read', input: {}, result: 'Inhalt', state: 'done' }
+    ])
+  })
+
+  it('markiert Fehler-Ergebnisse als error', () => {
+    const start: TranscriptItem[] = [{ type: 'tool', id: 'tu1', name: 'Read', input: {}, result: '', state: 'pending' }]
+    expect(finishTool(start, 'tu1', 'boom', true)[0]).toMatchObject({ state: 'error', result: 'boom' })
+  })
+
+  it('lässt den Verlauf bei unbekannter id unverändert (kein Crash)', () => {
+    const start: TranscriptItem[] = [{ type: 'tool', id: 'tu1', name: 'Read', input: {}, result: '', state: 'pending' }]
+    expect(finishTool(start, 'unbekannt', 'x', false)).toEqual(start)
+  })
+})
+
+describe('finalize', () => {
+  it('done: offene Bubbles → done, pending-Tools → done, leere Platzhalter entfernt', () => {
+    const start: TranscriptItem[] = [
+      user('f'),
+      { type: 'tool', id: 't', name: 'Read', input: {}, result: 'r', state: 'pending' },
+      openAssistant('') // leere Bubble nach dem Tool
+    ]
+    expect(finalize(start, 'done')).toEqual([
+      user('f'),
+      { type: 'tool', id: 't', name: 'Read', input: {}, result: 'r', state: 'done' }
+    ])
+  })
+
+  it('aborted: Notiz an die offene Bubble; kein hängendes „streaming"', () => {
+    const out = finalize([openAssistant('Teiltext')], 'aborted', '[abgebrochen]', 'n')
+    expect(out).toEqual([{ type: 'message', id: 'a', role: 'assistant', text: 'Teiltext\n[abgebrochen]', state: 'aborted' }])
+  })
+
+  it('aborted mitten im Tool: pending-Tool → error + Notiz als eigene Bubble (nie hängend)', () => {
+    const start: TranscriptItem[] = [{ type: 'tool', id: 't', name: 'Bash', input: {}, result: '', state: 'pending' }]
+    expect(finalize(start, 'aborted', '[abgebrochen]', 'n')).toEqual([
+      { type: 'tool', id: 't', name: 'Bash', input: {}, result: '[abgebrochen]', state: 'error' },
+      { type: 'message', id: 'n', role: 'assistant', text: '[abgebrochen]', state: 'aborted' }
+    ])
+  })
+})
+
+describe('Gate-Szenario: „Lies Datei X und fasse zusammen"', () => {
+  it('erzeugt einen Read-Block (mit Dateiname + Ergebnis) gefolgt von der Zusammenfassung', () => {
+    // Start = wie handleSend initialisiert: User-Prompt + leere Assistant-Platzhalter-Bubble.
+    let t: TranscriptItem[] = [user('Lies a.txt und fasse zusammen'), openAssistant('')]
+    // Claude ruft direkt Read (Platzhalter wird verworfen).
+    t = startTool(t, { id: 'tu1', name: 'Read', input: { file_path: 'a.txt' } })
+    // Ergebnis kommt zurück.
+    t = finishTool(t, 'tu1', 'Zeile 1\nZeile 2', false)
+    // Claude fasst zusammen (neue Bubble, da die letzte ein Tool ist).
+    t = appendText(t, 'Die Datei hat zwei Zeilen.', 'a2')
+    // Turn endet.
+    t = finalize(t, 'done')
+
+    expect(t).toEqual([
+      user('Lies a.txt und fasse zusammen'),
+      { type: 'tool', id: 'tu1', name: 'Read', input: { file_path: 'a.txt' }, result: 'Zeile 1\nZeile 2', state: 'done' },
+      { type: 'message', id: 'a2', role: 'assistant', text: 'Die Datei hat zwei Zeilen.', state: 'done' }
+    ])
+  })
+})

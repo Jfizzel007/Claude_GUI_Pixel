@@ -36,8 +36,15 @@ während dessen Laufzeit, schläft bei Subagent-Ende. Delegation wird dadurch si
 ## Umsetzung (ab Schritt 1.1)
 - Normalisierter Eventstrom + Typen: `src/shared/agent.ts` (`AgentEvent`). Reine Mapping-Funktion
   `mapSdkMessage()` in `src/main/agent.ts` (quellen-neutral, `unknown`-Eingabe, unbekannt → `[]`).
-  IPC-Verteilung: `src/main/ipc.ts` (`agent:event` → Renderer). Bisher abgebildet: `status` ·
-  `text` · `done` · `error` · `aborted`. Tool-Events folgen in 1.2.
+  IPC-Verteilung: `src/main/ipc.ts` (`agent:event` → Renderer). Abgebildet: `status` · `text` ·
+  `tool_use` · `tool_result` · `done` · `error` · `aborted` (Stand 1.2).
+- **Tool-Events (1.2):** `assistant`-Message → `tool_use` (Text NICHT erneut — der streamt schon
+  über `stream_event`-Deltas, sonst Dopplung); `user`-Message → `tool_result` (Korrelation per
+  `tool_use_id`); `system/permission_denied` → `tool_result`-Fehler (schließt den pending-Block,
+  statt ihn hängen zu lassen). Verlaufs-Verzahnung (Text ↔ Tool-Reihenfolge, Endzustände) als reine
+  Reducer in `src/renderer/src/transcript.ts`; grafischer Block: `src/renderer/src/ToolBlock.tsx`.
+- **Nicht-Hängen ohne Permission-UI (bis 1.4):** nur lesende Tools + `permissionMode:'dontAsk'` —
+  siehe [[../lessons/tool-events-dontask-nonblocking]].
 - Siehe [[../lessons/agent-sdk-integration]] · [[../lessons/stop-abort-responsiveness]].
 
 Verknüpft: [[../index]] · [[../sources/pi-emote]]

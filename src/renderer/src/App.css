@@ -77,3 +77,105 @@ body {
   color: #fff;
   border: none;
 }
+
+/* Tool-Blöcke (Rohstil bis Meilenstein 2 — dann Design-Tokens/Pixel). */
+.tool {
+  margin: 8px 0;
+  border: 1px solid #ccc;
+  border-left: 4px solid #888;
+  border-radius: 4px;
+  background: #f7f7f7;
+  overflow: hidden;
+}
+
+.tool--pending {
+  border-left-color: #d9a300;
+}
+
+.tool--done {
+  border-left-color: #1a7a3a;
+}
+
+.tool--error {
+  border-left-color: #cc3333;
+}
+
+.tool__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 10px;
+  border: none;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tool__head:hover {
+  background: #efefef;
+}
+
+.tool__chevron {
+  color: #888;
+  width: 1em;
+}
+
+.tool__name {
+  font-weight: bold;
+}
+
+.tool__summary {
+  flex: 1;
+  color: #555;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: ui-monospace, monospace;
+  font-size: 13px;
+}
+
+.tool__status {
+  margin-left: auto;
+  font-size: 12px;
+}
+
+.tool__status--pending {
+  color: #d9a300;
+}
+
+.tool__status--done {
+  color: #1a7a3a;
+}
+
+.tool__status--error {
+  color: #cc3333;
+}
+
+.tool__detail {
+  padding: 4px 10px 10px;
+  border-top: 1px solid #e0e0e0;
+}
+
+.tool__label {
+  font-size: 11px;
+  font-weight: bold;
+  color: #777;
+  text-transform: uppercase;
+  margin: 8px 0 2px;
+}
+
+.tool__pre {
+  margin: 0;
+  padding: 6px 8px;
+  background: #fff;
+  border: 1px solid #e0e0e0;
+  border-radius: 3px;
+  max-height: 240px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: ui-monospace, monospace;
+  font-size: 12px;
+}
