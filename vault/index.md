@@ -33,6 +33,7 @@ Einstiegspunkt in den Vault. Hier die wichtigsten Seiten verlinken und aktuell h
 - [[lessons/vault-viewer-electron-sicherheit]] — `area: engine` · FS-Lesen aus Renderer path-traversal-sicher (path.resolve + startsWith(root+sep)); will-navigate + openExternal-Netz; markdown-it html:false
 - [[lessons/cjs-main-esm-dep-startfehler]] — `area: infra` · ESM-only-Dep im CJS-Main → ERR_REQUIRE_ESM (App crasht); verify/build grün trügt (System-Node v24 vs Electron-Node v20) → Main-Deps per App-Start testen; CJS-Version wählen
 - [[lessons/raf-loop-stale-closure-react]] — `area: ui` · rAF/Interval-Loop in useEffect, der props/state liest → Wert in die Deps (oder Ref), sonst friert die Animation im Erstwert ein; verify fängt's nicht
+- [[lessons/reducer-rein-aber-event-sequenz-bricht]] — `area: engine` · reiner Reducer grün, aber Live-Event-SEQUENZ (done→status:idle) bricht ihn → Sequenz-Logik als reine Helfer testen; transiente UI per Burst-Capture
 
 ## Entities
 <!-- Kernbausteine, sobald sie existieren: chat-panel, event-mapper, sprite-player, training-tab … -->

@@ -46,5 +46,13 @@ während dessen Laufzeit, schläft bei Subagent-Ende. Delegation wird dadurch si
 - **Nicht-Hängen ohne Permission-UI (bis 1.4):** nur lesende Tools + `permissionMode:'dontAsk'` —
   siehe [[../lessons/tool-events-dontask-nonblocking]].
 - Siehe [[../lessons/agent-sdk-integration]] · [[../lessons/stop-abort-responsiveness]].
+- **Charakter-Zustände (5.2):** reiner Reducer `reduceCharacterState(current,event)` +
+  Hook `useCharacterState` (`src/renderer/src/sprite/`). Umgesetzt sind die **7** PLAN-Zustände
+  (idle/think/read/write/tool/success/failure) — die Tabellen-Zustände `hi`/`talk` fließen in `think`,
+  `aborted`→`idle` (User-Stop ≠ Fehler). Tool-Klassen aus `BUILTIN_TOOLS` abgeleitet. `done`/`error`
+  zeigen `success`/`failure` als **Flash** (REVERT_MS≈1,4 s, dann `idle`). **Falle:** `runQuery`
+  sendet im finally IMMER ein nachgelagertes `status:'idle'` — es darf den Flash NICHT killen
+  (`revertTakesPriority`); sonst wären success/failure live unsichtbar → [[../lessons/reducer-rein-aber-event-sequenz-bricht]].
+- **Sprechblasen + Charakter 2 (Subagenten)** noch offen (5.4 / Backlog).
 
 Verknüpft: [[../index]] · [[../sources/pi-emote]]

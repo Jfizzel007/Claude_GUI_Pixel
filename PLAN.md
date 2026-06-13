@@ -45,7 +45,7 @@ Ohne Charakter, ohne Pixel-Design — Funktion vor Stil. (CachyOS-Validierung sp
 ## Meilenstein 5 — Charaktere
 
 - [x] 5.1 Sprite-Player in der UI: Zustände idle/think/read/write/tool/success/failure, Frames aus Sprite-Sheets — *Gate:* Test-Sprite durchläuft per Debug-Menü alle Zustände flüssig — *Modell:* Sonnet
-- [ ] 5.2 Event-Mapping live: SDK-Events → Charakter-Zustände (siehe `vault/concepts/agent-event-mapping.md`) — *Gate:* echte Session → Animationen wechseln passend; **Probe:** unbekanntes Event → idle, kein Hängen nach Session-Ende — *Modell:* Opus (Zustandsmaschine)
+- [x] 5.2 Event-Mapping live: SDK-Events → Charakter-Zustände (siehe `vault/concepts/agent-event-mapping.md`) — *Gate:* echte Session → Animationen wechseln passend; **Probe:** unbekanntes Event → idle, kein Hängen nach Session-Ende — *Modell:* Opus (Zustandsmaschine)
 - [ ] 5.3 Charakter-1-Assets im Chibi-Pixel-Stil (Aseprite-MCP + händischer Feinschliff), alle Zustände — *Gate:* User-Abnahme; jede Animation hat ≥2 Frames und loopt sauber — *Modell:* Opus + Aseprite-MCP (Vision!)
 - [ ] 5.4 Sprechblasen: kurze Kommentare zu Ereignissen (Start, Erfolg, Fehler …) — *Gate:* erscheinen/verschwinden animiert; **Probe:** viele Events schnell hintereinander → keine Blasen-Flut (Queue/Drosselung) — *Modell:* Sonnet
 

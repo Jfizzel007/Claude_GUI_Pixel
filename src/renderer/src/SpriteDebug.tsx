@@ -1,37 +1,47 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { SpritePlayer } from './SpritePlayer'
+import { useCharacterState } from './sprite/useCharacterState'
 import { CHARACTER_STATES } from './sprite/types'
 import type { CharacterState, SpriteSheetData } from './sprite/types'
 import sheetUrl from './assets/character-test.png'
 import testData from './assets/character-test.json'
 
 /**
- * Debug-Harness für den Sprite-Player (5.1).
- * Zeigt den Charakter mit Button-Reihe zum manuellen Zustandswechsel.
- * Wird in 5.2 durch echte Agent-Events ersetzt.
+ * Charakter-Leiste (5.1 Player / 5.2 Live-Events).
+ * Der Charakter reagiert LIVE auf den Agent-Eventstrom (`useCharacterState`). Die Button-Reihe ist
+ * ein manueller Debug-Override zum Durchschalten aller Zustände; jedes echte Event (tick) verwirft
+ * den Override wieder, damit die laufende Session die Steuerung übernimmt. (5.3 ersetzt das
+ * Test-Sprite durch die echte Figur.)
  */
 export function SpriteDebug(): JSX.Element {
-  const [state, setState] = useState<CharacterState>('idle')
+  const { state: liveState, tick } = useCharacterState()
+  const [override, setOverride] = useState<CharacterState | null>(null)
+
+  // Jedes echte Agent-Event verwirft den manuellen Override -> live steuert.
+  useEffect(() => {
+    setOverride(null)
+  }, [tick])
+
+  const shown = override ?? liveState
 
   return (
     <div className="sprite-debug">
-      <SpritePlayer
-        sheetUrl={sheetUrl}
-        data={testData as SpriteSheetData}
-        state={state}
-      />
+      <SpritePlayer sheetUrl={sheetUrl} data={testData as SpriteSheetData} state={shown} />
       <div className="sprite-debug__controls">
         {CHARACTER_STATES.map((s) => (
           <button
             key={s}
-            className={`sprite-debug__btn${state === s ? ' sprite-debug__btn--active' : ''}`}
-            onClick={() => setState(s)}
+            className={`sprite-debug__btn${shown === s ? ' sprite-debug__btn--active' : ''}`}
+            onClick={() => setOverride(s)}
           >
             {s}
           </button>
         ))}
       </div>
-      <span className="sprite-debug__label">{state}</span>
+      <span className="sprite-debug__label">
+        {shown}
+        {override ? ' (manuell)' : ''}
+      </span>
     </div>
   )
 }

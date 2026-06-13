@@ -2,6 +2,28 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-14 — 5.2 erledigt: Event→Charakter-Zustandsmaschine (live) 🎭
+- **Gate 5.2 grün (live per Burst-Capture belegt):** echte Session → Charakter wechselt passend.
+  Sequenz live aufgenommen (Mittelfarbe je Frame): `think×8 → success×3 → idle×rest` — während des
+  Streamens `think` (blau), nach `done` ~1,4 s `success`-Flash (grün), dann zurück zu `idle`. „Kein
+  Hängen nach Session-Ende" erfüllt.
+- **Reducer (rein, getestet):** `reduceCharacterState(current, event)` → 7 Zustände; Tool-Klassen aus
+  `BUILTIN_TOOLS` (read/write/tool); `tool_result`-ok behält `current`; **unbekanntes Event → idle**
+  (Probe). Hook `useCharacterState`: Events → Reducer (functional setState, kein Stale-Closure);
+  `done`/`error` → Flash, Timer (REVERT_MS 1400) → `idle`; Cleanup. `SpriteDebug`: live + Buttons als
+  Override (klärt via `tick`).
+- **FAIL → Fix (Reviewer-Major):** `runQuery` sendet im `finally` IMMER `status:'idle'` DIREKT nach
+  `done`/`error` → das überschrieb `success`/`failure` nach ~1 IPC-Tick (Flash live unsichtbar, 2 von 7
+  Zuständen tot). **Fix (Hook):** ein nachgelagertes `status:'idle'` bricht einen laufenden Flash-Revert
+  NICHT ab (`revertTakesPriority`) — als reine Helfer extrahiert + getestet, weil die Reducer-Tests den
+  SEQUENZ-Fehler (`done`→`status:idle`) strukturell nicht fingen. Live bestätigt (success jetzt sichtbar).
+- **Mapping-Entscheidung:** Konzept-Tabelle nennt 9 Zustände (inkl. `hi`/`talk`); umgesetzt sind die
+  7 aus PLAN — `hi`/`talk` → `think` gefaltet; `aborted` → `idle` (User-Stop ist kein Fehler). Im
+  Concept-Doc vermerkt.
+- 138/138 Vitest grün (+13), `verify` + `build` grün. Lesson: [[lessons/reducer-rein-aber-event-sequenz-bricht]].
+- **Nächster Schritt:** 5.3 (Charakter-1-Assets im Chibi-Pixel-Stil via Aseprite-MCP, alle 7 Zustände;
+  *Opus + Vision*).
+
 ## 2026-06-14 — 5.1 erledigt: Sprite-Player + Debug-Menü 🎬
 - **Gate 5.1 grün (live belegt):** Canvas-Sprite-Player (rAF, `image-rendering:pixelated`) + Debug-Leiste
   über dem Composer mit 7 Zustands-Buttons. Probe: Klick „success" → Canvas wechselt grau(idle) →
