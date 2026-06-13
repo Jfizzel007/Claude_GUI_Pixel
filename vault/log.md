@@ -2,6 +2,25 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-14 — 6.2 erledigt: Training-Tab (Mock-Daten) 📊
+- **Gate 6.2 grün (GUI per Screenshot):** Tab „Training" zeigt Spezialisten-Liste (Karten:
+  Level-Badge + XP-Balken + Score-Sparkline) + Detail (große Verlaufskurve + Gehirn-Viewer als
+  Markdown via markdown-it). Probe: `neuer-agent` ohne Historie → „untrainiert"/Level 0, „noch keine
+  Läufe", **kein NaN**. `aseprite-kuenstler`: Lv 3, Ø 72.8, 40 % zu L4 (korrekt gerechnet).
+- **Umsetzung (builder/Sonnet; Orchestrator: Spec aus 6.1-Decision + Gate):** `training/level.ts`
+  rein + **NaN-frei** — `computeLevel(scores)` (Schwellen 40/55/68/80/90, Fenster 5, <5→L0, Level
+  kann sinken, `progress` geclampt). `training/mock.ts` (3 Spezialisten inkl. leerer). `TrainingView.tsx`
+  (Liste + Detail + Sparkline-SVG + markdown-it-Gehirn) + App-Routing + Sidebar (`soon` weg) +
+  `.training`-Tokens-CSS.
+- **Review (reviewer Opus/max): PASS** — Level-Modell numerisch exakt nach Decision, NaN-frei in allen
+  Randfällen (inkl. Sparkline-1-Punkt-Guard), Probe bestätigt, `html:false`, Tokens/kein-Node. 2 Minor:
+  Kommentar-Drift (gefixt); **Hinweis 6.3:** XP-Balken ist bei genau 1–4 Läufen optisch voll trotz
+  Level 0 (tritt mit Mock nicht auf; bei Echtdaten mit 1–4 Läufen berücksichtigen).
+- 146/146 Vitest grün (+8 `level.test`), `verify` + `build` grün.
+- **Nächster Schritt:** 6.3 (Trainings-Loop v1 am Aseprite-Beispiel: Lauf → Eval [objektiv + strenger
+  Judge] → Lesson ins Gehirn → Score/Level-Update; Probe: schlechtes Ergebnis → Score sinkt, kein
+  Level-Up; *Opus*).
+
 ## 2026-06-14 — 6.1 erledigt: Trainings-/XP-Konzept festgezogen (Decision) 📐
 - **Gate 6.1 grün (User abgenickt):** Decision [[decisions/training-xp-konzept]]. Reiner Konzept-Schritt,
   kein Code → Gate = die abgenickte Decision.

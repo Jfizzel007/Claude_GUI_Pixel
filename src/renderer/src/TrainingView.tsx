@@ -1,0 +1,202 @@
+// Training-Tab (Schritt 6.2): Spezialisten-Liste, XP-Balken, Level, Verlaufskurve, Gehirn-Viewer.
+// Mit Mock-Daten (Schritt 6.3 bringt echte Daten).
+import { useState } from 'react'
+import MarkdownIt from 'markdown-it'
+import { MOCK_SPECIALISTS } from './training/mock'
+import { computeLevel } from './training/level'
+import type { TrainingSpecialist } from './training/mock'
+
+// markdown-it ohne Roh-HTML — kein XSS.
+const md = new MarkdownIt({ html: false, linkify: true })
+
+// ---- Sparkline (SVG) -------------------------------------------------------
+
+interface SparklineProps {
+  scores: number[]
+  /** Breite der SVG-Ausgabe in px. */
+  width: number
+  /** Höhe der SVG-Ausgabe in px. */
+  height: number
+}
+
+function Sparkline({ scores, width, height }: SparklineProps): JSX.Element {
+  if (scores.length === 0) {
+    return (
+      <span className="training__sparkline-empty">noch keine Läufe</span>
+    )
+  }
+
+  // x gleichmäßig verteilt, y invertiert (oben = hoher Score).
+  const points = scores
+    .map((score, i) => {
+      const x =
+        scores.length === 1
+          ? width / 2
+          : (i / (scores.length - 1)) * width
+      const y = height - (score / 100) * height
+      return `${x.toFixed(1)},${y.toFixed(1)}`
+    })
+    .join(' ')
+
+  return (
+    <svg
+      className="training__sparkline"
+      viewBox={`0 0 ${width} ${height}`}
+      width={width}
+      height={height}
+      aria-hidden="true"
+    >
+      <polyline
+        points={points}
+        fill="none"
+        stroke="var(--c-cyan)"
+        strokeWidth="2"
+        strokeLinejoin="round"
+        strokeLinecap="round"
+      />
+    </svg>
+  )
+}
+
+// ---- Spezialist-Karte -------------------------------------------------------
+
+interface SpecialistCardProps {
+  specialist: TrainingSpecialist
+  active: boolean
+  onClick: () => void
+}
+
+function SpecialistCard({ specialist, active, onClick }: SpecialistCardProps): JSX.Element {
+  const { level, rollingAvg, progress } = computeLevel(specialist.scores)
+  const isUntrained = level === 0 && specialist.scores.length === 0
+  const nextLevel = level + 1
+
+  // XP-Balken-Beschriftung.
+  let xpLabel: string
+  if (level === 5) {
+    xpLabel = `Ø ${rollingAvg.toFixed(0)} — Meister`
+  } else if (isUntrained) {
+    xpLabel = 'Noch kein Training'
+  } else {
+    xpLabel = `Ø ${rollingAvg.toFixed(0)} → L${nextLevel}`
+  }
+
+  return (
+    <button
+      type="button"
+      className={`training__card${active ? ' training__card--active' : ''}`}
+      onClick={onClick}
+    >
+      <div className="training__card-top">
+        <span className="training__name">{specialist.name}</span>
+        <span
+          className={`training__badge${level === 0 ? ' training__badge--zero' : ''}`}
+        >
+          {level === 0 ? 'untrainiert' : `Lv ${level}`}
+        </span>
+      </div>
+      <span className="training__domain">{specialist.domain}</span>
+      <div className="training__xp">
+        <div
+          className="training__xp-bar"
+          style={{ width: `${(progress * 100).toFixed(1)}%` }}
+          role="progressbar"
+          aria-valuenow={Math.round(progress * 100)}
+          aria-valuemin={0}
+          aria-valuemax={100}
+        />
+      </div>
+      <div className="training__xp-label">{xpLabel}</div>
+      <Sparkline scores={specialist.scores} width={120} height={28} />
+    </button>
+  )
+}
+
+// ---- Detailansicht ----------------------------------------------------------
+
+interface DetailProps {
+  specialist: TrainingSpecialist
+}
+
+function SpecialistDetail({ specialist }: DetailProps): JSX.Element {
+  const { level, rollingAvg, runs, progress } = computeLevel(specialist.scores)
+  const brainHtml = specialist.brain ? md.render(specialist.brain) : ''
+
+  return (
+    <div className="training__detail">
+      <h2 className="training__detail-title">
+        {specialist.name}
+        <span className="training__detail-domain"> · {specialist.domain}</span>
+      </h2>
+
+      {/* Level + XP-Infos */}
+      <div className="training__detail-meta">
+        <span className="training__detail-level">
+          {level === 0 ? 'untrainiert' : `Level ${level}`}
+        </span>
+        <span className="training__detail-runs">{runs} Läufe gesamt</span>
+        {runs > 0 && (
+          <span className="training__detail-avg">
+            Ø {rollingAvg.toFixed(1)} (letztes Fenster)
+          </span>
+        )}
+        {level < 5 && level > 0 && (
+          <span className="training__detail-progress">
+            {(progress * 100).toFixed(0)} % zu L{level + 1}
+          </span>
+        )}
+        {level === 5 && (
+          <span className="training__detail-progress training__detail-progress--max">Meister</span>
+        )}
+      </div>
+
+      {/* Große Verlaufskurve */}
+      <div className="training__chart">
+        {specialist.scores.length === 0 ? (
+          <p className="training__chart-empty">Noch keine Läufe aufgezeichnet.</p>
+        ) : (
+          <Sparkline scores={specialist.scores} width={400} height={80} />
+        )}
+      </div>
+
+      {/* Gehirn-Viewer */}
+      <h3 className="training__brain-title">Gehirn</h3>
+      {specialist.brain ? (
+        <div
+          className="training__brain gehirn__content"
+          // eslint-disable-next-line react/no-danger
+          dangerouslySetInnerHTML={{ __html: brainHtml }}
+        />
+      ) : (
+        <p className="training__brain-empty">Noch keine Lessons im Gehirn.</p>
+      )}
+    </div>
+  )
+}
+
+// ---- Haupt-View -------------------------------------------------------------
+
+export function TrainingView(): JSX.Element {
+  const [selectedIndex, setSelectedIndex] = useState(0)
+  const selected = MOCK_SPECIALISTS[selectedIndex]
+
+  return (
+    <div className="training">
+      {/* Linke Spalte: Spezialisten-Liste */}
+      <nav className="training__list" aria-label="Spezialisten">
+        <h2 className="training__list-title">★ Training</h2>
+        {MOCK_SPECIALISTS.map((s, i) => (
+          <SpecialistCard
+            key={s.name}
+            specialist={s}
+            active={i === selectedIndex}
+            onClick={() => setSelectedIndex(i)}
+          />
+        ))}
+      </nav>
+
+      {/* Rechter Bereich: Detail */}
+      {selected && <SpecialistDetail specialist={selected} />}
+    </div>
+  )
+}

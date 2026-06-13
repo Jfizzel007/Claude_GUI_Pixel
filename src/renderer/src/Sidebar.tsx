@@ -28,7 +28,7 @@ export const TABS: TabInfo[] = [
   { id: 'ordner', label: 'Ordner', icon: '📁', soon: 'Ordner-Verwaltung — die Ordnerwahl ist schon im Dashboard-Kopf' },
   { id: 'todos', label: 'TODOs', icon: '☑' },
   { id: 'notizen', label: 'Notizen', icon: '✎' },
-  { id: 'training', label: 'Training', icon: '★', soon: 'Training / XP-System — Meilenstein 6' }
+  { id: 'training', label: 'Training', icon: '★' }
 ]
 
 export type ThemeName = 'chunky' | 'milady' | 'pastell' | 'minimal'
