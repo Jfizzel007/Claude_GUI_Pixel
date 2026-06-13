@@ -2,6 +2,20 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-13 — 0.3 erledigt: Electron-Grundgerüst läuft (Fenster offen)
+- **Gate 0.3 grün (visuell bestätigt per Screenshot):** `npm run verify` (typecheck strict + lint)
+  grün, `npm run build` baut main/preload/renderer, `npm start` öffnet das Fenster „Claude GUI Pixel".
+- **Stack:** electron-vite 2 + Vite 5 + React 18 + TS 5.5 (strict) + ESLint 8. main/preload/renderer
+  getrennt, `contextIsolation: true`, Renderer ohne Node (Preload-Bridge minimal, IPC ab M1).
+  Framework-Wahl dokumentiert → [[decisions/ui-framework-react]].
+- **Stolperstein gelöst (area: infra):** Start-Crash durch `ELECTRON_RUN_AS_NODE=1` aus dem
+  VSCode-Terminal → Launcher `scripts/launch.mjs` bereinigt die Variable.
+  Lesson: [[lessons/electron-run-as-node-vscode]].
+- Follow-up: `npm audit` meldet 4 Findings (2 moderate/2 high, transitiv) — bewusst nicht blind
+  `--force`-gefixt; später prüfen. ESLint 8 ist EOL (Migration auf Flat-Config 9 später möglich).
+- **Nächster Schritt:** 0.4 (OS-Weiche `src/main/platform.ts`; Gate prüft per grep: kein
+  `process.platform` außerhalb des Moduls).
+
 ## 2026-06-13 — 0.2 erledigt: Windows-Dev-Umgebung steht
 - **Gate 0.2 grün:** in PowerShell laufen `node` v24.13.0 (aktuelle LTS-Linie), `npm` 11.11.0,
   `git` 2.50.1, `claude` 2.1.168. Max-Abo-Login aktiv (Session läuft darin). Nichts nachzuinstallieren.

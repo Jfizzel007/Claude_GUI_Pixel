@@ -11,9 +11,11 @@ Einstiegspunkt in den Vault. Hier die wichtigsten Seiten verlinken und aktuell h
 - [[decisions/tech-stack-electron]] — Electron + TypeScript + Agent SDK; Wechselkriterien zu Tauri
 - [[decisions/integration-max-abo]] — Max-Abo-Login statt API-Key; Fallback CLI-Stream-JSON
 - [[decisions/cross-platform-ein-codebase]] — ein Repo für Windows + CachyOS; platform.ts als einzige OS-Weiche
+- [[decisions/ui-framework-react]] — React im Renderer (Begründung & Wechselkriterium zu Svelte)
 
 ## Lessons Learned
 <!-- entstehen ab der ersten Arbeitssession; mit area: ui|engine|art|training|infra|general -->
+- [[lessons/electron-run-as-node-vscode]] — `area: infra` · electron-vite-Start-Crash durch ELECTRON_RUN_AS_NODE (VSCode-Terminal)
 
 ## Entities
 <!-- Kernbausteine, sobald sie existieren: chat-panel, event-mapper, sprite-player, training-tab … -->
