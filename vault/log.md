@@ -2,6 +2,27 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-13 — 1.3 erledigt: Ordnerwahl setzt die Session-cwd 🎉
+- **Gate 1.3 grün (visuell bestätigt per Screenshot):** „Ordner wählen" → nativer Dialog → Pfad
+  **mit Leerzeichen** (`C:\Users\user\Test Ordner`) erscheint im Header; während laufender Antwort
+  ist der Button **ausgegraut + Sperr-Cursor** (Wechsel verhindert). cwd-Wirksamkeit zusätzlich per
+  Code-Review belegt (`currentCwd` → `query({cwd})`).
+- **Architektur:** IPC `folder:get`/`folder:choose` (`src/shared/agent.ts`), Modul-State
+  `currentCwd` im Hauptprozess (`src/main/ipc.ts`, init Home; `runQuery` nutzt ihn), Backend-
+  busy-Guard bei laufender Query, `dialog.showOpenDialog` an das Fenster geparented; Preload-Bridge
+  `window.api.folder`; Header zeigt Pfad (ellipsis + `title`), Button `disabled={running}` + 3-s-
+  busyHint. Umsetzung an `builder`-Subagent (Sonnet) delegiert, vom Orchestrator gegengeprüft.
+- **Entscheidung (User):** cwd-Gate per **Lese-Tool** bewiesen, Tools bleiben **read-only** — kein
+  ungebremstes Schreiben vor dem Permission-Schalter. Der wörtliche „test.txt anlegen"-Schreibtest
+  wandert nach **1.4** (dann ermöglicht `acceptEdits` ihn sicher).
+- **M7-Notiz (CachyOS):** `folderChoose` schließt sich nicht explizit gegen `agentSend` aus — auf
+  Windows deckt die Fenster-**Modalität** des Dialogs das ab; unter GTK/Linux in 7.2 prüfen (ggf.
+  `dialogOpen`-Flag). Kein 1.3-Blocker (Review: PASS).
+- 39/39 Vitest grün, `verify` + `build` grün; adversariales Review (reviewer, read-only) **PASS**
+  (Race-Szenarien einzeln durchgerechnet); `src/main/agent.ts` nachweislich unverändert read-only.
+- **Nächster Schritt:** 1.4 (Permission-Schalter default/acceptEdits/plan/bypass — Opus,
+  sicherheitsrelevant; holt auch den Schreibtest aus 1.3 nach).
+
 ## 2026-06-13 — 1.2 erledigt: Tool-Events als grafische Blöcke 🎉
 - **Gate 1.2 grün (visuell bestätigt per Screenshot):** „Lies CLAUDE.md und fasse zusammen" →
   aufklappbarer **Read**-Block (Dateiname + Ergebnis, Status *läuft…*→*fertig*), danach die

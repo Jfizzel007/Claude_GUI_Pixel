@@ -9,6 +9,8 @@ function App(): JSX.Element {
   const [items, setItems] = useState<TranscriptItem[]>([])
   const [input, setInput] = useState('')
   const [running, setRunning] = useState(false)
+  const [cwd, setCwd] = useState('')
+  const [busyHint, setBusyHint] = useState(false)
   const transcriptRef = useRef<HTMLDivElement>(null)
   const idRef = useRef(0)
 
@@ -18,6 +20,11 @@ function App(): JSX.Element {
     idRef.current += 1
     return `m${idRef.current}`
   }
+
+  // Beim Mount den aktuellen Ordner laden.
+  useEffect(() => {
+    void window.api.folder.get().then(setCwd)
+  }, [])
 
   // Den EINEN Eventstrom abonnieren und in Verlaufs-Items übersetzen (Logik in transcript.ts).
   useEffect(() => {
@@ -74,9 +81,36 @@ function App(): JSX.Element {
     await window.api.agent.stop()
   }
 
+  async function handleChooseFolder(): Promise<void> {
+    const result = await window.api.folder.choose()
+    if (result.status === 'changed') {
+      setCwd(result.cwd)
+    } else if (result.status === 'busy') {
+      setBusyHint(true)
+      setTimeout(() => setBusyHint(false), 3000)
+    }
+    // canceled -> nichts tun
+  }
+
   return (
     <div className="app">
-      <header className="app__header">Claude GUI Pixel — Chat (Schritt 1.2)</header>
+      <header className="app__header">
+        <span className="app__title">Claude GUI Pixel — Chat (Schritt 1.3)</span>
+        <div className="app__folder">
+          <span className="app__folder-path" title={cwd}>{cwd || '…'}</span>
+          {busyHint && (
+            <span className="app__folder-busy">Ordnerwechsel während laufender Antwort nicht möglich</span>
+          )}
+          <button
+            className="app__folder-btn"
+            onClick={() => void handleChooseFolder()}
+            disabled={running}
+            title="Arbeitsordner wählen"
+          >
+            Ordner wählen
+          </button>
+        </div>
+      </header>
       <div className="transcript" ref={transcriptRef}>
         {items.length === 0 && <p className="hint">Stelle Claude eine Frage…</p>}
         {items.map((item) =>

@@ -42,13 +42,27 @@ export interface AgentApi {
   onEvent: (callback: (event: AgentEvent) => void) => () => void
 }
 
+/** Ergebnis eines Ordner-Wahl-Dialogs. */
+export type ChooseFolderResult =
+  | { status: 'changed'; cwd: string } // neuer Ordner gesetzt
+  | { status: 'canceled'; cwd: string } // Dialog abgebrochen -> cwd unverändert
+  | { status: 'busy'; cwd: string } // laufende Query -> Wechsel verweigert
+
+export interface FolderApi {
+  get: () => Promise<string>
+  choose: () => Promise<ChooseFolderResult>
+}
+
 export interface ExposedApi {
   agent: AgentApi
+  folder: FolderApi
 }
 
 /** IPC-Kanalnamen zentral — main und preload teilen sie, kein Vertippen. */
 export const IPC = {
   agentSend: 'agent:send',
   agentStop: 'agent:stop',
-  agentEvent: 'agent:event'
+  agentEvent: 'agent:event',
+  folderGet: 'folder:get',
+  folderChoose: 'folder:choose'
 } as const

@@ -1,7 +1,7 @@
-import { app, ipcMain } from 'electron'
+import { app, dialog, ipcMain } from 'electron'
 import type { BrowserWindow } from 'electron'
 import { IPC } from '../shared/agent'
-import type { AgentEvent, SendResult } from '../shared/agent'
+import type { AgentEvent, ChooseFolderResult, SendResult } from '../shared/agent'
 import { runQuery } from './agent'
 
 // 1.1: genau eine aktive Query. `stopped` entkoppelt die UI-Reaktion von der (trägen)
@@ -12,6 +12,9 @@ interface Session {
 }
 
 let current: Session | null = null
+
+// 1.3: Arbeitsordner — Startwert ist der Home-Ordner des Benutzers.
+let currentCwd = app.getPath('home')
 
 export function registerAgentIpc(window: BrowserWindow): void {
   const sendEvent = (event: AgentEvent): void => {
@@ -38,7 +41,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
     }
 
     try {
-      await runQuery(prompt, { onEvent, abortController: session.abort, cwd: app.getPath('home') })
+      await runQuery(prompt, { onEvent, abortController: session.abort, cwd: currentCwd })
     } finally {
       // Slot nur freigeben, wenn ihn nicht bereits Stop/eine neue Query übernommen hat.
       if (current === session) current = null
@@ -55,5 +58,24 @@ export function registerAgentIpc(window: BrowserWindow): void {
     // UI sofort einfrieren: ein einziges aborted melden; weitere SDK-Events sind ab jetzt verworfen.
     sendEvent({ kind: 'aborted' })
     return true
+  })
+
+  // 1.3: Ordner-Handlers.
+  ipcMain.handle(IPC.folderGet, (): string => currentCwd)
+
+  ipcMain.handle(IPC.folderChoose, async (): Promise<ChooseFolderResult> => {
+    // Wechsel während laufender Query verweigern (Backend-Sicherheitsnetz).
+    if (current !== null) {
+      return { status: 'busy', cwd: currentCwd }
+    }
+    const result = await dialog.showOpenDialog(window, {
+      properties: ['openDirectory'],
+      defaultPath: currentCwd
+    })
+    if (result.canceled || result.filePaths.length === 0) {
+      return { status: 'canceled', cwd: currentCwd }
+    }
+    currentCwd = result.filePaths[0]
+    return { status: 'changed', cwd: currentCwd }
   })
 }
