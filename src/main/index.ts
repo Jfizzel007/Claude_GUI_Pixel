@@ -1,9 +1,23 @@
 import { app, shell, BrowserWindow } from 'electron'
 import { join } from 'path'
+import { registerAgentIpc } from './ipc'
 
 // Hinweis: Keine direkten OS-Abfragen hier — die OS-Weiche lebt allein in
 // src/main/platform.ts (per Gate 0.4 erzwungen).
-function createWindow(): void {
+
+// Max-Abo erzwingen: ein gesetzter ANTHROPIC_API_KEY würde das Abo übersteuern und über die
+// kostenpflichtige API abrechnen. Dieses Projekt nutzt ausschließlich das Max-Abo ->
+// Key im App-Prozess entfernen (betrifft nur diesen Prozess, nicht die Shell des Users).
+function enforceSubscriptionAuth(): void {
+  if (process.env['ANTHROPIC_API_KEY']) {
+    Reflect.deleteProperty(process.env, 'ANTHROPIC_API_KEY')
+    console.warn('[auth] ANTHROPIC_API_KEY entfernt — Max-Abo wird erzwungen.')
+  } else {
+    console.log('[auth] Kein ANTHROPIC_API_KEY gesetzt — Max-Abo wird genutzt.')
+  }
+}
+
+function createWindow(): BrowserWindow {
   const mainWindow = new BrowserWindow({
     width: 1280,
     height: 800,
@@ -35,10 +49,15 @@ function createWindow(): void {
   } else {
     void mainWindow.loadFile(join(__dirname, '../renderer/index.html'))
   }
+
+  return mainWindow
 }
 
 void app.whenReady().then(() => {
-  createWindow()
+  enforceSubscriptionAuth()
+
+  const mainWindow = createWindow()
+  registerAgentIpc(mainWindow)
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()

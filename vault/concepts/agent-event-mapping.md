@@ -33,4 +33,11 @@ während dessen Laufzeit, schläft bei Subagent-Ende. Delegation wird dadurch si
   (Fallback aus [[../decisions/integration-max-abo]]) eingespeist werden können.
 - Sprechblasen mit Queue/Drosselung (viele Events schnell hintereinander → keine Blasen-Flut).
 
+## Umsetzung (ab Schritt 1.1)
+- Normalisierter Eventstrom + Typen: `src/shared/agent.ts` (`AgentEvent`). Reine Mapping-Funktion
+  `mapSdkMessage()` in `src/main/agent.ts` (quellen-neutral, `unknown`-Eingabe, unbekannt → `[]`).
+  IPC-Verteilung: `src/main/ipc.ts` (`agent:event` → Renderer). Bisher abgebildet: `status` ·
+  `text` · `done` · `error` · `aborted`. Tool-Events folgen in 1.2.
+- Siehe [[../lessons/agent-sdk-integration]] · [[../lessons/stop-abort-responsiveness]].
+
 Verknüpft: [[../index]] · [[../sources/pi-emote]]

@@ -18,7 +18,9 @@
     "test": "vitest run",
     "verify": "npm run typecheck && npm run lint && npm run test"
   },
-  "dependencies": {},
+  "dependencies": {
+    "@anthropic-ai/claude-agent-sdk": "^0.3.177"
+  },
   "devDependencies": {
     "@types/node": "^20.14.0",
     "@types/react": "^18.3.3",

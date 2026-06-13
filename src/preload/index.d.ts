@@ -1,7 +1,7 @@
-export {}
+import type { ExposedApi } from '../shared/agent'
 
 declare global {
   interface Window {
-    api: Record<string, never>
+    api: ExposedApi
   }
 }

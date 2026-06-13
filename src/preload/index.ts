@@ -1,7 +1,22 @@
-import { contextBridge } from 'electron'
+import { contextBridge, ipcRenderer } from 'electron'
+import type { IpcRendererEvent } from 'electron'
+import { IPC } from '../shared/agent'
+import type { AgentEvent, ExposedApi, SendResult } from '../shared/agent'
 
-// Minimale, sichere Bridge Haupt<->Renderer. Wird in Meilenstein 1 (IPC) ausgebaut.
-// Der Renderer hat keinen direkten Node-Zugriff (contextIsolation: true).
-const api = {}
+// Sichere Bridge Haupt<->Renderer. Der Renderer bekommt KEINEN direkten ipcRenderer-/Node-Zugriff
+// (contextIsolation: true) — nur diese schmale, getypte Oberfläche.
+const api: ExposedApi = {
+  agent: {
+    send: (prompt: string): Promise<SendResult> => ipcRenderer.invoke(IPC.agentSend, prompt),
+    stop: (): Promise<boolean> => ipcRenderer.invoke(IPC.agentStop),
+    onEvent: (callback: (event: AgentEvent) => void): (() => void) => {
+      const listener = (_event: IpcRendererEvent, payload: AgentEvent): void => callback(payload)
+      ipcRenderer.on(IPC.agentEvent, listener)
+      return () => {
+        ipcRenderer.removeListener(IPC.agentEvent, listener)
+      }
+    }
+  }
+}
 
 contextBridge.exposeInMainWorld('api', api)

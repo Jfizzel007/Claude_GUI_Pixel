@@ -2,6 +2,19 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-13 — 1.1 erledigt: Claude-Chat streamt im Fenster (über Max-Abo) 🎉
+- **Gate 1.1 grün (visuell bestätigt):** Frage → Antwort streamt live; Stop greift sofort & sauber
+  (auch beim „Denken"); kein Crash; Neu-Senden ok. Max-Abo-Auth auf Windows bestätigt.
+- **Architektur:** quellen-neutraler Eventstrom (`src/shared/agent.ts`), reine testbare
+  `mapSdkMessage()` (`src/main/agent.ts`), IPC `agent:send/stop/event` (`src/main/ipc.ts`),
+  Preload-Bridge `window.api.agent`, minimaler React-Chat. SDK NUR im Hauptprozess, contextIsolation.
+- **Stolpersteine gelöst:** SDK ist ESM-only → dyn. `import()` aus CJS-Main (sonst ERR_REQUIRE_ESM);
+  `ANTHROPIC_API_KEY` defensiv gelöscht (Max-Abo-Schutz); Stop-Latenz durch UI-Entkopplung behoben.
+  Lessons: [[lessons/agent-sdk-integration]] · [[lessons/stop-abort-responsiveness]]; Auth-Ergebnis
+  in [[decisions/integration-max-abo]] nachgetragen.
+- 8/8 Vitest-Tests grün, `npm run verify` + `build` grün; `npm audit --omit=dev` weiter 0 Findings.
+- **Nächster Schritt:** 1.2 (Tool-Events als grafische Blöcke im Verlauf).
+
 ## 2026-06-13 — 0.4 erledigt: OS-Weiche platform.ts + Vitest → Meilenstein 0 fertig 🎉
 - **Gate 0.4 grün:** `src/main/platform.ts` als einzige OS-Weiche (Shell win32→powershell.exe /
   linux→bash; System-Root C:\ bzw. /). Reine, für BEIDE Zweige testbare Funktionen → 4 Vitest-Tests

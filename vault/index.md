@@ -17,6 +17,8 @@ Einstiegspunkt in den Vault. Hier die wichtigsten Seiten verlinken und aktuell h
 <!-- entstehen ab der ersten Arbeitssession; mit area: ui|engine|art|training|infra|general -->
 - [[lessons/electron-run-as-node-vscode]] — `area: infra` · electron-vite-Start-Crash durch ELECTRON_RUN_AS_NODE (VSCode-Terminal)
 - [[lessons/git-commit-message-powershell]] — `area: infra` · Windows/PowerShell: Commit-Message per `git commit -F` statt `-m`
+- [[lessons/agent-sdk-integration]] — `area: engine` · Agent SDK in Electron: ESM-only via dyn. import(), Max-Abo, Streaming
+- [[lessons/stop-abort-responsiveness]] — `area: engine` · „Stop" sofort wirken lassen (UI vom SDK-Abbruch entkoppeln)
 
 ## Entities
 <!-- Kernbausteine, sobald sie existieren: chat-panel, event-mapper, sprite-player, training-tab … -->
