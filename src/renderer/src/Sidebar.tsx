@@ -26,8 +26,8 @@ export const TABS: TabInfo[] = [
   { id: 'skills', label: 'Skills', icon: '✦' },
   { id: 'werkzeuge', label: 'Werkzeuge', icon: '🧰' },
   { id: 'ordner', label: 'Ordner', icon: '📁', soon: 'Ordner-Verwaltung — die Ordnerwahl ist schon im Dashboard-Kopf' },
-  { id: 'todos', label: 'TODOs', icon: '☑', soon: 'TODO-Liste — Schritt 3.3' },
-  { id: 'notizen', label: 'Notizen', icon: '✎', soon: 'Notizen / zukünftige Projekte — Schritt 3.3' },
+  { id: 'todos', label: 'TODOs', icon: '☑' },
+  { id: 'notizen', label: 'Notizen', icon: '✎' },
   { id: 'training', label: 'Training', icon: '★', soon: 'Training / XP-System — Meilenstein 6' }
 ]
 

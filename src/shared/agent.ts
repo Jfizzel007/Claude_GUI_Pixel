@@ -152,6 +152,20 @@ export interface CatalogApi {
   skills: () => Promise<CatalogEntry[]>
 }
 
+/** Ein TODO-Eintrag (Schritt 3.3). KEIN id im Persistenz-Format — id wird nur im Renderer für React-Keys erzeugt. */
+export interface TodoItem {
+  text: string
+  done: boolean
+}
+
+/** TODOs- und Notizen-API (Schritt 3.3). Daten als Markdown-Dateien im userData-Ordner. */
+export interface NotesApi {
+  readTodos: () => Promise<TodoItem[]>
+  writeTodos: (items: TodoItem[]) => Promise<void>
+  readNote: () => Promise<string>
+  writeNote: (content: string) => Promise<void>
+}
+
 export interface ExposedApi {
   agent: AgentApi
   folder: FolderApi
@@ -159,6 +173,7 @@ export interface ExposedApi {
   tools: ToolsApi
   terminal: TerminalApi
   catalog: CatalogApi
+  notes: NotesApi
 }
 
 /** IPC-Kanalnamen zentral — main und preload teilen sie, kein Vertippen. */
@@ -176,6 +191,10 @@ export const IPC = {
   toolsSetEnabled: 'tools:set-enabled',
   catalogAgents: 'catalog:agents',
   catalogSkills: 'catalog:skills',
+  notesReadTodos: 'notes:read-todos',
+  notesWriteTodos: 'notes:write-todos',
+  notesReadNote: 'notes:read-note',
+  notesWriteNote: 'notes:write-note',
   terminalStart: 'terminal:start',
   terminalData: 'terminal:data',
   terminalInput: 'terminal:input',

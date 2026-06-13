@@ -5,6 +5,8 @@ import type { Tab, ThemeName } from './Sidebar'
 import { ChatView } from './ChatView'
 import { CatalogView } from './CatalogView'
 import { ToolsView } from './ToolsView'
+import { TodosView } from './TodosView'
+import { NotesView } from './NotesView'
 import { TabPlaceholder } from './TabPlaceholder'
 
 function loadTheme(): ThemeName {
@@ -44,7 +46,9 @@ function App(): JSX.Element {
         {activeTab === 'werkzeuge' && <ToolsView />}
         {activeTab === 'agents' && <CatalogView kind="agents" />}
         {activeTab === 'skills' && <CatalogView kind="skills" />}
-        {activeTab !== 'dashboard' && activeTab !== 'werkzeuge' && activeTab !== 'agents' && activeTab !== 'skills' && <TabPlaceholder tab={activeTab} />}
+        {activeTab === 'todos' && <TodosView />}
+        {activeTab === 'notizen' && <NotesView />}
+        {activeTab !== 'dashboard' && activeTab !== 'werkzeuge' && activeTab !== 'agents' && activeTab !== 'skills' && activeTab !== 'todos' && activeTab !== 'notizen' && <TabPlaceholder tab={activeTab} />}
       </main>
     </div>
   )

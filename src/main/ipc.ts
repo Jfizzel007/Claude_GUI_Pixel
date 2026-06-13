@@ -1,3 +1,4 @@
+import * as path from 'path'
 import { app, dialog, ipcMain } from 'electron'
 import type { BrowserWindow } from 'electron'
 import { BUILTIN_TOOLS, IPC } from '../shared/agent'
@@ -14,6 +15,8 @@ import type {
 import type { CanUseTool, PermissionResult } from '@anthropic-ai/claude-agent-sdk'
 import { runQuery } from './agent'
 import { listAgents, listSkills } from './catalog'
+import { readTodos, writeTodos, readNote, writeNote } from './notes'
+import type { TodoItem } from '../shared/agent'
 
 // 1.1: genau eine aktive Query. `stopped` entkoppelt die UI-Reaktion von der (trägen)
 // SDK-Abwicklung: nach Stop werden gepufferte Events verworfen und der Slot sofort freigegeben.
@@ -194,4 +197,31 @@ export function registerAgentIpc(window: BrowserWindow): void {
   ipcMain.handle(IPC.catalogSkills, (): CatalogEntry[] =>
     listSkills(app.getPath('home'), getCurrentCwd())
   )
+
+  // 3.3: TODOs und Notizen — Dateien im userData-Ordner, überleben App-Neustarts.
+  const userDataDir = app.getPath('userData')
+  const todosPath = path.join(userDataDir, 'todos.md')
+  const notizPath = path.join(userDataDir, 'notizen.md')
+
+  ipcMain.handle(IPC.notesReadTodos, (): TodoItem[] => readTodos(todosPath))
+
+  ipcMain.handle(IPC.notesWriteTodos, (_event, items: unknown): void => {
+    if (!Array.isArray(items)) return
+    const valid: TodoItem[] = (items as unknown[])
+      .filter(
+        (item): item is TodoItem =>
+          typeof item === 'object' &&
+          item !== null &&
+          typeof (item as Record<string, unknown>).text === 'string' &&
+          typeof (item as Record<string, unknown>).done === 'boolean'
+      )
+    writeTodos(todosPath, valid)
+  })
+
+  ipcMain.handle(IPC.notesReadNote, (): string => readNote(notizPath))
+
+  ipcMain.handle(IPC.notesWriteNote, (_event, content: unknown): void => {
+    if (typeof content !== 'string') return
+    writeNote(notizPath, content)
+  })
 }

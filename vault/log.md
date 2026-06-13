@@ -2,6 +2,26 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-13 — 3.3 erledigt: TODOs- & Notizen-Tab (persistent) ☑✎
+- **Gate 3.3 grün (Persistenz keystroke-frei per Screenshot belegt):** Beide Tabs speichern als
+  Markdown im userData-Ordner (`app.getPath('userData')` = `…/Roaming/claude-gui-pixel/{todos.md,
+  notizen.md}`). Probe: Dateien vorab befüllt → App-Start lädt sie (READ-nach-Neustart ✅);
+  Checkbox-Klick auf eine offene Aufgabe schreibt sofort `- [x]` in `todos.md` (WRITE-on-Mutation ✅).
+  Notiz-Pre-Seed erscheint im Textfeld.
+- **Umsetzung (builder/Sonnet; Orchestrator: Architektur, Recon, Gate, Fix):** `main/notes.ts` —
+  electron-frei, reines `parseTodos`/`serializeTodos` (CRLF-fest, `# TODOs`-Header ignoriert) +
+  `read/write` (mkdir recursive, try/catch). `shared` `TodoItem`/`NotesApi` + IPC `notes:*`; `ipc.ts`
+  Handler (userData-Pfade, defensive Validierung); `preload` Bridge; `TodosView` (persistiert sofort
+  mit dem NEUEN Array → kein stale State) + `NotesView` (debounced Autosave) + Sidebar (`soon`
+  entfernt) + App-Routing + `.todos`/`.notes`-Tokens-CSS.
+- **Review (reviewer Opus/max): PASS-mit-Minor + 1 Major gefunden & GEFIXT:** NotesView verlor die
+  letzten <500 ms bei Tab-Wechsel (Cleanup machte nur `clearTimeout`). **Fix:** Speichern nur bei
+  echter Nutzereingabe (kein Save-nach-Laden) + Flush ausstehender Eingabe bei Unmount (`pendingRef`);
+  behebt zugleich den redundanten Save-nach-Laden (Minor). Re-verify grün.
+- 89/89 Vitest grün (+13 `notes.test.ts`), `verify` + `build` grün. **Meilenstein 3 (Kontrolle)
+  komplett.** Lesson: [[lessons/debounced-autosave-flush-unmount]].
+- **Nächster Schritt:** Meilenstein 4 — 4.1 (Vault-Auswahl + Markdown-Renderer + klickbare `[[Wikilinks]]`).
+
 ## 2026-06-13 — 3.2 erledigt: Agents- & Skills-Ansicht 🤖✦
 - **Gate 3.2 grün (GUI per Screenshot belegt):** Tabs „Agents" & „Skills" listen Einträge aus
   Benutzer-Ebene (`~/.claude`) + Projekt-Ebene (`<cwd>/.claude`) mit Name + Beschreibung. Skills

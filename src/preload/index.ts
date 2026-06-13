@@ -10,6 +10,7 @@ import type {
   PermissionMode,
   PermissionRequest,
   SendResult,
+  TodoItem,
   ToolInfo
 } from '../shared/agent'
 
@@ -53,6 +54,12 @@ const api: ExposedApi = {
   catalog: {
     agents: (): Promise<CatalogEntry[]> => ipcRenderer.invoke(IPC.catalogAgents),
     skills: (): Promise<CatalogEntry[]> => ipcRenderer.invoke(IPC.catalogSkills)
+  },
+  notes: {
+    readTodos: (): Promise<TodoItem[]> => ipcRenderer.invoke(IPC.notesReadTodos),
+    writeTodos: (items: TodoItem[]): Promise<void> => ipcRenderer.invoke(IPC.notesWriteTodos, items),
+    readNote: (): Promise<string> => ipcRenderer.invoke(IPC.notesReadNote),
+    writeNote: (content: string): Promise<void> => ipcRenderer.invoke(IPC.notesWriteNote, content)
   },
   terminal: {
     start: (cols: number, rows: number): Promise<void> => ipcRenderer.invoke(IPC.terminalStart, cols, rows),
