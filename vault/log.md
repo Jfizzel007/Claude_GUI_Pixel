@@ -2,6 +2,16 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-13 — 0.1 erledigt: Scaffold auf GitHub gepusht
+- **Gate 0.1 grün:** `git push -u origin main --force` → Remote `main` = `75c50f5` (alle 29
+  Scaffold-Dateien liegen auf `github.com/Jfizzel007/Claude_GUI_Pixel`).
+- **Stolperstein (area: infra):** Repo war *nicht* leer — GitHub hatte beim Anlegen einen
+  Auto-Commit `128d68a` „Initial commit" mit 2-Zeilen-`README.md`. Unabhängige Historie (kein
+  gemeinsamer Vorfahr) → normaler Push abgelehnt (non-fast-forward). Mit `--force` die wertlose
+  Stub-README überschrieben (User-OK eingeholt). Für den CachyOS-Klon irrelevant (klont `75c50f5`).
+- Hinweis: `git fetch`/`ls-remote` über HTTPS dauert hier ~30 s (Auth-Aushandlung) — kein Hänger.
+- **Nächster Schritt:** 0.2 (Windows-Dev-Umgebung: `node`/`git`/`claude --version` prüfen).
+
 ## 2026-06-13 — Cross-platform: Windows-Entwicklung startet (Prompt Master)
 - User-Wunsch: sofort auf Windows loslegen statt auf CachyOS zu warten. Entscheidung:
   **eine Codebase**, kein Fork → [[decisions/cross-platform-ein-codebase]].
