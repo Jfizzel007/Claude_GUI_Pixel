@@ -13,6 +13,7 @@ Einstiegspunkt in den Vault. Hier die wichtigsten Seiten verlinken und aktuell h
 - [[decisions/cross-platform-ein-codebase]] — ein Repo für Windows + CachyOS; platform.ts als einzige OS-Weiche
 - [[decisions/ui-framework-react]] — React im Renderer (Begründung & Wechselkriterium zu Svelte)
 - [[decisions/dependency-audit-deferral]] — npm-audit-Findings (Dev-Tooling) vorerst nicht fixen; Electron/Vite-Upgrade vor Release/M7
+- [[decisions/design-richtung-vier-themes]] — alle 4 Design-Richtungen als umschaltbare Themes (Wähler unten links); Token-Blaupause für 2.2
 
 ## Lessons Learned
 <!-- entstehen ab der ersten Arbeitssession; mit area: ui|engine|art|training|infra|general -->

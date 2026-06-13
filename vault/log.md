@@ -2,6 +2,22 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-13 — 2.1 erledigt: Vier Design-Richtungen → alle vier als Themes 🎨
+- **Gate 2.1 grün (visuell bestätigt):** 4 HTML-Richtungen im Browser; User-Entscheid: **alle vier
+  behalten** als umschaltbare Themes. Live-Demo `design/alle-themes.html` (Wähler unten links +
+  Dark/Light) vom User bestätigt: „Umschalten funktioniert perfekt, fürs Erste so lassen."
+- **Artefakte:** `design/` — `index.html` (Galerie mit iframe-Vorschauen), `richtung-1-bunt-chunky`,
+  `richtung-2-milady-hell`, `richtung-3-pastell-chibi`, `richtung-4-minimal-pixel`, `alle-themes.html`
+  (Live-Switcher). Alle eigenständig (Doppelklick im Browser), Google-Fonts-CDN, Dark/Light-Toggle.
+- **Umsetzung:** EINes Token-System (Farben **+** Outline-Stärke/Radius/Schatten/Szene-Intensität),
+  Theme = Body-Klasse; Hintergrund-Pixelszene je Theme eigene Baum-Palette. Layout aus der
+  User-Blaupause (Sidebar · Pixel-Szene hinter Chat · Terminal unten · 2 Charakter-Platzhalter).
+- **Routing:** Richtung 1 selbst gebaut (Vision-Anker + Vorlage), Richtungen 2–4 als Varianten
+  parallel via 3 builder-Subagenten (nur Paletten/Stil-Tokens getauscht) → kohärent (alle 13,3 KB).
+- **Decision:** [[decisions/design-richtung-vier-themes]] (inkl. Blaupause + 2.2-To-dos: Tokens in
+  React-App, Fonts lokal bündeln, Theme persistieren, Charaktere → 5.3).
+- **Nächster Schritt:** 2.2 (Design-Tokens + Pixel-Font + Theme-Switcher in der echten App).
+
 ## 2026-06-13 — 1.5 erledigt: Eingebettetes Terminal → MEILENSTEIN 1 KOMPLETT 🎉🎉
 - **Gate 1.5 grün (visuell bestätigt per Screenshot):** „Terminal"-Toggle öffnet ein echtes
   PowerShell-Panel; `Get-ChildItem` listet die Dateien im cwd. **Probe bestanden:** Chat

@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Claude GUI Pixel — Richtung 4: Minimal-Pixel</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Pixelify+Sans:wght@400;500;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      /* ---- Design-Tokens (Dark/Light = nur Paletten-Wechsel; Vorgriff auf 2.2) ---- */
+      :root {
+        --font-pixel: 'Press Start 2P', monospace;
+        --font-ui: 'Pixelify Sans', system-ui, sans-serif;
+        --outline: #d4d8e0;
+        --ow: 1px; /* Outline-Stärke (minimal) */
+        --radius: 8px;
+        --bg: #f4f5f8;
+        --bg2: #ffffff;
+        --panel: #ffffff;
+        --panel2: #f7f8fb;
+        --side: #ffffff;
+        --side-text: #2b2d42;
+        --side-active: #6a4c93;
+        --text: #2b2d42;
+        --muted: #8d99ae;
+        --c-yellow: #6a4c93;
+        --c-cyan: #6a4c93;
+        --c-red: #ef476f;
+        --c-pink: #6a4c93;
+        --c-green: #06d6a0;
+        --term-bg: #2b2d42;
+        --term-text: #e0e3ea;
+      }
+      body.dark {
+        --bg: #16181d;
+        --bg2: #1c1f26;
+        --panel: #20242c;
+        --panel2: #252a33;
+        --side: #1c1f26;
+        --side-text: #e8eaed;
+        --side-active: #9d7cd8;
+        --text: #e8eaed;
+        --muted: #8b94a3;
+        --outline: #353a45;
+        --term-bg: #0f1115;
+        --c-yellow: #9d7cd8;
+        --c-cyan: #9d7cd8;
+        --c-pink: #9d7cd8;
+      }
+
+      * { box-sizing: border-box; }
+      html, body { height: 100%; margin: 0; }
+      body {
+        font-family: var(--font-ui);
+        background:
+          repeating-linear-gradient(45deg, #00000008 0 12px, #00000000 12px 24px),
+          var(--bg);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 22px;
+        color: var(--text);
+        transition: background 0.2s;
+      }
+
+      /* ---- App-Fenster ---- */
+      .window {
+        width: min(1180px, 100%);
+        height: min(760px, 92vh);
+        display: grid;
+        grid-template-columns: 210px 1fr;
+        background: linear-gradient(160deg, var(--bg2), var(--bg));
+        border: var(--ow) solid var(--outline);
+        border-radius: var(--radius);
+        box-shadow: 0 1px 3px #0000000f;
+        overflow: hidden;
+      }
+
+      /* ---- Sidebar ---- */
+      .sidebar {
+        background: var(--side);
+        border-right: var(--ow) solid var(--outline);
+        padding: 14px 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .logo {
+        font-family: var(--font-pixel);
+        font-size: 13px;
+        line-height: 1.5;
+        text-align: center;
+        margin: 6px 2px 16px;
+      }
+      .logo b { display: block; }
+      .logo .l1 { color: var(--c-yellow); }
+      .logo .l2 { color: var(--c-cyan); }
+      .logo .l3 { color: var(--c-red); }
+      .logo b {
+        text-shadow: -2px -2px 0 var(--outline), 2px -2px 0 var(--outline),
+          -2px 2px 0 var(--outline), 2px 2px 0 var(--outline), 0 4px 0 var(--outline);
+      }
+      .nav { display: flex; flex-direction: column; gap: 5px; }
+      .nav a {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        padding: 8px 10px;
+        color: var(--side-text);
+        text-decoration: none;
+        font-size: 16px;
+        border: 2px solid transparent;
+        border-radius: 8px;
+      }
+      .nav a .ic { font-size: 15px; width: 18px; text-align: center; }
+      .nav a:hover { background: #00000008; }
+      .nav a.active {
+        background: transparent;
+        color: var(--side-active);
+        border-color: transparent;
+        border-left: 3px solid var(--side-active);
+        font-weight: 700;
+        box-shadow: none;
+      }
+
+      /* ---- Hauptbereich ---- */
+      .main { display: flex; flex-direction: column; min-width: 0; }
+      .topbar {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 14px;
+        border-bottom: var(--ow) solid var(--outline);
+        background: var(--panel2);
+      }
+      .title { font-family: var(--font-pixel); font-size: 11px; color: var(--text); }
+      .path {
+        font-size: 14px;
+        color: var(--muted);
+        background: var(--panel);
+        border: 2px solid var(--outline);
+        border-radius: 6px;
+        padding: 2px 8px;
+      }
+      .spacer { flex: 1; }
+      .chip {
+        font-size: 14px;
+        padding: 4px 10px;
+        border: 2px solid var(--outline);
+        border-radius: 8px;
+        background: var(--c-cyan);
+        color: #fff;
+        box-shadow: none;
+        cursor: pointer;
+      }
+      .chip.alt { background: var(--c-yellow); }
+      .chip.toggle { background: var(--panel); color: var(--text); }
+
+      /* ---- Bühne: Chat-Verlauf über dezenter Pixel-Szene ---- */
+      .stage { position: relative; flex: 1; overflow: hidden; }
+      .scenery {
+        position: absolute;
+        inset: 0;
+        opacity: 0.14;
+        pointer-events: none;
+        background-repeat: no-repeat;
+        background-position: bottom center;
+        background-size: cover;
+      }
+      .transcript {
+        position: relative;
+        z-index: 1;
+        height: 100%;
+        overflow-y: auto;
+        padding: 16px 18px 8px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .msg { max-width: 78%; }
+      .msg .who { font-size: 13px; color: var(--muted); margin-bottom: 2px; }
+      .bubble {
+        display: inline-block;
+        padding: 9px 12px;
+        font-size: 15px;
+        line-height: 1.4;
+        border: var(--ow) solid var(--outline);
+        border-radius: 12px;
+        background: var(--panel);
+        box-shadow: none;
+      }
+      .msg.user { align-self: flex-end; text-align: right; }
+      .msg.user .bubble { background: var(--c-pink); color: #fff; }
+      .tool {
+        border: var(--ow) solid var(--outline);
+        border-left: 7px solid var(--c-green);
+        border-radius: 10px;
+        background: var(--panel2);
+        box-shadow: none;
+        max-width: 78%;
+        overflow: hidden;
+      }
+      .tool .head {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        padding: 7px 10px;
+        font-size: 14px;
+      }
+      .tool .name { font-weight: 700; }
+      .tool .arg { color: var(--muted); font-size: 13px; }
+      .tool .status { margin-left: auto; color: var(--c-green); font-size: 13px; }
+
+      /* ---- Charaktere auf der Terminal-Oberkante ---- */
+      .chars {
+        position: relative;
+        height: 0;
+        z-index: 3;
+        display: flex;
+        justify-content: space-between;
+        padding: 0 40px;
+        pointer-events: none;
+      }
+      .char {
+        transform: translateY(-46px);
+        width: 56px;
+        height: 56px;
+        display: grid;
+        place-items: center;
+        font-size: 30px;
+        background: var(--panel);
+        border: var(--ow) solid var(--outline);
+        border-radius: 12px;
+        box-shadow: none;
+      }
+      .char small {
+        position: absolute;
+        transform: translateY(34px);
+        font-size: 10px;
+        color: var(--muted);
+        white-space: nowrap;
+      }
+
+      /* ---- Terminal ---- */
+      .terminal {
+        height: 150px;
+        background: var(--term-bg);
+        border-top: var(--ow) solid var(--outline);
+        color: var(--term-text);
+        font-family: 'Pixelify Sans', monospace;
+        font-size: 14px;
+        padding: 10px 12px;
+        overflow: hidden;
+      }
+      .terminal .ln { white-space: pre; }
+      .terminal .accent { color: var(--c-yellow); }
+      .cursor {
+        display: inline-block;
+        width: 8px;
+        height: 15px;
+        background: var(--term-text);
+        vertical-align: -2px;
+        animation: blink 1s steps(2) infinite;
+      }
+      @keyframes blink { 50% { opacity: 0; } }
+
+      /* ---- Eingabe ---- */
+      .composer {
+        display: flex;
+        gap: 10px;
+        padding: 10px 12px;
+        border-top: var(--ow) solid var(--outline);
+        background: var(--panel2);
+      }
+      .composer .field {
+        flex: 1;
+        border: var(--ow) solid var(--outline);
+        border-radius: 10px;
+        background: var(--panel);
+        padding: 8px 11px;
+        font-size: 15px;
+        color: var(--muted);
+      }
+      .send {
+        font-family: var(--font-pixel);
+        font-size: 10px;
+        padding: 0 16px;
+        border: var(--ow) solid var(--outline);
+        border-radius: 10px;
+        background: var(--c-yellow);
+        color: #fff;
+        box-shadow: none;
+        cursor: pointer;
+      }
+      .tag {
+        position: fixed;
+        top: 8px;
+        left: 8px;
+        font-family: var(--font-pixel);
+        font-size: 9px;
+        background: var(--outline);
+        color: #fff;
+        padding: 6px 8px;
+        border-radius: 6px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="tag">Richtung 4 — Minimal-Pixel</div>
+    <div class="window">
+      <aside class="sidebar">
+        <div class="logo">
+          <b class="l1">CLAUDE</b><b class="l2">GUI</b><b class="l3">PIXEL</b>
+        </div>
+        <nav class="nav">
+          <a class="active" href="#"><span class="ic">▣</span> Dashboard</a>
+          <a href="#"><span class="ic">🧠</span> Gehirn</a>
+          <a href="#"><span class="ic">🤖</span> Agents</a>
+          <a href="#"><span class="ic">✦</span> Skills</a>
+          <a href="#"><span class="ic">📁</span> Ordner</a>
+          <a href="#"><span class="ic">☑</span> TODOs</a>
+          <a href="#"><span class="ic">✎</span> Notizen</a>
+          <a href="#"><span class="ic">★</span> Training</a>
+        </nav>
+      </aside>
+
+      <main class="main">
+        <header class="topbar">
+          <span class="title">CLAUDE GUI PIXEL</span>
+          <span class="path">C:\Users\user\Projekte</span>
+          <span class="spacer"></span>
+          <span class="chip alt">Rechte: Fragen ▾</span>
+          <span class="chip">Terminal ▾</span>
+          <span class="chip toggle" onclick="document.body.classList.toggle('dark')">🌙 / ☀️</span>
+        </header>
+
+        <section class="stage">
+          <div class="scenery" id="scenery"></div>
+          <div class="transcript">
+            <div class="msg user">
+              <div class="who">Du</div>
+              <span class="bubble">Lies die README und fasse sie zusammen.</span>
+            </div>
+            <div class="msg">
+              <div class="who">Claude</div>
+              <span class="bubble">Klar! Ich schaue mir die Datei an…</span>
+            </div>
+            <div class="tool">
+              <div class="head">
+                <span>📖</span><span class="name">Read</span>
+                <span class="arg">README.md</span><span class="status">fertig ✓</span>
+              </div>
+            </div>
+            <div class="msg">
+              <div class="who">Claude</div>
+              <span class="bubble"
+                >Die README beschreibt ein Pixel-Art-Cockpit für Claude Code — Chat, sichtbare
+                Tools, Ordnerwahl und ein eingebettetes Terminal. 🌳</span
+              >
+            </div>
+          </div>
+        </section>
+
+        <div class="chars">
+          <div class="char">😈<small>Charakter 1 · Sprite folgt (5.3)</small></div>
+          <div class="char">🐱<small>Charakter 2 · Subagenten</small></div>
+        </div>
+
+        <section class="terminal">
+          <div class="ln">Windows PowerShell</div>
+          <div class="ln">PS C:\Users\user\Projekte&gt; <span class="accent">Get-ChildItem</span></div>
+          <div class="ln">  d----  src   d----  vault   -a---  PLAN.md</div>
+          <div class="ln">PS C:\Users\user\Projekte&gt; <span class="cursor"></span></div>
+        </section>
+
+        <div class="composer">
+          <div class="field">Frage eingeben… (Enter sendet)</div>
+          <button class="send">SENDEN</button>
+        </div>
+      </main>
+    </div>
+
+    <script>
+      // Dezente Pixel-Landschaft (herbstliche Bäume + Hügel) als Inline-SVG-Hintergrund.
+      const trees = (x, s, c1, c2, c3) =>
+        `<g transform="translate(${x},${70 - s * 22}) scale(${s})">
+           <rect x="14" y="40" width="6" height="12" fill="#7a5230"/>
+           <rect x="4" y="8" width="26" height="26" fill="${c1}"/>
+           <rect x="0" y="16" width="34" height="18" fill="${c2}"/>
+           <rect x="8" y="2" width="18" height="14" fill="${c3}"/>
+         </g>`;
+      const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='900' height='160' shape-rendering='crispEdges'>
+        <rect x='0' y='118' width='900' height='42' fill='#a3b18a'/>
+        <rect x='0' y='128' width='900' height='32' fill='#6a994e'/>
+        ${trees(40, 1.8, '#6a994e', '#386641', '#a7c957')}
+        ${trees(180, 1.3, '#bc4749', '#6a994e', '#f4a259')}
+        ${trees(320, 2.1, '#386641', '#6a994e', '#a7c957')}
+        ${trees(520, 1.5, '#f4a259', '#bc4749', '#ffd23f')}
+        ${trees(680, 1.9, '#6a994e', '#386641', '#a7c957')}
+        ${trees(820, 1.2, '#4a4e69', '#6a994e', '#bc4749')}
+      </svg>`;
+      document.getElementById('scenery').style.backgroundImage =
+        `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+    </script>
+  </body>
+</html>

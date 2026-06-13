@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Claude GUI Pixel — Alle 4 als umschaltbare Themes</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Pixelify+Sans:wght@400;500;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      /* ============================================================
+         EIN Token-System, vier Themes x Dark/Light.
+         Jede sichtbare Eigenschaft (Farbe, Outline-Stärke, Radius,
+         Schatten, Szene-Intensität) ist ein Token -> der Switcher
+         tauscht nur die Theme-Klasse am <body>. Blaupause für 2.2.
+         ============================================================ */
+      :root {
+        --font-pixel: 'Press Start 2P', monospace;
+        --font-ui: 'Pixelify Sans', system-ui, sans-serif;
+      }
+
+      /* ---------- Theme 1: Bunt-Chunky ---------- */
+      .t-chunky {
+        --outline: #1a1a2e; --ow: 3px; --radius: 14px;
+        --shadow: 3px 3px 0 var(--outline); --shadow-lg: 8px 8px 0 var(--outline);
+        --scenery-op: 0.28;
+        --bg: #bfe3f5; --bg2: #e6f7ff; --panel: #fffdf5; --panel2: #fff4d6;
+        --side: #6a4c93; --side-text: #fff4d6; --side-active: #ffd23f;
+        --text: #1a1a2e; --muted: #5a5a72;
+        --c-yellow: #ffd23f; --c-cyan: #3bc9f0; --c-red: #e63946; --c-pink: #ff5da2; --c-green: #6a994e;
+        --term-bg: #14142b; --term-text: #d6ffe0;
+      }
+      .t-chunky.dark {
+        --outline: #000010; --bg: #14122b; --bg2: #1d1a3d; --panel: #262344; --panel2: #2f2b52;
+        --side: #0f0d1f; --side-text: #e7defb; --side-active: #ff5da2; --text: #f0ecff; --muted: #a99fce;
+        --term-bg: #0b0a18;
+      }
+
+      /* ---------- Theme 2: Milady-Hell ---------- */
+      .t-milady {
+        --outline: #2d1b4e; --ow: 2px; --radius: 16px;
+        --shadow: 2px 2px 0 var(--outline); --shadow-lg: 6px 6px 0 var(--outline);
+        --scenery-op: 0.3;
+        --bg: #e9e0fb; --bg2: #f3edff; --panel: #ffffff; --panel2: #f0e8ff;
+        --side: #3d2a5c; --side-text: #f3edff; --side-active: #ff5da2;
+        --text: #2d1b4e; --muted: #6f5b97;
+        --c-yellow: #ffd23f; --c-cyan: #4cc9f0; --c-red: #ff5da2; --c-pink: #ff5da2; --c-green: #9b5de5;
+        --term-bg: #1e1233; --term-text: #d9c9ff;
+      }
+      .t-milady.dark {
+        --outline: #000010; --bg: #160c2b; --bg2: #241640; --panel: #2c1d4f; --panel2: #3a2860;
+        --side: #100722; --side-text: #e7defb; --side-active: #ff5da2; --text: #f0e6ff; --muted: #a99fce;
+        --term-bg: #0d0820;
+      }
+
+      /* ---------- Theme 3: Pastell-Chibi ---------- */
+      .t-pastell {
+        --outline: #b8a9c9; --ow: 2px; --radius: 20px;
+        --shadow: 0 4px 10px #00000018; --shadow-lg: 0 8px 20px #00000022;
+        --scenery-op: 0.32;
+        --bg: #fdf6ec; --bg2: #fff9f3; --panel: #ffffff; --panel2: #fdeef2;
+        --side: #a8dadc; --side-text: #3d405b; --side-active: #ffafcc;
+        --text: #4a4458; --muted: #8a8198;
+        --c-yellow: #ffe08a; --c-cyan: #a2d2ff; --c-red: #ff8fab; --c-pink: #ffafcc; --c-green: #95d5b2;
+        --term-bg: #3d405b; --term-text: #e9edf5;
+      }
+      .t-pastell.dark {
+        --outline: #6a5d7e; --bg: #2b2733; --bg2: #353041; --panel: #3d3850; --panel2: #46405a;
+        --side: #4a4458; --side-text: #f5eef5; --side-active: #ffafcc; --text: #f5eef5; --muted: #b8aec6;
+        --term-bg: #211d2b;
+      }
+
+      /* ---------- Theme 4: Minimal-Pixel ---------- */
+      .t-minimal {
+        --outline: #d4d8e0; --ow: 1px; --radius: 8px;
+        --shadow: none; --shadow-lg: 0 1px 3px #0000000f;
+        --scenery-op: 0.14;
+        --bg: #f4f5f8; --bg2: #ffffff; --panel: #ffffff; --panel2: #f7f8fb;
+        --side: #ffffff; --side-text: #2b2d42; --side-active: #6a4c93;
+        --text: #2b2d42; --muted: #8d99ae;
+        --c-yellow: #6a4c93; --c-cyan: #6a4c93; --c-red: #ef476f; --c-pink: #6a4c93; --c-green: #06d6a0;
+        --term-bg: #2b2d42; --term-text: #e0e3ea;
+      }
+      .t-minimal.dark {
+        --outline: #353a45; --bg: #16181d; --bg2: #1c1f26; --panel: #20242c; --panel2: #252a33;
+        --side: #1c1f26; --side-text: #e8eaed; --side-active: #9d7cd8; --text: #e8eaed; --muted: #8b94a3;
+        --term-bg: #0f1115;
+        --c-yellow: #9d7cd8; --c-cyan: #9d7cd8; --c-pink: #9d7cd8;
+      }
+
+      * { box-sizing: border-box; }
+      html, body { height: 100%; margin: 0; }
+      body {
+        font-family: var(--font-ui);
+        background: repeating-linear-gradient(45deg, #00000008 0 12px, #00000000 12px 24px), var(--bg);
+        display: flex; align-items: center; justify-content: center;
+        padding: 22px; color: var(--text);
+        transition: background 0.18s, color 0.18s;
+      }
+      .window {
+        width: min(1180px, 100%); height: min(770px, 94vh);
+        display: grid; grid-template-columns: 214px 1fr;
+        background: linear-gradient(160deg, var(--bg2), var(--bg));
+        border: var(--ow) solid var(--outline); border-radius: var(--radius);
+        box-shadow: var(--shadow-lg); overflow: hidden;
+      }
+      .sidebar {
+        background: var(--side); border-right: var(--ow) solid var(--outline);
+        padding: 14px 10px; display: flex; flex-direction: column; gap: 6px;
+      }
+      .logo { font-family: var(--font-pixel); font-size: 13px; line-height: 1.5; text-align: center; margin: 6px 2px 16px; }
+      .logo b { display: block; text-shadow: -2px -2px 0 var(--outline), 2px -2px 0 var(--outline), -2px 2px 0 var(--outline), 2px 2px 0 var(--outline), 0 4px 0 var(--outline); }
+      .logo .l1 { color: var(--c-yellow); } .logo .l2 { color: var(--c-cyan); } .logo .l3 { color: var(--c-red); }
+      .nav { display: flex; flex-direction: column; gap: 5px; }
+      .nav a { display: flex; align-items: center; gap: 9px; padding: 8px 10px; color: var(--side-text); text-decoration: none; font-size: 16px; border: 2px solid transparent; border-radius: 8px; }
+      .nav a .ic { font-size: 15px; width: 18px; text-align: center; }
+      .nav a:hover { background: #80808022; }
+      .nav a.active { background: var(--side-active); color: var(--outline); border-color: var(--outline); font-weight: 700; box-shadow: var(--shadow); }
+
+      /* ---- Theme-Wähler unten links (User-Wunsch) ---- */
+      .picker { margin-top: auto; padding-top: 10px; border-top: 2px dashed var(--side-text); display: flex; flex-direction: column; gap: 6px; }
+      .picker label { font-size: 12px; color: var(--side-text); opacity: 0.8; }
+      .picker select { font-family: var(--font-ui); font-size: 14px; padding: 5px 6px; border: 2px solid var(--outline); border-radius: 7px; background: var(--panel); color: var(--text); }
+      .picker .mode { font-size: 13px; padding: 5px 6px; border: 2px solid var(--outline); border-radius: 7px; background: var(--side-active); color: var(--outline); cursor: pointer; }
+
+      .main { display: flex; flex-direction: column; min-width: 0; }
+      .topbar { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: var(--ow) solid var(--outline); background: var(--panel2); }
+      .title { font-family: var(--font-pixel); font-size: 11px; }
+      .path { font-size: 14px; color: var(--muted); background: var(--panel); border: 2px solid var(--outline); border-radius: 6px; padding: 2px 8px; }
+      .spacer { flex: 1; }
+      .chip { font-size: 14px; padding: 4px 10px; border: 2px solid var(--outline); border-radius: 8px; background: var(--c-cyan); color: var(--outline); box-shadow: var(--shadow); }
+      .chip.alt { background: var(--c-yellow); }
+
+      .stage { position: relative; flex: 1; overflow: hidden; }
+      .scenery { position: absolute; inset: 0; opacity: var(--scenery-op); pointer-events: none; background-repeat: no-repeat; background-position: bottom center; background-size: cover; transition: opacity 0.18s; }
+      .transcript { position: relative; z-index: 1; height: 100%; overflow-y: auto; padding: 16px 18px 8px; display: flex; flex-direction: column; gap: 12px; }
+      .msg { max-width: 78%; } .msg .who { font-size: 13px; color: var(--muted); margin-bottom: 2px; }
+      .bubble { display: inline-block; padding: 9px 12px; font-size: 15px; line-height: 1.4; border: var(--ow) solid var(--outline); border-radius: 12px; background: var(--panel); box-shadow: var(--shadow); }
+      .msg.user { align-self: flex-end; text-align: right; } .msg.user .bubble { background: var(--c-pink); color: #fff; }
+      .tool { border: var(--ow) solid var(--outline); border-left: 7px solid var(--c-green); border-radius: 10px; background: var(--panel2); box-shadow: var(--shadow); max-width: 78%; }
+      .tool .head { display: flex; gap: 8px; align-items: center; padding: 7px 10px; font-size: 14px; }
+      .tool .name { font-weight: 700; } .tool .arg { color: var(--muted); font-size: 13px; } .tool .status { margin-left: auto; color: var(--c-green); font-size: 13px; }
+
+      .chars { position: relative; height: 0; z-index: 3; display: flex; justify-content: space-between; padding: 0 40px; pointer-events: none; }
+      .char { transform: translateY(-46px); width: 56px; height: 56px; display: grid; place-items: center; font-size: 30px; background: var(--panel); border: var(--ow) solid var(--outline); border-radius: 12px; box-shadow: var(--shadow); }
+      .char small { position: absolute; transform: translateY(34px); font-size: 10px; color: var(--muted); white-space: nowrap; }
+
+      .terminal { height: 150px; background: var(--term-bg); border-top: var(--ow) solid var(--outline); color: var(--term-text); font-family: 'Pixelify Sans', monospace; font-size: 14px; padding: 10px 12px; overflow: hidden; }
+      .terminal .ln { white-space: pre; } .terminal .accent { color: var(--c-yellow); }
+      .cursor { display: inline-block; width: 8px; height: 15px; background: var(--term-text); vertical-align: -2px; animation: blink 1s steps(2) infinite; }
+      @keyframes blink { 50% { opacity: 0; } }
+
+      .composer { display: flex; gap: 10px; padding: 10px 12px; border-top: var(--ow) solid var(--outline); background: var(--panel2); }
+      .composer .field { flex: 1; border: var(--ow) solid var(--outline); border-radius: 10px; background: var(--panel); padding: 8px 11px; font-size: 15px; color: var(--muted); }
+      .send { font-family: var(--font-pixel); font-size: 10px; padding: 0 16px; border: var(--ow) solid var(--outline); border-radius: 10px; background: var(--c-yellow); color: var(--outline); box-shadow: var(--shadow); cursor: pointer; }
+    </style>
+  </head>
+  <body class="t-chunky">
+    <div class="window">
+      <aside class="sidebar">
+        <div class="logo"><b class="l1">CLAUDE</b><b class="l2">GUI</b><b class="l3">PIXEL</b></div>
+        <nav class="nav">
+          <a class="active" href="#"><span class="ic">▣</span> Dashboard</a>
+          <a href="#"><span class="ic">🧠</span> Gehirn</a>
+          <a href="#"><span class="ic">🤖</span> Agents</a>
+          <a href="#"><span class="ic">✦</span> Skills</a>
+          <a href="#"><span class="ic">📁</span> Ordner</a>
+          <a href="#"><span class="ic">☑</span> TODOs</a>
+          <a href="#"><span class="ic">✎</span> Notizen</a>
+          <a href="#"><span class="ic">★</span> Training</a>
+        </nav>
+        <div class="picker">
+          <label>🎨 Design-Thema</label>
+          <select id="themeSel">
+            <option value="t-chunky">Bunt-Chunky</option>
+            <option value="t-milady">Milady-Hell</option>
+            <option value="t-pastell">Pastell-Chibi</option>
+            <option value="t-minimal">Minimal-Pixel</option>
+          </select>
+          <button class="mode" id="modeBtn">🌙 Dark / ☀️ Light</button>
+        </div>
+      </aside>
+
+      <main class="main">
+        <header class="topbar">
+          <span class="title">CLAUDE GUI PIXEL</span>
+          <span class="path">C:\Users\user\Projekte</span>
+          <span class="spacer"></span>
+          <span class="chip alt">Rechte: Fragen ▾</span>
+          <span class="chip">Terminal ▾</span>
+        </header>
+
+        <section class="stage">
+          <div class="scenery" id="scenery"></div>
+          <div class="transcript">
+            <div class="msg user"><div class="who">Du</div><span class="bubble">Lies die README und fasse sie zusammen.</span></div>
+            <div class="msg"><div class="who">Claude</div><span class="bubble">Klar! Ich schaue mir die Datei an…</span></div>
+            <div class="tool"><div class="head"><span>📖</span><span class="name">Read</span><span class="arg">README.md</span><span class="status">fertig ✓</span></div></div>
+            <div class="msg"><div class="who">Claude</div><span class="bubble">Die README beschreibt ein Pixel-Art-Cockpit für Claude Code — Chat, sichtbare Tools, Ordnerwahl und ein eingebettetes Terminal. 🌳</span></div>
+          </div>
+        </section>
+
+        <div class="chars">
+          <div class="char">😈<small>Charakter 1 · Sprite folgt (5.3)</small></div>
+          <div class="char">🐱<small>Charakter 2 · Subagenten</small></div>
+        </div>
+
+        <section class="terminal">
+          <div class="ln">Windows PowerShell</div>
+          <div class="ln">PS C:\Users\user\Projekte&gt; <span class="accent">Get-ChildItem</span></div>
+          <div class="ln">  d----  src   d----  vault   -a---  PLAN.md</div>
+          <div class="ln">PS C:\Users\user\Projekte&gt; <span class="cursor"></span></div>
+        </section>
+
+        <div class="composer">
+          <div class="field">Frage eingeben… (Enter sendet)</div>
+          <button class="send">SENDEN</button>
+        </div>
+      </main>
+    </div>
+
+    <script>
+      // Baum-/Boden-Paletten je Theme -> die Szene passt sich dem Thema an.
+      const SCENE = {
+        't-chunky':  { ground: ['#a3b18a', '#6a994e'], trees: [['#6a994e','#386641','#a7c957'],['#bc4749','#6a994e','#f4a259'],['#386641','#6a994e','#a7c957'],['#f4a259','#bc4749','#ffd23f'],['#6a994e','#386641','#a7c957'],['#4a4e69','#6a994e','#bc4749']] },
+        't-milady':  { ground: ['#6f5b97', '#3d2a5c'], trees: [['#9b5de5','#5a3a8a','#ff5da2'],['#4cc9f0','#9b5de5','#ff5da2'],['#5a3a8a','#9b5de5','#4cc9f0'],['#ff5da2','#9b5de5','#ffd23f'],['#9b5de5','#5a3a8a','#4cc9f0'],['#3d2a5c','#9b5de5','#ff5da2']] },
+        't-pastell': { ground: ['#cde8d8', '#95d5b2'], trees: [['#95d5b2','#6fb89a','#ffe08a'],['#ffafcc','#95d5b2','#a2d2ff'],['#6fb89a','#95d5b2','#ffe08a'],['#a2d2ff','#ffafcc','#ffe08a'],['#95d5b2','#6fb89a','#a2d2ff'],['#c9a9d9','#95d5b2','#ffafcc']] },
+        't-minimal': { ground: ['#dfe3ea', '#c2c8d4'], trees: [['#b9c0cc','#9aa3b2','#cdd3dd'],['#a890c9','#b9c0cc','#cdd3dd'],['#9aa3b2','#b9c0cc','#cdd3dd'],['#b9c0cc','#a890c9','#cdd3dd'],['#b9c0cc','#9aa3b2','#cdd3dd'],['#9aa3b2','#b9c0cc','#a890c9']] },
+      };
+      const positions = [40, 180, 320, 520, 680, 820];
+      const scales = [1.8, 1.3, 2.1, 1.5, 1.9, 1.2];
+      function tree(x, s, c1, c2, c3) {
+        return `<g transform="translate(${x},${70 - s * 22}) scale(${s})">
+          <rect x="14" y="40" width="6" height="12" fill="#7a5230"/>
+          <rect x="4" y="8" width="26" height="26" fill="${c1}"/>
+          <rect x="0" y="16" width="34" height="18" fill="${c2}"/>
+          <rect x="8" y="2" width="18" height="14" fill="${c3}"/></g>`;
+      }
+      function renderScene(themeKey) {
+        const sc = SCENE[themeKey] || SCENE['t-chunky'];
+        let g = '';
+        positions.forEach((p, i) => { const t = sc.trees[i]; g += tree(p, scales[i], t[0], t[1], t[2]); });
+        const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='900' height='160' shape-rendering='crispEdges'>
+          <rect x='0' y='118' width='900' height='42' fill='${sc.ground[0]}'/>
+          <rect x='0' y='128' width='900' height='32' fill='${sc.ground[1]}'/>${g}</svg>`;
+        document.getElementById('scenery').style.backgroundImage = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+      }
+      let dark = false;
+      function currentTheme() { return document.getElementById('themeSel').value; }
+      function apply() {
+        document.body.className = currentTheme() + (dark ? ' dark' : '');
+        renderScene(currentTheme());
+      }
+      document.getElementById('themeSel').addEventListener('change', apply);
+      document.getElementById('modeBtn').addEventListener('click', () => { dark = !dark; apply(); });
+      apply();
+    </script>
+  </body>
+</html>

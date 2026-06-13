@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Claude GUI Pixel — Design-Richtungen (2.1)</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Pixelify+Sans:wght@400;500;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: 'Pixelify Sans', system-ui, sans-serif;
+        background: #14122b;
+        color: #f0ecff;
+        padding: 28px 22px 48px;
+      }
+      h1 {
+        font-family: 'Press Start 2P', monospace;
+        font-size: 17px;
+        line-height: 1.6;
+        text-align: center;
+        margin: 6px 0 4px;
+      }
+      h1 .y { color: #ffd23f; } h1 .c { color: #3bc9f0; } h1 .r { color: #ff5da2; }
+      h1 span {
+        text-shadow: -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 2px 2px 0 #000, 0 4px 0 #000;
+      }
+      .sub { text-align: center; color: #b9b0e0; font-size: 17px; margin: 0 auto 24px; max-width: 760px; }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 22px;
+        max-width: 1100px;
+        margin: 0 auto;
+      }
+      .card {
+        background: #1f1c3d;
+        border: 3px solid #000010;
+        border-radius: 14px;
+        box-shadow: 6px 6px 0 #000010;
+        overflow: hidden;
+        text-decoration: none;
+        color: inherit;
+        display: flex;
+        flex-direction: column;
+        transition: transform 0.12s;
+      }
+      .card:hover { transform: translate(-2px, -2px); box-shadow: 9px 9px 0 #000010; }
+      .preview {
+        position: relative;
+        height: 248px;
+        overflow: hidden;
+        background: #000;
+        border-bottom: 3px solid #000010;
+      }
+      .preview iframe {
+        width: 1180px;
+        height: 760px;
+        border: 0;
+        transform: scale(0.305);
+        transform-origin: top left;
+        pointer-events: none;
+      }
+      .meta { padding: 12px 14px 14px; }
+      .num {
+        font-family: 'Press Start 2P', monospace;
+        font-size: 10px;
+        color: #ffd23f;
+      }
+      .name { font-size: 22px; font-weight: 700; margin: 6px 0 4px; }
+      .desc { font-size: 15px; color: #c4bce8; line-height: 1.45; }
+      .open {
+        display: inline-block;
+        margin-top: 10px;
+        font-family: 'Press Start 2P', monospace;
+        font-size: 9px;
+        padding: 8px 12px;
+        background: #3bc9f0;
+        color: #000010;
+        border: 2px solid #000010;
+        border-radius: 8px;
+        box-shadow: 3px 3px 0 #000010;
+      }
+      .hint {
+        text-align: center;
+        color: #8d83bb;
+        font-size: 14px;
+        margin: 26px auto 0;
+        max-width: 760px;
+      }
+      .hint b { color: #ffd23f; }
+      .combo {
+        display: block;
+        max-width: 1100px;
+        margin: 0 auto 22px;
+        text-align: center;
+        text-decoration: none;
+        font-family: 'Press Start 2P', monospace;
+        font-size: 12px;
+        line-height: 1.7;
+        color: #000010;
+        background: linear-gradient(90deg, #ffd23f, #3bc9f0, #ff5da2);
+        padding: 16px;
+        border: 3px solid #000010;
+        border-radius: 12px;
+        box-shadow: 6px 6px 0 #000010;
+        transition: transform 0.12s;
+      }
+      .combo:hover { transform: translate(-2px, -2px); box-shadow: 9px 9px 0 #000010; }
+    </style>
+  </head>
+  <body>
+    <h1>
+      <span class="y">CLAUDE</span> <span class="c">GUI</span> <span class="r">PIXEL</span>
+    </h1>
+    <p class="sub">
+      Vier Design-Richtungen für dieselbe App-Struktur (Schritt 2.1). Klick eine Karte, um sie
+      gross zu öffnen — jede hat oben rechts einen <b>🌙/☀️ Dark/Light-Toggle</b>. Wähl deinen
+      Favoriten und sag, was dir gefällt/fehlt.
+    </p>
+
+    <a class="combo" href="alle-themes.html">⭐ ALLE 4 ALS THEMES — LIVE UMSCHALTEN (Wähler unten links) →</a>
+
+    <div class="grid">
+      <a class="card" href="richtung-1-bunt-chunky.html">
+        <div class="preview"><iframe src="richtung-1-bunt-chunky.html" scrolling="no" tabindex="-1"></iframe></div>
+        <div class="meta">
+          <div class="num">RICHTUNG 1</div>
+          <div class="name">Bunt-Chunky</div>
+          <div class="desc">Volle Arcade-Energie: dicke Outlines, Knallfarben, PixelLab-Typo. Laut & verspielt — am nächsten am PixelLab-Banner.</div>
+          <span class="open">ÖFFNEN →</span>
+        </div>
+      </a>
+
+      <a class="card" href="richtung-2-milady-hell.html">
+        <div class="preview"><iframe src="richtung-2-milady-hell.html" scrolling="no" tabindex="-1"></iframe></div>
+        <div class="meta">
+          <div class="num">RICHTUNG 2</div>
+          <div class="name">Milady-Hell</div>
+          <div class="desc">Die Milady/RaidParty-Ästhetik ins Helle gedreht: Neon Pink/Cyan auf Flieder. Dark-Toggle zeigt die „echte" dunkle Milady-Welt.</div>
+          <span class="open">ÖFFNEN →</span>
+        </div>
+      </a>
+
+      <a class="card" href="richtung-3-pastell-chibi.html">
+        <div class="preview"><iframe src="richtung-3-pastell-chibi.html" scrolling="no" tabindex="-1"></iframe></div>
+        <div class="meta">
+          <div class="num">RICHTUNG 3</div>
+          <div class="name">Pastell-Chibi</div>
+          <div class="desc">Cozy & weich: die Cardigan-Töne der Charaktere (creme/mint/rosa/hellblau), runde Ecken, sanfte Schatten. Freundlich statt laut.</div>
+          <span class="open">ÖFFNEN →</span>
+        </div>
+      </a>
+
+      <a class="card" href="richtung-4-minimal-pixel.html">
+        <div class="preview"><iframe src="richtung-4-minimal-pixel.html" scrolling="no" tabindex="-1"></iframe></div>
+        <div class="meta">
+          <div class="num">RICHTUNG 4</div>
+          <div class="name">Minimal-Pixel</div>
+          <div class="desc">Clean & ruhig: viel Weißraum, eine Akzentfarbe (Violett), Pixel nur als dezenter Akzent. Für Fokus & Produktivität.</div>
+          <span class="open">ÖFFNEN →</span>
+        </div>
+      </a>
+    </div>
+
+    <p class="hint">
+      Mischen ist erlaubt: z. B. „Layout von 4, Farben von 1, Charaktere wie 3". Die gewählte
+      Richtung wird in <b>2.2</b> zu echten Design-Tokens + Pixel-Font in der App.
+    </p>
+  </body>
+</html>
