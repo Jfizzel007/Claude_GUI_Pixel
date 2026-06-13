@@ -1,0 +1,18 @@
+{
+  "frames": [
+    {"frame":{"x":0,"y":0,"w":32,"h":48},"duration":400}
+  ],
+  "meta": {
+    "image":"character-1.png",
+    "size":{"w":32,"h":48},
+    "frameTags":[
+      {"name":"idle","from":0,"to":0,"direction":"forward"},
+      {"name":"think","from":0,"to":0,"direction":"forward"},
+      {"name":"read","from":0,"to":0,"direction":"forward"},
+      {"name":"write","from":0,"to":0,"direction":"forward"},
+      {"name":"tool","from":0,"to":0,"direction":"forward"},
+      {"name":"success","from":0,"to":0,"direction":"forward"},
+      {"name":"failure","from":0,"to":0,"direction":"forward"}
+    ]
+  }
+}

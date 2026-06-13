@@ -1,7 +1,7 @@
 # Plan — Claude GUI Pixel
 
 > MVP in kleine, **verifizierbare** Schritte zerlegt. Jeder Schritt hat ein Erfolgskriterium (Gate).
-> Status: [ ] offen · [~] in Arbeit · [x] verifiziert fertig.
+> Status: [ ] offen · [~] in Arbeit · [x] verifiziert fertig · [»] zurückgestellt (mit Begründung + Wiedervorlage).
 
 ## MVP-Ziel
 
@@ -46,8 +46,8 @@ Ohne Charakter, ohne Pixel-Design — Funktion vor Stil. (CachyOS-Validierung sp
 
 - [x] 5.1 Sprite-Player in der UI: Zustände idle/think/read/write/tool/success/failure, Frames aus Sprite-Sheets — *Gate:* Test-Sprite durchläuft per Debug-Menü alle Zustände flüssig — *Modell:* Sonnet
 - [x] 5.2 Event-Mapping live: SDK-Events → Charakter-Zustände (siehe `vault/concepts/agent-event-mapping.md`) — *Gate:* echte Session → Animationen wechseln passend; **Probe:** unbekanntes Event → idle, kein Hängen nach Session-Ende — *Modell:* Opus (Zustandsmaschine)
-- [ ] 5.3 Charakter-1-Assets im Chibi-Pixel-Stil (Aseprite-MCP + händischer Feinschliff), alle Zustände — *Gate:* User-Abnahme; jede Animation hat ≥2 Frames und loopt sauber — *Modell:* Opus + Aseprite-MCP (Vision!)
-- [ ] 5.4 Sprechblasen: kurze Kommentare zu Ereignissen (Start, Erfolg, Fehler …) — *Gate:* erscheinen/verschwinden animiert; **Probe:** viele Events schnell hintereinander → keine Blasen-Flut (Queue/Drosselung) — *Modell:* Sonnet
+- [»] 5.3 Charakter-1-Assets im Chibi-Pixel-Stil (Aseprite-MCP + händischer Feinschliff), alle Zustände — *Gate:* User-Abnahme; jede Animation hat ≥2 Frames und loopt sauber — *Modell:* Opus + Aseprite-MCP (Vision!) — **ZURÜCKGESTELLT (User-Entscheid 2026-06-14):** vorerst nur eine grobe Platzhalter-Figur (`character-1.png`, nur idle) eingebunden; die echte Figur + 7 Animationen entstehen **nach M6**, sobald ein auf Aseprite trainierter Spezialist-Agent (siehe 6.3) bessere Assets liefert. Player/Event-Mapping (5.1/5.2) sind fertig und greifen dann ohne Umbau. Decision: [[vault/decisions/charakter-assets-nach-training]].
+- [»] 5.4 Sprechblasen: kurze Kommentare zu Ereignissen (Start, Erfolg, Fehler …) — *Gate:* erscheinen/verschwinden animiert; **Probe:** viele Events schnell hintereinander → keine Blasen-Flut (Queue/Drosselung) — *Modell:* Sonnet — **ZURÜCKGESTELLT (User-Entscheid 2026-06-14):** zusammen mit 5.3 nach M6 nachholen (sinnvoll erst mit der finalen Figur).
 
 ## Meilenstein 6 — Training (XP-System)
 
@@ -65,6 +65,10 @@ Ohne Charakter, ohne Pixel-Design — Funktion vor Stil. (CachyOS-Validierung sp
 
 ## Backlog (nach MVP)
 
+- **Nach M6 (Wiedervorlage 5.3/5.4):** Aseprite-Spezialist-Agent (aus 6.3) nutzen, um Charakter 1
+  neu zu erstellen (deutlich bessere Figur) → Platzhalter `character-1.png` ersetzen, die 7
+  Animationen (≥2 Frames, loopt) bauen + Sprechblasen (5.4). Player/Event-Mapping (5.1/5.2) sind
+  bereit, Format = Aseprite-Spritesheet-JSON. Decision: [[vault/decisions/charakter-assets-nach-training]].
 - Charakter 2 dauerhaft an Subagenten-Aktivität gekoppelt (eigene Animationen).
 - Diff-Ansicht für Edits (VS-Code-Niveau und besser, im Pixel-Stil).
 - Theme-Editor (eigene Paletten bauen).

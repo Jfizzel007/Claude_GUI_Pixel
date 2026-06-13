@@ -2,6 +2,21 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-14 — 5.3/5.4 zurückgestellt: Charakter-Platzhalter; echte Figur nach M6 🪧
+- **User-Entscheid:** Der erste Aseprite-Versuch (Chibi-Teufel-Mädchen, 32×48, mit Outline) ergab eine
+  erkennbare, aber **nicht überzeugende** Figur. Statt jetzt mühsam von Hand weiterzupixeln →
+  **zurückgestellt:** die grobe Figur bleibt als **Platzhalter** (`src/renderer/src/assets/character-1.png`
+  + `.json`, nur `idle`; in `SpriteDebug` eingebunden, im App-Bar sichtbar). Die echte Figur + 7
+  Animationen (5.3) und Sprechblasen (5.4) entstehen **nach M6** — in 6.3 wird ohnehin ein
+  Aseprite-Trainings-Loop gebaut; der trainierte Spezialist liefert dann bessere Assets.
+- **Kein verlorener Aufwand:** Player + Event-Mapping (5.1/5.2) sind fertig, Format steht
+  (Aseprite-Spritesheet-JSON: `frames[]` + `meta.frameTags[]`) → die finale Figur „droppt ein".
+- PLAN: 5.3 + 5.4 als `[»]` (zurückgestellt) markiert (neue Legende) + Backlog-Wiedervorlage.
+  Decision: [[decisions/charakter-assets-nach-training]].
+- 138/138 Vitest grün, `verify` + `build` grün (Platzhalter-Wiring kompiliert).
+- **Nächster Schritt:** Meilenstein 6 — 6.1 (Trainings-Konzept festziehen: Metriken je Tool-Typ,
+  Level-Schwellen, Gehirn-Dateien auf User-Ebene, Inflations-Schutz; *Opus*, Decision abnehmen).
+
 ## 2026-06-14 — 5.2 erledigt: Event→Charakter-Zustandsmaschine (live) 🎭
 - **Gate 5.2 grün (live per Burst-Capture belegt):** echte Session → Charakter wechselt passend.
   Sequenz live aufgenommen (Mittelfarbe je Frame): `think×8 → success×3 → idle×rest` — während des
