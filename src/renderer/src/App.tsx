@@ -3,6 +3,7 @@ import './App.css'
 import { Sidebar } from './Sidebar'
 import type { Tab, ThemeName } from './Sidebar'
 import { ChatView } from './ChatView'
+import { ToolsView } from './ToolsView'
 import { TabPlaceholder } from './TabPlaceholder'
 
 function loadTheme(): ThemeName {
@@ -39,7 +40,8 @@ function App(): JSX.Element {
       />
       <main className="main">
         <ChatView hidden={activeTab !== 'dashboard'} />
-        {activeTab !== 'dashboard' && <TabPlaceholder tab={activeTab} />}
+        {activeTab === 'werkzeuge' && <ToolsView />}
+        {activeTab !== 'dashboard' && activeTab !== 'werkzeuge' && <TabPlaceholder tab={activeTab} />}
       </main>
     </div>
   )

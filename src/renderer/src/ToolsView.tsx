@@ -1,0 +1,76 @@
+import { useEffect, useState } from 'react'
+import type { ToolInfo } from '../../shared/agent'
+
+/**
+ * Werkzeuge-Tab (Schritt 3.1): An/Aus-Schalter für die eingebauten Tools. Deaktivierte Tools werden
+ * im Hauptprozess aus `tools`/`allowedTools` entfernt -> das SDK gibt sie dem Modell gar nicht, also
+ * in JEDEM Permission-Modus wirklich gesperrt. Änderungen gelten ab der nächsten Anfrage (die Liste
+ * wird bei `runQuery`-Start gelesen). MCP/Skills folgen, sobald sie in die Agent-Session eingebunden
+ * sind — bewusst keine wirkungslosen Schein-Schalter.
+ */
+export function ToolsView(): JSX.Element {
+  const [tools, setTools] = useState<ToolInfo[]>([])
+
+  useEffect(() => {
+    void window.api.tools.list().then(setTools)
+  }, [])
+
+  function toggle(tool: ToolInfo): void {
+    const next = !tool.enabled
+    // Optimistisch umschalten (Hauptprozess validiert die id ohnehin); kein Flackern.
+    setTools((prev) => prev.map((t) => (t.id === tool.id ? { ...t, enabled: next } : t)))
+    void window.api.tools.setEnabled(tool.id, next)
+  }
+
+  const builtin = tools.filter((tool) => tool.kind === 'builtin')
+
+  return (
+    <div className="tools">
+      <header className="tools__head">
+        <h2 className="tools__title">🧰 Werkzeuge</h2>
+        <p className="tools__hint">
+          Deaktivierte Tools sind in der Session <strong>wirklich gesperrt</strong> — Claude bekommt
+          sie gar nicht erst, in jedem Rechte-Modus. Änderungen gelten ab der nächsten Anfrage.
+        </p>
+      </header>
+
+      <section className="tools__section">
+        <h3 className="tools__section-title">Eingebaute Tools</h3>
+        <ul className="tools__list">
+          {builtin.map((tool) => (
+            <li key={tool.id} className={`tools__row${tool.enabled ? '' : ' tools__row--off'}`}>
+              <div className="tools__info">
+                <span className="tools__name">{tool.label}</span>
+                <span className="tools__desc">{tool.description}</span>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={tool.enabled}
+                className={`tools__switch${tool.enabled ? ' tools__switch--on' : ''}`}
+                onClick={() => toggle(tool)}
+                title={tool.enabled ? 'Aktiv — klicken zum Deaktivieren' : 'Deaktiviert — klicken zum Aktivieren'}
+              >
+                <span className="tools__switch-knob" aria-hidden="true" />
+                <span className="tools__switch-text">{tool.enabled ? 'An' : 'Aus'}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="tools__section tools__section--soon">
+        <h3 className="tools__section-title">MCP-Server</h3>
+        <p className="tools__empty">
+          Noch keine MCP-Server in der Agent-Session eingebunden — die Schalter erscheinen hier,
+          sobald MCP verdrahtet ist.
+        </p>
+      </section>
+
+      <section className="tools__section tools__section--soon">
+        <h3 className="tools__section-title">Skills</h3>
+        <p className="tools__empty">Skills-Übersicht kommt in Schritt 3.2.</p>
+      </section>
+    </div>
+  )
+}

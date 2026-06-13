@@ -8,7 +8,8 @@ import type {
   PermissionDecision,
   PermissionMode,
   PermissionRequest,
-  SendResult
+  SendResult,
+  ToolInfo
 } from '../shared/agent'
 
 // Sichere Bridge Haupt<->Renderer. Der Renderer bekommt KEINEN direkten ipcRenderer-/Node-Zugriff
@@ -42,6 +43,11 @@ const api: ExposedApi = {
     respond: (id: string, decision: PermissionDecision): void => {
       ipcRenderer.send(IPC.permissionRespond, id, decision)
     }
+  },
+  tools: {
+    list: (): Promise<ToolInfo[]> => ipcRenderer.invoke(IPC.toolsList),
+    setEnabled: (id: string, enabled: boolean): Promise<void> =>
+      ipcRenderer.invoke(IPC.toolsSetEnabled, id, enabled)
   },
   terminal: {
     start: (cols: number, rows: number): Promise<void> => ipcRenderer.invoke(IPC.terminalStart, cols, rows),

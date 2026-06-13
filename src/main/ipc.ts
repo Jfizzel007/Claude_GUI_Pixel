@@ -1,13 +1,14 @@
 import { app, dialog, ipcMain } from 'electron'
 import type { BrowserWindow } from 'electron'
-import { IPC } from '../shared/agent'
+import { BUILTIN_TOOLS, IPC } from '../shared/agent'
 import type {
   AgentEvent,
   ChooseFolderResult,
   PermissionDecision,
   PermissionMode,
   PermissionRequest,
-  SendResult
+  SendResult,
+  ToolInfo
 } from '../shared/agent'
 import type { CanUseTool, PermissionResult } from '@anthropic-ai/claude-agent-sdk'
 import { runQuery } from './agent'
@@ -31,6 +32,10 @@ export function getCurrentCwd(): string {
 
 // 1.4: Permission-Modus der Session. Gilt pro Query (Umschalten wirkt ab der nächsten Anfrage).
 let currentMode: PermissionMode = 'default'
+// 3.1: in der Werkzeuge-Ansicht deaktivierte Tool-IDs. Quelle der Wahrheit; wird bei jedem
+// runQuery-Start gelesen (Änderungen gelten ab der nächsten Anfrage). buildToolOptions entfernt sie
+// aus tools/allowedTools -> in jedem Permission-Modus wirklich gesperrt.
+const disabledTools = new Set<string>()
 // Offene Permission-Anfragen: id -> Auflöser. Wird vom Renderer (permission:respond) gesetzt oder
 // beim Abbruch auf deny aufgelöst -> ein Tool-Prompt bleibt nie hängen (stop-abort-Lesson).
 const pendingPermissions = new Map<string, (decision: PermissionDecision) => void>()
@@ -101,7 +106,8 @@ export function registerAgentIpc(window: BrowserWindow): void {
         abortController: session.abort,
         cwd: currentCwd,
         permissionMode: currentMode,
-        canUseTool
+        canUseTool,
+        disabledTools: [...disabledTools]
       })
     } finally {
       // Etwaige noch offene Permission-Prompts dieser Session schließen (deny). Greift, falls die
@@ -157,5 +163,24 @@ export function registerAgentIpc(window: BrowserWindow): void {
     if (typeof id !== 'string' || (decision !== 'allow' && decision !== 'deny')) return
     const settle = pendingPermissions.get(id)
     if (settle) settle(decision)
+  })
+
+  // 3.1: Werkzeuge-Ansicht — Katalog mit aktuellem An/Aus-Zustand lesen und einzelne Tools schalten.
+  ipcMain.handle(IPC.toolsList, (): ToolInfo[] =>
+    BUILTIN_TOOLS.map((tool) => ({
+      id: tool.id,
+      label: tool.label,
+      description: tool.description,
+      kind: 'builtin',
+      enabled: !disabledTools.has(tool.id)
+    }))
+  )
+
+  ipcMain.handle(IPC.toolsSetEnabled, (_event, id: unknown, enabled: unknown): void => {
+    // Nur bekannte Tool-IDs akzeptieren (kein Schreiben beliebiger Strings in die Sperrliste).
+    if (typeof id !== 'string' || typeof enabled !== 'boolean') return
+    if (!BUILTIN_TOOLS.some((tool) => tool.id === id)) return
+    if (enabled) disabledTools.delete(id)
+    else disabledTools.add(id)
   })
 }

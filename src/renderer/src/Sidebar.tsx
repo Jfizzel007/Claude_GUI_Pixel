@@ -5,6 +5,7 @@ export type Tab =
   | 'gehirn'
   | 'agents'
   | 'skills'
+  | 'werkzeuge'
   | 'ordner'
   | 'todos'
   | 'notizen'
@@ -23,6 +24,7 @@ export const TABS: TabInfo[] = [
   { id: 'gehirn', label: 'Gehirn', icon: '🧠', soon: 'Obsidian-Vault ansehen — Schritt 4.1' },
   { id: 'agents', label: 'Agents', icon: '🤖', soon: 'Agents-Übersicht — Schritt 3.2' },
   { id: 'skills', label: 'Skills', icon: '✦', soon: 'Skills-Übersicht — Schritt 3.2' },
+  { id: 'werkzeuge', label: 'Werkzeuge', icon: '🧰' },
   { id: 'ordner', label: 'Ordner', icon: '📁', soon: 'Ordner-Verwaltung — die Ordnerwahl ist schon im Dashboard-Kopf' },
   { id: 'todos', label: 'TODOs', icon: '☑', soon: 'TODO-Liste — Schritt 3.3' },
   { id: 'notizen', label: 'Notizen', icon: '✎', soon: 'Notizen / zukünftige Projekte — Schritt 3.3' },

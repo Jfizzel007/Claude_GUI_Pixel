@@ -73,6 +73,52 @@ export interface PermissionApi {
   respond: (id: string, decision: PermissionDecision) => void
 }
 
+/** Werkzeuge (3.1): Kategorie eines schaltbaren Eintrags. */
+export type ToolKind = 'builtin' | 'mcp' | 'skill'
+
+/** Katalog-Eintrag eines eingebauten Tools — PURE Daten, von main UND renderer genutzt. */
+export interface ToolCatalogEntry {
+  id: string // echter SDK-Toolname, z. B. 'Read'
+  label: string // deutsche Anzeige
+  description: string
+  readOnly: boolean // Lese-Tool (steht in allowedTools -> kein Prompt) vs. mutierend (Write/Edit)
+}
+
+/**
+ * Eingebaute Claude-Tools, die in der Agent-Session scharf sind (Schritt 1.2/1.4).
+ * Quelle der Wahrheit für `agent.ts` (READ_ONLY/ALL_TOOLS werden hieraus abgeleitet) UND die
+ * Werkzeuge-Ansicht. Reihenfolge = Anzeige-Reihenfolge. Bash bewusst NICHT (User-Entscheid;
+ * echtes Terminal ist Schritt 1.5).
+ */
+export const BUILTIN_TOOLS: ToolCatalogEntry[] = [
+  { id: 'Read', label: 'Datei lesen', description: 'Inhalt einer Datei lesen.', readOnly: true },
+  { id: 'Glob', label: 'Dateien finden', description: 'Dateien per Namensmuster finden (Glob).', readOnly: true },
+  { id: 'Grep', label: 'In Dateien suchen', description: 'Volltextsuche im Code/Dateien (Grep).', readOnly: true },
+  { id: 'WebFetch', label: 'Webseite abrufen', description: 'Eine URL abrufen und lesen.', readOnly: true },
+  { id: 'WebSearch', label: 'Web-Suche', description: 'Im Web nach Informationen suchen.', readOnly: true },
+  { id: 'Write', label: 'Datei schreiben', description: 'Datei neu anlegen oder überschreiben.', readOnly: false },
+  { id: 'Edit', label: 'Datei bearbeiten', description: 'Gezielte Änderungen in einer bestehenden Datei.', readOnly: false }
+]
+
+/** Ein schaltbares Werkzeug mit aktuellem An/Aus-Zustand (der Hauptprozess ist die Quelle der Wahrheit). */
+export interface ToolInfo {
+  id: string
+  label: string
+  description: string
+  kind: ToolKind
+  enabled: boolean
+}
+
+/**
+ * Werkzeuge-Schalter (3.1). Deaktivierte Tools werden in `buildToolOptions` aus `tools`/`allowedTools`
+ * entfernt -> das SDK gibt sie dem Modell gar nicht erst, in JEDEM Permission-Modus gesperrt.
+ * Änderungen gelten ab der nächsten Anfrage (Liste wird bei `runQuery`-Start gelesen).
+ */
+export interface ToolsApi {
+  list: () => Promise<ToolInfo[]>
+  setEnabled: (id: string, enabled: boolean) => Promise<void>
+}
+
 /** Schmale Terminal-Oberfläche: ein eingebettetes Shell-Panel (node-pty + xterm.js, Schritt 1.5). */
 export interface TerminalApi {
   start: (cols: number, rows: number) => Promise<void>
@@ -86,6 +132,7 @@ export interface ExposedApi {
   agent: AgentApi
   folder: FolderApi
   permission: PermissionApi
+  tools: ToolsApi
   terminal: TerminalApi
 }
 
@@ -100,6 +147,8 @@ export const IPC = {
   permissionSet: 'permission:set',
   permissionRequest: 'permission:request',
   permissionRespond: 'permission:respond',
+  toolsList: 'tools:list',
+  toolsSetEnabled: 'tools:set-enabled',
   terminalStart: 'terminal:start',
   terminalData: 'terminal:data',
   terminalInput: 'terminal:input',

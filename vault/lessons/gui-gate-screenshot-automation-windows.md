@@ -40,6 +40,15 @@ Schirm. Ablauf, der live funktioniert hat:
   den befüllten/umgeschalteten (Text über Deko, beide Paletten, schmales Fenster).
 - Mausklick-Koordinaten sind fragil → immer **erst** ein Übersichts-Screenshot, Position ablesen,
   **dann** klicken; danach Kontroll-Screenshot. Bei Fehlklick einfach neu screenshotten (idempotent).
+- **⚠️ Vordergrund VOR jedem Keystroke verifizieren (3.1 schmerzhaft gelernt):** `SetForegroundWindow`
+  (auch mit `AttachThreadInput`/`AppActivate`) **scheitert** oft am Windows-Foreground-Lock, wenn ein
+  anderes Fenster (hier Chrome) vorn ist. Folge: `GetWindowRect` lieferte zwar Maße, aber das Fenster
+  kam NICHT nach vorn → `SendKeys` landete in **Chrome** (mein Prompt als Such-Text). Regel: nach dem
+  Fokus-Versuch `GetForegroundWindow()` == Ziel-Handle prüfen und **nur dann** tippen; sonst abbrechen
+  und die Live-Interaktion dem User geben. Screenshots (CopyFromScreen) sind harmlos, aber zeigen dann
+  das falsche Fenster — also auch hier am Bild prüfen, ob wirklich die App zu sehen ist.
+- **Fenster prozessgenau wählen:** `Get-Process electron | ? MainWindowHandle -ne 0` — ein Titel-Filter
+  `*Claude GUI Pixel*` matcht sonst auch Browser-Tabs/VS-Code mit ähnlichem Titel (Fehlziel!).
 - Kandidat für ein eigenes Skill (`/shot` o. ä.), sobald es 2–3× wiederholt gebraucht wird —
   vorerst inline halten (Skill-Finder-vor-Skill-Bau). Quantitativer Pixel-Check (Luminanz/Deckung)
   geht zusätzlich über die Aseprite-`scripts/` bzw. System.Drawing, wenn Augenmaß nicht reicht.

@@ -161,3 +161,60 @@ describe('buildToolOptions: Permission-Modus -> SDK-Optionen', () => {
     }
   })
 })
+
+describe('buildToolOptions: deaktivierte Tools (Werkzeuge-Schalter 3.1)', () => {
+  const ALL_MODES: PermissionMode[] = ['default', 'acceptEdits', 'plan', 'bypassPermissions']
+
+  it('ohne disabled-Argument unverändert (rückwärtskompatibel)', () => {
+    expect(buildToolOptions('default')).toEqual(buildToolOptions('default', []))
+  })
+
+  it('deaktiviertes Lese-Tool fliegt aus tools UND allowedTools', () => {
+    const o = buildToolOptions('default', ['Read'])
+    expect(o.tools).not.toContain('Read')
+    expect(o.allowedTools).not.toContain('Read')
+    // andere Tools bleiben unangetastet
+    expect(o.tools).toContain('Glob')
+    expect(o.allowedTools).toContain('Grep')
+    expect(o.tools).toContain('Write')
+  })
+
+  it('deaktiviertes Schreib-Tool fliegt aus tools (war nie in allowedTools)', () => {
+    const o = buildToolOptions('default', ['Write'])
+    expect(o.tools).not.toContain('Write')
+    expect(o.tools).toContain('Edit')
+    expect(o.tools).toContain('Read')
+  })
+
+  it('mehrere deaktivierte Tools werden alle entfernt', () => {
+    const o = buildToolOptions('default', ['Read', 'WebSearch', 'Edit'])
+    for (const id of ['Read', 'WebSearch', 'Edit']) expect(o.tools).not.toContain(id)
+    expect(o.tools).toEqual(['Glob', 'Grep', 'WebFetch', 'Write'])
+    expect(o.allowedTools).toEqual(['Glob', 'Grep', 'WebFetch'])
+  })
+
+  it('KERN: deaktiviertes Tool ist in JEDEM Modus aus tools entfernt (auch acceptEdits/bypass, wo canUseTool übersprungen wird)', () => {
+    for (const mode of ALL_MODES) {
+      const o = buildToolOptions(mode, ['Read'])
+      expect(o.tools).not.toContain('Read')
+    }
+  })
+
+  it('bypass + deaktiviert: Tool trotzdem gesperrt UND Skip-Flag weiterhin gesetzt', () => {
+    const o = buildToolOptions('bypassPermissions', ['Write'])
+    expect(o.tools).not.toContain('Write')
+    expect(o.allowDangerouslySkipPermissions).toBe(true)
+  })
+
+  it('unbekannte disabled-id ist harmlos (keine echten Tools entfernt)', () => {
+    const o = buildToolOptions('default', ['DoesNotExist'])
+    expect(o.tools).toEqual(buildToolOptions('default').tools)
+  })
+
+  it('alle Tools deaktiviert -> leere Listen (kein Crash, Claude chattet ohne Tools)', () => {
+    const everyTool = buildToolOptions('default').tools
+    const o = buildToolOptions('default', everyTool)
+    expect(o.tools).toEqual([])
+    expect(o.allowedTools).toEqual([])
+  })
+})

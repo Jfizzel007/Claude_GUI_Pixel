@@ -2,6 +2,34 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-13 — 3.1 erledigt: Werkzeuge-Tab mit echten Tool-Sperren 🧰
+- **Gate 3.1 grün (live bestätigt, sogar in acceptEdits):** Neuer Sidebar-Tab „Werkzeuge" mit
+  An/Aus-Schaltern für die 7 eingebauten Tools. User-Probe im Modus „Edits automatisch": Read/Glob/
+  Grep aus → „Lies das Textdokument" / „Schau in den Ordner" → Claude meldet sichtbar, es habe
+  **kein Read/LS/Glob/Bash** und könne weder Verzeichnis auflisten noch Datei lesen. Echte Sperre. ✅
+- **Enforcement (Kern, area: engine):** Deaktivierte Tools fliegen in `buildToolOptions` aus `tools`
+  UND `allowedTools` → das SDK gibt sie dem Modell gar nicht (`sdk.d.ts:1391`: `tools` = verfügbare
+  Tools, `[]` = alle aus). **Nicht** über `canUseTool` — das wird in acceptEdits/bypass übersprungen
+  und wäre keine verlässliche Sperre. Genau in acceptEdits live bewiesen.
+- **Umsetzung:** `shared/agent.ts` Katalog `BUILTIN_TOOLS` (Single Source; READ_ONLY/ALL_TOOLS daraus
+  abgeleitet) + `ToolsApi`/IPC `tools:list`/`tools:set-enabled`. `ipc.ts` `disabledTools`-Set (synchroner
+  Snapshot pro Query) + Handler mit ID/Boolean-Validierung. `preload` tools-Bridge. `ToolsView.tsx`
+  (Schalter role=switch, optimistisch) + Sidebar-Tab + App-Routing + `.tools*`-Tokens-CSS. MCP/Skills
+  bewusst als ehrliche „noch nicht aktiv"-Platzhalter (keine Schein-Schalter; MCP nicht verdrahtet,
+  Skills-Browser = 3.2). Schalter-Optik vom User abgenommen.
+- **Review (reviewer Opus/max): PASS** — Enforcement gegen sdk.d.ts verifiziert, keine Lücke in allen
+  4 Modi (inkl. bypass/acceptEdits), `allowedTools ⊆ tools` über 40 Kombis, Race ausgeschlossen
+  (synchroner Snapshot, single-threaded), Katalog byte-identisch zu 1.4 (keine Regression),
+  Tokens/contextIsolation sauber.
+- **Beobachtung:** Claude beschrieb seine Tools im Chat ungenau (nannte „Aseprite-Tools", die die App
+  nicht einbindet) — maßgeblich ist `tools`, nicht die Selbstauskunft; das Lesen blieb real gesperrt.
+- **Tooling-Notiz (area: infra):** GUI-Screenshot-Automation hat hier am Windows-Foreground-Lock
+  gescheitert (Keystrokes leakten kurz ins Chrome-Fenster) — Live-Probe daher vom User. Siehe
+  [[lessons/gui-gate-screenshot-automation-windows]] (Vordergrund VOR jedem Keystroke verifizieren!).
+- 51/51 Vitest grün (+8 buildToolOptions-disabled), `verify` + `build` grün.
+  Lesson: [[lessons/tool-gating-via-tools-not-canusetool]].
+- **Nächster Schritt:** 3.2 (Agents- & Skills-Ansicht: `~/.claude/` + Projekt-Ebene listen).
+
 ## 2026-06-13 — 2.4 erledigt: dezente Pixel-Hintergrundszene hinter dem Chat 🌳
 - **Gate 2.4 grün (selbst per Screenshot-Automation verifiziert, beide Paletten mit echtem Text):**
   Eine kleine Pixel-Wald-Szene (5 weiche Bäume + Büsche/Steine/Funken auf 3-Ton-Gras) liegt mit

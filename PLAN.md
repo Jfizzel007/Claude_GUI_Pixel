@@ -33,7 +33,7 @@ Ohne Charakter, ohne Pixel-Design — Funktion vor Stil. (CachyOS-Validierung sp
 
 ## Meilenstein 3 — Kontrolle
 
-- [ ] 3.1 Tool-/MCP-/Skill-Übersicht mit An/Aus-Schiebern — *Gate:* deaktiviertes Tool wird real verweigert (**Probe:** Claude auffordern, es zu nutzen → Ablehnung sichtbar im Verlauf) — *Modell:* Opus (greift in Permissions ein)
+- [x] 3.1 Tool-/MCP-/Skill-Übersicht mit An/Aus-Schiebern — *Gate:* deaktiviertes Tool wird real verweigert (**Probe:** Claude auffordern, es zu nutzen → Ablehnung sichtbar im Verlauf) — *Modell:* Opus (greift in Permissions ein)
 - [ ] 3.2 Agents- & Skills-Ansicht: listet `~/.claude/` (Windows: `C:\Users\<name>\.claude\`) + Projekt-Ebene — *Gate:* vorhandene Einträge erscheinen mit Beschreibung; **Probe:** leerer Ordner → leere Ansicht ohne Fehler — *Modell:* Sonnet
 - [ ] 3.3 TODOs- & Notizen-Tab (einfache Markdown-Dateien im App-Datenordner) — *Gate:* Eintrag anlegen/abhaken überlebt App-Neustart — *Modell:* Sonnet
 

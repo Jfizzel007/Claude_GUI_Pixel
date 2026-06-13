@@ -1,3 +1,4 @@
+import { BUILTIN_TOOLS } from '../shared/agent'
 import type { AgentEvent, PermissionMode } from '../shared/agent'
 import type { CanUseTool } from '@anthropic-ai/claude-agent-sdk'
 
@@ -109,13 +110,16 @@ export interface RunQueryOptions {
   // Permission-Callback: entscheidet pro (nicht vorab erlaubtem) Tool allow/deny. Im 'default'-Modus
   // für Write/Edit aufgerufen; Lese-Tools (allowedTools) überspringen ihn. Geliefert von ipc.ts.
   canUseTool: CanUseTool
+  // 3.1: in der Werkzeuge-Ansicht deaktivierte Tool-IDs. Werden komplett aus tools/allowedTools
+  // entfernt -> modus-unabhängig gesperrt (das SDK bietet sie dem Modell gar nicht erst an).
+  disabledTools: readonly string[]
 }
 
-// Lese-Tools laufen ohne Nachfrage (in allowedTools -> kein canUseTool-Aufruf).
-const READ_ONLY_TOOLS = ['Read', 'Glob', 'Grep', 'WebFetch', 'WebSearch']
-// 1.4: mutierende Tools sind verfügbar, aber NICHT vorab erlaubt -> gehen durch den Permission-Flow.
-// Bewusst ohne Bash (User-Entscheid; echtes Terminal folgt in 1.5).
-const ALL_TOOLS = [...READ_ONLY_TOOLS, 'Write', 'Edit']
+// Lese-Tools laufen ohne Nachfrage (in allowedTools -> kein canUseTool-Aufruf). Aus dem zentralen
+// Katalog (shared) abgeleitet, damit Werkzeuge-Ansicht und Enforcement nie auseinanderlaufen.
+const READ_ONLY_TOOLS = BUILTIN_TOOLS.filter((tool) => tool.readOnly).map((tool) => tool.id)
+// 1.4: mutierende Tools (Write/Edit) sind verfügbar, aber NICHT vorab erlaubt -> Permission-Flow.
+const ALL_TOOLS = BUILTIN_TOOLS.map((tool) => tool.id)
 
 export interface ToolPermissionOptions {
   tools: string[]
@@ -125,15 +129,21 @@ export interface ToolPermissionOptions {
 }
 
 /**
- * Reine Abbildung Permission-Modus -> SDK-Tool-/Permission-Optionen (ohne SDK/Netz testbar).
- * - `tools` = alle (Lese + Write/Edit), `allowedTools` = nur Lese-Tools (überspringen den Prompt).
+ * Reine Abbildung Permission-Modus (+ deaktivierte Tools) -> SDK-Tool-/Permission-Optionen
+ * (ohne SDK/Netz testbar).
+ * - `tools` = alle (Lese + Write/Edit) MINUS deaktivierte, `allowedTools` = Lese-Tools MINUS
+ *   deaktivierte (überspringen den Prompt).
+ * - **Deaktivierte Tools fliegen aus BEIDEN Listen** -> das SDK stellt sie dem Modell gar nicht
+ *   bereit, also in JEDEM Modus gesperrt (auch acceptEdits/bypass, wo `canUseTool` übersprungen
+ *   wird und daher KEINE verlässliche Sperre wäre). Das ist „in der Session wirklich gesperrt".
  * - `bypassPermissions` verlangt zusätzlich `allowDangerouslySkipPermissions: true` (sdk.d.ts:1720)
  *   — die UI lässt diesen Modus nur nach einem Warn-Dialog zu.
  */
-export function buildToolOptions(mode: PermissionMode): ToolPermissionOptions {
+export function buildToolOptions(mode: PermissionMode, disabledTools: readonly string[] = []): ToolPermissionOptions {
+  const off = new Set(disabledTools)
   const options: ToolPermissionOptions = {
-    tools: ALL_TOOLS,
-    allowedTools: READ_ONLY_TOOLS,
+    tools: ALL_TOOLS.filter((tool) => !off.has(tool)),
+    allowedTools: READ_ONLY_TOOLS.filter((tool) => !off.has(tool)),
     permissionMode: mode
   }
   if (mode === 'bypassPermissions') options.allowDangerouslySkipPermissions = true
@@ -150,7 +160,7 @@ export function buildToolOptions(mode: PermissionMode): ToolPermissionOptions {
  * ipc.ts) darf nie hängen bleiben -> er löst bei Abbruch/Session-Ende auf deny auf.
  */
 export async function runQuery(prompt: string, options: RunQueryOptions): Promise<void> {
-  const { onEvent, abortController, cwd, permissionMode, canUseTool } = options
+  const { onEvent, abortController, cwd, permissionMode, canUseTool, disabledTools } = options
   const { query } = await import('@anthropic-ai/claude-agent-sdk')
 
   onEvent({ kind: 'status', status: 'thinking' })
@@ -162,7 +172,7 @@ export async function runQuery(prompt: string, options: RunQueryOptions): Promis
         abortController,
         includePartialMessages: true,
         canUseTool,
-        ...buildToolOptions(permissionMode)
+        ...buildToolOptions(permissionMode, disabledTools)
       }
     })
     for await (const message of response) {
