@@ -42,6 +42,19 @@ const api: ExposedApi = {
     respond: (id: string, decision: PermissionDecision): void => {
       ipcRenderer.send(IPC.permissionRespond, id, decision)
     }
+  },
+  terminal: {
+    start: (cols: number, rows: number): Promise<void> => ipcRenderer.invoke(IPC.terminalStart, cols, rows),
+    onData: (callback: (data: string) => void): (() => void) => {
+      const listener = (_event: IpcRendererEvent, payload: string): void => callback(payload)
+      ipcRenderer.on(IPC.terminalData, listener)
+      return () => {
+        ipcRenderer.removeListener(IPC.terminalData, listener)
+      }
+    },
+    input: (data: string): void => ipcRenderer.send(IPC.terminalInput, data),
+    resize: (cols: number, rows: number): void => ipcRenderer.send(IPC.terminalResize, cols, rows),
+    kill: (): Promise<void> => ipcRenderer.invoke(IPC.terminalKill)
   }
 }
 

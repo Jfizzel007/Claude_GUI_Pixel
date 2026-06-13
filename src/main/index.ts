@@ -1,6 +1,7 @@
 import { app, shell, BrowserWindow } from 'electron'
 import { join } from 'path'
 import { registerAgentIpc } from './ipc'
+import { registerTerminalIpc } from './terminal'
 
 // Hinweis: Keine direkten OS-Abfragen hier — die OS-Weiche lebt allein in
 // src/main/platform.ts (per Gate 0.4 erzwungen).
@@ -58,6 +59,7 @@ void app.whenReady().then(() => {
 
   const mainWindow = createWindow()
   registerAgentIpc(mainWindow)
+  registerTerminalIpc(mainWindow)
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()

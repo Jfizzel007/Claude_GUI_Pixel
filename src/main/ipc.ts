@@ -24,6 +24,11 @@ let current: Session | null = null
 // 1.3: Arbeitsordner — Startwert ist der Home-Ordner des Benutzers.
 let currentCwd = app.getPath('home')
 
+/** Aktueller Arbeitsordner — auch das eingebettete Terminal (1.5) startet hier. */
+export function getCurrentCwd(): string {
+  return currentCwd
+}
+
 // 1.4: Permission-Modus der Session. Gilt pro Query (Umschalten wirkt ab der nächsten Anfrage).
 let currentMode: PermissionMode = 'default'
 // Offene Permission-Anfragen: id -> Auflöser. Wird vom Renderer (permission:respond) gesetzt oder

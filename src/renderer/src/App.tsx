@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import './App.css'
 import type { AgentEvent, PermissionDecision, PermissionMode, PermissionRequest } from '../../shared/agent'
 import { ToolBlock } from './ToolBlock'
+import { TerminalPanel } from './Terminal'
 import { appendText, finalize, finishTool, startTool } from './transcript'
 import type { TranscriptItem } from './transcript'
 
@@ -23,6 +24,7 @@ function App(): JSX.Element {
   // Queue offener Permission-Anfragen (Claude kann mehrere Tools in einem Turn anstoßen).
   const [pendingPrompts, setPendingPrompts] = useState<PermissionRequest[]>([])
   const [bypassConfirm, setBypassConfirm] = useState(false)
+  const [showTerminal, setShowTerminal] = useState(false)
   const transcriptRef = useRef<HTMLDivElement>(null)
   const idRef = useRef(0)
 
@@ -139,7 +141,7 @@ function App(): JSX.Element {
   return (
     <div className="app">
       <header className="app__header">
-        <span className="app__title">Claude GUI Pixel — Chat (Schritt 1.4)</span>
+        <span className="app__title">Claude GUI Pixel — Chat (Schritt 1.5)</span>
         <div className="app__folder">
           <span className="app__folder-path" title={cwd}>
             {cwd || '…'}
@@ -172,6 +174,14 @@ function App(): JSX.Element {
             ))}
           </select>
         </label>
+        <button
+          className="app__term-btn"
+          onClick={() => setShowTerminal((value) => !value)}
+          aria-pressed={showTerminal}
+          title="Eingebettetes Terminal ein-/ausblenden"
+        >
+          {showTerminal ? 'Terminal ▾' : 'Terminal ▸'}
+        </button>
       </header>
 
       <div className="transcript" ref={transcriptRef}>
@@ -237,6 +247,8 @@ function App(): JSX.Element {
           </div>
         </div>
       )}
+
+      {showTerminal && <TerminalPanel />}
 
       <div className="composer">
         <textarea

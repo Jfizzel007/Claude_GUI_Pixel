@@ -73,10 +73,20 @@ export interface PermissionApi {
   respond: (id: string, decision: PermissionDecision) => void
 }
 
+/** Schmale Terminal-Oberfläche: ein eingebettetes Shell-Panel (node-pty + xterm.js, Schritt 1.5). */
+export interface TerminalApi {
+  start: (cols: number, rows: number) => Promise<void>
+  onData: (callback: (data: string) => void) => () => void
+  input: (data: string) => void
+  resize: (cols: number, rows: number) => void
+  kill: () => Promise<void>
+}
+
 export interface ExposedApi {
   agent: AgentApi
   folder: FolderApi
   permission: PermissionApi
+  terminal: TerminalApi
 }
 
 /** IPC-Kanalnamen zentral — main und preload teilen sie, kein Vertippen. */
@@ -89,5 +99,10 @@ export const IPC = {
   permissionGet: 'permission:get',
   permissionSet: 'permission:set',
   permissionRequest: 'permission:request',
-  permissionRespond: 'permission:respond'
+  permissionRespond: 'permission:respond',
+  terminalStart: 'terminal:start',
+  terminalData: 'terminal:data',
+  terminalInput: 'terminal:input',
+  terminalResize: 'terminal:resize',
+  terminalKill: 'terminal:kill'
 } as const

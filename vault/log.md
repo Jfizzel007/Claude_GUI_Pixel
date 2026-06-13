@@ -2,6 +2,30 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-13 — 1.5 erledigt: Eingebettetes Terminal → MEILENSTEIN 1 KOMPLETT 🎉🎉
+- **Gate 1.5 grün (visuell bestätigt per Screenshot):** „Terminal"-Toggle öffnet ein echtes
+  PowerShell-Panel; `Get-ChildItem` listet die Dateien im cwd. **Probe bestanden:** Chat
+  („Hallo!") oben + Terminal unten gleichzeitig, keine gegenseitige Störung. Toggle auf/zu
+  wiederholt → bleibt tippbar.
+- **Architektur:** xterm.js (`@xterm/xterm` 6 + addon-fit) im Renderer ↔ node-pty (ConPTY) im
+  Hauptprozess via IPC (`terminal:start/data/input/resize/kill`). pty-Manager `src/main/terminal.ts`
+  (Shell aus `platform.ts`, startet in `getCurrentCwd()`); Toggle-Panel + `Terminal.tsx` (FitAddon +
+  ResizeObserver). Eigener Prozess/Kanal → stört den Agent-Stream nicht.
+- **node-pty-Build-Sumpf (3 Hürden, alle gelöst):** node-pty 1.1.0 baut winpty → scheitert mit
+  node-gyp 12 (`GetCommitHash.bat`) → **beta 1.2.0-beta.13** (ConPTY-only). Dann fehlende
+  **Spectre-Libs** + **C++20** (`std::erase_if`) → zwei `binding.gyp`-Patches, persistent via
+  **patch-package** + `postinstall: patch-package && electron-rebuild`. Reproduzierbar (560-B-Patch
+  im Repo). Lesson: [[lessons/node-pty-electron-windows-build]].
+- **Eingabe-Bug gefunden+behoben (FAIL→PASS):** Tippen ging zuerst nicht — React-StrictMode-
+  Doppel-Mount + fire-and-forget `kill` (send) auf anderem IPC-Kanal als `start` (invoke) →
+  Umordnung killte das frische pty (`term=null`). Fix: `kill`→`invoke` (FIFO mit start) +
+  onData-Härtung (`term===proc`) + `term.focus()`. Lesson: [[lessons/pty-lifecycle-strictmode-race]].
+- **Stolperfalle (notiert):** Bash-`cd` in node_modules verschob das geteilte CWD → ein `npm install`
+  lief im falschen Ordner (verschachteltes node_modules). Künftig: absolute Pfade / Set-Location Root.
+- 43/43 Vitest grün, `verify` + `build` grün, node-pty lädt in Electron (kein ABI-Fehler); Review PASS.
+- **Stufe 1 komplett:** Chat · grafische Tool-Blöcke · Ordnerwahl · Permission-Schalter · Terminal.
+  **Nächster Schritt:** Meilenstein 2 (Pixel-Design-System) — Schritt 2.1 (vier HTML-Design-Richtungen).
+
 ## 2026-06-13 — 1.4 erledigt: Permission-Schalter (default/acceptEdits/plan/bypass) 🎉
 - **Gate 1.4 grün (visuell + Dateisystem):** `default` zeigt vor Write/Edit ein Permission-Banner
   (Erlauben/Ablehnen), `acceptEdits` führt Edits ohne Nachfrage aus, `plan` führt nichts aus, `bypass`
