@@ -254,6 +254,57 @@ body {
   color: #fff;
 }
 
+/* ---------- Sprite-Debug-Leiste (Schritt 5.1): Charakter + Zustandsschalter ---------- */
+.sprite-debug {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  border-top: var(--ow) solid var(--outline);
+  background: var(--panel2);
+  flex-shrink: 0;
+}
+
+.sprite-player__canvas {
+  image-rendering: pixelated;
+  flex: 0 0 auto;
+  display: block;
+}
+
+.sprite-debug__controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.sprite-debug__btn {
+  font-family: var(--font-ui);
+  font-size: 11px;
+  padding: 3px 8px;
+  cursor: pointer;
+  color: var(--text);
+  background: var(--panel);
+  border: var(--ow) solid var(--outline);
+  border-radius: 6px;
+  box-shadow: var(--shadow);
+  white-space: nowrap;
+}
+
+.sprite-debug__btn--active {
+  background: color-mix(in srgb, var(--c-cyan) 28%, var(--panel));
+  border-color: var(--c-cyan);
+  color: var(--text);
+  font-weight: 700;
+}
+
+.sprite-debug__label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted);
+  margin-left: auto;
+  white-space: nowrap;
+}
+
 /* Eingebettetes Terminal (Schritt 1.5). */
 .terminal {
   height: 260px;

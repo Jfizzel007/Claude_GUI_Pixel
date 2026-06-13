@@ -2,6 +2,29 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-14 — 5.1 erledigt: Sprite-Player + Debug-Menü 🎬
+- **Gate 5.1 grün (live belegt):** Canvas-Sprite-Player (rAF, `image-rendering:pixelated`) + Debug-Leiste
+  über dem Composer mit 7 Zustands-Buttons. Probe: Klick „success" → Canvas wechselt grau(idle) →
+  hellgrün(success), Animation startet vorne + loopt. Alle 7 Zustände durchschaltbar.
+- **Format-Entscheidung:** Player konsumiert **Aseprite-Spritesheet-JSON** (`frames[]` +
+  `meta.frameTags[]`) → der 5.3-Export (Aseprite-MCP) droppt direkt ein, kein Umbau. Test-Asset
+  (`character-test.png/json`, 7×4-Grid) programmatisch erzeugt (Test-Fixture; echte Figur = 5.3).
+- **Umsetzung (builder/Sonnet; Orchestrator: Format/Asset, Gate, Stale-Closure-Fix):** `sprite/types.ts`
+  (`CharacterState` + `SpriteSheetData`), `sprite/frame-select.ts` (rein: `tagFrames`/`selectFrameIndex`,
+  geloopt per durations — 13 Tests), `SpritePlayer.tsx` (Canvas, rAF, Bild-Load-Guard, drawImage),
+  `SpriteDebug.tsx` (Player + Buttons) in `ChatView` über dem Composer.
+- **FAIL → Fix (Stale-Closure):** Der rAF-Loop las `state` aus der Closure bei Deps `[data,scale]` →
+  die Animation hätte NIE umgeschaltet. Fix: `state` in die Loop-Deps + `startRef`-Reset im selben
+  Effekt. `verify` war grün — der Bug ist rAF/Canvas-I/O (von Unit-Tests nicht erfasst), per Code-Read
+  gefangen. → Muster: rAF/Canvas immer real anklicken.
+- **Review (reviewer Opus/max): PASS** — rAF-Cleanup korrekt (kein Doppel-Loop, auch StrictMode),
+  kein Leak, frame-select robust, kein Crash bei leeren Frames, Tokens/pixelated, keine Chat-Regression.
+  3 Minor latent (nur 5.3-relevant: onload-Cleanup bei sheetUrl-Wechsel, `clearRect` vor `if(f)`,
+  Canvas-Größe je State) → Backlog.
+- 125/125 Vitest grün (+13), `verify` + `build` grün. Lesson: [[lessons/raf-loop-stale-closure-react]].
+- **Nächster Schritt:** 5.2 (Event-Mapping live: SDK-Events → Charakter-Zustände; *Opus*, Zustandsmaschine,
+  siehe `vault/concepts/agent-event-mapping.md`).
+
 ## 2026-06-14 — 4.2 erledigt: Gehirn-Live-Watcher (+ chokidar-ESM-Crash gefixt) 👀
 - **Gate 4.2 grün (live per Screenshot, beide Richtungen):** chokidar-Watcher auf dem Vault → der
   Gehirn-Tab aktualisiert die Dateiliste LIVE + markiert Änderungen. Probe: während der Tab offen war,

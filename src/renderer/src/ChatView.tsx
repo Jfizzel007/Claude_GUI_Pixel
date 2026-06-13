@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { AgentEvent, PermissionDecision, PermissionMode, PermissionRequest } from '../../shared/agent'
 import { ToolBlock } from './ToolBlock'
 import { TerminalPanel } from './Terminal'
+import { SpriteDebug } from './SpriteDebug'
 import { appendText, finalize, finishTool, startTool } from './transcript'
 import type { TranscriptItem } from './transcript'
 
@@ -257,6 +258,8 @@ export function ChatView({ hidden }: { hidden: boolean }): JSX.Element {
       )}
 
       {showTerminal && <TerminalPanel />}
+
+      <SpriteDebug />
 
       <div className="composer">
         <textarea
