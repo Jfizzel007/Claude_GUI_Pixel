@@ -12,6 +12,7 @@ Einstiegspunkt in den Vault. Hier die wichtigsten Seiten verlinken und aktuell h
 - [[decisions/integration-max-abo]] — Max-Abo-Login statt API-Key; Fallback CLI-Stream-JSON
 - [[decisions/cross-platform-ein-codebase]] — ein Repo für Windows + CachyOS; platform.ts als einzige OS-Weiche
 - [[decisions/ui-framework-react]] — React im Renderer (Begründung & Wechselkriterium zu Svelte)
+- [[decisions/dependency-audit-deferral]] — npm-audit-Findings (Dev-Tooling) vorerst nicht fixen; Electron/Vite-Upgrade vor Release/M7
 
 ## Lessons Learned
 <!-- entstehen ab der ersten Arbeitssession; mit area: ui|engine|art|training|infra|general -->
