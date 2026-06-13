@@ -3,6 +3,7 @@ import type { BrowserWindow } from 'electron'
 import { BUILTIN_TOOLS, IPC } from '../shared/agent'
 import type {
   AgentEvent,
+  CatalogEntry,
   ChooseFolderResult,
   PermissionDecision,
   PermissionMode,
@@ -12,6 +13,7 @@ import type {
 } from '../shared/agent'
 import type { CanUseTool, PermissionResult } from '@anthropic-ai/claude-agent-sdk'
 import { runQuery } from './agent'
+import { listAgents, listSkills } from './catalog'
 
 // 1.1: genau eine aktive Query. `stopped` entkoppelt die UI-Reaktion von der (trägen)
 // SDK-Abwicklung: nach Stop werden gepufferte Events verworfen und der Slot sofort freigegeben.
@@ -183,4 +185,13 @@ export function registerAgentIpc(window: BrowserWindow): void {
     if (enabled) disabledTools.delete(id)
     else disabledTools.add(id)
   })
+
+  // 3.2: Katalog-Handler — Agents und Skills aus User- und Projekt-Ebene.
+  ipcMain.handle(IPC.catalogAgents, (): CatalogEntry[] =>
+    listAgents(app.getPath('home'), getCurrentCwd())
+  )
+
+  ipcMain.handle(IPC.catalogSkills, (): CatalogEntry[] =>
+    listSkills(app.getPath('home'), getCurrentCwd())
+  )
 }

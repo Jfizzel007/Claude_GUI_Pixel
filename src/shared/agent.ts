@@ -128,12 +128,37 @@ export interface TerminalApi {
   kill: () => Promise<void>
 }
 
+/** Herkunfts-Ebene eines Katalog-Eintrags (Benutzer-Ebene vs. Projekt-Ebene). */
+export type CatalogScope = 'user' | 'project'
+
+/** Art des Katalog-Eintrags: Agent oder Skill. */
+export type CatalogKind = 'agent' | 'skill'
+
+/**
+ * Ein Eintrag aus dem Agent-/Skill-Katalog (Schritt 3.2). `source` = absoluter Pfad zur
+ * Quelldatei (für `title`-Tooltip). Scope trennt Benutzer- und Projekt-Ebene.
+ */
+export interface CatalogEntry {
+  name: string
+  description: string
+  scope: CatalogScope
+  kind: CatalogKind
+  source: string
+}
+
+/** Katalog-API: Agents und Skills (Schritt 3.2). */
+export interface CatalogApi {
+  agents: () => Promise<CatalogEntry[]>
+  skills: () => Promise<CatalogEntry[]>
+}
+
 export interface ExposedApi {
   agent: AgentApi
   folder: FolderApi
   permission: PermissionApi
   tools: ToolsApi
   terminal: TerminalApi
+  catalog: CatalogApi
 }
 
 /** IPC-Kanalnamen zentral — main und preload teilen sie, kein Vertippen. */
@@ -149,6 +174,8 @@ export const IPC = {
   permissionRespond: 'permission:respond',
   toolsList: 'tools:list',
   toolsSetEnabled: 'tools:set-enabled',
+  catalogAgents: 'catalog:agents',
+  catalogSkills: 'catalog:skills',
   terminalStart: 'terminal:start',
   terminalData: 'terminal:data',
   terminalInput: 'terminal:input',

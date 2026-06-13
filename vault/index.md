@@ -28,6 +28,7 @@ Einstiegspunkt in den Vault. Hier die wichtigsten Seiten verlinken und aktuell h
 - [[lessons/design-tokens-theme-system]] — `area: ui` · Theme-System über CSS-Tokens (4 Themes × Dark/Light; Geometrie-Tokens konstant = Layout-Gate; color-mix; @fontsource)
 - [[lessons/gui-gate-screenshot-automation-windows]] — `area: infra` · UI-Gates selbst prüfen: Electron-Fenster per PowerShell/Win32 screenshotten + Klick/SendKeys simulieren (Text über Deko, beide Paletten)
 - [[lessons/tool-gating-via-tools-not-canusetool]] — `area: engine` · Tools wirklich sperren über die `tools`-Allowlist (canUseTool greift in acceptEdits/bypass nicht); BUILTIN_TOOLS als Single Source
+- [[lessons/claude-config-katalog-lesen]] — `area: engine` · ~/.claude + Projekt-.claude lesen (agents=*.md, skills=<dir>/SKILL.md); Dedup bei cwd=home; FS-Parser electron-frei = testbar
 
 ## Entities
 <!-- Kernbausteine, sobald sie existieren: chat-panel, event-mapper, sprite-player, training-tab … -->

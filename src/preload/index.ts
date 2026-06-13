@@ -3,6 +3,7 @@ import type { IpcRendererEvent } from 'electron'
 import { IPC } from '../shared/agent'
 import type {
   AgentEvent,
+  CatalogEntry,
   ChooseFolderResult,
   ExposedApi,
   PermissionDecision,
@@ -48,6 +49,10 @@ const api: ExposedApi = {
     list: (): Promise<ToolInfo[]> => ipcRenderer.invoke(IPC.toolsList),
     setEnabled: (id: string, enabled: boolean): Promise<void> =>
       ipcRenderer.invoke(IPC.toolsSetEnabled, id, enabled)
+  },
+  catalog: {
+    agents: (): Promise<CatalogEntry[]> => ipcRenderer.invoke(IPC.catalogAgents),
+    skills: (): Promise<CatalogEntry[]> => ipcRenderer.invoke(IPC.catalogSkills)
   },
   terminal: {
     start: (cols: number, rows: number): Promise<void> => ipcRenderer.invoke(IPC.terminalStart, cols, rows),

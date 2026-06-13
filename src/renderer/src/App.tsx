@@ -3,6 +3,7 @@ import './App.css'
 import { Sidebar } from './Sidebar'
 import type { Tab, ThemeName } from './Sidebar'
 import { ChatView } from './ChatView'
+import { CatalogView } from './CatalogView'
 import { ToolsView } from './ToolsView'
 import { TabPlaceholder } from './TabPlaceholder'
 
@@ -41,7 +42,9 @@ function App(): JSX.Element {
       <main className="main">
         <ChatView hidden={activeTab !== 'dashboard'} />
         {activeTab === 'werkzeuge' && <ToolsView />}
-        {activeTab !== 'dashboard' && activeTab !== 'werkzeuge' && <TabPlaceholder tab={activeTab} />}
+        {activeTab === 'agents' && <CatalogView kind="agents" />}
+        {activeTab === 'skills' && <CatalogView kind="skills" />}
+        {activeTab !== 'dashboard' && activeTab !== 'werkzeuge' && activeTab !== 'agents' && activeTab !== 'skills' && <TabPlaceholder tab={activeTab} />}
       </main>
     </div>
   )

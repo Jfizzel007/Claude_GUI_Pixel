@@ -22,8 +22,8 @@ export interface TabInfo {
 export const TABS: TabInfo[] = [
   { id: 'dashboard', label: 'Dashboard', icon: '▣' },
   { id: 'gehirn', label: 'Gehirn', icon: '🧠', soon: 'Obsidian-Vault ansehen — Schritt 4.1' },
-  { id: 'agents', label: 'Agents', icon: '🤖', soon: 'Agents-Übersicht — Schritt 3.2' },
-  { id: 'skills', label: 'Skills', icon: '✦', soon: 'Skills-Übersicht — Schritt 3.2' },
+  { id: 'agents', label: 'Agents', icon: '🤖' },
+  { id: 'skills', label: 'Skills', icon: '✦' },
   { id: 'werkzeuge', label: 'Werkzeuge', icon: '🧰' },
   { id: 'ordner', label: 'Ordner', icon: '📁', soon: 'Ordner-Verwaltung — die Ordnerwahl ist schon im Dashboard-Kopf' },
   { id: 'todos', label: 'TODOs', icon: '☑', soon: 'TODO-Liste — Schritt 3.3' },

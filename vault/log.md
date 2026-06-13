@@ -2,6 +2,27 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-13 — 3.2 erledigt: Agents- & Skills-Ansicht 🤖✦
+- **Gate 3.2 grün (GUI per Screenshot belegt):** Tabs „Agents" & „Skills" listen Einträge aus
+  Benutzer-Ebene (`~/.claude`) + Projekt-Ebene (`<cwd>/.claude`) mit Name + Beschreibung. Skills
+  zeigt `aseprite` + `watch` mit Beschreibung; Agents zeigt sauberen Leerzustand (User-`agents`
+  fehlt, Projekt = Home dedupliziert) → Probe „fehlender Ordner → leer, kein Crash" erfüllt.
+  Projekt-Agents (builder/researcher/reviewer) erscheinen über denselben Pfad, sobald cwd aufs Repo zeigt.
+- **Umsetzung (builder/Sonnet; Orchestrator: Recon + Gate):** `main/catalog.ts` — **electron-frei**
+  (nur fs/path → vitest-testbar), reines `parseFrontmatter` + `listAgents`/`listSkills`. Agents =
+  `.claude/agents/*.md`, Skills = `.claude/skills/<name>/SKILL.md`. **Dedup**, wenn Projekt-Pfad ==
+  User-Pfad (cwd=home). Jeder FS-Zugriff try/catch → graceful. `shared/agent.ts` Catalog-Typen +
+  IPC `catalog:agents`/`catalog:skills`; `ipc.ts` Handler (home via `app.getPath`, projekt via
+  `getCurrentCwd`); `preload` Bridge; `CatalogView.tsx` (Prop kind, zwei Scope-Abschnitte,
+  Empty-States) + Sidebar (`soon` entfernt) + App-Routing + `.catalog`-Tokens-CSS.
+- **Review (reviewer Opus/max): PASS** — CRLF-fest (reale Probe gegen `watch/SKILL.md`), Dedup real
+  geprüft, graceful empty, Agents/Skills-Trennung (isFile vs. isDirectory+SKILL.md), parseFrontmatter
+  (erster `:`, nicht-gierige Quotes), Renderer ohne Node, keine hartkodierten Farben, keine
+  useEffect-Race (Mount/Unmount). 2 Nits bewusst ohne Fix.
+- 76/76 Vitest grün (+25 `catalog.test.ts`), `verify` + `build` grün.
+  Lesson: [[lessons/claude-config-katalog-lesen]].
+- **Nächster Schritt:** 3.3 (TODOs- & Notizen-Tab; Markdown im App-Datenordner, überlebt Neustart).
+
 ## 2026-06-13 — 3.1 erledigt: Werkzeuge-Tab mit echten Tool-Sperren 🧰
 - **Gate 3.1 grün (live bestätigt, sogar in acceptEdits):** Neuer Sidebar-Tab „Werkzeuge" mit
   An/Aus-Schaltern für die 7 eingebauten Tools. User-Probe im Modus „Edits automatisch": Read/Glob/
