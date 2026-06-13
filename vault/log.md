@@ -2,6 +2,11 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-13 — 0.2 erledigt: Windows-Dev-Umgebung steht
+- **Gate 0.2 grün:** in PowerShell laufen `node` v24.13.0 (aktuelle LTS-Linie), `npm` 11.11.0,
+  `git` 2.50.1, `claude` 2.1.168. Max-Abo-Login aktiv (Session läuft darin). Nichts nachzuinstallieren.
+- **Nächster Schritt:** 0.3 (Electron-Grundgerüst, TypeScript strict, `npm run verify` einrichten).
+
 ## 2026-06-13 — 0.1 erledigt: Scaffold auf GitHub gepusht
 - **Gate 0.1 grün:** `git push -u origin main --force` → Remote `main` = `75c50f5` (alle 29
   Scaffold-Dateien liegen auf `github.com/Jfizzel007/Claude_GUI_Pixel`).
