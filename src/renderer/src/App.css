@@ -101,8 +101,34 @@ body {
   opacity: 0.5;
 }
 
-.transcript {
+/* Bühne (2.4): füllt die Chat-Mitte, trägt die Hintergrundszene (nicht scrollend) + den Verlauf. */
+.stage {
+  position: relative;
   flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* Dezente Pixel-Szene: als Boden-Streifen unten verankert, horizontal gekachelt, hinter dem Text.
+   Deckkraft pro Theme über --scenery-op; pointer-events aus, damit nur der Verlauf interagiert. */
+.scenery {
+  position: absolute;
+  inset: 0;
+  background: url('./assets/scenery.png') repeat-x bottom left;
+  background-size: auto 240px;
+  image-rendering: pixelated;
+  opacity: var(--scenery-op);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.transcript {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-height: 0;
   overflow-y: auto;
   padding: 12px;
 }

@@ -187,18 +187,23 @@ export function ChatView({ hidden }: { hidden: boolean }): JSX.Element {
         </button>
       </header>
 
-      <div className="transcript" ref={transcriptRef}>
-        {items.length === 0 && <p className="hint">Stelle Claude eine Frage…</p>}
-        {items.map((item) =>
-          item.type === 'tool' ? (
-            <ToolBlock key={item.id} item={item} />
-          ) : (
-            <div key={item.id} className={`msg msg--${item.role}`}>
-              <span className="msg__role">{item.role === 'user' ? 'Du' : 'Claude'}</span>
-              <pre className="msg__text">{item.text || (item.state === 'streaming' ? '…' : '')}</pre>
-            </div>
-          )
-        )}
+      <div className="stage">
+        {/* Dezente Pixel-Hintergrundszene (2.4): unten verankert, hinter dem Verlauf, scrollt nicht mit.
+            Deckkraft pro Theme über --scenery-op (tokens.css); rein dekorativ. */}
+        <div className="scenery" aria-hidden="true" />
+        <div className="transcript" ref={transcriptRef}>
+          {items.length === 0 && <p className="hint">Stelle Claude eine Frage…</p>}
+          {items.map((item) =>
+            item.type === 'tool' ? (
+              <ToolBlock key={item.id} item={item} />
+            ) : (
+              <div key={item.id} className={`msg msg--${item.role}`}>
+                <span className="msg__role">{item.role === 'user' ? 'Du' : 'Claude'}</span>
+                <pre className="msg__text">{item.text || (item.state === 'streaming' ? '…' : '')}</pre>
+              </div>
+            )
+          )}
+        </div>
       </div>
 
       {bypassConfirm && (

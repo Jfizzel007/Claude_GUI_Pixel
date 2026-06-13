@@ -2,6 +2,29 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-13 — 2.4 erledigt: dezente Pixel-Hintergrundszene hinter dem Chat 🌳
+- **Gate 2.4 grün (selbst per Screenshot-Automation verifiziert, beide Paletten mit echtem Text):**
+  Eine kleine Pixel-Wald-Szene (5 weiche Bäume + Büsche/Steine/Funken auf 3-Ton-Gras) liegt mit
+  niedriger Deckkraft (`--scenery-op`) als unten verankerter, horizontal gekachelter Streifen HINTER
+  dem Verlauf. Test: Liste 1–35 streamen lassen → Zahlen 28–35 liegen über den Baumkronen, in Dark
+  (helle Schrift) wie Hell (dunkle Schrift) **voll lesbar**.
+- **Asset (Aseprite-MCP):** 240×100, transparenter Hintergrund (kein Himmel → App-bg scheint durch).
+  Krone in Etappen: Schatten-Kreise (unten-rechts) + Licht (oben-links) + herbstliche Akzente
+  (oliv/orange/rost/gelb) — Quelle gesichert: `src/renderer/src/assets/scenery.{png,aseprite}`.
+- **Einbau:** neuer `.stage`-Wrapper in `ChatView.tsx` umfasst `.scenery` (absolute, `repeat-x bottom`,
+  `opacity:var(--scenery-op)`, `pointer-events:none`, z-index 0, `aria-hidden`) + `.transcript`
+  (z-index 1). Szene ist Kind von `.stage`, **nicht** vom scrollenden transcript → scrollt nicht mit.
+  `--scenery-op` lag aus 2.2 schon pro Theme vor (chunky .28/milady .3/pastell .32/minimal .14),
+  Dark erbt. Vite inlined die 2.2-KB-PNG als data-URI in die CSS (kein separates Asset).
+- **Review (reviewer, Opus/max): PASS** — alle 6 Bug-Hypothesen widerlegt (Flex-Kette mit `min-height:0`
+  durchgängig, Stacking/Klicks via z-index+pointer-events, Token-Erbe in Dark, data-URI-Build,
+  Tiling/Verdeckung bei niedrigem Fenster, kein Wrapping-Regress). Quantitativ: Szenen-Luminanz über
+  dark bg selbst bei pastell .32 nur ~42 vs. Text ~230. Nit (Asset 100→240px hochskaliert, rein
+  ästhetisch) bewusst gelassen — Bäume präsenter, Lesbarkeit unberührt.
+- 43/43 Vitest grün, `verify` + `build` grün. Lesson: [[lessons/gui-gate-screenshot-automation-windows]].
+- **Meilenstein 2 (Pixel-Design-System) komplett.** Nächster Schritt: 3.1 (Tool-/MCP-/Skill-Übersicht
+  mit An/Aus-Schiebern — *Opus*, greift in Permissions ein).
+
 ## 2026-06-13 — 2.3 erledigt: Sidebar-Gerüst + Tab-Navigation 🧭
 - **Gate 2.3 grün (visuell bestätigt per Screenshots, alle 5 Punkte):** Sidebar links (buntes Logo
   + 8 Tabs + Theme-Wähler unten links), Navigation funktioniert (jeder Tab zeigt Platzhalter mit
