@@ -166,6 +166,15 @@ export interface NotesApi {
   writeNote: (content: string) => Promise<void>
 }
 
+/** Art der Dateiänderung im Vault. */
+export type VaultChangeType = 'add' | 'change' | 'unlink'
+
+/** Eine Dateiänderung im Vault — `path` ist POSIX-Relativpfad ab Vault-Wurzel. */
+export interface VaultChange {
+  type: VaultChangeType
+  path: string
+}
+
 /** Ein Vault-Eintrag: relativer POSIX-Pfad, Basisname ohne .md, Ordner. */
 export interface VaultFile {
   /** Relativer POSIX-Pfad ab Vault-Wurzel, z. B. "lessons/foo.md" */
@@ -181,13 +190,15 @@ export type VaultReadResult =
   | { status: 'ok'; content: string }
   | { status: 'error'; message: string }
 
-/** Vault-API (Schritt 4.1): Obsidian-Vault lesen und navigieren. */
+/** Vault-API (Schritt 4.1/4.2): Obsidian-Vault lesen, navigieren und auf Änderungen reagieren. */
 export interface VaultApi {
   choose: () => Promise<{ status: 'changed' | 'canceled'; root: string }>
   get: () => Promise<string>
   list: () => Promise<VaultFile[]>
   read: (relPath: string) => Promise<VaultReadResult>
   openExternal: (url: string) => Promise<void>
+  /** Abonniert Vault-Dateiänderungen (add/change/unlink). Gibt Unsubscribe zurück. */
+  onChange: (callback: (change: VaultChange) => void) => () => void
 }
 
 export interface ExposedApi {
@@ -229,5 +240,6 @@ export const IPC = {
   vaultGet: 'vault:get',
   vaultList: 'vault:list',
   vaultRead: 'vault:read',
-  vaultOpenExternal: 'vault:open-external'
+  vaultOpenExternal: 'vault:open-external',
+  vaultChanged: 'vault:changed'
 } as const

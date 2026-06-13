@@ -1,4 +1,4 @@
-// Gehirn-Tab (Schritt 4.1): Obsidian-Vault-Viewer mit Markdown-Renderer und klickbaren [[Wikilinks]].
+// Gehirn-Tab (Schritt 4.1/4.2): Obsidian-Vault-Viewer mit Markdown-Renderer, [[Wikilinks]] und Live-Watcher.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import MarkdownIt from 'markdown-it'
 import type { VaultFile } from '../../shared/agent'
@@ -15,9 +15,14 @@ export function GehirnView(): JSX.Element {
   const [history, setHistory] = useState<string[]>([])
   const [notice, setNotice] = useState<string>('')
   const [loading, setLoading] = useState(false)
+  // 4.2: Kürzlich geänderte/neue Dateipfade — für Markierungs-Badge.
+  const [changed, setChanged] = useState<Set<string>>(new Set())
 
   // Scroll-Reset beim Seitenwechsel.
   const contentRef = useRef<HTMLDivElement>(null)
+  // 4.2: Ref auf `current`, damit der einmalig aufgesetzte onChange-Effect
+  // immer den aktuellen Wert liest (kein veralteter Closure).
+  const currentRef = useRef<string>('')
 
   /** Öffnet eine Vault-Datei und aktualisiert Verlauf + HTML. */
   const open = useCallback(
@@ -32,6 +37,14 @@ export function GehirnView(): JSX.Element {
               setHistory((h) => [...h, prev])
             }
             return relPath
+          })
+          currentRef.current = relPath
+          // 4.2: Markierung beim Öffnen einer geänderten Datei entfernen.
+          setChanged((s) => {
+            if (!s.has(relPath)) return s
+            const next = new Set(s)
+            next.delete(relPath)
+            return next
           })
           setNotice('')
           if (contentRef.current) {
@@ -53,9 +66,11 @@ export function GehirnView(): JSX.Element {
       setRoot(vaultRoot)
       setFiles([])
       setCurrent('')
+      currentRef.current = ''
       setHtml('')
       setHistory([])
       setNotice('')
+      setChanged(new Set())
 
       const list = await window.api.vault.list()
       setFiles(list)
@@ -76,6 +91,40 @@ export function GehirnView(): JSX.Element {
       }
     })
   }, [loadVault])
+
+  // 4.2: Einmaliger Watcher — reagiert auf add/change/unlink aus dem Hauptprozess.
+  // Kein Re-Subscribe bei current-Wechsel: currentRef gibt immer den aktuellen Wert.
+  useEffect(() => {
+    const unsubscribe = window.api.vault.onChange((change) => {
+      // Dateiliste immer neu laden (add/unlink ändern die Liste, change nicht — trotzdem reload
+      // ist günstig und einfacher als Diff-Logik).
+      void window.api.vault.list().then(setFiles)
+
+      if (change.type === 'add' || change.type === 'change') {
+        setChanged((s) => new Set(s).add(change.path))
+        // Offene Datei wurde extern geändert → Inhalt aktualisieren.
+        if (change.type === 'change' && change.path === currentRef.current) {
+          void (async () => {
+            const result = await window.api.vault.read(change.path)
+            if (result.status === 'ok') {
+              setHtml(md.render(preprocessWikilinks(result.content)))
+            }
+          })()
+        }
+      } else if (change.type === 'unlink') {
+        setChanged((s) => {
+          const next = new Set(s)
+          next.delete(change.path)
+          return next
+        })
+        // Gelöschte Datei war offen → Hinweis anzeigen, Inhalt stehen lassen.
+        if (change.path === currentRef.current) {
+          setNotice('Diese Datei wurde gelöscht.')
+        }
+      }
+    })
+    return unsubscribe
+  }, [])
 
   /** Vault-Auswahl-Dialog öffnen. */
   async function chooseVault(): Promise<void> {
@@ -200,11 +249,14 @@ export function GehirnView(): JSX.Element {
                 <button
                   key={f.path}
                   type="button"
-                  className={`gehirn__nav-item${f.path === current ? ' gehirn__nav-item--active' : ''}`}
+                  className={`gehirn__nav-item${f.path === current ? ' gehirn__nav-item--active' : ''}${changed.has(f.path) ? ' gehirn__nav-item--changed' : ''}`}
                   onClick={() => void open(f.path)}
                   title={f.path}
                 >
                   {f.name}
+                  {changed.has(f.path) && (
+                    <span className="gehirn__badge" aria-label="Geändert">●</span>
+                  )}
                 </button>
               ))}
             </div>

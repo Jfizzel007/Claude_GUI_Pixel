@@ -20,7 +20,8 @@ import { runQuery } from './agent'
 import { listAgents, listSkills } from './catalog'
 import { readTodos, writeTodos, readNote, writeNote } from './notes'
 import { listMarkdownFiles, readVaultFile } from './vault'
-import type { TodoItem } from '../shared/agent'
+import { createVaultWatcher } from './vault-watcher'
+import type { TodoItem, VaultChange } from '../shared/agent'
 
 // 1.1: genau eine aktive Query. `stopped` entkoppelt die UI-Reaktion von der (trägen)
 // SDK-Abwicklung: nach Stop werden gepufferte Events verworfen und der Slot sofort freigegeben.
@@ -36,6 +37,9 @@ let currentCwd = app.getPath('home')
 
 // 4.1: Vault-Wurzel — wird persistent in userData/vault-path.txt gespeichert.
 let currentVault = ''
+
+// 4.2: Aktiver Vault-Dateiwatcher — wird beim Vault-Wechsel neu gestartet.
+let vaultWatcher: { close: () => Promise<void> } | null = null
 
 /** Aktueller Arbeitsordner — auch das eingebettete Terminal (1.5) startet hier. */
 export function getCurrentCwd(): string {
@@ -57,6 +61,25 @@ export function registerAgentIpc(window: BrowserWindow): void {
   const sendEvent = (event: AgentEvent): void => {
     if (!window.isDestroyed()) window.webContents.send(IPC.agentEvent, event)
   }
+
+  // 4.2: Watcher neu starten, wenn sich der Vault ändert (oder initial geladen wird).
+  function restartVaultWatcher(): void {
+    if (vaultWatcher) {
+      void vaultWatcher.close()
+      vaultWatcher = null
+    }
+    if (currentVault) {
+      vaultWatcher = createVaultWatcher(currentVault, (change: VaultChange) => {
+        if (!window.isDestroyed()) window.webContents.send(IPC.vaultChanged, change)
+      })
+    }
+  }
+
+  // Watcher beim Fenster-Schließen beenden — kein Leak.
+  window.on('closed', () => {
+    void vaultWatcher?.close()
+    vaultWatcher = null
+  })
 
   ipcMain.handle(IPC.agentSend, async (_event, prompt: unknown): Promise<SendResult> => {
     if (typeof prompt !== 'string' || prompt.trim() === '') {
@@ -241,6 +264,8 @@ export function registerAgentIpc(window: BrowserWindow): void {
   } catch {
     // Kein gespeicherter Pfad — bleibt leer.
   }
+  // 4.2: Watcher für den gespeicherten Vault starten.
+  restartVaultWatcher()
 
   ipcMain.handle(IPC.vaultGet, (): string => currentVault)
 
@@ -258,6 +283,8 @@ export function registerAgentIpc(window: BrowserWindow): void {
     } catch {
       // Nicht-kritisch: Pfad konnte nicht persistiert werden.
     }
+    // 4.2: Watcher auf den neuen Vault umschalten.
+    restartVaultWatcher()
     return { status: 'changed', root: currentVault }
   })
 

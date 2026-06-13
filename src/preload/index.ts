@@ -12,6 +12,7 @@ import type {
   SendResult,
   TodoItem,
   ToolInfo,
+  VaultChange,
   VaultFile,
   VaultReadResult
 } from '../shared/agent'
@@ -82,7 +83,14 @@ const api: ExposedApi = {
     get: (): Promise<string> => ipcRenderer.invoke(IPC.vaultGet),
     list: (): Promise<VaultFile[]> => ipcRenderer.invoke(IPC.vaultList),
     read: (relPath: string): Promise<VaultReadResult> => ipcRenderer.invoke(IPC.vaultRead, relPath),
-    openExternal: (url: string): Promise<void> => ipcRenderer.invoke(IPC.vaultOpenExternal, url)
+    openExternal: (url: string): Promise<void> => ipcRenderer.invoke(IPC.vaultOpenExternal, url),
+    onChange: (callback: (change: VaultChange) => void): (() => void) => {
+      const listener = (_event: IpcRendererEvent, payload: VaultChange): void => callback(payload)
+      ipcRenderer.on(IPC.vaultChanged, listener)
+      return () => {
+        ipcRenderer.removeListener(IPC.vaultChanged, listener)
+      }
+    }
   }
 }
 

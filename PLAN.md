@@ -40,7 +40,7 @@ Ohne Charakter, ohne Pixel-Design — Funktion vor Stil. (CachyOS-Validierung sp
 ## Meilenstein 4 — Gehirn (Obsidian)
 
 - [x] 4.1 Vault-Auswahl + Markdown-Renderer + klickbare `[[Wikilinks]]` — *Gate:* `vault/` dieses Projekts öffnen, `index.md` lesbar, Links navigieren; **Probe:** kaputter Wikilink → Hinweis statt Crash — *Modell:* Sonnet
-- [ ] 4.2 Gehirn-Aktivität: wenn Claude in den Vault schreibt, zeigt der Tab es (Datei-Watcher + Markierung) — *Gate:* `/lesson` aus der App heraus → neue Datei erscheint live im Tab — *Modell:* Sonnet
+- [x] 4.2 Gehirn-Aktivität: wenn Claude in den Vault schreibt, zeigt der Tab es (Datei-Watcher + Markierung) — *Gate:* `/lesson` aus der App heraus → neue Datei erscheint live im Tab — *Modell:* Sonnet
 
 ## Meilenstein 5 — Charaktere
 

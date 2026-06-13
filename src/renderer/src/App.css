@@ -1082,6 +1082,20 @@ body {
   font-weight: 700;
 }
 
+/* 4.2: Geänderte/neue Vault-Datei — dezente Akzent-Markierung. */
+.gehirn__nav-item--changed {
+  color: var(--c-yellow);
+}
+
+.gehirn__badge {
+  margin-left: 6px;
+  font-size: 10px;
+  color: var(--c-yellow);
+  opacity: 0.9;
+  vertical-align: middle;
+  pointer-events: none;
+}
+
 /* Markdown-Inhalt: scrollbar, mit Typografie-Tokens. */
 .gehirn__content {
   overflow-y: auto;

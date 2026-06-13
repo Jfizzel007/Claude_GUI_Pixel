@@ -2,6 +2,33 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-14 — 4.2 erledigt: Gehirn-Live-Watcher (+ chokidar-ESM-Crash gefixt) 👀
+- **Gate 4.2 grün (live per Screenshot, beide Richtungen):** chokidar-Watcher auf dem Vault → der
+  Gehirn-Tab aktualisiert die Dateiliste LIVE + markiert Änderungen. Probe: während der Tab offen war,
+  `aaa-live-watcher-probe.md` extern geschrieben → erscheint sofort an richtiger Stelle, gelb markiert;
+  gelöscht → verschwindet sofort. Kein Crash.
+- **FAIL → Fix (wichtige Erkenntnis):** Erster App-Start crashte mit `ERR_REQUIRE_ESM` — `npm install
+  chokidar` zog **v5 (pure ESM)**, der CJS-Hauptprozess `require()`t es → Hauptprozess stirbt, kein
+  Fenster. **Fix: chokidar → v3.6.0 (CJS)** (statischer Import bleibt, gleiche `.watch()`-API,
+  cross-platform). **Meta:** `verify`/`build` waren GRÜN (vitest läuft unter System-Node v24, wo
+  `require(ESM)` erlaubt ist) — der Bruch zeigt sich NUR unter Electrons Node v20 beim echten Start.
+  → Bei Main-Dep-Änderungen IMMER die gebaute App starten. (Reviewer fand den Blocker unabhängig.)
+- **Umsetzung (builder/Sonnet; Orchestrator: chokidar-Wahl, Gate, ESM-Fix):** `main/vault-watcher.ts`
+  (chokidar: ignoreInitial, awaitWriteFinish, dotfiles aus, nur `.md`, error abgefangen, `close()`).
+  `ipc.ts`: `restartVaultWatcher` (alten schließen vor neuem → kein Leak), Start bei vault-set, Restart
+  bei choose, `window.on('closed')`-Cleanup, `isDestroyed`-Guard. shared `VaultChange` + IPC
+  `vault:changed`; preload `vault.onChange`. `GehirnView`: einmalige Subscription (`currentRef` gegen
+  stale closure), list-Reload + Markierung bei add/change, offene Datei neu laden bei change, Hinweis
+  bei unlink der offenen Datei.
+- **Review (reviewer Opus/max): FAIL→behoben.** Nach dem Fix alles PASS: Lifecycle/kein-Leak,
+  isDestroyed-Guard, Renderer-Subscription sauber ent-abonniert, unlink kein Crash, chokidar-Konfig,
+  Konventionen. Minor (kein Fix für Win/Linux nötig): macOS-`activate`-Reopen bände Watcher ans alte
+  Fenster (Backlog falls je macOS).
+- 112/112 Vitest grün, App-Start real verifiziert. Lesson: [[lessons/cjs-main-esm-dep-startfehler]].
+  **Meilenstein 4 (Gehirn) komplett.**
+- **Nächster Schritt:** Meilenstein 5 — 5.1 (Sprite-Player: Charakter-Zustände idle/think/read/write/
+  tool/success/failure aus Sprite-Sheets).
+
 ## 2026-06-13 — 4.1 erledigt: Gehirn-Tab — Vault-Viewer + klickbare Wikilinks 🧠
 - **Gate 4.1 grün (GUI live belegt):** Gehirn-Tab öffnet einen Vault (Pfad persistiert in
   `userData/vault-path.txt`), listet `.md` nach Ordnern, rendert Markdown (markdown-it, `html:false`)
