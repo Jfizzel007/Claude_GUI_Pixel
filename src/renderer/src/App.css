@@ -11,14 +11,30 @@ body {
   color: var(--text);
 }
 
+/* Shell (2.3): Sidebar links + Hauptbereich rechts. */
 .app {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: auto 1fr;
   height: 100vh;
+  overflow: hidden;
   background: linear-gradient(160deg, var(--bg2), var(--bg));
 }
 
-.app__header {
+.main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+}
+
+/* Chat-Tab füllt den Hauptbereich; display (flex/none) steuert App.tsx (gemountet-versteckt). */
+.chatview {
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+}
+
+.chatview__topbar {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -26,13 +42,6 @@ body {
   border-bottom: var(--ow) solid var(--outline);
   background: var(--panel2);
   flex-wrap: wrap;
-}
-
-.app__title {
-  font-family: var(--font-pixel);
-  font-size: 11px;
-  color: var(--text);
-  white-space: nowrap;
 }
 
 .app__folder {
@@ -364,4 +373,169 @@ body {
   font-family: var(--font-mono);
   font-size: 12px;
   color: var(--text);
+}
+
+/* ---------- Sidebar (Schritt 2.3) ---------- */
+.sidebar {
+  width: 210px;
+  background: var(--side);
+  border-right: var(--ow) solid var(--outline);
+  padding: 14px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow-y: auto;
+}
+
+.sidebar__logo {
+  font-family: var(--font-pixel);
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: center;
+  margin: 6px 2px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sidebar__logo span {
+  text-shadow: -2px -2px 0 var(--outline), 2px -2px 0 var(--outline), -2px 2px 0 var(--outline),
+    2px 2px 0 var(--outline), 0 4px 0 var(--outline);
+}
+.sidebar__logo .l1 { color: var(--c-yellow); }
+.sidebar__logo .l2 { color: var(--c-cyan); }
+.sidebar__logo .l3 { color: var(--c-red); }
+
+.sidebar__nav {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.sidebar__item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 10px;
+  color: var(--side-text);
+  background: transparent;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 15px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sidebar__item:hover {
+  background: color-mix(in srgb, var(--side-text) 14%, transparent);
+}
+
+.sidebar__item--active {
+  background: var(--side-active);
+  color: var(--outline);
+  border-color: var(--outline);
+  font-weight: 700;
+  box-shadow: var(--shadow);
+}
+
+.sidebar__icon {
+  width: 18px;
+  text-align: center;
+  flex: 0 0 auto;
+}
+
+.sidebar__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sidebar__picker {
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 2px dashed var(--side-text);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sidebar__picker-label {
+  font-size: 12px;
+  color: var(--side-text);
+  opacity: 0.85;
+}
+
+.sidebar__select {
+  font-family: var(--font-ui);
+  font-size: 13px;
+  padding: 5px 6px;
+  color: var(--text);
+  background: var(--panel);
+  border: 2px solid var(--outline);
+  border-radius: 7px;
+}
+
+.sidebar__mode {
+  font-family: var(--font-ui);
+  font-size: 13px;
+  padding: 5px 6px;
+  color: var(--outline);
+  background: var(--side-active);
+  border: 2px solid var(--outline);
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+/* ---------- Platzhalter-Tabs ---------- */
+.placeholder {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 24px;
+  text-align: center;
+}
+
+.placeholder__icon {
+  font-size: 48px;
+}
+
+.placeholder__title {
+  font-family: var(--font-pixel);
+  font-size: 16px;
+  color: var(--text);
+}
+
+.placeholder__soon {
+  margin: 0;
+  font-size: 15px;
+  color: var(--muted);
+  max-width: 440px;
+  line-height: 1.5;
+}
+
+/* ---------- Responsive: schmales Fenster -> Sidebar auf Icons reduzieren (nichts überlappt) ---------- */
+@media (max-width: 760px) {
+  .sidebar {
+    width: 52px;
+    padding: 12px 6px;
+  }
+  .sidebar__logo,
+  .sidebar__label,
+  .sidebar__picker-label {
+    display: none;
+  }
+  .sidebar__item {
+    justify-content: center;
+    padding: 8px 4px;
+    gap: 0;
+  }
+  .sidebar__select,
+  .sidebar__mode {
+    font-size: 11px;
+    padding: 4px 2px;
+  }
 }

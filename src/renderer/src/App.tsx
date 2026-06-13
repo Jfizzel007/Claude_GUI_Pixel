@@ -1,59 +1,24 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import './App.css'
-import type { AgentEvent, PermissionDecision, PermissionMode, PermissionRequest } from '../../shared/agent'
-import { ToolBlock } from './ToolBlock'
-import { TerminalPanel } from './Terminal'
-import { appendText, finalize, finishTool, startTool } from './transcript'
-import type { TranscriptItem } from './transcript'
+import { Sidebar } from './Sidebar'
+import type { Tab, ThemeName } from './Sidebar'
+import { ChatView } from './ChatView'
+import { TabPlaceholder } from './TabPlaceholder'
 
-const MODES: PermissionMode[] = ['default', 'acceptEdits', 'plan', 'bypassPermissions']
-const MODE_LABELS: Record<PermissionMode, string> = {
-  default: 'Fragen (default)',
-  acceptEdits: 'Edits automatisch',
-  plan: 'Nur planen',
-  bypassPermissions: 'Bypass (ohne Nachfrage)'
-}
-
-// Schritt 2.2: die vier Design-Themes (Decision: alle 4 als umschaltbare Themes).
-type ThemeName = 'chunky' | 'milady' | 'pastell' | 'minimal'
-const THEMES: { id: ThemeName; label: string }[] = [
-  { id: 'chunky', label: 'Bunt-Chunky' },
-  { id: 'milady', label: 'Milady-Hell' },
-  { id: 'pastell', label: 'Pastell-Chibi' },
-  { id: 'minimal', label: 'Minimal-Pixel' }
-]
 function loadTheme(): ThemeName {
   const saved = localStorage.getItem('cgp-theme')
   return saved === 'milady' || saved === 'pastell' || saved === 'minimal' ? saved : 'chunky'
 }
 
+/**
+ * App-Shell (Schritt 2.3): Sidebar links + Hauptbereich rechts. Theme/Dark sind global (body-Klasse,
+ * tokens.css) und leben hier; der Chat-Tab bleibt immer gemountet (nur versteckt), die übrigen Tabs
+ * zeigen Platzhalter.
+ */
 function App(): JSX.Element {
-  const [items, setItems] = useState<TranscriptItem[]>([])
-  const [input, setInput] = useState('')
-  const [running, setRunning] = useState(false)
-  const [cwd, setCwd] = useState('')
-  const [busyHint, setBusyHint] = useState(false)
-  const [mode, setMode] = useState<PermissionMode>('default')
-  // Queue offener Permission-Anfragen (Claude kann mehrere Tools in einem Turn anstoßen).
-  const [pendingPrompts, setPendingPrompts] = useState<PermissionRequest[]>([])
-  const [bypassConfirm, setBypassConfirm] = useState(false)
-  const [showTerminal, setShowTerminal] = useState(false)
+  const [activeTab, setActiveTab] = useState<Tab>('dashboard')
   const [theme, setTheme] = useState<ThemeName>(loadTheme)
   const [dark, setDark] = useState<boolean>(() => localStorage.getItem('cgp-dark') === '1')
-  const transcriptRef = useRef<HTMLDivElement>(null)
-  const idRef = useRef(0)
-
-  // Eindeutige id für Text-Bubbles. Außerhalb des setItems-Updaters aufrufen (der bleibt rein).
-  function freshId(): string {
-    idRef.current += 1
-    return `m${idRef.current}`
-  }
-
-  // Beim Mount aktuellen Ordner + Permission-Modus laden.
-  useEffect(() => {
-    void window.api.folder.get().then(setCwd)
-    void window.api.permission.get().then(setMode)
-  }, [])
 
   // Theme + Hell/Dunkel auf den <body> spiegeln (tokens.css) und persistieren.
   useEffect(() => {
@@ -62,265 +27,22 @@ function App(): JSX.Element {
     localStorage.setItem('cgp-dark', dark ? '1' : '0')
   }, [theme, dark])
 
-  // Permission-Anfragen des Hauptprozesses einreihen.
-  useEffect(() => {
-    return window.api.permission.onRequest((request) => {
-      setPendingPrompts((prev) => [...prev, request])
-    })
-  }, [])
-
-  // Den EINEN Eventstrom abonnieren und in Verlaufs-Items übersetzen (Logik in transcript.ts).
-  useEffect(() => {
-    const off = window.api.agent.onEvent((event: AgentEvent) => {
-      if (event.kind === 'text') {
-        const newId = freshId()
-        setItems((prev) => appendText(prev, event.text, newId))
-      } else if (event.kind === 'tool_use') {
-        setItems((prev) => startTool(prev, event.tool))
-      } else if (event.kind === 'tool_result') {
-        setItems((prev) => finishTool(prev, event.toolUseId, event.content, event.isError))
-      } else if (event.kind === 'done') {
-        setRunning(false)
-        setItems((prev) => finalize(prev, 'done'))
-        setPendingPrompts([])
-      } else if (event.kind === 'error') {
-        setRunning(false)
-        setItems((prev) => finalize(prev, 'error', `[Fehler: ${event.message}]`, freshId()))
-        setPendingPrompts([])
-      } else if (event.kind === 'aborted') {
-        setRunning(false)
-        setItems((prev) => finalize(prev, 'aborted', '[abgebrochen]', freshId()))
-        // Offene Prompts gehören zur beendeten Anfrage -> verwerfen, kein hängendes Banner.
-        setPendingPrompts([])
-      }
-    })
-    return off
-  }, [])
-
-  // Autoscroll ans Ende.
-  useEffect(() => {
-    const el = transcriptRef.current
-    if (el) el.scrollTop = el.scrollHeight
-  }, [items])
-
-  async function handleSend(): Promise<void> {
-    const prompt = input.trim()
-    if (!prompt || running) return
-    setInput('')
-    setRunning(true)
-    const userId = freshId()
-    const assistantId = freshId()
-    setItems((prev) => [
-      ...prev,
-      { type: 'message', id: userId, role: 'user', text: prompt },
-      { type: 'message', id: assistantId, role: 'assistant', text: '', state: 'streaming' }
-    ])
-    try {
-      await window.api.agent.send(prompt)
-    } finally {
-      setRunning(false)
-    }
-  }
-
-  async function handleStop(): Promise<void> {
-    await window.api.agent.stop()
-  }
-
-  async function handleChooseFolder(): Promise<void> {
-    const result = await window.api.folder.choose()
-    if (result.status === 'changed') {
-      setCwd(result.cwd)
-    } else if (result.status === 'busy') {
-      setBusyHint(true)
-      setTimeout(() => setBusyHint(false), 3000)
-    }
-  }
-
-  // bypass darf nur nach ausdrücklicher Warnung scharf werden; alle anderen Modi direkt.
-  function handleModeChange(next: PermissionMode): void {
-    if (next === mode) return
-    if (next === 'bypassPermissions') {
-      setBypassConfirm(true)
-      return
-    }
-    setMode(next)
-    void window.api.permission.set(next)
-  }
-
-  function confirmBypass(): void {
-    setMode('bypassPermissions')
-    void window.api.permission.set('bypassPermissions')
-    setBypassConfirm(false)
-  }
-
-  function respondPermission(id: string, decision: PermissionDecision): void {
-    window.api.permission.respond(id, decision)
-    setPendingPrompts((prev) => prev.filter((request) => request.id !== id))
-  }
-
-  const currentPrompt = pendingPrompts[0]
-
   return (
     <div className="app">
-      <header className="app__header">
-        <span className="app__title">CLAUDE GUI PIXEL</span>
-        <div className="app__folder">
-          <span className="app__folder-path" title={cwd}>
-            {cwd || '…'}
-          </span>
-          {busyHint && (
-            <span className="app__folder-busy">Ordnerwechsel während laufender Antwort nicht möglich</span>
-          )}
-          <button
-            className="app__folder-btn"
-            onClick={() => void handleChooseFolder()}
-            disabled={running}
-            title="Arbeitsordner wählen"
-          >
-            Ordner wählen
-          </button>
-        </div>
-        <label className="app__mode">
-          <span className="app__mode-label">Rechte:</span>
-          <select
-            className="app__mode-select"
-            value={mode}
-            disabled={running}
-            onChange={(e) => handleModeChange(e.target.value as PermissionMode)}
-            title="Permission-Modus (gilt ab der nächsten Anfrage)"
-          >
-            {MODES.map((m) => (
-              <option key={m} value={m}>
-                {MODE_LABELS[m]}
-              </option>
-            ))}
-          </select>
-        </label>
-        <button
-          className="app__term-btn"
-          onClick={() => setShowTerminal((value) => !value)}
-          aria-pressed={showTerminal}
-          title="Eingebettetes Terminal ein-/ausblenden"
-        >
-          {showTerminal ? 'Terminal ▾' : 'Terminal ▸'}
-        </button>
-        <label className="app__mode">
-          <span className="app__mode-label">🎨</span>
-          <select
-            className="app__mode-select"
-            value={theme}
-            onChange={(e) => setTheme(e.target.value as ThemeName)}
-            title="Design-Thema (wandert in 2.3 in die Sidebar unten links)"
-          >
-            {THEMES.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <button className="app__term-btn" onClick={() => setDark((value) => !value)} title="Hell/Dunkel umschalten">
-          {dark ? '☀️ Hell' : '🌙 Dunkel'}
-        </button>
-      </header>
-
-      <div className="transcript" ref={transcriptRef}>
-        {items.length === 0 && <p className="hint">Stelle Claude eine Frage…</p>}
-        {items.map((item) =>
-          item.type === 'tool' ? (
-            <ToolBlock key={item.id} item={item} />
-          ) : (
-            <div key={item.id} className={`msg msg--${item.role}`}>
-              <span className="msg__role">{item.role === 'user' ? 'Du' : 'Claude'}</span>
-              <pre className="msg__text">{item.text || (item.state === 'streaming' ? '…' : '')}</pre>
-            </div>
-          )
-        )}
-      </div>
-
-      {bypassConfirm && (
-        <div className="warn">
-          <div className="warn__text">
-            <strong>⚠️ Bypass aktivieren?</strong> In diesem Modus führt Claude alle Tools — auch Schreiben und
-            Löschen — <strong>ohne jede Nachfrage</strong> aus, im gewählten Ordner (der bis <code>C:\</code> reichen
-            kann). Nur nutzen, wenn du sicher bist.
-          </div>
-          <div className="warn__actions">
-            <button className="warn__btn warn__btn--danger" onClick={confirmBypass}>
-              Bypass aktivieren
-            </button>
-            <button className="warn__btn" onClick={() => setBypassConfirm(false)}>
-              Abbrechen
-            </button>
-          </div>
-        </div>
-      )}
-
-      {currentPrompt && (
-        <div className="perm">
-          <div className="perm__text">
-            Claude möchte <strong>{currentPrompt.toolName}</strong>
-            {promptTarget(currentPrompt) && (
-              <>
-                {' '}
-                auf <code>{promptTarget(currentPrompt)}</code>
-              </>
-            )}{' '}
-            ausführen.
-            {pendingPrompts.length > 1 && (
-              <span className="perm__queue"> (+{pendingPrompts.length - 1} weitere)</span>
-            )}
-          </div>
-          <div className="perm__actions">
-            <button
-              className="perm__btn perm__btn--allow"
-              onClick={() => respondPermission(currentPrompt.id, 'allow')}
-            >
-              Erlauben
-            </button>
-            <button
-              className="perm__btn perm__btn--deny"
-              onClick={() => respondPermission(currentPrompt.id, 'deny')}
-            >
-              Ablehnen
-            </button>
-          </div>
-        </div>
-      )}
-
-      {showTerminal && <TerminalPanel />}
-
-      <div className="composer">
-        <textarea
-          className="composer__input"
-          value={input}
-          placeholder="Frage eingeben… (Enter sendet, Shift+Enter = neue Zeile)"
-          onChange={(e) => setInput(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && !e.shiftKey) {
-              e.preventDefault()
-              void handleSend()
-            }
-          }}
-        />
-        {running ? (
-          <button className="composer__btn composer__btn--stop" onClick={() => void handleStop()}>
-            Stop
-          </button>
-        ) : (
-          <button className="composer__btn" onClick={() => void handleSend()} disabled={!input.trim()}>
-            Senden
-          </button>
-        )}
-      </div>
+      <Sidebar
+        activeTab={activeTab}
+        onSelectTab={setActiveTab}
+        theme={theme}
+        onSelectTheme={setTheme}
+        dark={dark}
+        onToggleDark={() => setDark((value) => !value)}
+      />
+      <main className="main">
+        <ChatView hidden={activeTab !== 'dashboard'} />
+        {activeTab !== 'dashboard' && <TabPlaceholder tab={activeTab} />}
+      </main>
     </div>
   )
-}
-
-/** Kurzfassung des Ziels für den Permission-Prompt (Write/Edit tragen `file_path`). */
-function promptTarget(request: PermissionRequest): string {
-  const filePath = request.input['file_path']
-  return typeof filePath === 'string' ? filePath : ''
 }
 
 export default App

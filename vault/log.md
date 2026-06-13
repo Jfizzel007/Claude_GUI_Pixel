@@ -2,6 +2,22 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-13 — 2.3 erledigt: Sidebar-Gerüst + Tab-Navigation 🧭
+- **Gate 2.3 grün (visuell bestätigt per Screenshots, alle 5 Punkte):** Sidebar links (buntes Logo
+  + 8 Tabs + Theme-Wähler unten links), Navigation funktioniert (jeder Tab zeigt Platzhalter mit
+  Planphase-Hinweis), Chat-Verlauf überlebt Tab-Wechsel (auch mit laufendem Chat), Theme/Dark wirkt
+  überall, schmal ziehen → Sidebar wird Icons-only, nichts überlappt.
+- **Architektur:** App = Shell (Sidebar + `main`). Chat aus App.tsx in `ChatView.tsx` extrahiert —
+  bleibt beim Tab-Wechsel **gemountet** (`display:none`) → Verlauf/Event-Subscription/laufender Stream
+  überleben (kein Unmount). Neu: `Sidebar.tsx` (exportiert `Tab`/`TABS`/`ThemeName`/`THEMES`),
+  `TabPlaceholder.tsx`. Theme-Wähler von Header → Sidebar unten links (finaler Platz, 2.1-Decision).
+  `.app` jetzt CSS-Grid (`auto 1fr`); responsive `@media (max-width:760px)` → Icons-only.
+- **Review (reviewer): PASS** — ChatView Zeile-für-Zeile gegen alte App.tsx verglichen: keine
+  Chat-Regression, kein Unmount, kein Layout-Überlauf. Toter `.app__title`-CSS-Rest entfernt.
+- 43/43 Vitest grün, `verify` + `build` grün.
+- **Nächster Schritt:** 2.4 (dezente Pixel-Hintergrundszene Baum & Deko hinter dem Chat-Verlauf;
+  `--scenery-op`-Token + Szene-SVG aus `design/alle-themes.html` liegen schon bereit).
+
 ## 2026-06-13 — 2.2 erledigt: Design-Tokens + Pixel-Font + 4 Themes × Dark/Light in der App 🎨
 - **Gate 2.2 grün (visuell bestätigt):** Theme-Wähler (🎨) + Dark/Light-Button (🌙/☀️) im Header;
   User bestätigt: „alle 4 Designs funktionieren + Hell/Dunkel-Switch". Dark/Light ändert nur Farben,
