@@ -2,6 +2,22 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-13 — 2.2 erledigt: Design-Tokens + Pixel-Font + 4 Themes × Dark/Light in der App 🎨
+- **Gate 2.2 grün (visuell bestätigt):** Theme-Wähler (🎨) + Dark/Light-Button (🌙/☀️) im Header;
+  User bestätigt: „alle 4 Designs funktionieren + Hell/Dunkel-Switch". Dark/Light ändert nur Farben,
+  Layout identisch (per Review nachgewiesen: kein `.dark`-Block setzt Geometrie-Tokens).
+- **Umsetzung:** `src/renderer/src/tokens.css` (4 Themes × Light/Dark als Body-Klassen; semantische
+  Status-Tokens `--st-run/ok/err` getrennt von Marken-Akzenten `--c-*`; Font-Vars). `App.css`
+  komplett auf `var(--token)` refactored (nur `#fff` als Button-Text auf Farbgrund bleibt; Banner via
+  `color-mix()`). `App.tsx`: Theme+Mode-State, `localStorage`-Persistenz, body-Klasse via useEffect,
+  Titel „CLAUDE GUI PIXEL". Pixel-Fonts **lokal** via `@fontsource` (offline statt CDN, woff2 gebündelt).
+- **Review (reviewer): PASS** — Layout-Gate nachgewiesen, alle 78 `var()` auflösbar, Kontraste geprüft.
+  Lesbarkeits-Fix übernommen (User-Text Grün→`--text`).
+- **Backlog (notiert):** xterm-Inneres an Tokens koppeln (`--term-text` noch ungenutzt); Kontrast-
+  Feinschliff (dark-Status-Buttons, muted/panel2); Theme-Wähler → Sidebar unten links (2.3).
+- 43/43 Vitest grün, `verify` + `build` grün. Lesson: [[lessons/design-tokens-theme-system]].
+- **Nächster Schritt:** 2.3 (Sidebar-Gerüst mit allen Tabs + Theme-Wähler an den finalen Platz).
+
 ## 2026-06-13 — 2.1 erledigt: Vier Design-Richtungen → alle vier als Themes 🎨
 - **Gate 2.1 grün (visuell bestätigt):** 4 HTML-Richtungen im Browser; User-Entscheid: **alle vier
   behalten** als umschaltbare Themes. Live-Demo `design/alle-themes.html` (Wähler unten links +

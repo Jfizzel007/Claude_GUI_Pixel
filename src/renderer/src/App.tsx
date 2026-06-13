@@ -14,6 +14,19 @@ const MODE_LABELS: Record<PermissionMode, string> = {
   bypassPermissions: 'Bypass (ohne Nachfrage)'
 }
 
+// Schritt 2.2: die vier Design-Themes (Decision: alle 4 als umschaltbare Themes).
+type ThemeName = 'chunky' | 'milady' | 'pastell' | 'minimal'
+const THEMES: { id: ThemeName; label: string }[] = [
+  { id: 'chunky', label: 'Bunt-Chunky' },
+  { id: 'milady', label: 'Milady-Hell' },
+  { id: 'pastell', label: 'Pastell-Chibi' },
+  { id: 'minimal', label: 'Minimal-Pixel' }
+]
+function loadTheme(): ThemeName {
+  const saved = localStorage.getItem('cgp-theme')
+  return saved === 'milady' || saved === 'pastell' || saved === 'minimal' ? saved : 'chunky'
+}
+
 function App(): JSX.Element {
   const [items, setItems] = useState<TranscriptItem[]>([])
   const [input, setInput] = useState('')
@@ -25,6 +38,8 @@ function App(): JSX.Element {
   const [pendingPrompts, setPendingPrompts] = useState<PermissionRequest[]>([])
   const [bypassConfirm, setBypassConfirm] = useState(false)
   const [showTerminal, setShowTerminal] = useState(false)
+  const [theme, setTheme] = useState<ThemeName>(loadTheme)
+  const [dark, setDark] = useState<boolean>(() => localStorage.getItem('cgp-dark') === '1')
   const transcriptRef = useRef<HTMLDivElement>(null)
   const idRef = useRef(0)
 
@@ -39,6 +54,13 @@ function App(): JSX.Element {
     void window.api.folder.get().then(setCwd)
     void window.api.permission.get().then(setMode)
   }, [])
+
+  // Theme + Hell/Dunkel auf den <body> spiegeln (tokens.css) und persistieren.
+  useEffect(() => {
+    document.body.className = `theme-${theme}${dark ? ' dark' : ''}`
+    localStorage.setItem('cgp-theme', theme)
+    localStorage.setItem('cgp-dark', dark ? '1' : '0')
+  }, [theme, dark])
 
   // Permission-Anfragen des Hauptprozesses einreihen.
   useEffect(() => {
@@ -141,7 +163,7 @@ function App(): JSX.Element {
   return (
     <div className="app">
       <header className="app__header">
-        <span className="app__title">Claude GUI Pixel — Chat (Schritt 1.5)</span>
+        <span className="app__title">CLAUDE GUI PIXEL</span>
         <div className="app__folder">
           <span className="app__folder-path" title={cwd}>
             {cwd || '…'}
@@ -181,6 +203,24 @@ function App(): JSX.Element {
           title="Eingebettetes Terminal ein-/ausblenden"
         >
           {showTerminal ? 'Terminal ▾' : 'Terminal ▸'}
+        </button>
+        <label className="app__mode">
+          <span className="app__mode-label">🎨</span>
+          <select
+            className="app__mode-select"
+            value={theme}
+            onChange={(e) => setTheme(e.target.value as ThemeName)}
+            title="Design-Thema (wandert in 2.3 in die Sidebar unten links)"
+          >
+            {THEMES.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button className="app__term-btn" onClick={() => setDark((value) => !value)} title="Hell/Dunkel umschalten">
+          {dark ? '☀️ Hell' : '🌙 Dunkel'}
         </button>
       </header>
 

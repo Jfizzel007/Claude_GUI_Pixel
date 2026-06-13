@@ -1,0 +1,93 @@
+/* ============================================================
+   Design-Tokens (Schritt 2.2) — Blaupause: design/alle-themes.html
+   Theme = Klasse am <body> (theme-*), Dunkelmodus = zusätzliche Klasse `dark`.
+   Dark/Light-Toggle ändert NUR Farb-Tokens; --ow/--radius/--shadow bleiben im
+   selben Theme gleich -> Layout identisch (Gate 2.2).
+   ============================================================ */
+
+:root {
+  --font-pixel: 'Press Start 2P', monospace;
+  --font-ui: 'Pixelify Sans', system-ui, sans-serif;
+  --font-mono: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+
+  /* Semantische Status-Farben — themenübergreifend erkennbar (Light-Defaults). */
+  --st-run: #d9a300; /* pending / läuft */
+  --st-ok: #1a8a42; /* done / erlaubt */
+  --st-err: #d63a3a; /* error / abgelehnt / stop */
+}
+
+/* Dunkelmodus hellt die Status-Farben auf (gilt für jedes Theme mit .dark). */
+.dark {
+  --st-run: #f0b429;
+  --st-ok: #4ac76e;
+  --st-err: #ff7a7a;
+}
+
+/* ---------- Theme 1: Bunt-Chunky ---------- */
+.theme-chunky {
+  --outline: #1a1a2e; --ow: 3px; --radius: 14px;
+  --shadow: 3px 3px 0 var(--outline); --shadow-lg: 8px 8px 0 var(--outline);
+  --scenery-op: 0.28;
+  --bg: #bfe3f5; --bg2: #e6f7ff; --panel: #fffdf5; --panel2: #fff4d6;
+  --side: #6a4c93; --side-text: #fff4d6; --side-active: #ffd23f;
+  --text: #1a1a2e; --muted: #5a5a72;
+  --c-yellow: #ffd23f; --c-cyan: #3bc9f0; --c-red: #e63946; --c-pink: #ff5da2; --c-green: #6a994e;
+  --term-bg: #14142b; --term-text: #d6ffe0;
+}
+.theme-chunky.dark {
+  --outline: #000010; --bg: #14122b; --bg2: #1d1a3d; --panel: #262344; --panel2: #2f2b52;
+  --side: #0f0d1f; --side-text: #e7defb; --side-active: #ff5da2; --text: #f0ecff; --muted: #a99fce;
+  --term-bg: #0b0a18;
+}
+
+/* ---------- Theme 2: Milady-Hell ---------- */
+.theme-milady {
+  --outline: #2d1b4e; --ow: 2px; --radius: 16px;
+  --shadow: 2px 2px 0 var(--outline); --shadow-lg: 6px 6px 0 var(--outline);
+  --scenery-op: 0.3;
+  --bg: #e9e0fb; --bg2: #f3edff; --panel: #ffffff; --panel2: #f0e8ff;
+  --side: #3d2a5c; --side-text: #f3edff; --side-active: #ff5da2;
+  --text: #2d1b4e; --muted: #6f5b97;
+  --c-yellow: #ffd23f; --c-cyan: #4cc9f0; --c-red: #ff5da2; --c-pink: #ff5da2; --c-green: #9b5de5;
+  --term-bg: #1e1233; --term-text: #d9c9ff;
+}
+.theme-milady.dark {
+  --outline: #000010; --bg: #160c2b; --bg2: #241640; --panel: #2c1d4f; --panel2: #3a2860;
+  --side: #100722; --side-text: #e7defb; --side-active: #ff5da2; --text: #f0e6ff; --muted: #a99fce;
+  --term-bg: #0d0820;
+}
+
+/* ---------- Theme 3: Pastell-Chibi ---------- */
+.theme-pastell {
+  --outline: #b8a9c9; --ow: 2px; --radius: 20px;
+  --shadow: 0 4px 10px #00000018; --shadow-lg: 0 8px 20px #00000022;
+  --scenery-op: 0.32;
+  --bg: #fdf6ec; --bg2: #fff9f3; --panel: #ffffff; --panel2: #fdeef2;
+  --side: #a8dadc; --side-text: #3d405b; --side-active: #ffafcc;
+  --text: #4a4458; --muted: #8a8198;
+  --c-yellow: #ffe08a; --c-cyan: #a2d2ff; --c-red: #ff8fab; --c-pink: #ffafcc; --c-green: #95d5b2;
+  --term-bg: #3d405b; --term-text: #e9edf5;
+}
+.theme-pastell.dark {
+  --outline: #6a5d7e; --bg: #2b2733; --bg2: #353041; --panel: #3d3850; --panel2: #46405a;
+  --side: #4a4458; --side-text: #f5eef5; --side-active: #ffafcc; --text: #f5eef5; --muted: #b8aec6;
+  --term-bg: #211d2b;
+}
+
+/* ---------- Theme 4: Minimal-Pixel ---------- */
+.theme-minimal {
+  --outline: #d4d8e0; --ow: 1px; --radius: 8px;
+  --shadow: none; --shadow-lg: 0 1px 3px #0000000f;
+  --scenery-op: 0.14;
+  --bg: #f4f5f8; --bg2: #ffffff; --panel: #ffffff; --panel2: #f7f8fb;
+  --side: #ffffff; --side-text: #2b2d42; --side-active: #6a4c93;
+  --text: #2b2d42; --muted: #8d99ae;
+  --c-yellow: #6a4c93; --c-cyan: #6a4c93; --c-red: #ef476f; --c-pink: #6a4c93; --c-green: #06d6a0;
+  --term-bg: #2b2d42; --term-text: #e0e3ea;
+}
+.theme-minimal.dark {
+  --outline: #353a45; --bg: #16181d; --bg2: #1c1f26; --panel: #20242c; --panel2: #252a33;
+  --side: #1c1f26; --side-text: #e8eaed; --side-active: #9d7cd8; --text: #e8eaed; --muted: #8b94a3;
+  --term-bg: #0f1115;
+  --c-yellow: #9d7cd8; --c-cyan: #9d7cd8; --c-pink: #9d7cd8;
+}

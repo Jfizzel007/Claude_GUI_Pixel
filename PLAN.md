@@ -27,7 +27,7 @@ Ohne Charakter, ohne Pixel-Design — Funktion vor Stil. (CachyOS-Validierung sp
 ## Meilenstein 2 — Pixel-Design-System
 
 - [x] 2.1 Vier anklickbare HTML-Design-Richtungen (`design/`) generieren: z. B. bunt-chunky (PixelLab-Typo), Milady-hell, pastell-chibi, minimal-pixel — User wählt/kommentiert — *Gate:* 4 HTML-Dateien öffnen sich im Browser; Favorit + Begründung in `vault/decisions/` — *Modell:* Opus (Design) — Tipp: `/fast` zum Iterieren
-- [ ] 2.2 Design-Tokens + Pixel-Font + Dark/Light-Paletten-Toggle in der App — *Gate:* Umschalten ändert nur Farben (Screenshot-Vergleich), Layout identisch — *Modell:* Sonnet
+- [x] 2.2 Design-Tokens + Pixel-Font + Dark/Light-Paletten-Toggle in der App — *Gate:* Umschalten ändert nur Farben (Screenshot-Vergleich), Layout identisch — *Modell:* Sonnet
 - [ ] 2.3 Sidebar-Gerüst mit allen Tabs (Dashboard · Gehirn · Agents · Skills · Ordner · TODOs · Notizen · Training), Platzhalter-Inhalte — *Gate:* Navigation funktioniert; **Probe:** Fenster schmal ziehen → nichts überlappt unlesbar — *Modell:* Sonnet
 - [ ] 2.4 Pixel-Hintergrundszene (Baum & Deko) hinter dem Verlauf, dezent — *Gate:* Verlauf bleibt voll lesbar (Kontrast-Check in beiden Paletten) — *Modell:* Sonnet + Aseprite-MCP
 

@@ -1,17 +1,21 @@
-/* Rohdarstellung für Schritt 1.1 — kein Design-System (das kommt in Meilenstein 2). */
+/* Schritt 2.2: alle Farben über Design-Tokens (tokens.css). Dark/Light + Theme-Wechsel
+   tauschen nur Token-Werte — Maße/Struktur bleiben unverändert (Layout-Gate). */
 * {
   box-sizing: border-box;
 }
 
 body {
   margin: 0;
-  font-family: system-ui, -apple-system, sans-serif;
+  font-family: var(--font-ui);
+  background: var(--bg);
+  color: var(--text);
 }
 
 .app {
   display: flex;
   flex-direction: column;
   height: 100vh;
+  background: linear-gradient(160deg, var(--bg2), var(--bg));
 }
 
 .app__header {
@@ -19,12 +23,15 @@ body {
   align-items: center;
   gap: 12px;
   padding: 8px 12px;
-  border-bottom: 1px solid #ccc;
+  border-bottom: var(--ow) solid var(--outline);
+  background: var(--panel2);
   flex-wrap: wrap;
 }
 
 .app__title {
-  font-weight: bold;
+  font-family: var(--font-pixel);
+  font-size: 11px;
+  color: var(--text);
   white-space: nowrap;
 }
 
@@ -42,22 +49,42 @@ body {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-family: ui-monospace, monospace;
+  font-family: var(--font-mono);
   font-size: 12px;
-  color: #555;
+  color: var(--muted);
+  background: var(--panel);
+  border: 1px solid var(--outline);
+  border-radius: 6px;
+  padding: 2px 8px;
 }
 
 .app__folder-busy {
   font-size: 12px;
-  color: #cc3333;
+  color: var(--st-err);
   white-space: nowrap;
 }
 
-.app__folder-btn {
-  padding: 2px 10px;
-  font-size: 12px;
+/* Gemeinsamer Button-Look (theme-getönt). */
+.app__folder-btn,
+.app__term-btn,
+.warn__btn,
+.perm__btn,
+.composer__btn {
+  font-family: var(--font-ui);
+  padding: 4px 12px;
+  font-size: 13px;
   cursor: pointer;
   white-space: nowrap;
+  color: var(--text);
+  background: var(--panel);
+  border: var(--ow) solid var(--outline);
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+}
+.app__folder-btn,
+.app__term-btn {
+  font-size: 12px;
+  padding: 3px 10px;
 }
 
 .app__folder-btn:disabled {
@@ -72,7 +99,7 @@ body {
 }
 
 .hint {
-  color: #888;
+  color: var(--muted);
 }
 
 .msg {
@@ -82,7 +109,7 @@ body {
 .msg__role {
   font-size: 12px;
   font-weight: bold;
-  color: #555;
+  color: var(--muted);
 }
 
 .msg__text {
@@ -90,13 +117,16 @@ body {
   white-space: pre-wrap;
   word-break: break-word;
   font-family: inherit;
+  color: var(--text);
 }
 
 .msg--user .msg__text {
-  color: #1a7a3a;
+  /* Voll lesbar in allen Themes; die Rolle „Du" markiert die Nachricht (Akzent-Bubble kommt später). */
+  color: var(--text);
+  font-weight: 500;
 }
 
-/* Permission-Modus-Switcher im Header. */
+/* Permission-Modus-Switcher + Theme-Wähler im Header. */
 .app__mode {
   display: flex;
   align-items: center;
@@ -106,13 +136,18 @@ body {
 }
 
 .app__mode-label {
-  color: #555;
+  color: var(--muted);
   font-weight: bold;
 }
 
 .app__mode-select {
+  font-family: var(--font-ui);
   font-size: 12px;
   padding: 2px 4px;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--outline);
+  border-radius: 6px;
 }
 
 .app__mode-select:disabled {
@@ -126,14 +161,14 @@ body {
   align-items: center;
   gap: 12px;
   padding: 8px 12px;
-  background: #fff4e5;
-  border-top: 2px solid #cc3333;
+  background: color-mix(in srgb, var(--st-run) 20%, var(--panel));
+  border-top: var(--ow) solid var(--st-err);
 }
 
 .warn__text {
   flex: 1;
   font-size: 13px;
-  color: #663300;
+  color: var(--text);
 }
 
 .warn__actions {
@@ -142,15 +177,9 @@ body {
   white-space: nowrap;
 }
 
-.warn__btn {
-  padding: 4px 12px;
-  cursor: pointer;
-}
-
 .warn__btn--danger {
-  background: #cc3333;
+  background: var(--st-err);
   color: #fff;
-  border: none;
 }
 
 /* Permission-Prompt-Banner (über dem Composer, gehört zur laufenden Anfrage). */
@@ -159,19 +188,19 @@ body {
   align-items: center;
   gap: 12px;
   padding: 8px 12px;
-  background: #eef4ff;
-  border-top: 2px solid #3a6ea5;
+  background: color-mix(in srgb, var(--c-cyan) 16%, var(--panel));
+  border-top: var(--ow) solid var(--c-cyan);
 }
 
 .perm__text {
   flex: 1;
   font-size: 13px;
-  color: #1a3a5a;
+  color: var(--text);
   word-break: break-word;
 }
 
 .perm__queue {
-  color: #777;
+  color: var(--muted);
 }
 
 .perm__actions {
@@ -180,37 +209,23 @@ body {
   white-space: nowrap;
 }
 
-.perm__btn {
-  padding: 4px 12px;
-  cursor: pointer;
-}
-
 .perm__btn--allow {
-  background: #1a7a3a;
+  background: var(--st-ok);
   color: #fff;
-  border: none;
 }
 
 .perm__btn--deny {
-  background: #cc3333;
+  background: var(--st-err);
   color: #fff;
-  border: none;
 }
 
 /* Eingebettetes Terminal (Schritt 1.5). */
-.app__term-btn {
-  padding: 2px 10px;
-  font-size: 12px;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
 .terminal {
   height: 260px;
   flex: 0 0 auto;
   padding: 4px 6px;
-  background: #1e1e1e;
-  border-top: 1px solid #ccc;
+  background: var(--term-bg);
+  border-top: var(--ow) solid var(--outline);
   box-sizing: border-box;
 }
 
@@ -218,7 +233,8 @@ body {
   display: flex;
   gap: 8px;
   padding: 8px;
-  border-top: 1px solid #ccc;
+  border-top: var(--ow) solid var(--outline);
+  background: var(--panel2);
 }
 
 .composer__input {
@@ -226,41 +242,46 @@ body {
   min-height: 44px;
   resize: vertical;
   padding: 6px;
-  font-family: inherit;
+  font-family: var(--font-ui);
   font-size: 14px;
+  color: var(--text);
+  background: var(--panel);
+  border: var(--ow) solid var(--outline);
+  border-radius: 8px;
 }
 
 .composer__btn {
+  font-family: var(--font-pixel);
+  font-size: 10px;
   padding: 0 16px;
-  cursor: pointer;
 }
 
 .composer__btn--stop {
-  background: #cc3333;
+  background: var(--st-err);
   color: #fff;
-  border: none;
 }
 
-/* Tool-Blöcke (Rohstil bis Meilenstein 2 — dann Design-Tokens/Pixel). */
+/* Tool-Blöcke. */
 .tool {
   margin: 8px 0;
-  border: 1px solid #ccc;
-  border-left: 4px solid #888;
-  border-radius: 4px;
-  background: #f7f7f7;
+  border: var(--ow) solid var(--outline);
+  border-left: 6px solid var(--muted);
+  border-radius: var(--radius);
+  background: var(--panel2);
+  box-shadow: var(--shadow);
   overflow: hidden;
 }
 
 .tool--pending {
-  border-left-color: #d9a300;
+  border-left-color: var(--st-run);
 }
 
 .tool--done {
-  border-left-color: #1a7a3a;
+  border-left-color: var(--st-ok);
 }
 
 .tool--error {
-  border-left-color: #cc3333;
+  border-left-color: var(--st-err);
 }
 
 .tool__head {
@@ -272,16 +293,17 @@ body {
   border: none;
   background: transparent;
   font: inherit;
+  color: var(--text);
   text-align: left;
   cursor: pointer;
 }
 
 .tool__head:hover {
-  background: #efefef;
+  background: color-mix(in srgb, var(--text) 8%, transparent);
 }
 
 .tool__chevron {
-  color: #888;
+  color: var(--muted);
   width: 1em;
 }
 
@@ -291,11 +313,11 @@ body {
 
 .tool__summary {
   flex: 1;
-  color: #555;
+  color: var(--muted);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-family: ui-monospace, monospace;
+  font-family: var(--font-mono);
   font-size: 13px;
 }
 
@@ -305,26 +327,26 @@ body {
 }
 
 .tool__status--pending {
-  color: #d9a300;
+  color: var(--st-run);
 }
 
 .tool__status--done {
-  color: #1a7a3a;
+  color: var(--st-ok);
 }
 
 .tool__status--error {
-  color: #cc3333;
+  color: var(--st-err);
 }
 
 .tool__detail {
   padding: 4px 10px 10px;
-  border-top: 1px solid #e0e0e0;
+  border-top: 1px solid var(--outline);
 }
 
 .tool__label {
   font-size: 11px;
   font-weight: bold;
-  color: #777;
+  color: var(--muted);
   text-transform: uppercase;
   margin: 8px 0 2px;
 }
@@ -332,13 +354,14 @@ body {
 .tool__pre {
   margin: 0;
   padding: 6px 8px;
-  background: #fff;
-  border: 1px solid #e0e0e0;
+  background: var(--bg2);
+  border: 1px solid var(--outline);
   border-radius: 3px;
   max-height: 240px;
   overflow: auto;
   white-space: pre-wrap;
   word-break: break-word;
-  font-family: ui-monospace, monospace;
+  font-family: var(--font-mono);
   font-size: 12px;
+  color: var(--text);
 }
