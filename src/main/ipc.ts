@@ -1,5 +1,6 @@
+import * as fs from 'fs'
 import * as path from 'path'
-import { app, dialog, ipcMain } from 'electron'
+import { app, dialog, ipcMain, shell } from 'electron'
 import type { BrowserWindow } from 'electron'
 import { BUILTIN_TOOLS, IPC } from '../shared/agent'
 import type {
@@ -10,12 +11,15 @@ import type {
   PermissionMode,
   PermissionRequest,
   SendResult,
-  ToolInfo
+  ToolInfo,
+  VaultFile,
+  VaultReadResult
 } from '../shared/agent'
 import type { CanUseTool, PermissionResult } from '@anthropic-ai/claude-agent-sdk'
 import { runQuery } from './agent'
 import { listAgents, listSkills } from './catalog'
 import { readTodos, writeTodos, readNote, writeNote } from './notes'
+import { listMarkdownFiles, readVaultFile } from './vault'
 import type { TodoItem } from '../shared/agent'
 
 // 1.1: genau eine aktive Query. `stopped` entkoppelt die UI-Reaktion von der (trägen)
@@ -29,6 +33,9 @@ let current: Session | null = null
 
 // 1.3: Arbeitsordner — Startwert ist der Home-Ordner des Benutzers.
 let currentCwd = app.getPath('home')
+
+// 4.1: Vault-Wurzel — wird persistent in userData/vault-path.txt gespeichert.
+let currentVault = ''
 
 /** Aktueller Arbeitsordner — auch das eingebettete Terminal (1.5) startet hier. */
 export function getCurrentCwd(): string {
@@ -223,5 +230,55 @@ export function registerAgentIpc(window: BrowserWindow): void {
   ipcMain.handle(IPC.notesWriteNote, (_event, content: unknown): void => {
     if (typeof content !== 'string') return
     writeNote(notizPath, content)
+  })
+
+  // 4.1: Vault-Handlers.
+  const vaultPathFile = path.join(userDataDir, 'vault-path.txt')
+  // Gespeicherten Vault-Pfad laden (falls vorhanden).
+  try {
+    const saved = fs.readFileSync(vaultPathFile, 'utf8').trim()
+    if (saved) currentVault = saved
+  } catch {
+    // Kein gespeicherter Pfad — bleibt leer.
+  }
+
+  ipcMain.handle(IPC.vaultGet, (): string => currentVault)
+
+  ipcMain.handle(IPC.vaultChoose, async (): Promise<{ status: 'changed' | 'canceled'; root: string }> => {
+    const result = await dialog.showOpenDialog(window, {
+      properties: ['openDirectory'],
+      defaultPath: currentVault || currentCwd
+    })
+    if (result.canceled || result.filePaths.length === 0) {
+      return { status: 'canceled', root: currentVault }
+    }
+    currentVault = result.filePaths[0]
+    try {
+      fs.writeFileSync(vaultPathFile, currentVault, 'utf8')
+    } catch {
+      // Nicht-kritisch: Pfad konnte nicht persistiert werden.
+    }
+    return { status: 'changed', root: currentVault }
+  })
+
+  ipcMain.handle(IPC.vaultList, (): VaultFile[] =>
+    currentVault ? listMarkdownFiles(currentVault) : []
+  )
+
+  ipcMain.handle(IPC.vaultRead, (_event, relPath: unknown): VaultReadResult => {
+    if (typeof relPath !== 'string') {
+      return { status: 'error', message: 'Ungültiger Pfad.' }
+    }
+    if (!currentVault) {
+      return { status: 'error', message: 'Kein Vault gewählt.' }
+    }
+    return readVaultFile(currentVault, relPath)
+  })
+
+  ipcMain.handle(IPC.vaultOpenExternal, (_event, url: unknown): void => {
+    // Nur http/https erlauben — kein file://, javascript: o. Ä.
+    if (typeof url === 'string' && (url.startsWith('http://') || url.startsWith('https://'))) {
+      void shell.openExternal(url)
+    }
   })
 }

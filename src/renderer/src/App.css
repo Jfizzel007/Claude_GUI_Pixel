@@ -930,6 +930,250 @@ body {
   box-shadow: var(--shadow);
 }
 
+/* ---------- Gehirn-Tab (Schritt 4.1): Vault-Viewer mit Markdown-Renderer ---------- */
+.gehirn {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.gehirn--empty {
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 32px;
+  text-align: center;
+}
+
+.gehirn__empty-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  max-width: 400px;
+  line-height: 1.6;
+}
+
+.gehirn__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 12px;
+  border-bottom: var(--ow) solid var(--outline);
+  background: var(--panel2);
+  flex-wrap: wrap;
+}
+
+.gehirn__choose-btn,
+.gehirn__back-btn {
+  font-family: var(--font-ui);
+  font-size: 12px;
+  padding: 3px 10px;
+  color: var(--text);
+  background: var(--panel);
+  border: var(--ow) solid var(--outline);
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.gehirn__back-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+.gehirn__current {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.gehirn__loading {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* Broken-link / Fehler-Hinweis — dezentes Banner über dem Inhalt. */
+.gehirn__notice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px;
+  background: color-mix(in srgb, var(--st-err) 14%, var(--panel));
+  border-bottom: var(--ow) solid var(--st-err);
+  font-size: 13px;
+  color: var(--text);
+}
+
+.gehirn__notice-close {
+  margin-left: auto;
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  font-size: 16px;
+  cursor: pointer;
+  padding: 0 4px;
+  line-height: 1;
+}
+
+/* Zweispaltig: Dateiliste links, Inhalt rechts. */
+.gehirn__body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 200px 1fr;
+  overflow: hidden;
+}
+
+.gehirn__nav {
+  overflow-y: auto;
+  border-right: var(--ow) solid var(--outline);
+  background: var(--panel2);
+  padding: 8px 0;
+}
+
+.gehirn__nav-group {
+  margin-bottom: 6px;
+}
+
+.gehirn__nav-dir {
+  padding: 4px 12px 2px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gehirn__nav-item {
+  display: block;
+  width: 100%;
+  padding: 4px 14px 4px 18px;
+  background: transparent;
+  border: none;
+  font: inherit;
+  font-size: 13px;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gehirn__nav-item:hover {
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+}
+
+.gehirn__nav-item--active {
+  background: color-mix(in srgb, var(--c-cyan) 18%, var(--panel));
+  color: var(--c-cyan);
+  font-weight: 700;
+}
+
+/* Markdown-Inhalt: scrollbar, mit Typografie-Tokens. */
+.gehirn__content {
+  overflow-y: auto;
+  padding: 20px 28px;
+  min-width: 0;
+}
+
+.gehirn__content h1,
+.gehirn__content h2,
+.gehirn__content h3 {
+  font-family: var(--font-pixel);
+  color: var(--text);
+  margin: 1.2em 0 0.4em;
+  line-height: 1.3;
+}
+
+.gehirn__content h1 { font-size: 18px; }
+.gehirn__content h2 { font-size: 15px; }
+.gehirn__content h3 { font-size: 13px; }
+
+.gehirn__content p {
+  margin: 0 0 0.8em;
+  line-height: 1.65;
+  color: var(--text);
+}
+
+.gehirn__content ul,
+.gehirn__content ol {
+  padding-left: 1.6em;
+  margin: 0 0 0.8em;
+  color: var(--text);
+}
+
+.gehirn__content li {
+  margin-bottom: 0.3em;
+  line-height: 1.55;
+}
+
+.gehirn__content code {
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+  padding: 1px 5px;
+  background: var(--panel2);
+  border: 1px solid var(--outline);
+  border-radius: 3px;
+  color: var(--text);
+}
+
+.gehirn__content pre {
+  background: var(--bg2);
+  border: var(--ow) solid var(--outline);
+  border-radius: var(--radius);
+  padding: 10px 14px;
+  overflow-x: auto;
+  margin: 0 0 0.8em;
+}
+
+.gehirn__content pre code {
+  background: transparent;
+  border: none;
+  padding: 0;
+  font-size: 13px;
+}
+
+.gehirn__content blockquote {
+  margin: 0 0 0.8em;
+  padding: 6px 14px;
+  border-left: 4px solid var(--outline);
+  color: var(--muted);
+  background: var(--panel2);
+  border-radius: 0 var(--radius) var(--radius) 0;
+}
+
+.gehirn__content a {
+  color: var(--c-cyan);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.gehirn__content a:hover {
+  opacity: 0.8;
+}
+
+.gehirn__content strong { font-weight: 700; }
+.gehirn__content em { font-style: italic; }
+
+.gehirn__content hr {
+  border: none;
+  border-top: var(--ow) solid var(--outline);
+  margin: 1em 0;
+}
+
 /* ---------- Responsive: schmales Fenster -> Sidebar auf Icons reduzieren (nichts überlappt) ---------- */
 @media (max-width: 760px) {
   .sidebar {

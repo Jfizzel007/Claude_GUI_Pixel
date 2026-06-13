@@ -1,0 +1,225 @@
+// Gehirn-Tab (Schritt 4.1): Obsidian-Vault-Viewer mit Markdown-Renderer und klickbaren [[Wikilinks]].
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import MarkdownIt from 'markdown-it'
+import type { VaultFile } from '../../shared/agent'
+import { preprocessWikilinks, resolveWikilink } from './vault-link'
+
+// markdown-it ohne Roh-HTML (kein html: true) — kein XSS aus .md-Dateien.
+const md = new MarkdownIt({ html: false, linkify: true, breaks: false })
+
+export function GehirnView(): JSX.Element {
+  const [root, setRoot] = useState<string>('')
+  const [files, setFiles] = useState<VaultFile[]>([])
+  const [current, setCurrent] = useState<string>('')
+  const [html, setHtml] = useState<string>('')
+  const [history, setHistory] = useState<string[]>([])
+  const [notice, setNotice] = useState<string>('')
+  const [loading, setLoading] = useState(false)
+
+  // Scroll-Reset beim Seitenwechsel.
+  const contentRef = useRef<HTMLDivElement>(null)
+
+  /** Öffnet eine Vault-Datei und aktualisiert Verlauf + HTML. */
+  const open = useCallback(
+    async (relPath: string, pushHistory = true): Promise<void> => {
+      setLoading(true)
+      try {
+        const result = await window.api.vault.read(relPath)
+        if (result.status === 'ok') {
+          setHtml(md.render(preprocessWikilinks(result.content)))
+          setCurrent((prev) => {
+            if (pushHistory && prev && prev !== relPath) {
+              setHistory((h) => [...h, prev])
+            }
+            return relPath
+          })
+          setNotice('')
+          if (contentRef.current) {
+            contentRef.current.scrollTop = 0
+          }
+        } else {
+          setNotice(`Fehler: ${result.message}`)
+        }
+      } finally {
+        setLoading(false)
+      }
+    },
+    []
+  )
+
+  /** Initialer Ladevorgang: Vault-Pfad + Dateiliste + erste Datei. */
+  const loadVault = useCallback(
+    async (vaultRoot: string): Promise<void> => {
+      setRoot(vaultRoot)
+      setFiles([])
+      setCurrent('')
+      setHtml('')
+      setHistory([])
+      setNotice('')
+
+      const list = await window.api.vault.list()
+      setFiles(list)
+
+      if (list.length > 0) {
+        // index.md bevorzugen, sonst erste Datei.
+        const index = list.find((f) => f.path === 'index.md')
+        await open(index ? index.path : list[0].path, false)
+      }
+    },
+    [open]
+  )
+
+  useEffect(() => {
+    void window.api.vault.get().then(async (savedRoot) => {
+      if (savedRoot) {
+        await loadVault(savedRoot)
+      }
+    })
+  }, [loadVault])
+
+  /** Vault-Auswahl-Dialog öffnen. */
+  async function chooseVault(): Promise<void> {
+    const result = await window.api.vault.choose()
+    if (result.status === 'changed') {
+      await loadVault(result.root)
+    }
+  }
+
+  /** Zurück-Navigation. */
+  function goBack(): void {
+    if (history.length === 0) return
+    const prev = history[history.length - 1]
+    setHistory((h) => h.slice(0, -1))
+    void open(prev, false)
+  }
+
+  /** Link-Klick-Handler für den gerenderten Markdown-Bereich. */
+  function handleLinkClick(e: React.MouseEvent<HTMLDivElement>): void {
+    const a = (e.target as HTMLElement).closest('a')
+    if (!a) return
+    e.preventDefault()
+
+    const href = a.getAttribute('href') ?? ''
+
+    if (href.startsWith('wikilink:')) {
+      let rawTarget: string
+      try {
+        rawTarget = decodeURIComponent(href.slice('wikilink:'.length))
+      } catch {
+        // Kaputtes Percent-Encoding (z. B. handgetippter wikilink:-Link) -> Hinweis statt Crash.
+        setNotice('Ungültiger Link.')
+        return
+      }
+      const resolved = resolveWikilink(files, current, rawTarget)
+      if (resolved) {
+        void open(resolved)
+      } else {
+        setNotice(`Ziel nicht gefunden: ${rawTarget}`)
+      }
+      return
+    }
+
+    if (href.startsWith('http://') || href.startsWith('https://')) {
+      void window.api.vault.openExternal(href)
+      return
+    }
+
+    // Alle anderen Schemas (file://, mailto:, etc.) ignorieren — kein Navigieren.
+  }
+
+  // Dateien nach Ordner gruppieren.
+  const grouped = useMemo(() => {
+    const map = new Map<string, VaultFile[]>()
+    for (const f of files) {
+      const dir = f.dir || ''
+      if (!map.has(dir)) map.set(dir, [])
+      map.get(dir)!.push(f)
+    }
+    return map
+  }, [files])
+
+  // Leerer Zustand: kein Vault gewählt.
+  if (!root) {
+    return (
+      <div className="gehirn gehirn--empty">
+        <p className="gehirn__empty-hint">
+          Wähle einen Obsidian-Vault-Ordner, um deine Notizen hier zu lesen.
+        </p>
+        <button type="button" className="gehirn__choose-btn" onClick={() => void chooseVault()}>
+          📁 Vault wählen
+        </button>
+      </div>
+    )
+  }
+
+  return (
+    <div className="gehirn">
+      {/* Kopfzeile */}
+      <div className="gehirn__head">
+        <button type="button" className="gehirn__choose-btn" onClick={() => void chooseVault()}>
+          📁 Vault wählen
+        </button>
+        <button
+          type="button"
+          className="gehirn__back-btn"
+          onClick={goBack}
+          disabled={history.length === 0}
+          title="Zurück"
+        >
+          ← Zurück
+        </button>
+        <span className="gehirn__current" title={current}>
+          {current || '—'}
+        </span>
+        {loading && <span className="gehirn__loading">Lade…</span>}
+      </div>
+
+      {/* Broken-Link-Hinweis */}
+      {notice && (
+        <div className="gehirn__notice" role="alert">
+          {notice}
+          <button
+            type="button"
+            className="gehirn__notice-close"
+            onClick={() => setNotice('')}
+            aria-label="Hinweis schließen"
+          >
+            ×
+          </button>
+        </div>
+      )}
+
+      {/* Zweispaltiger Bereich: Dateiliste links, Inhalt rechts */}
+      <div className="gehirn__body">
+        {/* Dateiliste */}
+        <nav className="gehirn__nav" aria-label="Vault-Dateien">
+          {[...grouped.entries()].map(([dir, entries]) => (
+            <div key={dir} className="gehirn__nav-group">
+              {dir && <div className="gehirn__nav-dir">{dir}</div>}
+              {entries.map((f) => (
+                <button
+                  key={f.path}
+                  type="button"
+                  className={`gehirn__nav-item${f.path === current ? ' gehirn__nav-item--active' : ''}`}
+                  onClick={() => void open(f.path)}
+                  title={f.path}
+                >
+                  {f.name}
+                </button>
+              ))}
+            </div>
+          ))}
+        </nav>
+
+        {/* Markdown-Inhalt */}
+        <div
+          ref={contentRef}
+          className="gehirn__content"
+          // eslint-disable-next-line react/no-danger
+          dangerouslySetInnerHTML={{ __html: html }}
+          onClick={handleLinkClick}
+        />
+      </div>
+    </div>
+  )
+}

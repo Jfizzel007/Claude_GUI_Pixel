@@ -11,7 +11,9 @@ import type {
   PermissionRequest,
   SendResult,
   TodoItem,
-  ToolInfo
+  ToolInfo,
+  VaultFile,
+  VaultReadResult
 } from '../shared/agent'
 
 // Sichere Bridge Haupt<->Renderer. Der Renderer bekommt KEINEN direkten ipcRenderer-/Node-Zugriff
@@ -73,6 +75,14 @@ const api: ExposedApi = {
     input: (data: string): void => ipcRenderer.send(IPC.terminalInput, data),
     resize: (cols: number, rows: number): void => ipcRenderer.send(IPC.terminalResize, cols, rows),
     kill: (): Promise<void> => ipcRenderer.invoke(IPC.terminalKill)
+  },
+  vault: {
+    choose: (): Promise<{ status: 'changed' | 'canceled'; root: string }> =>
+      ipcRenderer.invoke(IPC.vaultChoose),
+    get: (): Promise<string> => ipcRenderer.invoke(IPC.vaultGet),
+    list: (): Promise<VaultFile[]> => ipcRenderer.invoke(IPC.vaultList),
+    read: (relPath: string): Promise<VaultReadResult> => ipcRenderer.invoke(IPC.vaultRead, relPath),
+    openExternal: (url: string): Promise<void> => ipcRenderer.invoke(IPC.vaultOpenExternal, url)
   }
 }
 

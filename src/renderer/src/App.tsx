@@ -4,6 +4,7 @@ import { Sidebar } from './Sidebar'
 import type { Tab, ThemeName } from './Sidebar'
 import { ChatView } from './ChatView'
 import { CatalogView } from './CatalogView'
+import { GehirnView } from './GehirnView'
 import { ToolsView } from './ToolsView'
 import { TodosView } from './TodosView'
 import { NotesView } from './NotesView'
@@ -43,12 +44,13 @@ function App(): JSX.Element {
       />
       <main className="main">
         <ChatView hidden={activeTab !== 'dashboard'} />
+        {activeTab === 'gehirn' && <GehirnView />}
         {activeTab === 'werkzeuge' && <ToolsView />}
         {activeTab === 'agents' && <CatalogView kind="agents" />}
         {activeTab === 'skills' && <CatalogView kind="skills" />}
         {activeTab === 'todos' && <TodosView />}
         {activeTab === 'notizen' && <NotesView />}
-        {activeTab !== 'dashboard' && activeTab !== 'werkzeuge' && activeTab !== 'agents' && activeTab !== 'skills' && activeTab !== 'todos' && activeTab !== 'notizen' && <TabPlaceholder tab={activeTab} />}
+        {activeTab !== 'dashboard' && activeTab !== 'gehirn' && activeTab !== 'werkzeuge' && activeTab !== 'agents' && activeTab !== 'skills' && activeTab !== 'todos' && activeTab !== 'notizen' && <TabPlaceholder tab={activeTab} />}
       </main>
     </div>
   )

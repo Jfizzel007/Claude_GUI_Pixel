@@ -43,6 +43,13 @@ function createWindow(): BrowserWindow {
     return { action: 'deny' }
   })
 
+  // Defense-in-Depth: das Hauptfenster darf NIE vom Renderer weg-navigiert werden (z. B. durch
+  // einen Link-Klick, der den In-App-Handler umgeht). Reine Reloads derselben URL bleiben erlaubt;
+  // externe Links laufen über setWindowOpenHandler/shell.openExternal.
+  mainWindow.webContents.on('will-navigate', (event, url) => {
+    if (url !== mainWindow.webContents.getURL()) event.preventDefault()
+  })
+
   // electron-vite: im Dev der Renderer-Dev-Server, im Build die gebaute Datei.
   const rendererUrl = process.env['ELECTRON_RENDERER_URL']
   if (rendererUrl) {

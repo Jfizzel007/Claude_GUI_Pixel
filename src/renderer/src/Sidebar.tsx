@@ -21,7 +21,7 @@ export interface TabInfo {
 
 export const TABS: TabInfo[] = [
   { id: 'dashboard', label: 'Dashboard', icon: '▣' },
-  { id: 'gehirn', label: 'Gehirn', icon: '🧠', soon: 'Obsidian-Vault ansehen — Schritt 4.1' },
+  { id: 'gehirn', label: 'Gehirn', icon: '🧠' },
   { id: 'agents', label: 'Agents', icon: '🤖' },
   { id: 'skills', label: 'Skills', icon: '✦' },
   { id: 'werkzeuge', label: 'Werkzeuge', icon: '🧰' },

@@ -2,6 +2,29 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-13 — 4.1 erledigt: Gehirn-Tab — Vault-Viewer + klickbare Wikilinks 🧠
+- **Gate 4.1 grün (GUI live belegt):** Gehirn-Tab öffnet einen Vault (Pfad persistiert in
+  `userData/vault-path.txt`), listet `.md` nach Ordnern, rendert Markdown (markdown-it, `html:false`)
+  und macht `[[Wikilinks]]` klickbar. Probe: `vault/` geöffnet → `index.md` formatiert → Klick
+  `[[purpose]]` → `purpose.md` geladen (Pfad/Zurück aktualisiert). Kaputter Link → `setNotice`
+  (unit-getestet; die echten Vault-Brokens `[[...]]`/`[[Wikilinks]]` stehen in Code-Spans).
+- **Umsetzung (builder/Sonnet; Orchestrator: Architektur, Recon, Gate, Sicherheits-Fixes):** dep
+  `markdown-it`. `main/vault.ts` electron-frei: `resolveVaultPath` (Path-Traversal-Schutz: `isAbsolute`-
+  Block + `path.resolve` + `startsWith(root + path.sep)` + `.md`), `listMarkdownFiles` (rekursiv,
+  versteckte Ordner aus, POSIX), `readVaultFile`. `shared` VaultApi + IPC `vault:*`; `ipc.ts`
+  (Vault-State + `vault-path.txt`-Persistenz, 5 Handler, dialog, `shell.openExternal` mit
+  http(s)-Check). renderer `vault-link.ts` (pure: `splitWikilink`/`resolveWikilink` 3-stufig/
+  `preprocessWikilinks`) + `GehirnView` (Datei-Liste + Render + Link-Interception + Zurück + Notice).
+- **Review (reviewer Opus/max): PASS-mit-Minor** — Path-Traversal solide (alle Vektoren → null inkl.
+  Sibling-Prefix/UNC/Null-Byte), kein XSS (`html:false` + `validateLink`), `openExternal` doppelt
+  geprüft. **2 Minors GEFIXT:** (a) `will-navigate`→preventDefault im Main (Defense-in-Depth gegen
+  In-App-Navigation/White-Screen), (b) try/catch um `decodeURIComponent` (kaputter `wikilink:` →
+  Hinweis statt ungefangener URIError). Backlog: externe Bilder beim Render auto-laden (CSP `img-src`);
+  GehirnView remountet bei Tab-Wechsel (State-Verlust, für Viewer ok).
+- 112/112 Vitest grün (+23: `vault.test` 7, `vault-link.test` 16), `verify` + `build` grün.
+  Lesson: [[lessons/vault-viewer-electron-sicherheit]].
+- **Nächster Schritt:** 4.2 (Gehirn-Aktivität: Datei-Watcher zeigt Claudes Vault-Schreibzugriffe live).
+
 ## 2026-06-13 — 3.3 erledigt: TODOs- & Notizen-Tab (persistent) ☑✎
 - **Gate 3.3 grün (Persistenz keystroke-frei per Screenshot belegt):** Beide Tabs speichern als
   Markdown im userData-Ordner (`app.getPath('userData')` = `…/Roaming/claude-gui-pixel/{todos.md,

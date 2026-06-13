@@ -30,6 +30,7 @@ Einstiegspunkt in den Vault. Hier die wichtigsten Seiten verlinken und aktuell h
 - [[lessons/tool-gating-via-tools-not-canusetool]] — `area: engine` · Tools wirklich sperren über die `tools`-Allowlist (canUseTool greift in acceptEdits/bypass nicht); BUILTIN_TOOLS als Single Source
 - [[lessons/claude-config-katalog-lesen]] — `area: engine` · ~/.claude + Projekt-.claude lesen (agents=*.md, skills=<dir>/SKILL.md); Dedup bei cwd=home; FS-Parser electron-frei = testbar
 - [[lessons/debounced-autosave-flush-unmount]] — `area: ui` · Autosave: nur bei Nutzereingabe speichern + Flush bei Unmount (sonst Datenverlust bei Tab-Wechsel); Laden ≠ Änderung
+- [[lessons/vault-viewer-electron-sicherheit]] — `area: engine` · FS-Lesen aus Renderer path-traversal-sicher (path.resolve + startsWith(root+sep)); will-navigate + openExternal-Netz; markdown-it html:false
 
 ## Entities
 <!-- Kernbausteine, sobald sie existieren: chat-panel, event-mapper, sprite-player, training-tab … -->

@@ -166,6 +166,30 @@ export interface NotesApi {
   writeNote: (content: string) => Promise<void>
 }
 
+/** Ein Vault-Eintrag: relativer POSIX-Pfad, Basisname ohne .md, Ordner. */
+export interface VaultFile {
+  /** Relativer POSIX-Pfad ab Vault-Wurzel, z. B. "lessons/foo.md" */
+  path: string
+  /** Basisname ohne .md, z. B. "foo" */
+  name: string
+  /** Ordner, z. B. "lessons" oder "" für Wurzeldateien */
+  dir: string
+}
+
+/** Ergebnis eines vault:read-Aufrufs. */
+export type VaultReadResult =
+  | { status: 'ok'; content: string }
+  | { status: 'error'; message: string }
+
+/** Vault-API (Schritt 4.1): Obsidian-Vault lesen und navigieren. */
+export interface VaultApi {
+  choose: () => Promise<{ status: 'changed' | 'canceled'; root: string }>
+  get: () => Promise<string>
+  list: () => Promise<VaultFile[]>
+  read: (relPath: string) => Promise<VaultReadResult>
+  openExternal: (url: string) => Promise<void>
+}
+
 export interface ExposedApi {
   agent: AgentApi
   folder: FolderApi
@@ -174,6 +198,7 @@ export interface ExposedApi {
   terminal: TerminalApi
   catalog: CatalogApi
   notes: NotesApi
+  vault: VaultApi
 }
 
 /** IPC-Kanalnamen zentral — main und preload teilen sie, kein Vertippen. */
@@ -199,5 +224,10 @@ export const IPC = {
   terminalData: 'terminal:data',
   terminalInput: 'terminal:input',
   terminalResize: 'terminal:resize',
-  terminalKill: 'terminal:kill'
+  terminalKill: 'terminal:kill',
+  vaultChoose: 'vault:choose',
+  vaultGet: 'vault:get',
+  vaultList: 'vault:list',
+  vaultRead: 'vault:read',
+  vaultOpenExternal: 'vault:open-external'
 } as const
