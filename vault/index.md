@@ -15,6 +15,7 @@ Einstiegspunkt in den Vault. Hier die wichtigsten Seiten verlinken und aktuell h
 - [[decisions/dependency-audit-deferral]] — npm-audit-Findings (Dev-Tooling) vorerst nicht fixen; Electron/Vite-Upgrade vor Release/M7
 - [[decisions/design-richtung-vier-themes]] — alle 4 Design-Richtungen als umschaltbare Themes (Wähler unten links); Token-Blaupause für 2.2
 - [[decisions/charakter-assets-nach-training]] — Charakter-1-Figur (5.3) + Sprechblasen (5.4) zurückgestellt; Platzhalter bleibt, echte Figur nach M6 via trainiertem Aseprite-Agent (6.3)
+- [[decisions/training-xp-konzept]] — XP/Training festgezogen: Score = objektiv + Judge (Doer≠Judge); Level = rollendes Fenster (kann sinken); Gehirn in ~/.claude/training/; Inflations-Schutz
 
 ## Lessons Learned
 <!-- entstehen ab der ersten Arbeitssession; mit area: ui|engine|art|training|infra|general -->

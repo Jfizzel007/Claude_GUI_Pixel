@@ -2,6 +2,20 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-14 — 6.1 erledigt: Trainings-/XP-Konzept festgezogen (Decision) 📐
+- **Gate 6.1 grün (User abgenickt):** Decision [[decisions/training-xp-konzept]]. Reiner Konzept-Schritt,
+  kein Code → Gate = die abgenickte Decision.
+- **Kern:** „Levelt" = Artefakte (Gehirn-`brain.md` + Tool + Eval-Suite), NICHT das Modell (ehrliche
+  Grenze, kein Fine-Tuning). **Score/Lauf 0–100 = objektive Metrik (~60 %: sprite_diff/Tests/Belege)
+  + separater strenger Judge (~40 %, Doer≠Judge, feste Rubrik).** **Level = rollendes Fenster
+  (Schnitt der letzten 5) und kann SINKEN** (User-Wahl: ehrliches Modell) — Schwellen L1–L5
+  40/55/68/80/90. Speicher projektübergreifend: `~/.claude/agents/<name>.md` +
+  `~/.claude/training/<name>/` (`brain.md` + `stats.json`). Inflations-Schutz: Doer≠Judge,
+  objektiv-zuerst, held-out-Aufgaben, Level-kann-sinken, auditierbares Lauf-Protokoll,
+  Gehirn-Destillation. Manuell ausgelöst (Token-Kosten).
+- **Nächster Schritt:** 6.2 (Training-Tab: Spezialisten-Liste, XP-Balken/Level, Score-Verlaufskurve,
+  Gehirn-Viewer; Mock-Daten; Probe: Agent ohne Historie → Level 0, kein NaN; *Sonnet*).
+
 ## 2026-06-14 — 5.3/5.4 zurückgestellt: Charakter-Platzhalter; echte Figur nach M6 🪧
 - **User-Entscheid:** Der erste Aseprite-Versuch (Chibi-Teufel-Mädchen, 32×48, mit Outline) ergab eine
   erkennbare, aber **nicht überzeugende** Figur. Statt jetzt mühsam von Hand weiterzupixeln →
