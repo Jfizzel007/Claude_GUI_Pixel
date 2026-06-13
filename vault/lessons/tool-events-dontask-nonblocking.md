@@ -17,9 +17,11 @@ zeigt ewig „läuft…") verletzt die Robustheitsregel aus [[../concepts/agent-
 („niemals hängender Zustand").
 
 ## Erkenntnisse / Lösung
-- **`canUseTool`-Callback vermieden:** Wäre der „richtige" SDK-Weg für Hosts, greift aber in Teilen
-  nur im **Streaming-Input-Modus** (AsyncIterable-Prompt). Wir senden einen **String-Prompt** →
-  Risiko, dass der Callback nicht zuverlässig zieht. Nicht darauf gebaut.
+- **`canUseTool`-Callback (in 1.2) vermieden:** aus Vorsicht — Annahme, er brauche evtl. den
+  Streaming-Input-Modus. **⚠️ Update (Schritt 1.4): Diese Annahme war falsch.** `canUseTool`
+  funktioniert zuverlässig mit String-Prompt (Beleg sdk.mjs; nur `interrupt()`/`setPermissionMode()`
+  brauchen Streaming). Ab 1.4 ist `canUseTool` der Permission-Pfad → siehe [[permission-flow-canusetool]].
+  Für 1.2 war `dontAsk` (unten) trotzdem die richtige Wahl: ohne Permission-UI soll nichts fragen.
 - **Stattdessen rein deklarativ + strukturell nicht-hängend** (`src/main/agent.ts`, `runQuery`):
   - `tools` = `allowedTools` = NUR lesende Tools: `['Read','Glob','Grep','WebFetch','WebSearch']`.
     Jedes **sichtbare** Tool ist damit zugleich **vorab genehmigt** → läuft ohne Prompt.

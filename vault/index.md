@@ -20,6 +20,7 @@ Einstiegspunkt in den Vault. Hier die wichtigsten Seiten verlinken und aktuell h
 - [[lessons/agent-sdk-integration]] — `area: engine` · Agent SDK in Electron: ESM-only via dyn. import(), Max-Abo, Streaming
 - [[lessons/stop-abort-responsiveness]] — `area: engine` · „Stop" sofort wirken lassen (UI vom SDK-Abbruch entkoppeln)
 - [[lessons/tool-events-dontask-nonblocking]] — `area: engine` · Tools ohne Permission-UI aktivieren ohne Hängen (`dontAsk` + read-only allowedTools)
+- [[lessons/permission-flow-canusetool]] — `area: engine` · Umschaltbarer Permission-Schalter: `canUseTool` (mit String-Prompt!), Modus pro Query, Write-Read-Regel, plan-Macke
 
 ## Entities
 <!-- Kernbausteine, sobald sie existieren: chat-panel, event-mapper, sprite-player, training-tab … -->

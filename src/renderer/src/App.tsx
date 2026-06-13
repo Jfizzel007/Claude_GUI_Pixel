@@ -1,9 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
 import './App.css'
-import type { AgentEvent } from '../../shared/agent'
+import type { AgentEvent, PermissionDecision, PermissionMode, PermissionRequest } from '../../shared/agent'
 import { ToolBlock } from './ToolBlock'
 import { appendText, finalize, finishTool, startTool } from './transcript'
 import type { TranscriptItem } from './transcript'
+
+const MODES: PermissionMode[] = ['default', 'acceptEdits', 'plan', 'bypassPermissions']
+const MODE_LABELS: Record<PermissionMode, string> = {
+  default: 'Fragen (default)',
+  acceptEdits: 'Edits automatisch',
+  plan: 'Nur planen',
+  bypassPermissions: 'Bypass (ohne Nachfrage)'
+}
 
 function App(): JSX.Element {
   const [items, setItems] = useState<TranscriptItem[]>([])
@@ -11,19 +19,30 @@ function App(): JSX.Element {
   const [running, setRunning] = useState(false)
   const [cwd, setCwd] = useState('')
   const [busyHint, setBusyHint] = useState(false)
+  const [mode, setMode] = useState<PermissionMode>('default')
+  // Queue offener Permission-Anfragen (Claude kann mehrere Tools in einem Turn anstoßen).
+  const [pendingPrompts, setPendingPrompts] = useState<PermissionRequest[]>([])
+  const [bypassConfirm, setBypassConfirm] = useState(false)
   const transcriptRef = useRef<HTMLDivElement>(null)
   const idRef = useRef(0)
 
-  // Eindeutige id für Text-Bubbles. Außerhalb des setItems-Updaters aufrufen (der bleibt rein);
-  // eine gelegentlich ungenutzte id (Counter springt) ist unkritisch — sie muss nur eindeutig sein.
+  // Eindeutige id für Text-Bubbles. Außerhalb des setItems-Updaters aufrufen (der bleibt rein).
   function freshId(): string {
     idRef.current += 1
     return `m${idRef.current}`
   }
 
-  // Beim Mount den aktuellen Ordner laden.
+  // Beim Mount aktuellen Ordner + Permission-Modus laden.
   useEffect(() => {
     void window.api.folder.get().then(setCwd)
+    void window.api.permission.get().then(setMode)
+  }, [])
+
+  // Permission-Anfragen des Hauptprozesses einreihen.
+  useEffect(() => {
+    return window.api.permission.onRequest((request) => {
+      setPendingPrompts((prev) => [...prev, request])
+    })
   }, [])
 
   // Den EINEN Eventstrom abonnieren und in Verlaufs-Items übersetzen (Logik in transcript.ts).
@@ -39,14 +58,17 @@ function App(): JSX.Element {
       } else if (event.kind === 'done') {
         setRunning(false)
         setItems((prev) => finalize(prev, 'done'))
+        setPendingPrompts([])
       } else if (event.kind === 'error') {
         setRunning(false)
         setItems((prev) => finalize(prev, 'error', `[Fehler: ${event.message}]`, freshId()))
+        setPendingPrompts([])
       } else if (event.kind === 'aborted') {
         setRunning(false)
         setItems((prev) => finalize(prev, 'aborted', '[abgebrochen]', freshId()))
+        // Offene Prompts gehören zur beendeten Anfrage -> verwerfen, kein hängendes Banner.
+        setPendingPrompts([])
       }
-      // status-Events haben noch keine UI-Wirkung (Charaktere/Status: spätere Schritte).
     })
     return off
   }, [])
@@ -67,7 +89,6 @@ function App(): JSX.Element {
     setItems((prev) => [
       ...prev,
       { type: 'message', id: userId, role: 'user', text: prompt },
-      // Platzhalter-Bubble („…") als sofortiger Anker; wird gefüllt, oder bei Tool/Ende entfernt.
       { type: 'message', id: assistantId, role: 'assistant', text: '', state: 'streaming' }
     ])
     try {
@@ -89,15 +110,40 @@ function App(): JSX.Element {
       setBusyHint(true)
       setTimeout(() => setBusyHint(false), 3000)
     }
-    // canceled -> nichts tun
   }
+
+  // bypass darf nur nach ausdrücklicher Warnung scharf werden; alle anderen Modi direkt.
+  function handleModeChange(next: PermissionMode): void {
+    if (next === mode) return
+    if (next === 'bypassPermissions') {
+      setBypassConfirm(true)
+      return
+    }
+    setMode(next)
+    void window.api.permission.set(next)
+  }
+
+  function confirmBypass(): void {
+    setMode('bypassPermissions')
+    void window.api.permission.set('bypassPermissions')
+    setBypassConfirm(false)
+  }
+
+  function respondPermission(id: string, decision: PermissionDecision): void {
+    window.api.permission.respond(id, decision)
+    setPendingPrompts((prev) => prev.filter((request) => request.id !== id))
+  }
+
+  const currentPrompt = pendingPrompts[0]
 
   return (
     <div className="app">
       <header className="app__header">
-        <span className="app__title">Claude GUI Pixel — Chat (Schritt 1.3)</span>
+        <span className="app__title">Claude GUI Pixel — Chat (Schritt 1.4)</span>
         <div className="app__folder">
-          <span className="app__folder-path" title={cwd}>{cwd || '…'}</span>
+          <span className="app__folder-path" title={cwd}>
+            {cwd || '…'}
+          </span>
           {busyHint && (
             <span className="app__folder-busy">Ordnerwechsel während laufender Antwort nicht möglich</span>
           )}
@@ -110,7 +156,24 @@ function App(): JSX.Element {
             Ordner wählen
           </button>
         </div>
+        <label className="app__mode">
+          <span className="app__mode-label">Rechte:</span>
+          <select
+            className="app__mode-select"
+            value={mode}
+            disabled={running}
+            onChange={(e) => handleModeChange(e.target.value as PermissionMode)}
+            title="Permission-Modus (gilt ab der nächsten Anfrage)"
+          >
+            {MODES.map((m) => (
+              <option key={m} value={m}>
+                {MODE_LABELS[m]}
+              </option>
+            ))}
+          </select>
+        </label>
       </header>
+
       <div className="transcript" ref={transcriptRef}>
         {items.length === 0 && <p className="hint">Stelle Claude eine Frage…</p>}
         {items.map((item) =>
@@ -124,6 +187,57 @@ function App(): JSX.Element {
           )
         )}
       </div>
+
+      {bypassConfirm && (
+        <div className="warn">
+          <div className="warn__text">
+            <strong>⚠️ Bypass aktivieren?</strong> In diesem Modus führt Claude alle Tools — auch Schreiben und
+            Löschen — <strong>ohne jede Nachfrage</strong> aus, im gewählten Ordner (der bis <code>C:\</code> reichen
+            kann). Nur nutzen, wenn du sicher bist.
+          </div>
+          <div className="warn__actions">
+            <button className="warn__btn warn__btn--danger" onClick={confirmBypass}>
+              Bypass aktivieren
+            </button>
+            <button className="warn__btn" onClick={() => setBypassConfirm(false)}>
+              Abbrechen
+            </button>
+          </div>
+        </div>
+      )}
+
+      {currentPrompt && (
+        <div className="perm">
+          <div className="perm__text">
+            Claude möchte <strong>{currentPrompt.toolName}</strong>
+            {promptTarget(currentPrompt) && (
+              <>
+                {' '}
+                auf <code>{promptTarget(currentPrompt)}</code>
+              </>
+            )}{' '}
+            ausführen.
+            {pendingPrompts.length > 1 && (
+              <span className="perm__queue"> (+{pendingPrompts.length - 1} weitere)</span>
+            )}
+          </div>
+          <div className="perm__actions">
+            <button
+              className="perm__btn perm__btn--allow"
+              onClick={() => respondPermission(currentPrompt.id, 'allow')}
+            >
+              Erlauben
+            </button>
+            <button
+              className="perm__btn perm__btn--deny"
+              onClick={() => respondPermission(currentPrompt.id, 'deny')}
+            >
+              Ablehnen
+            </button>
+          </div>
+        </div>
+      )}
+
       <div className="composer">
         <textarea
           className="composer__input"
@@ -149,6 +263,12 @@ function App(): JSX.Element {
       </div>
     </div>
   )
+}
+
+/** Kurzfassung des Ziels für den Permission-Prompt (Write/Edit tragen `file_path`). */
+function promptTarget(request: PermissionRequest): string {
+  const filePath = request.input['file_path']
+  return typeof filePath === 'string' ? filePath : ''
 }
 
 export default App

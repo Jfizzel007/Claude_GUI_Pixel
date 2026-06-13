@@ -1,4 +1,5 @@
-import type { AgentEvent } from '../shared/agent'
+import type { AgentEvent, PermissionMode } from '../shared/agent'
+import type { CanUseTool } from '@anthropic-ai/claude-agent-sdk'
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null
@@ -104,27 +105,52 @@ export interface RunQueryOptions {
   onEvent: (event: AgentEvent) => void
   abortController: AbortController
   cwd: string
+  permissionMode: PermissionMode
+  // Permission-Callback: entscheidet pro (nicht vorab erlaubtem) Tool allow/deny. Im 'default'-Modus
+  // für Write/Edit aufgerufen; Lese-Tools (allowedTools) überspringen ihn. Geliefert von ipc.ts.
+  canUseTool: CanUseTool
 }
 
-// 1.2: NUR lesende Tools. So entstehen echte Tool-Blöcke (Read/Glob/Grep/Web) fürs Gate, ohne
-// dass je eine Permission-Frage offen bleibt — der umschaltbare Schalter (default/acceptEdits/
-// plan/bypass + Warnung) ist Schritt 1.4 und ersetzt diese feste Liste dann.
+// Lese-Tools laufen ohne Nachfrage (in allowedTools -> kein canUseTool-Aufruf).
 const READ_ONLY_TOOLS = ['Read', 'Glob', 'Grep', 'WebFetch', 'WebSearch']
+// 1.4: mutierende Tools sind verfügbar, aber NICHT vorab erlaubt -> gehen durch den Permission-Flow.
+// Bewusst ohne Bash (User-Entscheid; echtes Terminal folgt in 1.5).
+const ALL_TOOLS = [...READ_ONLY_TOOLS, 'Write', 'Edit']
+
+export interface ToolPermissionOptions {
+  tools: string[]
+  allowedTools: string[]
+  permissionMode: PermissionMode
+  allowDangerouslySkipPermissions?: boolean
+}
+
+/**
+ * Reine Abbildung Permission-Modus -> SDK-Tool-/Permission-Optionen (ohne SDK/Netz testbar).
+ * - `tools` = alle (Lese + Write/Edit), `allowedTools` = nur Lese-Tools (überspringen den Prompt).
+ * - `bypassPermissions` verlangt zusätzlich `allowDangerouslySkipPermissions: true` (sdk.d.ts:1720)
+ *   — die UI lässt diesen Modus nur nach einem Warn-Dialog zu.
+ */
+export function buildToolOptions(mode: PermissionMode): ToolPermissionOptions {
+  const options: ToolPermissionOptions = {
+    tools: ALL_TOOLS,
+    allowedTools: READ_ONLY_TOOLS,
+    permissionMode: mode
+  }
+  if (mode === 'bypassPermissions') options.allowDangerouslySkipPermissions = true
+  return options
+}
 
 /**
  * Führt eine Claude-Query aus und streamt normalisierte Events an onEvent.
  * Das SDK ist ESM-only -> dynamischer import() aus dem CJS-Hauptprozess (kein require).
  * Auth: Max-Abo (ANTHROPIC_API_KEY wird beim App-Start entfernt).
  *
- * Nicht-Hängen-Garantie (ohne Permission-UI, die erst 1.4 bringt):
- *  - `tools` = `allowedTools` = nur lesende Tools -> jedes sichtbare Tool ist vorab genehmigt,
- *    läuft also ohne Prompt.
- *  - `permissionMode: 'dontAsk'` -> sollte doch etwas nicht vorab genehmigt sein, wird es SOFORT
- *    verweigert (kein interaktiver Prompt, auf den niemand antworten könnte). Strukturell
- *    unmöglich, dass eine Tool-Anfrage hängen bleibt.
+ * Permissions (1.4): `permissionMode` + `canUseTool` steuern, ob vor mutierenden Tools (Write/Edit)
+ * gefragt wird; Lese-Tools laufen über `allowedTools` ohne Prompt. Der `canUseTool`-Callback (aus
+ * ipc.ts) darf nie hängen bleiben -> er löst bei Abbruch/Session-Ende auf deny auf.
  */
 export async function runQuery(prompt: string, options: RunQueryOptions): Promise<void> {
-  const { onEvent, abortController, cwd } = options
+  const { onEvent, abortController, cwd, permissionMode, canUseTool } = options
   const { query } = await import('@anthropic-ai/claude-agent-sdk')
 
   onEvent({ kind: 'status', status: 'thinking' })
@@ -135,9 +161,8 @@ export async function runQuery(prompt: string, options: RunQueryOptions): Promis
         cwd,
         abortController,
         includePartialMessages: true,
-        tools: READ_ONLY_TOOLS,
-        allowedTools: READ_ONLY_TOOLS,
-        permissionMode: 'dontAsk'
+        canUseTool,
+        ...buildToolOptions(permissionMode)
       }
     })
     for await (const message of response) {

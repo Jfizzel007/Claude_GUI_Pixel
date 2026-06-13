@@ -96,6 +96,107 @@ body {
   color: #1a7a3a;
 }
 
+/* Permission-Modus-Switcher im Header. */
+.app__mode {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.app__mode-label {
+  color: #555;
+  font-weight: bold;
+}
+
+.app__mode-select {
+  font-size: 12px;
+  padding: 2px 4px;
+}
+
+.app__mode-select:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+/* Warn-Block vor dem Aktivieren von Bypass (über dem Composer). */
+.warn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  background: #fff4e5;
+  border-top: 2px solid #cc3333;
+}
+
+.warn__text {
+  flex: 1;
+  font-size: 13px;
+  color: #663300;
+}
+
+.warn__actions {
+  display: flex;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.warn__btn {
+  padding: 4px 12px;
+  cursor: pointer;
+}
+
+.warn__btn--danger {
+  background: #cc3333;
+  color: #fff;
+  border: none;
+}
+
+/* Permission-Prompt-Banner (über dem Composer, gehört zur laufenden Anfrage). */
+.perm {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  background: #eef4ff;
+  border-top: 2px solid #3a6ea5;
+}
+
+.perm__text {
+  flex: 1;
+  font-size: 13px;
+  color: #1a3a5a;
+  word-break: break-word;
+}
+
+.perm__queue {
+  color: #777;
+}
+
+.perm__actions {
+  display: flex;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.perm__btn {
+  padding: 4px 12px;
+  cursor: pointer;
+}
+
+.perm__btn--allow {
+  background: #1a7a3a;
+  color: #fff;
+  border: none;
+}
+
+.perm__btn--deny {
+  background: #cc3333;
+  color: #fff;
+  border: none;
+}
+
 .composer {
   display: flex;
   gap: 8px;

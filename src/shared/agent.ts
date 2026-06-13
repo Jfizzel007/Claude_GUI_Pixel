@@ -53,9 +53,30 @@ export interface FolderApi {
   choose: () => Promise<ChooseFolderResult>
 }
 
+/** Permission-Modus der Session — steuert, ob/wie vor Tool-Ausführungen gefragt wird. */
+export type PermissionMode = 'default' | 'acceptEdits' | 'plan' | 'bypassPermissions'
+
+export type PermissionDecision = 'allow' | 'deny'
+
+/** Anfrage des Hauptprozesses an die UI: darf dieses (mutierende) Tool laufen? `id` korreliert die Antwort. */
+export interface PermissionRequest {
+  id: string
+  toolName: string
+  input: Record<string, unknown>
+  title?: string
+}
+
+export interface PermissionApi {
+  get: () => Promise<PermissionMode>
+  set: (mode: PermissionMode) => Promise<void>
+  onRequest: (callback: (request: PermissionRequest) => void) => () => void
+  respond: (id: string, decision: PermissionDecision) => void
+}
+
 export interface ExposedApi {
   agent: AgentApi
   folder: FolderApi
+  permission: PermissionApi
 }
 
 /** IPC-Kanalnamen zentral — main und preload teilen sie, kein Vertippen. */
@@ -64,5 +85,9 @@ export const IPC = {
   agentStop: 'agent:stop',
   agentEvent: 'agent:event',
   folderGet: 'folder:get',
-  folderChoose: 'folder:choose'
+  folderChoose: 'folder:choose',
+  permissionGet: 'permission:get',
+  permissionSet: 'permission:set',
+  permissionRequest: 'permission:request',
+  permissionRespond: 'permission:respond'
 } as const

@@ -1,7 +1,15 @@
 import { app, dialog, ipcMain } from 'electron'
 import type { BrowserWindow } from 'electron'
 import { IPC } from '../shared/agent'
-import type { AgentEvent, ChooseFolderResult, SendResult } from '../shared/agent'
+import type {
+  AgentEvent,
+  ChooseFolderResult,
+  PermissionDecision,
+  PermissionMode,
+  PermissionRequest,
+  SendResult
+} from '../shared/agent'
+import type { CanUseTool, PermissionResult } from '@anthropic-ai/claude-agent-sdk'
 import { runQuery } from './agent'
 
 // 1.1: genau eine aktive Query. `stopped` entkoppelt die UI-Reaktion von der (trägen)
@@ -15,6 +23,13 @@ let current: Session | null = null
 
 // 1.3: Arbeitsordner — Startwert ist der Home-Ordner des Benutzers.
 let currentCwd = app.getPath('home')
+
+// 1.4: Permission-Modus der Session. Gilt pro Query (Umschalten wirkt ab der nächsten Anfrage).
+let currentMode: PermissionMode = 'default'
+// Offene Permission-Anfragen: id -> Auflöser. Wird vom Renderer (permission:respond) gesetzt oder
+// beim Abbruch auf deny aufgelöst -> ein Tool-Prompt bleibt nie hängen (stop-abort-Lesson).
+const pendingPermissions = new Map<string, (decision: PermissionDecision) => void>()
+let permissionSeq = 0
 
 export function registerAgentIpc(window: BrowserWindow): void {
   const sendEvent = (event: AgentEvent): void => {
@@ -40,9 +55,54 @@ export function registerAgentIpc(window: BrowserWindow): void {
       sendEvent(event)
     }
 
+    // Permission-Prompt-Flow: das SDK ruft canUseTool für nicht vorab erlaubte Tools (Write/Edit im
+    // 'default'-Modus). Wir fragen den Renderer und warten auf die Antwort. Bricht die Session ab,
+    // wird die Anfrage auf deny aufgelöst -> nie hängend (stop-abort-Lesson).
+    const canUseTool: CanUseTool = (toolName, input) =>
+      new Promise<PermissionResult>((resolve) => {
+        if (session.stopped || session.abort.signal.aborted) {
+          resolve({ behavior: 'deny', message: 'Abgebrochen.' })
+          return
+        }
+        const id = `perm_${++permissionSeq}`
+        let settled = false
+        function settle(decision: PermissionDecision): void {
+          if (settled) return
+          settled = true
+          pendingPermissions.delete(id)
+          session.abort.signal.removeEventListener('abort', onAbort)
+          resolve(
+            decision === 'allow'
+              ? { behavior: 'allow', updatedInput: input }
+              : { behavior: 'deny', message: 'Vom Benutzer abgelehnt.' }
+          )
+        }
+        function onAbort(): void {
+          settle('deny')
+        }
+        pendingPermissions.set(id, settle)
+        // Abbruch (Stop/Fenster) -> deny, statt das SDK auf eine nie kommende Antwort warten zu lassen.
+        // Listener wird in settle wieder entfernt (kein Akkumulieren über viele Tool-Aufrufe).
+        session.abort.signal.addEventListener('abort', onAbort)
+        if (!window.isDestroyed()) {
+          const request: PermissionRequest = { id, toolName, input }
+          window.webContents.send(IPC.permissionRequest, request)
+        }
+      })
+
     try {
-      await runQuery(prompt, { onEvent, abortController: session.abort, cwd: currentCwd })
+      await runQuery(prompt, {
+        onEvent,
+        abortController: session.abort,
+        cwd: currentCwd,
+        permissionMode: currentMode,
+        canUseTool
+      })
     } finally {
+      // Etwaige noch offene Permission-Prompts dieser Session schließen (deny). Greift, falls die
+      // Query mit einem Fehler endete, WÄHREND ein Prompt offen war — sonst bliebe ein Map-Eintrag
+      // zurück. Idempotent (bei done/Stop sind keine offen bzw. abort lief schon).
+      session.abort.abort()
       // Slot nur freigeben, wenn ihn nicht bereits Stop/eine neue Query übernommen hat.
       if (current === session) current = null
     }
@@ -77,5 +137,20 @@ export function registerAgentIpc(window: BrowserWindow): void {
     }
     currentCwd = result.filePaths[0]
     return { status: 'changed', cwd: currentCwd }
+  })
+
+  // 1.4: Permission-Modus lesen/setzen + Antwort des Renderers auf einen Tool-Prompt.
+  ipcMain.handle(IPC.permissionGet, (): PermissionMode => currentMode)
+
+  ipcMain.handle(IPC.permissionSet, (_event, mode: unknown): void => {
+    if (mode === 'default' || mode === 'acceptEdits' || mode === 'plan' || mode === 'bypassPermissions') {
+      currentMode = mode
+    }
+  })
+
+  ipcMain.on(IPC.permissionRespond, (_event, id: unknown, decision: unknown): void => {
+    if (typeof id !== 'string' || (decision !== 'allow' && decision !== 'deny')) return
+    const settle = pendingPermissions.get(id)
+    if (settle) settle(decision)
   })
 }

@@ -2,6 +2,26 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-13 — 1.4 erledigt: Permission-Schalter (default/acceptEdits/plan/bypass) 🎉
+- **Gate 1.4 grün (visuell + Dateisystem):** `default` zeigt vor Write/Edit ein Permission-Banner
+  (Erlauben/Ablehnen), `acceptEdits` führt Edits ohne Nachfrage aus, `plan` führt nichts aus, `bypass`
+  nur nach Warn-Dialog. test.txt landet im gewählten Ordner mit Leerzeichen
+  (`C:\Users\user\Test Ordner\test.txt`, Inhalt am Dateisystem geprüft).
+- **Architektur:** `canUseTool` (funktioniert mit String-Prompt — die 1.2-Annahme war widerlegt)
+  fragt den Renderer via `permission:request`/`respond`; Modus-State `currentMode` im Hauptprozess
+  (gilt pro Query, Umschalten ab nächster Anfrage); reine `buildToolOptions(mode)`
+  (tools/allowedTools/permissionMode/allowDangerouslySkipPermissions); Write/Edit verfügbar (Bash
+  bewusst nicht). Nicht-Hängen: deny bei Abbruch + Listener-Cleanup + finally-abort. UI:
+  Modus-Switcher (disabled bei running), bypass-Warn-Block, Prompt-Banner + Queue.
+- **Review:** reviewer **PASS**; zwei Befunde (Map-Leck im Fehlerpfad, Listener-Akkumulation) noch
+  im Schritt behoben.
+- **Beobachtungen (kein Bug):** Write-Tool verlangt Read-vor-Überschreiben (Block-Folge
+  Write→Read→Write); `plan`-Modus ruft das nicht verfügbare ExitPlanMode (Fehler-Block) + schreibt
+  sein internes Plan-File → Backlog. Lesson: [[lessons/permission-flow-canusetool]].
+- 43/43 Vitest grün (inkl. `buildToolOptions`), `verify` + `build` grün.
+- **Meilenstein 1 bis auf 1.5 fertig** (Stufe-1-Kern: Chat, Tool-Blöcke, Ordnerwahl, Permissions).
+  **Nächster Schritt:** 1.5 (eingebettetes Terminal, xterm.js + node-pty, ConPTY/electron-rebuild).
+
 ## 2026-06-13 — 1.3 erledigt: Ordnerwahl setzt die Session-cwd 🎉
 - **Gate 1.3 grün (visuell bestätigt per Screenshot):** „Ordner wählen" → nativer Dialog → Pfad
   **mit Leerzeichen** (`C:\Users\user\Test Ordner`) erscheint im Header; während laufender Antwort

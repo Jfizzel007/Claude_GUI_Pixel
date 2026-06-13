@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { mapSdkMessage } from './agent'
+import { buildToolOptions, mapSdkMessage } from './agent'
+import type { PermissionMode } from '../shared/agent'
 
 // mapSdkMessage ist rein + quellen-neutral (unknown-Eingabe) -> ohne SDK/Netz testbar.
 // Schwerpunkt: korrekte Tool-Abbildung UND die Robustheitsregel (unbekannt -> [], kein Crash).
@@ -123,5 +124,40 @@ describe('mapSdkMessage: Robustheit (Probe abseits des Happy Path)', () => {
 
   it('permission_denied ohne tool_use_id -> []', () => {
     expect(mapSdkMessage({ type: 'system', subtype: 'permission_denied' })).toEqual([])
+  })
+})
+
+describe('buildToolOptions: Permission-Modus -> SDK-Optionen', () => {
+  const READ_ONLY = ['Read', 'Glob', 'Grep', 'WebFetch', 'WebSearch']
+  const ALL_MODES: PermissionMode[] = ['default', 'acceptEdits', 'plan', 'bypassPermissions']
+
+  it('default: Lese-Tools vorab erlaubt, Write/Edit verfügbar (aber nicht auto-erlaubt), kein Bypass-Flag', () => {
+    const o = buildToolOptions('default')
+    expect(o.permissionMode).toBe('default')
+    expect(o.allowedTools).toEqual(READ_ONLY)
+    expect(o.tools).toEqual([...READ_ONLY, 'Write', 'Edit'])
+    expect(o.allowDangerouslySkipPermissions).toBeUndefined()
+  })
+
+  it('acceptEdits / plan: Modus durchgereicht, kein Bypass-Flag', () => {
+    for (const mode of ['acceptEdits', 'plan'] as const) {
+      const o = buildToolOptions(mode)
+      expect(o.permissionMode).toBe(mode)
+      expect(o.allowDangerouslySkipPermissions).toBeUndefined()
+    }
+  })
+
+  it('bypassPermissions: setzt allowDangerouslySkipPermissions=true (SDK-Pflicht, sdk.d.ts:1720)', () => {
+    const o = buildToolOptions('bypassPermissions')
+    expect(o.permissionMode).toBe('bypassPermissions')
+    expect(o.allowDangerouslySkipPermissions).toBe(true)
+  })
+
+  it('Write/Edit sind in keinem Modus auto-erlaubt — sie müssen durch den Permission-Flow', () => {
+    for (const mode of ALL_MODES) {
+      const o = buildToolOptions(mode)
+      expect(o.allowedTools).not.toContain('Write')
+      expect(o.allowedTools).not.toContain('Edit')
+    }
   })
 })
