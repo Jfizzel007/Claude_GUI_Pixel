@@ -51,6 +51,7 @@ Einstiegspunkt in den Vault. Hier die wichtigsten Seiten verlinken und aktuell h
 - [[concepts/xp-training-loop]] — Training/XP: Eval-Schleife, ehrliche Grenzen, Inflations-Schutz
 
 ## Sources
+- [[sources/anthropic-cwc-talks]] — `area: engine` · **Anthropic CwC-Talks** (Memory Store=vault, Dreaming=/dream, Progressive Disclosure); bestätigt die Gehirn-Architektur, hat schon CLAUDE.md geprägt
 - [[sources/llm-wiki]] — `area: engine` · Hauptvorbild Gehirn: Karpathy-Wiki, raw→wiki→schema, Mehrphasen-Retrieval + Graph/Insights, MCP; Stack ≈ unserer
 - [[sources/ecc-agent-os]] — `area: engine` · geschichtetes Wissen (Rules/Instincts/Skills/Agents), Continuous Learning, Kontext-Disziplin
 - [[sources/obsidian-zweites-gehirn-video]] — `area: engine` · PARA-Vault als zweites Gehirn, Daily Notes, „merk-dir"-Gewohnheit, Graph mit Ordner-Farben

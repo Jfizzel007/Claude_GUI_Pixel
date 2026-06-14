@@ -73,15 +73,30 @@ Staleness/Dedupe via `/dream`. (= ECC Continuous-Learning + Video-Gewohnheit + l
 - **G1 Fundament festziehen:** `schema.md`/`purpose.md` schärfen; Seitentyp **`entities/`** ergänzen
   (Agents/Tabs/Tools als Seiten); `sources: []`-Frontmatter-Konvention; **Daily Notes** einführen
   (`/handover` schreibt eine).
-- **G2 Retrieval-Engine (das Kernstück):** `search_brain` (Token-Suche + Wikilink-Graph-Expansion,
-  area-gefiltert, Token-Budget) als Main-Funktion/Tool; relevante Seiten in den Agent-Kontext spielen
-  statt Voll-Dump. (Embeddings später optional.)
+- **G2 Retrieval = Memory-Store-Muster (das Kernstück, einfacher als gedacht):** Der Agent hat über
+  `cwd` + Primitives **schon** `grep`/`read` auf den `vault/` (= Memory Store, V5). Strategie:
+  **`index.md` zuerst** (Slugs+Einzeiler) → gezielt `grep`/lesen statt wide-grep/Voll-Dump
+  (V5 „read the index, not wide-grep"). Schritt: Index als Einstieg zuverlässig nutzen (Skill/Instruktion)
+  + optional `search_brain`-Helfer (Token-Suche + Wikilink-Graph, area-gefiltert, Token-Budget).
+  Embeddings erst, wenn grep+Graph messbar schwächeln.
 - **G3 GehirnView-Ausbau:** Graph-Ansicht (sigma.js, farbige Cluster, Insights: Lücken/Brücken) +
   **In-Tab-Editieren** + „Merk-dir"-Aktion (schreibt Lesson/Daily Note) + Projekt-/Zentral-Umschalter.
 - **G4 Zentrales Selbst-Gehirn:** `app-brain/` (llm_wiki-Form) über die GUI selbst befüllen
   (Identität, Tabs, Agents, Tools, Konventionen) — immer-geladener Kern + Retrieval-Rest.
 - **G5 Self-Steering (Finale):** Selbst-Gehirn + Projekt-Gehirn zusammen → die GUI wartet/erweitert sich
   selbst. Erst wenn G1–G4 + alles andere solide. Siehe [[self-steering-gui-endstate]].
+
+## Bestätigung + Schärfung durch die Anthropic-CwC-Talks (2026-06-14)
+Quelle [[sources/anthropic-cwc-talks]] (hat schon unsere CLAUDE.md geprägt) bestätigt die Architektur
+**vollständig** und macht sie konkreter/günstiger:
+- **Memory+Dreaming ist lokal schon da** (E1.4-Mapping): `vault/`=Memory Store, `/dream`=Dreaming,
+  PLAN-Gates=Outcomes, `.claude/agents/`+Rückgabe-Vertrag=Callable Agents, `log.md`+Git=Session-Logs.
+- **G2 wird einfacher:** Memory-Store-Muster (Index→grep→lesen) statt eigener Such-Engine; Embeddings optional.
+- **`/dream` an V5-Dreaming ausrichten:** non-destruktiv (Plan/Diff→anwenden), exhaustive (pro Area/Session
+  ein Subagent), Dedupe/Anreichern/Staleness/**Index-Neubau**. Schreiben großzügig, Aufräumen via dream.
+- **Selbst-Gehirn via Progressive Disclosure:** schlanke `CLAUDE.md` (App-Identität, immer) + **Skills**
+  (situatives App-Wissen, on-demand) + Vault (Rest, geholt) — nicht alles in den System-Prompt. Native
+  Mechanik: nested `CLAUDE.md` (on-demand) + `@imports` + Agent-Frontmatter `memory:`/`skills:`.
 
 ## Bewusst (noch) NICHT
 - Kein Vektor-DB/Embeddings am Anfang (erst Token+Graph; Embeddings nur, wenn Retrieval messbar schwächelt).

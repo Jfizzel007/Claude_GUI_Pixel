@@ -11,6 +11,9 @@ Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
   [[sources/ecc-agent-os]] · [[sources/obsidian-zweites-gehirn-video]].
 - Befund: unser `vault/` ist **schon llm_wiki-förmig** (purpose/schema/index/log + decisions/lessons/
   sources/concepts + Wikilinks) → ~60% fertig; wir evolvieren statt neu zu bauen.
+- **Nachtrag (User-Input `Prompt_Master/knowledge`):** Anthropic-CwC-Talks [[sources/anthropic-cwc-talks]]
+  bestätigen die Architektur (E1.4: vault=Memory Store, /dream=Dreaming, …) → Plan **unverändert, nur
+  geschärft** (G2 = Memory-Store-Muster Index→grep; /dream an V5 ausrichten; Selbst-Gehirn via CLAUDE.md+Skills).
 - Auch in M3/M4-Buchhaltung: davor 3.x-Feintuning erledigt (Modell/Thinking/Effort-Regler +
   Ordner-Verwaltung; pixellab-meister-Agent + Vollbild-Hintergrund).
 
