@@ -16,12 +16,26 @@ type Phase =
   | 'review'
   | 'applied'
   | 'discarded'
+  | 'planning' // G5.4: Planner zerlegt das Ziel
+  | 'planreview' // G5.4: Schrittliste wartet auf Freigabe
+  | 'looping' // G5.4: Schritte werden abgearbeitet
 
 type Verdict = 'pass' | 'fail' | 'unknown'
+type StepPhase = 'pending' | 'building' | 'gating' | 'reviewing' | 'passed' | 'failed'
 
 interface LogItem {
   kind: 'text' | 'tool'
   text: string
+}
+
+/** G5.4: Schritt-Status → Symbol/CSS. */
+const STEP_ICON: Record<StepPhase, { icon: string; cls: string }> = {
+  pending: { icon: '○', cls: 'selfsteer__step--pending' },
+  building: { icon: '⏳', cls: 'selfsteer__step--active' },
+  gating: { icon: '⚙', cls: 'selfsteer__step--active' },
+  reviewing: { icon: '🔍', cls: 'selfsteer__step--active' },
+  passed: { icon: '✓', cls: 'selfsteer__ok' },
+  failed: { icon: '✖', cls: 'selfsteer__fail' }
 }
 
 /** Verlauf-Outcome → Symbol/Label/CSS-Klasse. */
@@ -65,6 +79,13 @@ export function SelfSteerView(): JSX.Element {
   const [message, setMessage] = useState('')
   const [pushed, setPushed] = useState(false)
   const [history, setHistory] = useState<SelfSteerHistoryEntry[]>([])
+  // G5.4: Mehrschritt-Loop (Ziel → Plan → Schritte).
+  const [mode, setMode] = useState<'single' | 'loop'>(() =>
+    localStorage.getItem('cgp-selfsteer-mode') === 'loop' ? 'loop' : 'single'
+  )
+  const [goal, setGoal] = useState('')
+  const [steps, setSteps] = useState<string[]>([])
+  const [stepStatus, setStepStatus] = useState<StepPhase[]>([])
   // G5.3: Auto-Anwenden (Opt-in). Ref spiegelt den State → Kill-Switch wirkt auch mitten im Lauf.
   const [autoApply, setAutoApply] = useState<boolean>(
     () => localStorage.getItem('cgp-selfsteer-autoapply') === '1'
@@ -133,6 +154,16 @@ export function SelfSteerView(): JSX.Element {
         reduceEvent(setReviewItems, e.event)
       } else if (e.kind === 'gate') {
         setGateOut((s) => s + e.text)
+      } else if (e.kind === 'step') {
+        // G5.4: Schritt-Tracker aktualisieren; bei neuem Schritt die Streams frisch zeigen.
+        setStepStatus((prev) => prev.map((s, i) => (i === e.index - 1 ? e.phase : s)))
+        if (e.phase === 'building') {
+          setItems([])
+          setGateOut('')
+          setReviewItems([])
+          setVerdict(null)
+        }
+        if (e.verdict) setVerdict(e.verdict)
       }
     })
   }, [])
@@ -159,7 +190,77 @@ export function SelfSteerView(): JSX.Element {
     }
   }
 
-  const busy = phase === 'running' || phase === 'gating' || phase === 'reviewing'
+  const busy =
+    phase === 'running' ||
+    phase === 'gating' ||
+    phase === 'reviewing' ||
+    phase === 'planning' ||
+    phase === 'looping'
+
+  function switchMode(m: 'single' | 'loop'): void {
+    if (busy || m === mode) return
+    localStorage.setItem('cgp-selfsteer-mode', m)
+    setMode(m)
+    reset()
+  }
+
+  // G5.4: Ziel → Planner → Schrittliste (zur Freigabe).
+  async function createPlan(): Promise<void> {
+    if (!goal.trim() || busy) return
+    setItems([])
+    setGateOut('')
+    setReviewItems([])
+    setVerdict(null)
+    setDiff('')
+    setMessage('')
+    setSteps([])
+    setStepStatus([])
+    setPhase('planning')
+    const r = await window.api.selfsteer.plan(goal)
+    if (r.steps.length === 0) {
+      setMessage('Der Planner hat keine Schritte geliefert — Ziel konkreter formulieren?')
+      setPhase('idle')
+      return
+    }
+    setSteps(r.steps)
+    setPhase('planreview')
+  }
+
+  // G5.4: freigegebene Schritte sequentiell abarbeiten (Builder→Gate→Reviewer je Schritt, ein Branch).
+  async function runLoop(): Promise<void> {
+    if (steps.length === 0 || busy) return
+    setItems([])
+    setGateOut('')
+    setReviewItems([])
+    setVerdict(null)
+    setDiff('')
+    setMessage('')
+    setStepStatus(steps.map(() => 'pending'))
+    setPhase('looping')
+    const r = await window.api.selfsteer.startLoop(goal, steps)
+    if (r.status === 'done' || (r.status === 'stopped' && (r.completed ?? 0) > 0)) {
+      if (r.status === 'stopped') {
+        setMessage(
+          `Loop gestoppt: ${r.reason ?? ''} — ${r.completed} verifizierte(r) Schritt(e). Du kannst sie anwenden oder verwerfen.`
+        )
+      }
+      setDiff(await window.api.selfsteer.diff())
+      setPhase('review')
+    } else if (r.status === 'stopped') {
+      setMessage(`Loop gestoppt: ${r.reason ?? 'kein Schritt bestanden.'} Kein verifizierter Schritt — nichts angewandt.`)
+      setPhase('idle')
+    } else if (r.status === 'busy') {
+      setMessage('Es läuft bereits ein Lauf.')
+      setPhase('planreview')
+    } else {
+      setMessage(r.reason ?? r.status)
+      setPhase('planreview')
+    }
+  }
+
+  function stopLoop(): void {
+    void window.api.agent.stop()
+  }
 
   async function start(): Promise<void> {
     if (!task.trim() || busy) return
@@ -243,6 +344,9 @@ export function SelfSteerView(): JSX.Element {
   function reset(): void {
     cancelCountdown()
     setTask('')
+    setGoal('')
+    setSteps([])
+    setStepStatus([])
     setItems([])
     setReviewItems([])
     setVerdict(null)
@@ -259,52 +363,137 @@ export function SelfSteerView(): JSX.Element {
       <header className="selfsteer__head">
         <div className="selfsteer__headrow">
           <h2 className="selfsteer__title">🔧 Self-Steering</h2>
-          {/* G5.3: Auto-Anwenden — Opt-in, jederzeit umschaltbar (Kill-Switch) */}
-          <label
-            className="selfsteer__autorow"
-            title="Auto-Anwenden: Bei Reviewer-PASS und ohne Schutzpfade automatisch übernehmen (abbrechbarer Countdown-Neustart). FAIL/unklar und Schutzdateien (selfsteer.ts, ipc.ts, package.json, .env, …) bleiben IMMER manuell."
-          >
-            <span className="selfsteer__autolabel">Auto-Anwenden bei PASS</span>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={autoApply}
-              className={`tools__switch${autoApply ? ' tools__switch--on' : ''}`}
-              onClick={toggleAutoApply}
+          {/* G5.3: Auto-Anwenden — nur im Einzelschritt-Modus (Loop = immer manueller Apply) */}
+          {mode === 'single' && (
+            <label
+              className="selfsteer__autorow"
+              title="Auto-Anwenden: Bei Reviewer-PASS und ohne Schutzpfade automatisch übernehmen (abbrechbarer Countdown-Neustart). FAIL/unklar und Schutzdateien (selfsteer.ts, ipc.ts, package.json, .env, …) bleiben IMMER manuell."
             >
-              <span className="tools__switch-knob" aria-hidden="true" />
-              <span className="tools__switch-text">{autoApply ? 'An' : 'Aus'}</span>
-            </button>
-          </label>
+              <span className="selfsteer__autolabel">Auto-Anwenden bei PASS</span>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={autoApply}
+                className={`tools__switch${autoApply ? ' tools__switch--on' : ''}`}
+                onClick={toggleAutoApply}
+              >
+                <span className="tools__switch-knob" aria-hidden="true" />
+                <span className="tools__switch-text">{autoApply ? 'An' : 'Aus'}</span>
+              </button>
+            </label>
+          )}
         </div>
         <span className="selfsteer__sub">
           Die GUI ändert ihren eigenen Code — isoliert (Git-Worktree), mit Gate + deiner Freigabe.
         </span>
+        {/* G5.4: Modus-Umschalter */}
+        <div className="selfsteer__modes" role="tablist">
+          <button
+            role="tab"
+            aria-selected={mode === 'single'}
+            className={`selfsteer__mode${mode === 'single' ? ' selfsteer__mode--on' : ''}`}
+            onClick={() => switchMode('single')}
+            disabled={busy}
+          >
+            Einzelschritt
+          </button>
+          <button
+            role="tab"
+            aria-selected={mode === 'loop'}
+            className={`selfsteer__mode${mode === 'loop' ? ' selfsteer__mode--on' : ''}`}
+            onClick={() => switchMode('loop')}
+            disabled={busy}
+          >
+            Ziel (Mehrschritt)
+          </button>
+        </div>
       </header>
 
-      {/* Aufgabe */}
-      <div className="selfsteer__taskbar">
-        <textarea
-          className="selfsteer__task"
-          placeholder="Was soll die GUI an sich selbst ändern? z. B. eine Zeile in app-brain/capabilities.md ergänzen"
-          value={task}
-          onChange={(e) => setTask(e.target.value)}
-          disabled={busy || phase === 'review' || phase === 'applied'}
-        />
-        {phase === 'idle' || phase === 'nochange' || phase === 'discarded' ? (
-          <button className="selfsteer__btn selfsteer__btn--primary" onClick={() => void start()} disabled={!task.trim()}>
-            Start
-          </button>
-        ) : (
-          <button className="selfsteer__btn" onClick={reset} disabled={busy}>
-            Neu
-          </button>
-        )}
-      </div>
+      {/* Aufgabe / Ziel */}
+      {mode === 'single' ? (
+        <div className="selfsteer__taskbar">
+          <textarea
+            className="selfsteer__task"
+            placeholder="Was soll die GUI an sich selbst ändern? z. B. eine Zeile in app-brain/capabilities.md ergänzen"
+            value={task}
+            onChange={(e) => setTask(e.target.value)}
+            disabled={busy || phase === 'review' || phase === 'applied'}
+          />
+          {phase === 'idle' || phase === 'nochange' || phase === 'discarded' ? (
+            <button className="selfsteer__btn selfsteer__btn--primary" onClick={() => void start()} disabled={!task.trim()}>
+              Start
+            </button>
+          ) : (
+            <button className="selfsteer__btn" onClick={reset} disabled={busy}>
+              Neu
+            </button>
+          )}
+        </div>
+      ) : (
+        <div className="selfsteer__taskbar">
+          <textarea
+            className="selfsteer__task"
+            placeholder="Größeres ZIEL — die GUI plant Schritte und arbeitet sie ab. z. B. 'Ergänze app-brain um eine Seite zu den Self-Steering-Stufen und verlinke sie im Index'"
+            value={goal}
+            onChange={(e) => setGoal(e.target.value)}
+            disabled={busy || phase === 'planreview' || phase === 'review' || phase === 'applied'}
+          />
+          {phase === 'idle' || phase === 'nochange' || phase === 'discarded' ? (
+            <button
+              className="selfsteer__btn selfsteer__btn--primary"
+              onClick={() => void createPlan()}
+              disabled={!goal.trim()}
+            >
+              Plan erstellen
+            </button>
+          ) : (
+            <button className="selfsteer__btn" onClick={reset} disabled={busy}>
+              Neu
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Scrollbarer Inhalt (Meldung + Builder + Gate + Diff) */}
       <div className="selfsteer__body">
         {message && <div className="selfsteer__msg">{message}</div>}
+
+        {/* G5.4: Plan zur Freigabe */}
+        {phase === 'planreview' && steps.length > 0 && (
+          <div className="selfsteer__section">
+            <div className="selfsteer__section-title">
+              Plan ({steps.length} Schritt{steps.length > 1 ? 'e' : ''}) — deine Freigabe
+            </div>
+            <ol className="selfsteer__plan">
+              {steps.map((s, i) => (
+                <li key={i}>{s}</li>
+              ))}
+            </ol>
+          </div>
+        )}
+
+        {/* G5.4: Schritt-Tracker (während/nach dem Loop) */}
+        {stepStatus.length > 0 && phase !== 'planreview' && (
+          <div className="selfsteer__section">
+            <div className="selfsteer__section-title">
+              Schritte ({stepStatus.filter((s) => s === 'passed').length}/{stepStatus.length})
+              {phase === 'looping' && ' · läuft…'}
+            </div>
+            <ul className="selfsteer__steps">
+              {steps.map((s, i) => {
+                const st = stepStatus[i] ?? 'pending'
+                return (
+                  <li key={i} className="selfsteer__step-row">
+                    <span className={STEP_ICON[st].cls}>{STEP_ICON[st].icon}</span>
+                    <span className="selfsteer__step-text">
+                      {i + 1}. {s}
+                    </span>
+                  </li>
+                )
+              })}
+            </ul>
+          </div>
+        )}
 
         {/* Builder-Transcript */}
         {items.length > 0 && (
@@ -427,8 +616,30 @@ export function SelfSteerView(): JSX.Element {
       </div>
 
       {/* Aktionsleiste — IMMER sichtbar (fixe Fußzeile, unabhängig von der Inhaltshöhe) */}
-      {(phase === 'review' || phase === 'gatefail' || phase === 'applied') && (
+      {(phase === 'review' ||
+        phase === 'gatefail' ||
+        phase === 'applied' ||
+        phase === 'planreview' ||
+        phase === 'planning' ||
+        phase === 'looping') && (
         <div className="selfsteer__footer">
+          {/* G5.4: Plan freigeben */}
+          {phase === 'planreview' && (
+            <>
+              <button className="selfsteer__btn selfsteer__btn--primary" onClick={() => void runLoop()}>
+                ▶ Loop starten ({steps.length})
+              </button>
+              <button className="selfsteer__btn" onClick={reset}>
+                Verwerfen
+              </button>
+            </>
+          )}
+          {/* G5.4: laufenden Plan/Loop abbrechen */}
+          {(phase === 'planning' || phase === 'looping') && (
+            <button className="selfsteer__btn" onClick={stopLoop}>
+              ⏹ Stop
+            </button>
+          )}
           {phase === 'review' &&
             (autoApplying ? (
               <span className="selfsteer__autobusy">🤖 Auto-Anwenden läuft …</span>

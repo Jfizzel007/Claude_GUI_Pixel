@@ -10,7 +10,9 @@ import type {
   PermissionMode,
   ApplyResultMsg,
   GateResult,
+  LoopResult,
   PermissionRequest,
+  PlanResult,
   ReviewResult,
   SelfSteerEvent,
   SelfSteerHistoryEntry,
@@ -131,6 +133,9 @@ const api: ExposedApi = {
   },
   selfsteer: {
     start: (task: string): Promise<SelfSteerStartResult> => ipcRenderer.invoke(IPC.selfsteerStart, task),
+    plan: (goal: string): Promise<PlanResult> => ipcRenderer.invoke(IPC.selfsteerPlan, goal),
+    startLoop: (goal: string, steps: string[]): Promise<LoopResult> =>
+      ipcRenderer.invoke(IPC.selfsteerStartLoop, goal, steps),
     gate: (): Promise<GateResult> => ipcRenderer.invoke(IPC.selfsteerGate),
     review: (): Promise<ReviewResult> => ipcRenderer.invoke(IPC.selfsteerReview),
     diff: (): Promise<string> => ipcRenderer.invoke(IPC.selfsteerDiff),

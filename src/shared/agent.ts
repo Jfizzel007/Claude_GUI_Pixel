@@ -328,6 +328,28 @@ export type SelfSteerEvent =
   | { kind: 'review'; event: AgentEvent }
   | { kind: 'gate'; text: string }
   | { kind: 'phase'; phase: string }
+  // G5.4: Fortschritt im Mehrschritt-Loop (innere Streams laufen über agent/review/gate).
+  | {
+      kind: 'step'
+      index: number
+      total: number
+      title: string
+      phase: 'building' | 'gating' | 'reviewing' | 'passed' | 'failed'
+      verdict?: 'pass' | 'fail' | 'unknown'
+    }
+
+/** Ergebnis des Planners (G5.4): das Ziel in konkrete Schritte zerlegt (≤5). */
+export interface PlanResult {
+  steps: string[]
+}
+
+/** Ergebnis eines Mehrschritt-Loops (G5.4). Worktree bleibt danach für Apply/Diff/Discard stehen. */
+export interface LoopResult {
+  status: 'done' | 'stopped' | 'error' | 'busy' | 'dirty' | 'norepo'
+  stoppedAt?: number // 1-basierter Schritt, an dem der Loop hielt (bei 'stopped')
+  completed?: number // Anzahl verifizierter Schritte (auf dem Branch, anwendbar)
+  reason?: string
+}
 
 /** Ergebnis des Reviewer-Agents (G5.2, Doer≠Judge): adversariales Urteil vor der Freigabe. */
 export interface ReviewResult {
@@ -340,12 +362,15 @@ export interface SelfSteerHistoryEntry {
   outcome: 'applied' | 'discarded' | 'gatefail'
   verdict?: 'pass' | 'fail' | 'unknown'
   auto?: boolean // G5.3: automatisch angewandt (Reviewer PASS, keine Schutzpfade)
+  steps?: number // G5.4: Anzahl Schritte (Mehrschritt-Loop); fehlt = Einzellauf
   ts: number
 }
 
 /** Self-Steering-API (G5.1): die App ändert ihren eigenen Code isoliert + mit Freigabe. */
 export interface SelfSteerApi {
   start: (task: string) => Promise<SelfSteerStartResult> // Worktree + Builder-Lauf + commit
+  plan: (goal: string) => Promise<PlanResult> // G5.4: Ziel → Schrittliste (Planner)
+  startLoop: (goal: string, steps: string[]) => Promise<LoopResult> // G5.4: Schritte sequentiell abarbeiten
   gate: () => Promise<GateResult> // npm run verify + build im Worktree
   review: () => Promise<ReviewResult> // G5.2: Reviewer-Agent (Doer≠Judge) prüft den Diff
   diff: () => Promise<string> // unified diff main..branch
@@ -410,6 +435,8 @@ export const IPC = {
   trainingSaveRequest: 'training:saveRequest',
   trainingGetRequest: 'training:getRequest',
   selfsteerStart: 'selfsteer:start',
+  selfsteerPlan: 'selfsteer:plan',
+  selfsteerStartLoop: 'selfsteer:start-loop',
   selfsteerGate: 'selfsteer:gate',
   selfsteerReview: 'selfsteer:review',
   selfsteerDiff: 'selfsteer:diff',

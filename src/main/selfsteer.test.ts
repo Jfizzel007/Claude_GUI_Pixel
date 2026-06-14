@@ -10,7 +10,8 @@ import {
   parseVerdict,
   readHistory,
   appendHistory,
-  touchesProtectedPaths
+  touchesProtectedPaths,
+  parsePlan
 } from './selfsteer'
 
 describe('slugify', () => {
@@ -115,6 +116,27 @@ describe('touchesProtectedPaths (G5.3)', () => {
   })
   it('ähnlicher, aber nicht geschützter Name → false', () => {
     expect(touchesProtectedPaths(diffFor('src/renderer/src/ipc-helper.ts'))).toBe(false)
+  })
+})
+
+describe('parsePlan (G5.4)', () => {
+  it('nummerierte Liste (1. / 2.)', () => {
+    expect(parsePlan('1. Erster Schritt\n2. Zweiter Schritt')).toEqual(['Erster Schritt', 'Zweiter Schritt'])
+  })
+  it('akzeptiert 1) und 1: und Bullets', () => {
+    expect(parsePlan('1) A\n2: B\n- C\n* D')).toEqual(['A', 'B', 'C', 'D'])
+  })
+  it('ignoriert Einleitung + Leerzeilen', () => {
+    expect(parsePlan('Hier mein Plan:\n\n1. Tu X\n\n2. Tu Y\n\nViel Erfolg!')).toEqual(['Tu X', 'Tu Y'])
+  })
+  it('kappt auf max (Default 5)', () => {
+    const text = Array.from({ length: 8 }, (_, i) => `${i + 1}. Schritt ${i + 1}`).join('\n')
+    expect(parsePlan(text).length).toBe(5)
+    expect(parsePlan(text, 3).length).toBe(3)
+  })
+  it('kein Listenpunkt → []', () => {
+    expect(parsePlan('Ich bin mir unsicher, was zu tun ist.')).toEqual([])
+    expect(parsePlan('')).toEqual([])
   })
 })
 

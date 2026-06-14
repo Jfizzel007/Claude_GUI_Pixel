@@ -94,6 +94,19 @@ export function touchesProtectedPaths(diff: string): boolean {
   return false
 }
 
+/**
+ * G5.4: Planner-Ausgabe → Schrittliste. Nimmt nummerierte (`1.`/`1)`/`1:`) oder aufgezählte (`-`/`*`/`•`)
+ * Zeilen, trimmt, verwirft Leeres, kappt auf `max` (Hard-Cap gegen Ausreißer). Rein/testbar.
+ */
+export function parsePlan(text: string, max = 5): string[] {
+  const steps: string[] = []
+  for (const raw of text.split('\n')) {
+    const m = /^\s*(?:\d+[.):]|[-*•])\s+(.+?)\s*$/.exec(raw)
+    if (m && m[1].trim()) steps.push(m[1].trim())
+  }
+  return steps.slice(0, max)
+}
+
 function git(repo: string, args: string[]): { ok: boolean; out: string; err: string } {
   const r = spawnSync('git', ['-C', repo, ...args], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
   return { ok: r.status === 0, out: r.stdout ?? '', err: r.stderr ?? '' }
@@ -143,6 +156,27 @@ export function commitWorktree(dir: string, msg: string): boolean {
 /** Unified-Diff der Branch-Änderungen gegen die Basis (default `main`). */
 export function getDiff(repo: string, branch: string, baseBranch = 'main'): string {
   return git(repo, ['diff', `${baseBranch}..${branch}`]).out
+}
+
+/**
+ * G5.4: Eigen-Diff des LETZTEN Commits im Worktree (`HEAD~1..HEAD`) — die Änderung genau eines
+ * Loop-Schritts (für den per-Schritt-Reviewer). `getDiff` bleibt der kumulative End-Diff.
+ */
+export function getStepDiff(dir: string): string {
+  return git(dir, ['diff', 'HEAD~1', 'HEAD']).out
+}
+
+/** Aktueller HEAD-Commit (Hash) im Worktree. Für „letzter verifizierter Stand" im Loop. */
+export function revParseHead(dir: string): string {
+  return git(dir, ['rev-parse', 'HEAD']).out.trim()
+}
+
+/**
+ * G5.4: Worktree hart auf `ref` zurücksetzen — wirft den Commit eines fehlgeschlagenen/abgebrochenen
+ * Schritts UND uncommittete Reste weg, sodass der Branch nur **verifizierte** Schritte enthält.
+ */
+export function resetHard(dir: string, ref: string): void {
+  git(dir, ['reset', '--hard', ref])
 }
 
 /**

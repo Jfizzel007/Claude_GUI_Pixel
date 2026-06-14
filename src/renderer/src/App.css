@@ -2341,6 +2341,64 @@ body {
   font-size: 13px;
   color: var(--c-cyan);
 }
+/* G5.4: Modus-Umschalter + Plan + Schritt-Tracker */
+.selfsteer__modes {
+  display: flex;
+  gap: 4px;
+  width: 100%;
+  margin-top: 2px;
+}
+.selfsteer__mode {
+  flex: 1;
+  padding: 5px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+  background: var(--panel2);
+  border: var(--ow) solid var(--outline);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.selfsteer__mode--on {
+  color: var(--text);
+  background: color-mix(in srgb, var(--c-cyan) 16%, var(--panel2));
+  border-color: var(--c-cyan);
+}
+.selfsteer__mode:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.selfsteer__plan {
+  margin: 0;
+  padding: 8px 10px 8px 30px;
+  font-size: 13px;
+  color: var(--text);
+}
+.selfsteer__plan li {
+  margin: 3px 0;
+}
+.selfsteer__steps {
+  list-style: none;
+  margin: 0;
+  padding: 6px 10px;
+}
+.selfsteer__step-row {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  padding: 3px 0;
+  font-size: 13px;
+  color: var(--text);
+}
+.selfsteer__step-text {
+  flex: 1;
+}
+.selfsteer__step--pending {
+  color: var(--text-dim);
+}
+.selfsteer__step--active {
+  color: var(--c-cyan);
+}
 
 /* Unified-Diff */
 .diff {
