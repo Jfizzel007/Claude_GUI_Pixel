@@ -86,7 +86,15 @@ SelfSteerView: Reviewer-Stream + Verdict-Badge + Verlauf-Liste, Flow `gate→rev
 **Live-E2E erfolgreich** (2026-06-14, echte LLM-Calls, 64s): Builder editierte `capabilities.md` → Gate grün
 → **Reviewer lief read-only** (nur `Read`, nie `Write`/`Edit` — assertiert) → strukturierte Befunde +
 `VERDICT: PASS` → `parseVerdict`→`pass` → Discard → `main` makellos + `node_modules/.bin` intakt.
-**Offen:** G5.3 (mehr Autonomie: Auto-Anwenden bei grünem Gate als Opt-in).
+**G5.3 gebaut** (2026-06-14, Gate grün + `d42bf27` gepusht): **Auto-Anwenden als Opt-in-Schalter**
+(`localStorage cgp-selfsteer-autoapply`, Kill-Switch via Ref). Feuert NUR bei Reviewer-`pass` UND ohne
+**Schutzpfade** (`touchesProtectedPaths`: selfsteer.ts/ipc.ts/platform.ts/agent.ts/package.json/.env*/
+.mcp.json/electron.vite.config/tsconfig* → erzwingen manuelle Freigabe auch bei PASS, damit die Autonomie
+ihre Leitplanken nicht selbst ändert). **Defense-in-Depth:** Main erzwingt Verdict+Schutzpfade erneut
+(`apply(auto)`), UI kann auto nicht durchdrücken; manuelles Anwenden unverändert. Danach **abbrechbarer
+Countdown-Neustart** + Transparenz-Banner + „auto"-Tag im Verlauf. +7 Tests (218 grün). **Schutzrail-E2E**
+(echter Builder editiert `platform.ts`) live bestanden: Auto-Anwenden blockiert, `main` makellos.
+**Offen:** Happy-Path-Auto-Anwenden (user-getrieben, merged wirklich auf main) + G5.4 (Mehrschritt-Loop).
 - **G1 Fundament festziehen:** `schema.md`/`purpose.md` schärfen; Seitentyp **`entities/`** ergänzen
   (Agents/Tabs/Tools als Seiten); `sources: []`-Frontmatter-Konvention; **Daily Notes** einführen
   (`/handover` schreibt eine).

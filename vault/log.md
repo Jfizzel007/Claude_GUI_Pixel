@@ -2,6 +2,17 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-14 — G5.3: Self-Steering Auto-Anwenden (Opt-in, sicher) 🤖
+- **Opt-in-Schalter** „Auto-Anwenden bei PASS" (`localStorage`, Kill-Switch via Ref = wirkt mitten im Lauf).
+  Feuert **nur** bei Reviewer-`pass` UND ohne **Schutzpfade** (selfsteer/ipc/platform/agent.ts, package.json,
+  `.env*`, `.mcp.json`, build-config → erzwingen manuelle Freigabe auch bei PASS).
+- **Defense-in-Depth:** Main erzwingt Verdict+Schutzpfade erneut (`apply(auto)`) — UI kann auto nicht
+  durchdrücken; manuelles Anwenden unverändert. **Countdown-Neustart** (abbrechbar) + Transparenz-Banner +
+  „auto"-Tag im Verlauf. `touchesProtectedPaths` rein/testbar.
+- +7 Tests (218 grün), build grün, `d42bf27` gepusht. **Schutzrail-E2E** (echter Builder editiert
+  `platform.ts`, 29s): Auto-Anwenden blockiert, `main` makellos, `.bin` intakt.
+- **Offen:** Happy-Path-Auto-Anwenden (user-getrieben). Siehe [[decisions/gehirn-architektur]].
+
 ## 2026-06-14 — G5.2: Self-Steering Reviewer (Doer≠Judge) + Verlauf 🔍
 - **Reviewer-Agent** prüft den Diff nach grünem Gate, BEVOR der User freigibt — frischer Blick ohne
   Autor-Kontext (eigener `runQuery`, `reviewer`-Agent opus/max). **Read-only erzwungen** via
