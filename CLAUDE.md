@@ -93,6 +93,10 @@ Erst weiter, wenn grün. Bei Fehlschlag: Ursache fixen, nicht drumherum bauen.
   projekt `.claude/skills/`) und Primitives prüfen. Neuen Skill nur bei **wiederkehrendem** Bedarf
   bauen (Quelle: bewährte `vault/lessons/`, Kandidaten nennt `/dream`). Wenige, scharfe Einheiten.
 - **Subagenten** (`.claude/agents/`) nur für Parallelisierung oder unabhängigen Review.
+- **Training starten:** Sagt der User „**starte Training**" / „**weiter**" / „**trainiere `<name>`**" (der
+  Trainings-Tab speichert vorher `~/.claude/training/<name>/request.json`), führe den Skill **`training`**
+  aus (`.claude/skills/training/SKILL.md`): Auftrag finden → Specialist produziert → **separater** Judge
+  bewertet (Doer≠Judge) → Score/Lesson/`progress.json` schreiben. Macht den Trainings-Tab live.
 - **Kontext-Hygiene:** Jeder Subagent bekommt nur seinen Auftrag + die für seine **Rolle/`area`**
   relevanten Regeln/Lessons/Dateien — **nicht** den ganzen Vault/alle Lessons. Projektweite Regeln
   hier in `CLAUDE.md`, rollen-spezifische in `.claude/agents/<name>.md`.
