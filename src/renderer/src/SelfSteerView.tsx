@@ -65,11 +65,63 @@ export function SelfSteerView(): JSX.Element {
   const [message, setMessage] = useState('')
   const [pushed, setPushed] = useState(false)
   const [history, setHistory] = useState<SelfSteerHistoryEntry[]>([])
+  // G5.3: Auto-Anwenden (Opt-in). Ref spiegelt den State → Kill-Switch wirkt auch mitten im Lauf.
+  const [autoApply, setAutoApply] = useState<boolean>(
+    () => localStorage.getItem('cgp-selfsteer-autoapply') === '1'
+  )
+  const autoApplyRef = useRef(autoApply)
+  const [autoApplying, setAutoApplying] = useState(false) // Auto-Anwenden gerade in flight
+  const [autoApplied, setAutoApplied] = useState(false) // wurde dieser Lauf automatisch übernommen?
+  const [countdown, setCountdown] = useState<number | null>(null) // Neustart-Countdown (s)
+  const countdownRef = useRef<number | null>(null)
   const gateRef = useRef<HTMLPreElement>(null)
 
   async function loadHistory(): Promise<void> {
     setHistory(await window.api.selfsteer.history())
   }
+
+  function toggleAutoApply(): void {
+    setAutoApply((v) => {
+      const nv = !v
+      autoApplyRef.current = nv
+      localStorage.setItem('cgp-selfsteer-autoapply', nv ? '1' : '0')
+      return nv
+    })
+  }
+
+  function cancelCountdown(): void {
+    if (countdownRef.current !== null) {
+      window.clearInterval(countdownRef.current)
+      countdownRef.current = null
+    }
+    setCountdown(null)
+  }
+
+  function startCountdown(): void {
+    setCountdown(5)
+    countdownRef.current = window.setInterval(() => {
+      setCountdown((c) => {
+        if (c === null || c <= 1) {
+          if (countdownRef.current !== null) {
+            window.clearInterval(countdownRef.current)
+            countdownRef.current = null
+          }
+          return 0
+        }
+        return c - 1
+      })
+    }, 1000)
+  }
+
+  // Countdown bei 0 → Neustart. Intervall auf Unmount aufräumen.
+  useEffect(() => {
+    if (countdown === 0) void window.api.selfsteer.restart()
+  }, [countdown])
+  useEffect(() => {
+    return () => {
+      if (countdownRef.current !== null) window.clearInterval(countdownRef.current)
+    }
+  }, [])
 
   // Live-Events des Laufs (Builder-/Reviewer-Stream + Gate-Ausgabe). Verlauf initial laden.
   useEffect(() => {
@@ -155,20 +207,33 @@ export function SelfSteerView(): JSX.Element {
     setVerdict(r.verdict)
     setDiff(await window.api.selfsteer.diff())
     setPhase('review')
+    // G5.3: Auto-Anwenden nur bei PASS (Schutzpfade prüft der Main-Prozess). Kill-Switch via Ref = live.
+    if (autoApplyRef.current && r.verdict === 'pass') {
+      void apply(true)
+    }
   }
 
-  async function apply(): Promise<void> {
-    const r = await window.api.selfsteer.apply()
+  async function apply(auto = false): Promise<void> {
+    if (auto) setAutoApplying(true)
+    const r = await window.api.selfsteer.apply(auto)
+    if (auto) setAutoApplying(false)
     if (r.status === 'applied') {
       setPushed(r.pushed)
+      setAutoApplied(auto)
+      setMessage('')
       setPhase('applied')
       void loadHistory()
+      if (auto) startCountdown() // Countdown-Neustart (abbrechbar)
+    } else if (r.status === 'blocked') {
+      // Auto-Anwenden verweigert → in der manuellen review-Phase bleiben + Grund zeigen.
+      setMessage('Auto-Anwenden übersprungen — ' + r.reason + '. Bitte manuell prüfen.')
     } else {
       setMessage('Anwenden fehlgeschlagen: ' + r.message)
     }
   }
 
   async function discard(): Promise<void> {
+    cancelCountdown()
     await window.api.selfsteer.discard()
     setPhase('discarded')
     setMessage('')
@@ -176,6 +241,7 @@ export function SelfSteerView(): JSX.Element {
   }
 
   function reset(): void {
+    cancelCountdown()
     setTask('')
     setItems([])
     setReviewItems([])
@@ -183,13 +249,34 @@ export function SelfSteerView(): JSX.Element {
     setGateOut('')
     setDiff('')
     setMessage('')
+    setAutoApplied(false)
+    setAutoApplying(false)
     setPhase('idle')
   }
 
   return (
     <div className="selfsteer">
       <header className="selfsteer__head">
-        <h2 className="selfsteer__title">🔧 Self-Steering</h2>
+        <div className="selfsteer__headrow">
+          <h2 className="selfsteer__title">🔧 Self-Steering</h2>
+          {/* G5.3: Auto-Anwenden — Opt-in, jederzeit umschaltbar (Kill-Switch) */}
+          <label
+            className="selfsteer__autorow"
+            title="Auto-Anwenden: Bei Reviewer-PASS und ohne Schutzpfade automatisch übernehmen (abbrechbarer Countdown-Neustart). FAIL/unklar und Schutzdateien (selfsteer.ts, ipc.ts, package.json, .env, …) bleiben IMMER manuell."
+          >
+            <span className="selfsteer__autolabel">Auto-Anwenden bei PASS</span>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={autoApply}
+              className={`tools__switch${autoApply ? ' tools__switch--on' : ''}`}
+              onClick={toggleAutoApply}
+            >
+              <span className="tools__switch-knob" aria-hidden="true" />
+              <span className="tools__switch-text">{autoApply ? 'An' : 'Aus'}</span>
+            </button>
+          </label>
+        </div>
         <span className="selfsteer__sub">
           Die GUI ändert ihren eigenen Code — isoliert (Git-Worktree), mit Gate + deiner Freigabe.
         </span>
@@ -286,10 +373,12 @@ export function SelfSteerView(): JSX.Element {
           </div>
         )}
 
-        {/* Review: Diff */}
-        {phase === 'review' && (
+        {/* Diff — bei manueller Freigabe (review) ODER zur Transparenz nach Auto-Anwenden */}
+        {(phase === 'review' || (phase === 'applied' && autoApplied)) && (
           <div className="selfsteer__section">
-            <div className="selfsteer__section-title">Änderungen (Diff) — deine Freigabe</div>
+            <div className="selfsteer__section-title">
+              {phase === 'applied' ? 'Automatisch angewandte Änderungen' : 'Änderungen (Diff) — deine Freigabe'}
+            </div>
             <DiffView diff={diff} />
           </div>
         )}
@@ -298,9 +387,16 @@ export function SelfSteerView(): JSX.Element {
         {phase === 'applied' && (
           <div className="selfsteer__section">
             <div className="selfsteer__done">
+              {autoApplied && (
+                <div className="selfsteer__autobanner">
+                  🤖 Automatisch angewandt (Reviewer: PASS, keine Schutzpfade)
+                </div>
+              )}
               ✓ Übernommen auf <strong>main</strong>
-              {pushed ? ' + gepusht' : ' (Push fehlgeschlagen — manuell pushen)'}. Für Main-Prozess-Änderungen
-              ist ein Neustart nötig (Renderer aktualisiert sich per HMR).
+              {pushed ? ' + gepusht' : ' (Push fehlgeschlagen — manuell pushen)'}.{' '}
+              {countdown !== null
+                ? `Neustart in ${countdown}s …`
+                : 'Für Main-Prozess-Änderungen ist ein Neustart nötig (Renderer aktualisiert sich per HMR).'}
             </div>
           </div>
         )}
@@ -316,6 +412,7 @@ export function SelfSteerView(): JSX.Element {
                     {OUTCOME[h.outcome].icon}
                   </span>
                   <span className="selfsteer__hist-task">{h.task}</span>
+                  {h.auto && <span className="selfsteer__hist-auto" title="automatisch angewandt">auto</span>}
                   {h.verdict && h.verdict !== 'unknown' && (
                     <span className={VERDICT_BADGE[h.verdict].cls}>
                       {h.verdict === 'pass' ? 'PASS' : 'FAIL'}
@@ -332,34 +429,53 @@ export function SelfSteerView(): JSX.Element {
       {/* Aktionsleiste — IMMER sichtbar (fixe Fußzeile, unabhängig von der Inhaltshöhe) */}
       {(phase === 'review' || phase === 'gatefail' || phase === 'applied') && (
         <div className="selfsteer__footer">
-          {phase === 'review' && (
-            <>
-              <button className="selfsteer__btn selfsteer__btn--primary" onClick={() => void apply()}>
-                ✓ Anwenden (→ main + push)
-              </button>
-              <button className="selfsteer__btn" onClick={() => void discard()}>
-                Verwerfen
-              </button>
-            </>
-          )}
+          {phase === 'review' &&
+            (autoApplying ? (
+              <span className="selfsteer__autobusy">🤖 Auto-Anwenden läuft …</span>
+            ) : (
+              <>
+                <button className="selfsteer__btn selfsteer__btn--primary" onClick={() => void apply()}>
+                  ✓ Anwenden (→ main + push)
+                </button>
+                <button className="selfsteer__btn" onClick={() => void discard()}>
+                  Verwerfen
+                </button>
+              </>
+            ))}
           {phase === 'gatefail' && (
             <button className="selfsteer__btn" onClick={() => void discard()}>
               Verwerfen
             </button>
           )}
-          {phase === 'applied' && (
-            <>
-              <button
-                className="selfsteer__btn selfsteer__btn--primary"
-                onClick={() => void window.api.selfsteer.restart()}
-              >
-                App neu starten
-              </button>
-              <button className="selfsteer__btn" onClick={reset}>
-                Fertig
-              </button>
-            </>
-          )}
+          {phase === 'applied' &&
+            (countdown !== null ? (
+              <>
+                <button
+                  className="selfsteer__btn selfsteer__btn--primary"
+                  onClick={() => {
+                    cancelCountdown()
+                    void window.api.selfsteer.restart()
+                  }}
+                >
+                  Jetzt neu starten
+                </button>
+                <button className="selfsteer__btn" onClick={cancelCountdown}>
+                  Abbrechen ({countdown}s)
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  className="selfsteer__btn selfsteer__btn--primary"
+                  onClick={() => void window.api.selfsteer.restart()}
+                >
+                  App neu starten
+                </button>
+                <button className="selfsteer__btn" onClick={reset}>
+                  Fertig
+                </button>
+              </>
+            ))}
         </div>
       )}
     </div>

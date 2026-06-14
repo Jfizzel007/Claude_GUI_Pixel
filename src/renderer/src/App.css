@@ -2163,6 +2163,24 @@ body {
   font-size: 12px;
   color: var(--muted);
 }
+/* G5.3: Auto-Anwenden-Schalter im Kopf */
+.selfsteer__headrow {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.selfsteer__autorow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+.selfsteer__autolabel {
+  font-size: 12px;
+  color: var(--text);
+}
 .selfsteer__taskbar {
   display: flex;
   gap: 8px;
@@ -2300,6 +2318,28 @@ body {
   color: var(--text-dim);
   font-size: 11px;
   flex-shrink: 0;
+}
+.selfsteer__hist-auto {
+  font-size: 10px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--c-cyan) 20%, var(--panel2));
+  color: var(--c-cyan);
+  flex-shrink: 0;
+}
+/* G5.3: Auto-Anwenden Banner + Busy-Indikator */
+.selfsteer__autobanner {
+  display: inline-block;
+  margin-bottom: 6px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-weight: 700;
+  color: var(--c-green);
+  background: color-mix(in srgb, var(--c-green) 12%, var(--panel2));
+}
+.selfsteer__autobusy {
+  font-size: 13px;
+  color: var(--c-cyan);
 }
 
 /* Unified-Diff */

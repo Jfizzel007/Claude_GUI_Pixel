@@ -316,9 +316,10 @@ export interface GateResult {
   ok: boolean
 }
 
-/** Ergebnis von `selfsteer.apply` (Merge → main + Push). */
+/** Ergebnis von `selfsteer.apply` (Merge → main + Push). `blocked` nur im Auto-Modus (G5.3). */
 export type ApplyResultMsg =
   | { status: 'applied'; pushed: boolean }
+  | { status: 'blocked'; reason: string } // G5.3: Auto-Anwenden verweigert (kein PASS / Schutzpfade)
   | { status: 'error'; message: string }
 
 /** Live-Events des Self-Steering-Laufs (eigener Kanal): Builder-/Reviewer-Events + Gate-Ausgabe + Phasen. */
@@ -338,6 +339,7 @@ export interface SelfSteerHistoryEntry {
   task: string
   outcome: 'applied' | 'discarded' | 'gatefail'
   verdict?: 'pass' | 'fail' | 'unknown'
+  auto?: boolean // G5.3: automatisch angewandt (Reviewer PASS, keine Schutzpfade)
   ts: number
 }
 
@@ -347,7 +349,7 @@ export interface SelfSteerApi {
   gate: () => Promise<GateResult> // npm run verify + build im Worktree
   review: () => Promise<ReviewResult> // G5.2: Reviewer-Agent (Doer≠Judge) prüft den Diff
   diff: () => Promise<string> // unified diff main..branch
-  apply: () => Promise<ApplyResultMsg> // merge → main + push + cleanup
+  apply: (auto?: boolean) => Promise<ApplyResultMsg> // merge → main + push + cleanup (auto: G5.3-Guards)
   discard: () => Promise<void> // Worktree + Branch verwerfen (main makellos)
   restart: () => Promise<void> // app.relaunch()
   history: () => Promise<SelfSteerHistoryEntry[]> // G5.2: Verlauf der Selbst-Änderungen

@@ -58,6 +58,42 @@ export function appendHistory(file: string, entry: SelfSteerHistoryEntry): void 
   }
 }
 
+/**
+ * G5.3: sicherheitskritische Dateien, die NIE automatisch angewandt werden (Self-Steering-/Build-/
+ * Secret-Dateien). Berührt der Diff eine davon, erzwingt der Auto-Modus eine manuelle Freigabe —
+ * damit die Autonomie ihre eigenen Leitplanken nicht autonom verändert. Manuelles Anwenden bleibt erlaubt.
+ */
+export const PROTECTED_PATHS: readonly string[] = [
+  'src/main/selfsteer.ts',
+  'src/main/ipc.ts',
+  'src/main/platform.ts',
+  'src/main/agent.ts',
+  'package.json',
+  'package-lock.json',
+  '.mcp.json',
+  'electron.vite.config.ts'
+]
+
+/** Ein einzelner Datei-Pfad ist geschützt (Schutzliste, `.env`-Substring, `tsconfig*.json`). */
+function isProtectedPath(p: string): boolean {
+  const f = p.trim().replace(/^['"]|['"]$/g, '')
+  if (f.includes('.env')) return true
+  if (/(^|\/)tsconfig[^/]*\.json$/.test(f)) return true
+  return PROTECTED_PATHS.some((x) => f === x || f.endsWith('/' + x))
+}
+
+/**
+ * G5.3: Berührt der unified Diff (main..branch) eine Schutzdatei? Parst die `diff --git a/… b/…`-Zeilen
+ * (eine pro Datei, auch bei Rename/Delete vorhanden) und prüft beide Seiten. Rein/testbar.
+ */
+export function touchesProtectedPaths(diff: string): boolean {
+  for (const line of diff.split('\n')) {
+    const m = /^diff --git a\/(.+) b\/(.+)$/.exec(line)
+    if (m && (isProtectedPath(m[1]) || isProtectedPath(m[2]))) return true
+  }
+  return false
+}
+
 function git(repo: string, args: string[]): { ok: boolean; out: string; err: string } {
   const r = spawnSync('git', ['-C', repo, ...args], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
   return { ok: r.status === 0, out: r.stdout ?? '', err: r.stderr ?? '' }

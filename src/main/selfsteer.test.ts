@@ -3,7 +3,15 @@ import { spawnSync } from 'child_process'
 import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
-import { slugify, branchName, isClean, parseVerdict, readHistory, appendHistory } from './selfsteer'
+import {
+  slugify,
+  branchName,
+  isClean,
+  parseVerdict,
+  readHistory,
+  appendHistory,
+  touchesProtectedPaths
+} from './selfsteer'
 
 describe('slugify', () => {
   it('macht kebab-case, ersetzt Umlaute', () => {
@@ -74,6 +82,39 @@ describe('readHistory/appendHistory (G5.2)', () => {
     file = path.join(dir, 'broken.json')
     fs.writeFileSync(file, '{nicht json', 'utf8')
     expect(readHistory(file)).toEqual([])
+  })
+})
+
+describe('touchesProtectedPaths (G5.3)', () => {
+  const diffFor = (...files: string[]): string =>
+    files
+      .map((f) => `diff --git a/${f} b/${f}\nindex 111..222 100644\n--- a/${f}\n+++ b/${f}\n@@ -1 +1 @@\n+x\n`)
+      .join('')
+
+  it('sauberer Diff (nur app-brain) → false', () => {
+    expect(touchesProtectedPaths(diffFor('app-brain/capabilities.md'))).toBe(false)
+  })
+  it('Self-Steering-/Build-Dateien → true', () => {
+    expect(touchesProtectedPaths(diffFor('src/main/ipc.ts'))).toBe(true)
+    expect(touchesProtectedPaths(diffFor('src/main/selfsteer.ts'))).toBe(true)
+    expect(touchesProtectedPaths(diffFor('package.json'))).toBe(true)
+  })
+  it('Secrets (.env*) und .mcp.json → true', () => {
+    expect(touchesProtectedPaths(diffFor('.env'))).toBe(true)
+    expect(touchesProtectedPaths(diffFor('src/x/.env.local'))).toBe(true)
+    expect(touchesProtectedPaths(diffFor('.mcp.json'))).toBe(true)
+  })
+  it('tsconfig*.json → true', () => {
+    expect(touchesProtectedPaths(diffFor('tsconfig.web.json'))).toBe(true)
+  })
+  it('gemischter Diff mit EINER Schutzdatei → true', () => {
+    expect(touchesProtectedPaths(diffFor('app-brain/core.md', 'src/main/platform.ts'))).toBe(true)
+  })
+  it('leerer Diff → false', () => {
+    expect(touchesProtectedPaths('')).toBe(false)
+  })
+  it('ähnlicher, aber nicht geschützter Name → false', () => {
+    expect(touchesProtectedPaths(diffFor('src/renderer/src/ipc-helper.ts'))).toBe(false)
   })
 })
 

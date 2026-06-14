@@ -525,9 +525,16 @@ export function registerAgentIpc(window: BrowserWindow): void {
     selfSteer ? selfsteer.getDiff(selfSteer.repo, selfSteer.branch) : ''
   )
 
-  ipcMain.handle(IPC.selfsteerApply, (): ApplyResultMsg => {
+  ipcMain.handle(IPC.selfsteerApply, (_event, auto: unknown): ApplyResultMsg => {
     if (!selfSteer) return { status: 'error', message: 'Kein aktiver Lauf.' }
     const ss = selfSteer
+    // G5.3: Auto-Anwenden nur bei Reviewer-PASS und ohne Schutzpfade (Main erzwingt es, nicht nur die UI).
+    if (auto === true) {
+      if (ss.verdict !== 'pass') return { status: 'blocked', reason: 'Reviewer nicht PASS' }
+      if (selfsteer.touchesProtectedPaths(selfsteer.getDiff(ss.repo, ss.branch))) {
+        return { status: 'blocked', reason: 'berührt Schutzpfade (Self-Steering/Build/Secrets)' }
+      }
+    }
     const res = selfsteer.applyChange(
       ss.repo,
       ss.branch,
@@ -539,6 +546,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
       task: ss.task,
       outcome: 'applied',
       verdict: ss.verdict,
+      auto: auto === true,
       ts: Date.now()
     })
     selfSteer = null
