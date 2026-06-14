@@ -1,10 +1,10 @@
 {
   "frames": [
-    {"frame":{"x":0,"y":0,"w":32,"h":48},"duration":400}
+    {"frame":{"x":0,"y":0,"w":96,"h":96},"duration":400}
   ],
   "meta": {
     "image":"character-1.png",
-    "size":{"w":32,"h":48},
+    "size":{"w":96,"h":96},
     "frameTags":[
       {"name":"idle","from":0,"to":0,"direction":"forward"},
       {"name":"think","from":0,"to":0,"direction":"forward"},

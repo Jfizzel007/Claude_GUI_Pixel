@@ -26,7 +26,7 @@ export function SpriteDebug(): JSX.Element {
 
   return (
     <div className="sprite-debug">
-      <SpritePlayer sheetUrl={sheetUrl} data={testData as SpriteSheetData} state={shown} scale={2} />
+      <SpritePlayer sheetUrl={sheetUrl} data={testData as SpriteSheetData} state={shown} scale={1} />
       <div className="sprite-debug__controls">
         {CHARACTER_STATES.map((s) => (
           <button
