@@ -43,6 +43,7 @@ Einstiegspunkt in den Vault. Hier die wichtigsten Seiten verlinken und aktuell h
 - [[lessons/mcp-server-projekt-einrichten]] — `area: infra` · Lokalen MCP-Server projekt-scoped via `.mcp.json` (gitignored) einrichten: uv sync + Handshake-Test + voller uv.exe-Pfad + Reload/Bestätigen; Auto-Mode blockt Token-Eintrag (korrekt)
 - [[lessons/pixellab-rest-szene-elemente]] — `area: art` · PixelLab **REST** (`pixflux`) direkt nutzen wenn MCP fehlt; Enum „detailed **shading**" (422-Body lesen); `no_background` macht nur Einzel-Objekte transparent (Vollszene opak) → Elemente einzeln + selbst komponieren (`tools/scenery/`, Key aus Env)
 - [[lessons/selfsteer-restart-dev-weisser-screen]] — `area: infra` · `app.relaunch()` macht im electron-vite-**Dev** weißen Screen (Vite-Server stirbt mit `app.exit(0)`) → `app.isPackaged`-Weiche: Prod relaunch, Dev `webContents.reload()`; betrifft „App neu starten" + G5.3-Countdown
+- [[lessons/training-backend-runner-nicht-chat-agent]] — `area: engine` · GUI-`runQuery`-Agenten haben bewusst **kein Bash/Task/PixelLab** → schwere Orchestrierung (Training/Self-Steering) als **Main-Prozess-Pipeline**: Doer≠Judge = 2 getrennte `runQuery`, externe API im Main (`pixellab.ts`), Live via `progress.json`+Event-Kanal
 
 ## Entities
 <!-- Kernbausteine; wachsen organisch (chat-panel, event-mapper, sprite-player … später) -->

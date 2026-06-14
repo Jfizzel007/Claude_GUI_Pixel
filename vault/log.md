@@ -2,6 +2,18 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-15 — Training-Backend-Runner (Training läuft echt aus der GUI) 🏋️
+- Befund: „starte Training" im Chat ging nicht — der eingebaute `runQuery`-Agent hat **bewusst kein Bash/
+  Task/PixelLab** → konnte den Loop nicht fahren (stoppte ehrlich statt zu faken). Auftrag wurde korrekt
+  gespeichert (kein Speicher-Bug). Lektion: [[lessons/training-backend-runner-nicht-chat-agent]].
+- Fix: Training als **Main-Prozess-Pipeline** (wie Self-Steering). `src/main/pixellab.ts` (REST, Key aus
+  `.mcp.json`) · `ipc.ts training:start` (Producer-`runQuery` → PixelLab-REST → **separater** Judge-`runQuery`
+  = Doer≠Judge → stats/brain/progress) · `training:stop` · TrainingView „Training starten"/Stop + Live-Log.
+- +10 Tests (237 grün), build grün, `75d8882` gepusht. **PixelLab-REST live verifiziert** (32×32 PNG aus dem
+  Main). Auftrag wieder auf `queued` für den User-Test des Buttons.
+- Vorher (14.6.): `training`-Skill (`46c722d`) + erster pixellab-meister-Lauf (Score 60) — Skill bleibt als
+  Orchestrator-Pfad gültig.
+
 ## 2026-06-14 — G5.5: Self-Steering autonom (agentischer Loop + Selbstkorrektur) 🤖🔁
 - **decider-Agent** (opus/max, read-only) entscheidet je Iteration den nächsten Schritt ODER `DONE`
   (`parseNextStep`); kein fester Plan. Loop auf EINEM Branch, **Cap 8**: Decider→Builder→Gate→Reviewer
