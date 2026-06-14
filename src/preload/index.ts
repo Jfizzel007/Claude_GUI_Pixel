@@ -11,7 +11,9 @@ import type {
   ApplyResultMsg,
   GateResult,
   PermissionRequest,
+  ReviewResult,
   SelfSteerEvent,
+  SelfSteerHistoryEntry,
   SelfSteerStartResult,
   SendOptions,
   SendResult,
@@ -130,10 +132,12 @@ const api: ExposedApi = {
   selfsteer: {
     start: (task: string): Promise<SelfSteerStartResult> => ipcRenderer.invoke(IPC.selfsteerStart, task),
     gate: (): Promise<GateResult> => ipcRenderer.invoke(IPC.selfsteerGate),
+    review: (): Promise<ReviewResult> => ipcRenderer.invoke(IPC.selfsteerReview),
     diff: (): Promise<string> => ipcRenderer.invoke(IPC.selfsteerDiff),
     apply: (): Promise<ApplyResultMsg> => ipcRenderer.invoke(IPC.selfsteerApply),
     discard: (): Promise<void> => ipcRenderer.invoke(IPC.selfsteerDiscard),
     restart: (): Promise<void> => ipcRenderer.invoke(IPC.selfsteerRestart),
+    history: (): Promise<SelfSteerHistoryEntry[]> => ipcRenderer.invoke(IPC.selfsteerHistory),
     onEvent: (callback: (e: SelfSteerEvent) => void): (() => void) => {
       const listener = (_event: IpcRendererEvent, payload: SelfSteerEvent): void => callback(payload)
       ipcRenderer.on(IPC.selfsteerEvent, listener)

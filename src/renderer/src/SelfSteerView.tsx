@@ -1,5 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import type { AgentEvent, SelfSteerEvent } from '../../shared/agent'
+import type {
+  AgentEvent,
+  SelfSteerEvent,
+  SelfSteerHistoryEntry
+} from '../../shared/agent'
 import { DiffView } from './DiffView'
 
 type Phase =
@@ -8,13 +12,30 @@ type Phase =
   | 'nochange'
   | 'gating'
   | 'gatefail'
+  | 'reviewing'
   | 'review'
   | 'applied'
   | 'discarded'
 
+type Verdict = 'pass' | 'fail' | 'unknown'
+
 interface LogItem {
   kind: 'text' | 'tool'
   text: string
+}
+
+/** Verlauf-Outcome → Symbol/Label/CSS-Klasse. */
+const OUTCOME: Record<SelfSteerHistoryEntry['outcome'], { icon: string; label: string; cls: string }> = {
+  applied: { icon: '✓', label: 'übernommen', cls: 'selfsteer__ok' },
+  discarded: { icon: '↩', label: 'verworfen', cls: '' },
+  gatefail: { icon: '✖', label: 'Gate rot', cls: 'selfsteer__fail' }
+}
+
+/** Reviewer-Verdict → Badge. */
+const VERDICT_BADGE: Record<Verdict, { text: string; cls: string }> = {
+  pass: { text: '✓ Reviewer: PASS', cls: 'selfsteer__ok' },
+  fail: { text: '✖ Reviewer: FAIL', cls: 'selfsteer__fail' },
+  unknown: { text: 'Reviewer: kein klares Urteil', cls: '' }
 }
 
 /** Kurzer Input-Hinweis für eine Tool-Zeile (Dateipfad oder Befehl). */
@@ -37,17 +58,27 @@ export function SelfSteerView(): JSX.Element {
   const [task, setTask] = useState('')
   const [phase, setPhase] = useState<Phase>('idle')
   const [items, setItems] = useState<LogItem[]>([])
+  const [reviewItems, setReviewItems] = useState<LogItem[]>([])
+  const [verdict, setVerdict] = useState<Verdict | null>(null)
   const [gateOut, setGateOut] = useState('')
   const [diff, setDiff] = useState('')
   const [message, setMessage] = useState('')
   const [pushed, setPushed] = useState(false)
+  const [history, setHistory] = useState<SelfSteerHistoryEntry[]>([])
   const gateRef = useRef<HTMLPreElement>(null)
 
-  // Live-Events des Laufs (Builder-Stream + Gate-Ausgabe).
+  async function loadHistory(): Promise<void> {
+    setHistory(await window.api.selfsteer.history())
+  }
+
+  // Live-Events des Laufs (Builder-/Reviewer-Stream + Gate-Ausgabe). Verlauf initial laden.
   useEffect(() => {
+    void loadHistory()
     return window.api.selfsteer.onEvent((e: SelfSteerEvent) => {
       if (e.kind === 'agent') {
-        reduceAgent(e.event)
+        reduceEvent(setItems, e.event)
+      } else if (e.kind === 'review') {
+        reduceEvent(setReviewItems, e.event)
       } else if (e.kind === 'gate') {
         setGateOut((s) => s + e.text)
       }
@@ -58,9 +89,12 @@ export function SelfSteerView(): JSX.Element {
     if (gateRef.current) gateRef.current.scrollTop = gateRef.current.scrollHeight
   }, [gateOut])
 
-  function reduceAgent(event: AgentEvent): void {
+  function reduceEvent(
+    setter: React.Dispatch<React.SetStateAction<LogItem[]>>,
+    event: AgentEvent
+  ): void {
     if (event.kind === 'text') {
-      setItems((prev) => {
+      setter((prev) => {
         const last = prev[prev.length - 1]
         if (last && last.kind === 'text') {
           return [...prev.slice(0, -1), { kind: 'text', text: last.text + event.text }]
@@ -69,15 +103,17 @@ export function SelfSteerView(): JSX.Element {
       })
     } else if (event.kind === 'tool_use') {
       const hint = toolHint(event.tool.input)
-      setItems((prev) => [...prev, { kind: 'tool', text: `🔧 ${event.tool.name}${hint ? ' · ' + hint : ''}` }])
+      setter((prev) => [...prev, { kind: 'tool', text: `🔧 ${event.tool.name}${hint ? ' · ' + hint : ''}` }])
     }
   }
 
-  const busy = phase === 'running' || phase === 'gating'
+  const busy = phase === 'running' || phase === 'gating' || phase === 'reviewing'
 
   async function start(): Promise<void> {
     if (!task.trim() || busy) return
     setItems([])
+    setReviewItems([])
+    setVerdict(null)
     setGateOut('')
     setDiff('')
     setMessage('')
@@ -104,11 +140,21 @@ export function SelfSteerView(): JSX.Element {
     setGateOut('')
     const { ok } = await window.api.selfsteer.gate()
     if (ok) {
-      setDiff(await window.api.selfsteer.diff())
-      setPhase('review')
+      void runReview()
     } else {
       setPhase('gatefail')
     }
+  }
+
+  // G5.2: nach grünem Gate prüft ein zweiter, read-only Agent (Doer≠Judge) den Diff.
+  async function runReview(): Promise<void> {
+    setReviewItems([])
+    setVerdict(null)
+    setPhase('reviewing')
+    const r = await window.api.selfsteer.review()
+    setVerdict(r.verdict)
+    setDiff(await window.api.selfsteer.diff())
+    setPhase('review')
   }
 
   async function apply(): Promise<void> {
@@ -116,6 +162,7 @@ export function SelfSteerView(): JSX.Element {
     if (r.status === 'applied') {
       setPushed(r.pushed)
       setPhase('applied')
+      void loadHistory()
     } else {
       setMessage('Anwenden fehlgeschlagen: ' + r.message)
     }
@@ -125,11 +172,14 @@ export function SelfSteerView(): JSX.Element {
     await window.api.selfsteer.discard()
     setPhase('discarded')
     setMessage('')
+    void loadHistory()
   }
 
   function reset(): void {
     setTask('')
     setItems([])
+    setReviewItems([])
+    setVerdict(null)
     setGateOut('')
     setDiff('')
     setMessage('')
@@ -196,11 +246,43 @@ export function SelfSteerView(): JSX.Element {
               Gate (verify + build){' '}
               {phase === 'gating' && '· läuft…'}
               {phase === 'gatefail' && <span className="selfsteer__fail">✖ fehlgeschlagen</span>}
-              {(phase === 'review' || phase === 'applied') && <span className="selfsteer__ok">✓ grün</span>}
+              {(phase === 'reviewing' || phase === 'review' || phase === 'applied') && (
+                <span className="selfsteer__ok">✓ grün</span>
+              )}
             </div>
             <pre ref={gateRef} className="selfsteer__gate">
               {gateOut || '…'}
             </pre>
+          </div>
+        )}
+
+        {/* Reviewer (G5.2, Doer≠Judge): liest den Diff read-only und urteilt */}
+        {(phase === 'reviewing' || phase === 'review') && (reviewItems.length > 0 || phase === 'reviewing') && (
+          <div className="selfsteer__section">
+            <div className="selfsteer__section-title">
+              Reviewer (frischer Blick){' '}
+              {phase === 'reviewing' && '· prüft…'}
+              {phase === 'review' && verdict && (
+                <span className={VERDICT_BADGE[verdict].cls}>{VERDICT_BADGE[verdict].text}</span>
+              )}
+            </div>
+            <div className="selfsteer__log">
+              {reviewItems.length === 0 && phase === 'reviewing' ? (
+                <div className="selfsteer__text">…</div>
+              ) : (
+                reviewItems.map((it, i) =>
+                  it.kind === 'tool' ? (
+                    <div key={i} className="selfsteer__tool">
+                      {it.text}
+                    </div>
+                  ) : (
+                    <div key={i} className="selfsteer__text">
+                      {it.text}
+                    </div>
+                  )
+                )
+              )}
+            </div>
           </div>
         )}
 
@@ -220,6 +302,29 @@ export function SelfSteerView(): JSX.Element {
               {pushed ? ' + gepusht' : ' (Push fehlgeschlagen — manuell pushen)'}. Für Main-Prozess-Änderungen
               ist ein Neustart nötig (Renderer aktualisiert sich per HMR).
             </div>
+          </div>
+        )}
+
+        {/* Verlauf (G5.2): die letzten Selbst-Änderungen mit Outcome + Reviewer-Urteil */}
+        {history.length > 0 && (
+          <div className="selfsteer__section">
+            <div className="selfsteer__section-title">Verlauf</div>
+            <ul className="selfsteer__hist">
+              {history.map((h, i) => (
+                <li key={i} className="selfsteer__hist-row">
+                  <span className={OUTCOME[h.outcome].cls} title={OUTCOME[h.outcome].label}>
+                    {OUTCOME[h.outcome].icon}
+                  </span>
+                  <span className="selfsteer__hist-task">{h.task}</span>
+                  {h.verdict && h.verdict !== 'unknown' && (
+                    <span className={VERDICT_BADGE[h.verdict].cls}>
+                      {h.verdict === 'pass' ? 'PASS' : 'FAIL'}
+                    </span>
+                  )}
+                  <span className="selfsteer__hist-time">{new Date(h.ts).toLocaleString('de-DE')}</span>
+                </li>
+              ))}
+            </ul>
           </div>
         )}
       </div>

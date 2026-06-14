@@ -321,20 +321,36 @@ export type ApplyResultMsg =
   | { status: 'applied'; pushed: boolean }
   | { status: 'error'; message: string }
 
-/** Live-Events des Self-Steering-Laufs (eigener Kanal): Builder-Events + Gate-Ausgabe + Phasen. */
+/** Live-Events des Self-Steering-Laufs (eigener Kanal): Builder-/Reviewer-Events + Gate-Ausgabe + Phasen. */
 export type SelfSteerEvent =
   | { kind: 'agent'; event: AgentEvent }
+  | { kind: 'review'; event: AgentEvent }
   | { kind: 'gate'; text: string }
   | { kind: 'phase'; phase: string }
+
+/** Ergebnis des Reviewer-Agents (G5.2, Doer≠Judge): adversariales Urteil vor der Freigabe. */
+export interface ReviewResult {
+  verdict: 'pass' | 'fail' | 'unknown'
+}
+
+/** Ein Eintrag im Self-Steering-Verlauf (G5.2). In userData persistiert (nicht im Repo → dirtyt nichts). */
+export interface SelfSteerHistoryEntry {
+  task: string
+  outcome: 'applied' | 'discarded' | 'gatefail'
+  verdict?: 'pass' | 'fail' | 'unknown'
+  ts: number
+}
 
 /** Self-Steering-API (G5.1): die App ändert ihren eigenen Code isoliert + mit Freigabe. */
 export interface SelfSteerApi {
   start: (task: string) => Promise<SelfSteerStartResult> // Worktree + Builder-Lauf + commit
   gate: () => Promise<GateResult> // npm run verify + build im Worktree
+  review: () => Promise<ReviewResult> // G5.2: Reviewer-Agent (Doer≠Judge) prüft den Diff
   diff: () => Promise<string> // unified diff main..branch
   apply: () => Promise<ApplyResultMsg> // merge → main + push + cleanup
   discard: () => Promise<void> // Worktree + Branch verwerfen (main makellos)
   restart: () => Promise<void> // app.relaunch()
+  history: () => Promise<SelfSteerHistoryEntry[]> // G5.2: Verlauf der Selbst-Änderungen
   onEvent: (cb: (e: SelfSteerEvent) => void) => () => void
 }
 
@@ -393,9 +409,11 @@ export const IPC = {
   trainingGetRequest: 'training:getRequest',
   selfsteerStart: 'selfsteer:start',
   selfsteerGate: 'selfsteer:gate',
+  selfsteerReview: 'selfsteer:review',
   selfsteerDiff: 'selfsteer:diff',
   selfsteerApply: 'selfsteer:apply',
   selfsteerDiscard: 'selfsteer:discard',
   selfsteerRestart: 'selfsteer:restart',
+  selfsteerHistory: 'selfsteer:history',
   selfsteerEvent: 'selfsteer:event'
 } as const

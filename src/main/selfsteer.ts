@@ -8,6 +8,7 @@ import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
 import { linkNodeModules, unlinkNodeModules } from './platform'
+import type { SelfSteerHistoryEntry } from '../shared/agent'
 
 /** Branch-/Ordner-Slug aus einer Aufgabenbeschreibung (Umlaute → ascii, Rest → kebab). */
 export function slugify(s: string): string {
@@ -24,6 +25,37 @@ export function slugify(s: string): string {
 /** Eindeutiger Branch-Name für einen Self-Steering-Lauf. */
 export function branchName(task: string, id: string): string {
   return `self-steer/${slugify(task)}-${id}`
+}
+
+/**
+ * G5.2: Verdict aus dem Reviewer-Text lesen — das LETZTE `VERDICT: PASS|FAIL` zählt (autoregressiv:
+ * Begründungen zuerst, Zahl/Urteil zuletzt). Kein Treffer → 'unknown'. Rein/testbar.
+ */
+export function parseVerdict(text: string): 'pass' | 'fail' | 'unknown' {
+  const matches = [...text.matchAll(/VERDICT:\s*(PASS|FAIL)/gi)]
+  if (matches.length === 0) return 'unknown'
+  return matches[matches.length - 1][1].toUpperCase() === 'PASS' ? 'pass' : 'fail'
+}
+
+/** G5.2: Self-Steering-Verlauf lesen (JSON-Array). Fehler/fehlt → []. */
+export function readHistory(file: string): SelfSteerHistoryEntry[] {
+  try {
+    const arr = JSON.parse(fs.readFileSync(file, 'utf8'))
+    return Array.isArray(arr) ? arr : []
+  } catch {
+    return []
+  }
+}
+
+/** G5.2: Eintrag vorne anhängen (neueste zuerst), auf 50 begrenzt. */
+export function appendHistory(file: string, entry: SelfSteerHistoryEntry): void {
+  const list = [entry, ...readHistory(file)].slice(0, 50)
+  try {
+    fs.mkdirSync(path.dirname(file), { recursive: true })
+    fs.writeFileSync(file, JSON.stringify(list, null, 2), 'utf8')
+  } catch {
+    // nicht-kritisch
+  }
 }
 
 function git(repo: string, args: string[]): { ok: boolean; out: string; err: string } {

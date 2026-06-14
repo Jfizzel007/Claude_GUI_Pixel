@@ -13,7 +13,9 @@ import type {
   PermissionDecision,
   PermissionMode,
   PermissionRequest,
+  ReviewResult,
   SelfSteerEvent,
+  SelfSteerHistoryEntry,
   SelfSteerStartResult,
   SendOptions,
   SendResult,
@@ -77,7 +79,14 @@ function appRepoRoot(): string | null {
 }
 
 // G5: aktiver Self-Steering-Lauf (ein Worktree zur Zeit). null = keiner.
-let selfSteer: { repo: string; dir: string; branch: string; task: string } | null = null
+let selfSteer: {
+  repo: string
+  dir: string
+  branch: string
+  task: string
+  verdict?: 'pass' | 'fail' | 'unknown' // G5.2: Reviewer-Urteil (advisory)
+  gateOk?: boolean // G5.2: letztes Gate-Ergebnis (für Verlauf-Outcome 'gatefail')
+} | null = null
 
 // 4.1: Vault-Wurzel — wird persistent in userData/vault-path.txt gespeichert.
 let currentVault = ''
@@ -397,6 +406,8 @@ export function registerAgentIpc(window: BrowserWindow): void {
   const sendSelfSteer = (e: SelfSteerEvent): void => {
     if (!window.isDestroyed()) window.webContents.send(IPC.selfsteerEvent, e)
   }
+  // G5.2: Verlauf außerhalb des Repos (userData) — darf den clean-Guard nicht verschmutzen.
+  const selfSteerHistoryFile = path.join(app.getPath('userData'), 'self-steer-history.json')
 
   ipcMain.handle(IPC.selfsteerStart, async (_event, task: unknown): Promise<SelfSteerStartResult> => {
     if (typeof task !== 'string' || task.trim() === '') return { status: 'error', message: 'Leere Aufgabe.' }
@@ -459,7 +470,55 @@ export function registerAgentIpc(window: BrowserWindow): void {
 
   ipcMain.handle(IPC.selfsteerGate, async (): Promise<GateResult> => {
     if (!selfSteer) return { ok: false }
-    return selfsteer.runGate(selfSteer.dir, (text) => sendSelfSteer({ kind: 'gate', text }))
+    const res = await selfsteer.runGate(selfSteer.dir, (text) => sendSelfSteer({ kind: 'gate', text }))
+    if (selfSteer) selfSteer.gateOk = res.ok // für Verlauf-Outcome (gatefail vs. discarded)
+    return res
+  })
+
+  // G5.2: Reviewer-Agent (Doer≠Judge) — eigener read-only-Lauf prüft den Diff VOR der Freigabe.
+  ipcMain.handle(IPC.selfsteerReview, async (): Promise<ReviewResult> => {
+    if (!selfSteer) return { verdict: 'unknown' }
+    if (current) return { verdict: 'unknown' }
+    const ss = selfSteer
+    const diff = selfsteer.getDiff(ss.repo, ss.branch)
+    if (diff.trim() === '') return { verdict: 'unknown' }
+    sendSelfSteer({ kind: 'phase', phase: 'reviewing' })
+    const reviewer = loadAgentDefinition(app.getPath('home'), ss.repo, 'reviewer')
+    const prompt =
+      'Du bist ein ADVERSARIALER Code-Reviewer mit frischem Blick (kein Autor-Kontext, QA = Bug-Jagd, ' +
+      'keine Bestätigung). Prüfe die folgende Self-Steering-Änderung im aktuellen Worktree (cwd) streng: ' +
+      'Bugs, Regressionen, Stil-/Konventionsbrüche (CLAUDE.md), und ob Secrets unangetastet sind ' +
+      '(`.env*`/`.mcp.json` dürfen NICHT im Diff sein). Lies betroffene Dateien zur Kontrolle. Gib ZUERST ' +
+      'kurz deine Befunde, DANN als ALLERLETZTE Zeile exakt `VERDICT: PASS` (sauber) oder `VERDICT: FAIL` ' +
+      '(Probleme gefunden).\n\nDIFF:\n' +
+      diff
+
+    const session: Session = { abort: new AbortController(), stopped: false }
+    current = session
+    let text = ''
+    const allowAll: CanUseTool = (_t, input) => Promise.resolve({ behavior: 'allow', updatedInput: input })
+    try {
+      await runQuery(prompt, {
+        onEvent: (event) => {
+          if (session.stopped) return
+          if (event.kind === 'text') text += event.text
+          sendSelfSteer({ kind: 'review', event })
+        },
+        abortController: session.abort,
+        cwd: ss.dir,
+        permissionMode: 'bypassPermissions',
+        canUseTool: allowAll,
+        disabledTools: ['Write', 'Edit'], // Reviewer ist read-only (catalog erzwingt tools: nicht)
+        agent: reviewer ?? undefined,
+        appBrainCore: readAppBrainCore()
+      })
+    } finally {
+      session.abort.abort()
+      if (current === session) current = null
+    }
+    const verdict = selfsteer.parseVerdict(text)
+    if (selfSteer) selfSteer.verdict = verdict
+    return { verdict }
   })
 
   ipcMain.handle(IPC.selfsteerDiff, (): string =>
@@ -468,23 +527,41 @@ export function registerAgentIpc(window: BrowserWindow): void {
 
   ipcMain.handle(IPC.selfsteerApply, (): ApplyResultMsg => {
     if (!selfSteer) return { status: 'error', message: 'Kein aktiver Lauf.' }
+    const ss = selfSteer
     const res = selfsteer.applyChange(
-      selfSteer.repo,
-      selfSteer.branch,
-      selfSteer.dir,
-      `self-steer: ${selfSteer.task.slice(0, 72)}`
+      ss.repo,
+      ss.branch,
+      ss.dir,
+      `self-steer: ${ss.task.slice(0, 72)}`
     )
     if (!res.merged) return { status: 'error', message: res.err }
+    selfsteer.appendHistory(selfSteerHistoryFile, {
+      task: ss.task,
+      outcome: 'applied',
+      verdict: ss.verdict,
+      ts: Date.now()
+    })
     selfSteer = null
     return { status: 'applied', pushed: res.pushed }
   })
 
   ipcMain.handle(IPC.selfsteerDiscard, (): void => {
     if (selfSteer) {
-      selfsteer.discard(selfSteer.repo, selfSteer.dir, selfSteer.branch)
+      const ss = selfSteer
+      selfsteer.discard(ss.repo, ss.dir, ss.branch)
+      selfsteer.appendHistory(selfSteerHistoryFile, {
+        task: ss.task,
+        outcome: ss.gateOk === false ? 'gatefail' : 'discarded',
+        verdict: ss.verdict,
+        ts: Date.now()
+      })
       selfSteer = null
     }
   })
+
+  ipcMain.handle(IPC.selfsteerHistory, (): SelfSteerHistoryEntry[] =>
+    selfsteer.readHistory(selfSteerHistoryFile)
+  )
 
   ipcMain.handle(IPC.selfsteerRestart, (): void => {
     app.relaunch()
