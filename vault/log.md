@@ -2,6 +2,24 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-14 — M5 fertig: Char-1 voll animiert · 5.4 Sprechblasen · PixelLab-Hintergrund 🔥
+- **5.3 [x]** Char-1 voll animiert: 49-Frame-Sheet (4704×96) via PixelLab `animate_character`,
+  7 Zustände mit Aktionen (idle/think Hand-an-Wange+blinzeln/read Buch/write Block/tool
+  Schweißermaske+Brenner-Flamme nach unten/success Hüpfen/failure Absacken). Commit `3f2ebe8`.
+- **5.2 Fix** Chat-Text-Ausgabe → `write` statt `think` (sie schreibt die Antwort); think bleibt
+  reine Denkphase (`status:'thinking'`). Commit `a707593`.
+- **Figur scale 2** (192px), `.mascot` absolut → ragt nach oben in den Chat (User-Wunsch),
+  `pointer-events:none`.
+- **5.4 [x]** Sprechblasen: `speech-bubble.ts` (rein: `shouldSpeak` Drosselung THROTTLE_MS=1600,
+  success/failure umgehen sie; `lineFor` Pool) + `useSpeechBubble` (Timer ein/aus). CSS-Animation +
+  Zipfel. Probe „7 Wechsel/600 ms → 1 Blase". Live verifiziert. Commit `5ad07bc`. → **M5 komplett**.
+- **Hintergrund via PixelLab** (REST `pixflux`, MCP war nicht geladen): 7 transparente Einzel-Elemente
+  → `compose.py` zu Boden-Streifen 560×120 (Hütte/Feuer/4 Bäume/Busch/Steine/Stumpf + Funken/Blätter).
+  `App.css` `no-repeat bottom center`. Quellen reproduzierbar in `tools/scenery/` (Key aus Env).
+  Lesson [[lessons/pixellab-rest-szene-elemente]].
+- **Verify-Helfer:** Screenshot per `PrintWindow(PW_RENDERFULLCONTENT)` umgeht den Foreground-Lock
+  (in [[lessons/gui-gate-screenshot-automation-windows]] ergänzt).
+
 ## 2026-06-14 — 6.4 erledigt: Loop v2 (referenz-getrieben) + GUI-Steuerung + diivi + Char-1-Saga 🎨
 - **GUI-Trainings-Steuerung** (committed `a23c733`): Status-Pille (grün aktiv/grau bereit) + „Lauf x/N" +
   Balken + Konfig-Formular (Referenz-Picker/Läufe/Judge-Dropdown/Inspiration) + „Auftrag erstellen" →
