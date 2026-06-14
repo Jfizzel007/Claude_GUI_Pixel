@@ -663,6 +663,212 @@ export function registerAgentIpc(window: BrowserWindow): void {
     }
   )
 
+  // ── G5.5 Autonomer Loop: Decider entscheidet jeden Schritt; Selbstkorrektur (1×); Cap 8; manueller Apply ──
+  ipcMain.handle(IPC.selfsteerStartAgentic, async (_event, goal: unknown): Promise<LoopResult> => {
+    if (typeof goal !== 'string' || goal.trim() === '') return { status: 'error', reason: 'Leeres Ziel.' }
+    if (current) return { status: 'busy' }
+    const repo = appRepoRoot()
+    if (!repo) return { status: 'norepo' }
+    if (!selfsteer.isClean(repo)) {
+      return { status: 'dirty', reason: 'Der Live-Ordner hat uncommittete Änderungen — erst committen/stashen.' }
+    }
+    const id = Date.now().toString(36).slice(-6)
+    let wt: { dir: string; branch: string }
+    try {
+      wt = selfsteer.prepareWorktree(repo, goal, id)
+    } catch (e) {
+      return { status: 'error', reason: e instanceof Error ? e.message : String(e) }
+    }
+    selfSteer = { repo, dir: wt.dir, branch: wt.branch, task: goal, steps: 0 }
+
+    const session: Session = { abort: new AbortController(), stopped: false }
+    current = session
+    const builder = loadAgentDefinition(app.getPath('home'), repo, 'builder')
+    const reviewer = loadAgentDefinition(app.getPath('home'), repo, 'reviewer')
+    const decider = loadAgentDefinition(app.getPath('home'), repo, 'decider')
+    const MAX_STEPS = 8
+    const MAX_CORRECTIONS = 1
+    const core = readAppBrainCore()
+    let completed = 0
+    let lastGoodRef = selfsteer.revParseHead(wt.dir)
+    const doneTitles: string[] = []
+    let decided = 0
+    let stoppedAt: number | undefined
+    let reason: string | undefined
+
+    const runReviewer = async (diff: string): Promise<'pass' | 'fail' | 'unknown'> => {
+      let rtext = ''
+      await runQuery(
+        'Du bist ein ADVERSARIALER Code-Reviewer (frischer Blick, QA = Bug-Jagd). Prüfe NUR diesen Schritt-Diff ' +
+          'streng: Bugs, Regressionen, Stil-/Konventionsbrüche (CLAUDE.md), Secrets unangetastet. Lies betroffene ' +
+          'Dateien (cwd). Gib ZUERST kurz die Befunde, DANN als ALLERLETZTE Zeile exakt `VERDICT: PASS` oder ' +
+          '`VERDICT: FAIL`.\n\nDIFF:\n' + diff,
+        {
+          onEvent: (event) => {
+            if (session.stopped) return
+            if (event.kind === 'text') rtext += event.text
+            sendSelfSteer({ kind: 'review', event })
+          },
+          abortController: session.abort,
+          cwd: wt.dir,
+          permissionMode: 'bypassPermissions',
+          canUseTool: allowAllTool,
+          disabledTools: ['Write', 'Edit'],
+          agent: reviewer ?? undefined,
+          appBrainCore: core
+        }
+      )
+      return selfsteer.parseVerdict(rtext)
+    }
+
+    try {
+      for (let iter = 0; iter < MAX_STEPS; iter++) {
+        if (session.stopped) {
+          stoppedAt = decided
+          reason = 'Abgebrochen.'
+          break
+        }
+
+        // ── Decider: nächsten Schritt oder DONE (read-only) ──
+        let dtext = ''
+        const doneList = doneTitles.length ? doneTitles.map((t, i) => `${i + 1}. ${t}`).join('\n') : '(noch nichts)'
+        const deciderPrompt =
+          'Du steuerst einen AUTONOMEN Selbst-Verbesserungs-Loop dieser App (cwd = Worktree). ZIEL:\n' +
+          goal +
+          '\n\nBEREITS ERLEDIGT (verifiziert):\n' +
+          doneList +
+          '\n\nBISHERIGER DIFF (main..branch):\n' +
+          (selfsteer.getDiff(repo, wt.branch) || '(leer)') +
+          '\n\nEntscheide den EINEN nächsten konkreten, einzeln umsetzbaren Schritt Richtung Ziel — ODER gib ' +
+          'exakt `DONE` aus, wenn das Ziel vollständig erfüllt ist. Gib NUR EINE Zeile aus: entweder `DONE` ' +
+          'oder den nächsten Schritt als kurze Anweisung. Wiederhole keinen erledigten Schritt.'
+        await runQuery(deciderPrompt, {
+          onEvent: (event) => {
+            if (session.stopped) return
+            if (event.kind === 'text') dtext += event.text
+            sendSelfSteer({ kind: 'agent', event })
+          },
+          abortController: session.abort,
+          cwd: wt.dir,
+          permissionMode: 'bypassPermissions',
+          canUseTool: allowAllTool,
+          disabledTools: ['Write', 'Edit', 'Bash'], // Decider entscheidet nur, ändert nichts
+          agent: decider ?? undefined,
+          appBrainCore: core
+        })
+        if (session.stopped) {
+          stoppedAt = decided
+          reason = 'Abgebrochen.'
+          break
+        }
+        const decision = selfsteer.parseNextStep(dtext)
+        if (decision.done || !decision.step) break // Ziel erreicht (oder kein Schritt mehr)
+
+        decided += 1
+        const stepNo = decided
+        const step = decision.step
+        const stepBase = selfsteer.revParseHead(wt.dir)
+        const emit = (
+          phase: 'building' | 'gating' | 'reviewing' | 'passed' | 'failed',
+          verdict?: 'pass' | 'fail' | 'unknown',
+          attempt?: number
+        ): void => sendSelfSteer({ kind: 'step', index: stepNo, total: 0, title: step, phase, verdict, attempt })
+
+        let ok = false
+        let verdict: 'pass' | 'fail' | 'unknown' | undefined
+        let failInfo = ''
+
+        for (let attempt = 1; attempt <= MAX_CORRECTIONS + 1 && !session.stopped; attempt++) {
+          // ── Builder (Erstversuch oder Korrektur) ──
+          emit('building', undefined, attempt)
+          const builderPrompt =
+            attempt === 1
+              ? 'Du arbeitest im AUTONOMEN SELF-STEERING-MODUS an deinem EIGENEN Code (Git-Worktree, cwd). ' +
+                'Frühere Schritte sind committet — bau darauf auf. Mach NUR den folgenden Schritt — chirurgisch + ' +
+                'minimal, im Stil der Codebase. Fasse KEINE Secrets an (`.env*`, `.mcp.json`). Committe NICHT.\n\n' +
+                `SCHRITT ${stepNo}:\n${step}\n\nGESAMTZIEL (Kontext):\n${goal}`
+              : 'KORREKTUR: Dein letzter Versuch für diesen Schritt hat die Prüfung NICHT bestanden. Behebe die ' +
+                'Ursache — chirurgisch, im selben Worktree (cwd). Committe NICHT.\n\nFEHLER:\n' +
+                failInfo +
+                `\n\nSCHRITT ${stepNo}:\n${step}`
+          await runQuery(builderPrompt, {
+            onEvent: (event) => {
+              if (!session.stopped) sendSelfSteer({ kind: 'agent', event })
+            },
+            abortController: session.abort,
+            cwd: wt.dir,
+            permissionMode: 'bypassPermissions',
+            canUseTool: allowAllTool,
+            disabledTools: [],
+            agent: builder ?? undefined,
+            appBrainCore: core
+          })
+          if (session.stopped) break
+
+          const changed = selfsteer.commitWorktree(wt.dir, `self-steer step ${stepNo} (try ${attempt}): ${step.slice(0, 50)}`)
+          if (!changed) {
+            failInfo = 'Der Builder hat nichts geändert.'
+            break // keine Änderung → nicht weiter korrigieren
+          }
+
+          // ── Gate ──
+          emit('gating', undefined, attempt)
+          let gateOut = ''
+          const gate = await selfsteer.runGate(wt.dir, (text) => {
+            gateOut += text
+            sendSelfSteer({ kind: 'gate', text })
+          })
+          if (selfSteer) selfSteer.gateOk = gate.ok
+          if (!gate.ok) {
+            failInfo = 'Gate (verify/build) rot:\n' + gateOut.slice(-1500)
+            continue // Korrekturversuch
+          }
+
+          // ── Reviewer (Schritt-Netto-Diff seit stepBase) ──
+          emit('reviewing', undefined, attempt)
+          verdict = await runReviewer(selfsteer.getDiffSince(wt.dir, stepBase))
+          if (selfSteer) selfSteer.verdict = verdict
+          if (verdict !== 'pass') {
+            failInfo = `Reviewer-Verdict: ${verdict.toUpperCase()} (Befunde im Reviewer-Log).`
+            continue // Korrekturversuch
+          }
+          ok = true
+          break
+        }
+
+        if (session.stopped) {
+          stoppedAt = stepNo
+          reason = 'Abgebrochen.'
+          break
+        }
+        if (ok) {
+          emit('passed', verdict)
+          doneTitles.push(step)
+          lastGoodRef = selfsteer.revParseHead(wt.dir)
+          completed += 1
+        } else {
+          // Schritt nach Korrektur nicht bestanden → verwerfen; Decider entscheidet weiter.
+          emit('failed', verdict)
+          selfsteer.resetHard(wt.dir, lastGoodRef)
+        }
+      }
+    } finally {
+      session.abort.abort()
+      if (current === session) current = null
+    }
+
+    selfsteer.resetHard(wt.dir, lastGoodRef) // Sicherheitsnetz: Branch = nur verifizierte Schritte
+    if (selfSteer) selfSteer.steps = completed
+
+    if (completed === 0) {
+      selfsteer.discard(repo, wt.dir, wt.branch)
+      selfSteer = null
+      return { status: 'stopped', stoppedAt, reason: reason ?? 'Kein Schritt verifiziert.', completed: 0 }
+    }
+    sendSelfSteer({ kind: 'phase', phase: 'committed' })
+    return { status: stoppedAt ? 'stopped' : 'done', stoppedAt, reason, completed }
+  })
+
   ipcMain.handle(IPC.selfsteerGate, async (): Promise<GateResult> => {
     if (!selfSteer) return { ok: false }
     const res = await selfsteer.runGate(selfSteer.dir, (text) => sendSelfSteer({ kind: 'gate', text }))

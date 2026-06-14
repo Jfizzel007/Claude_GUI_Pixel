@@ -332,10 +332,11 @@ export type SelfSteerEvent =
   | {
       kind: 'step'
       index: number
-      total: number
+      total: number // 0 = unbekannt (autonomer Loop, G5.5)
       title: string
       phase: 'building' | 'gating' | 'reviewing' | 'passed' | 'failed'
       verdict?: 'pass' | 'fail' | 'unknown'
+      attempt?: number // G5.5: Korrektur-Versuch (1 = Erstversuch, 2 = nach Selbstkorrektur)
     }
 
 /** Ergebnis des Planners (G5.4): das Ziel in konkrete Schritte zerlegt (≤5). */
@@ -371,6 +372,7 @@ export interface SelfSteerApi {
   start: (task: string) => Promise<SelfSteerStartResult> // Worktree + Builder-Lauf + commit
   plan: (goal: string) => Promise<PlanResult> // G5.4: Ziel → Schrittliste (Planner)
   startLoop: (goal: string, steps: string[]) => Promise<LoopResult> // G5.4: Schritte sequentiell abarbeiten
+  startAgentic: (goal: string) => Promise<LoopResult> // G5.5: autonomer Loop (Decider + Selbstkorrektur)
   gate: () => Promise<GateResult> // npm run verify + build im Worktree
   review: () => Promise<ReviewResult> // G5.2: Reviewer-Agent (Doer≠Judge) prüft den Diff
   diff: () => Promise<string> // unified diff main..branch
@@ -437,6 +439,7 @@ export const IPC = {
   selfsteerStart: 'selfsteer:start',
   selfsteerPlan: 'selfsteer:plan',
   selfsteerStartLoop: 'selfsteer:start-loop',
+  selfsteerStartAgentic: 'selfsteer:start-agentic',
   selfsteerGate: 'selfsteer:gate',
   selfsteerReview: 'selfsteer:review',
   selfsteerDiff: 'selfsteer:diff',

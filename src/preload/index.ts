@@ -136,6 +136,7 @@ const api: ExposedApi = {
     plan: (goal: string): Promise<PlanResult> => ipcRenderer.invoke(IPC.selfsteerPlan, goal),
     startLoop: (goal: string, steps: string[]): Promise<LoopResult> =>
       ipcRenderer.invoke(IPC.selfsteerStartLoop, goal, steps),
+    startAgentic: (goal: string): Promise<LoopResult> => ipcRenderer.invoke(IPC.selfsteerStartAgentic, goal),
     gate: (): Promise<GateResult> => ipcRenderer.invoke(IPC.selfsteerGate),
     review: (): Promise<ReviewResult> => ipcRenderer.invoke(IPC.selfsteerReview),
     diff: (): Promise<string> => ipcRenderer.invoke(IPC.selfsteerDiff),

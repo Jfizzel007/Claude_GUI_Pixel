@@ -86,6 +86,11 @@ export function SelfSteerView(): JSX.Element {
   const [goal, setGoal] = useState('')
   const [steps, setSteps] = useState<string[]>([])
   const [stepStatus, setStepStatus] = useState<StepPhase[]>([])
+  const [stepAttempts, setStepAttempts] = useState<number[]>([]) // G5.5: Korrektur-Versuch je Schritt
+  // G5.5: Autonom (agentischer Loop + Selbstkorrektur)
+  const [agentic, setAgentic] = useState<boolean>(
+    () => localStorage.getItem('cgp-selfsteer-agentic') === '1'
+  )
   // G5.3: Auto-Anwenden (Opt-in). Ref spiegelt den State → Kill-Switch wirkt auch mitten im Lauf.
   const [autoApply, setAutoApply] = useState<boolean>(
     () => localStorage.getItem('cgp-selfsteer-autoapply') === '1'
@@ -155,8 +160,25 @@ export function SelfSteerView(): JSX.Element {
       } else if (e.kind === 'gate') {
         setGateOut((s) => s + e.text)
       } else if (e.kind === 'step') {
-        // G5.4: Schritt-Tracker aktualisieren; bei neuem Schritt die Streams frisch zeigen.
-        setStepStatus((prev) => prev.map((s, i) => (i === e.index - 1 ? e.phase : s)))
+        // G5.4/G5.5: Schritt-Tracker. Titel kommt im Event mit → agentischer Loop baut die Liste dynamisch.
+        setSteps((prev) => {
+          if (prev[e.index - 1] === e.title) return prev
+          const next = [...prev]
+          next[e.index - 1] = e.title
+          return next
+        })
+        setStepStatus((prev) => {
+          const next = [...prev]
+          next[e.index - 1] = e.phase
+          return next
+        })
+        if (e.attempt) {
+          setStepAttempts((prev) => {
+            const next = [...prev]
+            next[e.index - 1] = e.attempt as number
+            return next
+          })
+        }
         if (e.phase === 'building') {
           setItems([])
           setGateOut('')
@@ -258,6 +280,48 @@ export function SelfSteerView(): JSX.Element {
     }
   }
 
+  function toggleAgentic(): void {
+    setAgentic((v) => {
+      const nv = !v
+      localStorage.setItem('cgp-selfsteer-agentic', nv ? '1' : '0')
+      return nv
+    })
+  }
+
+  // G5.5: autonomer Lauf — Decider entscheidet jeden Schritt, Selbstkorrektur, am Ende manueller Apply.
+  async function runAgentic(): Promise<void> {
+    if (!goal.trim() || busy) return
+    setItems([])
+    setGateOut('')
+    setReviewItems([])
+    setVerdict(null)
+    setDiff('')
+    setMessage('')
+    setSteps([])
+    setStepStatus([])
+    setStepAttempts([])
+    setPhase('looping')
+    const r = await window.api.selfsteer.startAgentic(goal)
+    if (r.status === 'done' || (r.status === 'stopped' && (r.completed ?? 0) > 0)) {
+      if (r.status === 'stopped') {
+        setMessage(
+          `Autonom gestoppt: ${r.reason ?? ''} — ${r.completed} verifizierte(r) Schritt(e). Du kannst sie anwenden oder verwerfen.`
+        )
+      }
+      setDiff(await window.api.selfsteer.diff())
+      setPhase('review')
+    } else if (r.status === 'stopped') {
+      setMessage(`Autonom gestoppt: ${r.reason ?? 'kein Schritt verifiziert.'} Nichts angewandt.`)
+      setPhase('idle')
+    } else if (r.status === 'busy') {
+      setMessage('Es läuft bereits ein Lauf.')
+      setPhase('idle')
+    } else {
+      setMessage(r.reason ?? r.status)
+      setPhase('idle')
+    }
+  }
+
   function stopLoop(): void {
     void window.api.agent.stop()
   }
@@ -347,6 +411,7 @@ export function SelfSteerView(): JSX.Element {
     setGoal('')
     setSteps([])
     setStepStatus([])
+    setStepAttempts([])
     setItems([])
     setReviewItems([])
     setVerdict(null)
@@ -379,6 +444,26 @@ export function SelfSteerView(): JSX.Element {
               >
                 <span className="tools__switch-knob" aria-hidden="true" />
                 <span className="tools__switch-text">{autoApply ? 'An' : 'Aus'}</span>
+              </button>
+            </label>
+          )}
+          {/* G5.5: Autonom (agentischer Loop) — nur im Ziel-Modus */}
+          {mode === 'loop' && (
+            <label
+              className="selfsteer__autorow"
+              title="Autonom: ein Decider entscheidet jeden Schritt selbst (kein fester Plan), korrigiert einen fehlgeschlagenen Schritt 1× und läuft bis zum Ziel (max 8 Schritte). Am Ende wendest du manuell an."
+            >
+              <span className="selfsteer__autolabel">Autonom (agentisch)</span>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={agentic}
+                className={`tools__switch${agentic ? ' tools__switch--on' : ''}`}
+                onClick={toggleAgentic}
+                disabled={busy}
+              >
+                <span className="tools__switch-knob" aria-hidden="true" />
+                <span className="tools__switch-text">{agentic ? 'An' : 'Aus'}</span>
               </button>
             </label>
           )}
@@ -439,13 +524,23 @@ export function SelfSteerView(): JSX.Element {
             disabled={busy || phase === 'planreview' || phase === 'review' || phase === 'applied'}
           />
           {phase === 'idle' || phase === 'nochange' || phase === 'discarded' ? (
-            <button
-              className="selfsteer__btn selfsteer__btn--primary"
-              onClick={() => void createPlan()}
-              disabled={!goal.trim()}
-            >
-              Plan erstellen
-            </button>
+            agentic ? (
+              <button
+                className="selfsteer__btn selfsteer__btn--primary"
+                onClick={() => void runAgentic()}
+                disabled={!goal.trim()}
+              >
+                ▶ Autonom starten
+              </button>
+            ) : (
+              <button
+                className="selfsteer__btn selfsteer__btn--primary"
+                onClick={() => void createPlan()}
+                disabled={!goal.trim()}
+              >
+                Plan erstellen
+              </button>
+            )
           ) : (
             <button className="selfsteer__btn" onClick={reset} disabled={busy}>
               Neu
@@ -488,6 +583,11 @@ export function SelfSteerView(): JSX.Element {
                     <span className="selfsteer__step-text">
                       {i + 1}. {s}
                     </span>
+                    {(stepAttempts[i] ?? 1) > 1 && st !== 'passed' && (
+                      <span className="selfsteer__step-fix" title="Selbstkorrektur-Versuch">
+                        Korrektur
+                      </span>
+                    )}
                   </li>
                 )
               })}

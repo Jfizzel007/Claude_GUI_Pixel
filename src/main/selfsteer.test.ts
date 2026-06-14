@@ -11,7 +11,8 @@ import {
   readHistory,
   appendHistory,
   touchesProtectedPaths,
-  parsePlan
+  parsePlan,
+  parseNextStep
 } from './selfsteer'
 
 describe('slugify', () => {
@@ -137,6 +138,26 @@ describe('parsePlan (G5.4)', () => {
   it('kein Listenpunkt → []', () => {
     expect(parsePlan('Ich bin mir unsicher, was zu tun ist.')).toEqual([])
     expect(parsePlan('')).toEqual([])
+  })
+})
+
+describe('parseNextStep (G5.5)', () => {
+  it('DONE / FERTIG / ZIEL ERREICHT → done', () => {
+    expect(parseNextStep('DONE')).toEqual({ done: true })
+    expect(parseNextStep('fertig')).toEqual({ done: true })
+    expect(parseNextStep('Ziel erreicht')).toEqual({ done: true })
+    expect(parseNextStep('- **DONE**')).toEqual({ done: true })
+  })
+  it('nächster Schritt als Liste oder Zeile', () => {
+    expect(parseNextStep('1. Füge X in datei.ts hinzu')).toEqual({ done: false, step: 'Füge X in datei.ts hinzu' })
+    expect(parseNextStep('Ergänze die Hilfe-Seite')).toEqual({ done: false, step: 'Ergänze die Hilfe-Seite' })
+  })
+  it('nimmt die ERSTE Schritt-Zeile', () => {
+    expect(parseNextStep('Als nächstes:\n1. Tu A\n2. Tu B')).toEqual({ done: false, step: 'Tu A' })
+  })
+  it('leer → done (sicherer Abbruch)', () => {
+    expect(parseNextStep('')).toEqual({ done: true })
+    expect(parseNextStep('   \n  ')).toEqual({ done: true })
   })
 })
 

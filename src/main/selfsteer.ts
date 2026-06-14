@@ -107,6 +107,27 @@ export function parsePlan(text: string, max = 5): string[] {
   return steps.slice(0, max)
 }
 
+/**
+ * G5.5: Decider-Ausgabe → nächster Schritt oder „fertig". `DONE`/`FERTIG`/`ZIEL ERREICHT` (eigene Zeile)
+ * → `{done:true}`. Sonst der erste Listen-/Nicht-Leer-Zeilen-Schritt. Kein Schritt erkennbar → `{done:true}`
+ * (sicherer Abbruch statt Endlos). Rein/testbar.
+ */
+export function parseNextStep(text: string): { done: boolean; step?: string } {
+  const lines = text.split('\n').map((l) => l.trim())
+  for (const l of lines) {
+    if (/^(?:[-*•]\s*)?(?:\*\*)?(done|fertig|ziel erreicht)\b/i.test(l)) return { done: true }
+  }
+  const fromList = parsePlan(text, 1)
+  if (fromList.length > 0) return { done: false, step: fromList[0] }
+  const firstLine = lines.find((l) => l.length > 0)
+  return firstLine ? { done: false, step: firstLine } : { done: true }
+}
+
+/** G5.5: Netto-Diff eines Schritts über evtl. Korrektur-Commits hinweg (`ref..HEAD`), für den Reviewer. */
+export function getDiffSince(dir: string, ref: string): string {
+  return git(dir, ['diff', ref, 'HEAD']).out
+}
+
 function git(repo: string, args: string[]): { ok: boolean; out: string; err: string } {
   const r = spawnSync('git', ['-C', repo, ...args], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
   return { ok: r.status === 0, out: r.stdout ?? '', err: r.stderr ?? '' }
