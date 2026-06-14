@@ -15,7 +15,8 @@ im Hauptprozess; alle UI-Teile abonnieren ihn — niemand parst Events selbst.
 |---|---|---|
 | Session-Start | `hi` | „Los geht's!" |
 | Thinking | `think` | — |
-| Text streamt | `talk` | — |
+| Text streamt (Claude antwortet) | `write` | — |  <!-- sie schreibt die Antwort auf den Block; `think` bleibt der reinen Denkphase -->
+
 | Read/Glob/Grep | `read` | „Ich les mal nach…" |
 | Write/Edit | `write` | — |
 | Bash/sonstige Tools | `tool` | „Moment, ich werkel…" |

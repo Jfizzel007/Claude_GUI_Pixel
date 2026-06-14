@@ -29,7 +29,9 @@ export function reduceCharacterState(current: CharacterState, event: AgentEvent)
     case 'status':
       return event.status === 'thinking' ? 'think' : 'idle'
     case 'text':
-      return 'think'
+      // Claude streamt seine Chat-Antwort -> sie SCHREIBT auf den Block (write). `think` bleibt der
+      // reinen Denkphase (status:'thinking', bevor Text fließt) vorbehalten.
+      return 'write'
     case 'tool_use':
       return toolState(event.tool.name)
     case 'tool_result':

@@ -15,8 +15,8 @@ describe('reduceCharacterState: Status & Text', () => {
     expect(reduceCharacterState('think', { kind: 'status', status: 'idle' })).toBe('idle')
   })
 
-  it('text -> think (Claude antwortet)', () => {
-    expect(reduceCharacterState('idle', { kind: 'text', text: 'Hallo' })).toBe('think')
+  it('text -> write (Claude schreibt seine Chat-Antwort)', () => {
+    expect(reduceCharacterState('idle', { kind: 'text', text: 'Hallo' })).toBe('write')
   })
 })
 
