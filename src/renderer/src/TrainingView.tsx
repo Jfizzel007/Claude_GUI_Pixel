@@ -196,7 +196,7 @@ function SpecialistDetail({ specialist, trainingProgress, now }: DetailProps): J
       <button
         type="button"
         className="training__open-folder"
-        onClick={() => void window.api.training.openFolder(specialist.name)}
+        onClick={() => void window.api.training.openFolder?.(specialist.name)}
       >
         📂 Ergebnis-Ordner öffnen
       </button>
@@ -225,9 +225,16 @@ export function TrainingView(): JSX.Element {
   const [now, setNow] = useState<number>(() => Date.now())
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
-  // Fortschritt für aktuell gewählten Spezialisten laden.
+  // Fortschritt für aktuell gewählten Spezialisten laden. DEFENSIV: fehlt die Preload-Bridge
+  // (z. B. nach reinem Renderer-HMR ohne App-Neustart), darf das NICHT die ganze App abstürzen
+  // lassen (sonst weißer Screen). Optional-Chaining + Catch -> dann eben kein Banner.
   const loadProgress = (name: string): void => {
-    void window.api.training.progress(name).then(setTrainingProgress)
+    try {
+      const p = window.api.training.progress?.(name)
+      if (p) void p.then(setTrainingProgress).catch(() => setTrainingProgress(null))
+    } catch {
+      setTrainingProgress(null)
+    }
   }
 
   useEffect(() => {
