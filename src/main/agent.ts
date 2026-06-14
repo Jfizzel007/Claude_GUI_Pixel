@@ -1,5 +1,5 @@
 import { BUILTIN_TOOLS } from '../shared/agent'
-import type { AgentEvent, PermissionMode } from '../shared/agent'
+import type { AgentEvent, PermissionMode, RunEffort } from '../shared/agent'
 import type { CanUseTool } from '@anthropic-ai/claude-agent-sdk'
 
 function isObject(value: unknown): value is Record<string, unknown> {
@@ -117,6 +117,11 @@ export interface RunQueryOptions {
   // wird an den `claude_code`-Preset ANGEHÄNGT (Tool-Use etc. bleiben), sein Modell überschreibt das
   // Default. Undefined = normaler Claude.
   agent?: { systemPrompt: string; model?: string }
+  // 3.x: per-Nachricht-Regler (Dashboard). model = SDK-Modell-ID (Agent-Modell hat Vorrang);
+  // thinking true→adaptiv / false→aus / undefined→SDK-Default; effort = Denk-/Intelligenz-Stufe.
+  model?: string
+  thinking?: boolean
+  effort?: RunEffort
 }
 
 // Lese-Tools laufen ohne Nachfrage (in allowedTools -> kein canUseTool-Aufruf). Aus dem zentralen
@@ -167,6 +172,8 @@ export async function runQuery(prompt: string, options: RunQueryOptions): Promis
   const { onEvent, abortController, cwd, permissionMode, canUseTool, disabledTools, agent } = options
   const { query } = await import('@anthropic-ai/claude-agent-sdk')
 
+  // Modell: Agent-Modell hat Vorrang vor der Dashboard-Auswahl.
+  const model = agent?.model ?? options.model
   onEvent({ kind: 'status', status: 'thinking' })
   try {
     const response = query({
@@ -177,17 +184,24 @@ export async function runQuery(prompt: string, options: RunQueryOptions): Promis
         includePartialMessages: true,
         canUseTool,
         ...buildToolOptions(permissionMode, disabledTools),
-        // Ausgewählter Agent: Instruktionen an den Preset anhängen + Modell überschreiben.
+        // Ausgewählter Agent: Instruktionen an den Preset anhängen.
         ...(agent
           ? {
               systemPrompt: {
                 type: 'preset' as const,
                 preset: 'claude_code' as const,
                 append: agent.systemPrompt
-              },
-              ...(agent.model ? { model: agent.model } : {})
+              }
             }
-          : {})
+          : {}),
+        ...(model ? { model } : {}),
+        // thinking: true→adaptiv, false→aus, undefined→SDK-Default (nicht setzen).
+        ...(options.thinking === true
+          ? { thinking: { type: 'adaptive' as const } }
+          : options.thinking === false
+            ? { thinking: { type: 'disabled' as const } }
+            : {}),
+        ...(options.effort ? { effort: options.effort } : {})
       }
     })
     for await (const message of response) {

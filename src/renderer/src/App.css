@@ -190,6 +190,20 @@ body {
   opacity: 0.5;
 }
 
+/* 3.x: Thinking-Checkbox im Header */
+.app__think {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.app__think input {
+  cursor: pointer;
+  accent-color: var(--c-cyan);
+}
+
 /* Warn-Block vor dem Aktivieren von Bypass (über dem Composer). */
 .warn {
   display: flex;
@@ -818,6 +832,64 @@ body {
 
 .catalog__head {
   margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* 3.x: Ordner-Verwaltung */
+.ordner__add {
+  margin-left: auto;
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 700;
+  padding: 6px 12px;
+  cursor: pointer;
+  color: var(--side-text);
+  background: var(--side-active);
+  border: var(--ow) solid var(--outline);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.ordner__active {
+  font-size: 12px;
+  color: var(--muted);
+  margin: 0 0 6px;
+  word-break: break-all;
+}
+.ordner__hint {
+  font-size: 12px;
+  color: var(--c-red);
+  margin: 0 0 12px;
+}
+.ordner__row--active {
+  border-color: var(--c-cyan);
+  background: color-mix(in srgb, var(--c-cyan) 12%, var(--panel2));
+}
+.ordner__badge {
+  margin-left: 8px;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 6px;
+  color: var(--side-text);
+  background: var(--c-cyan);
+  vertical-align: middle;
+}
+.ordner__remove {
+  flex: 0 0 auto;
+  font-size: 12px;
+  line-height: 1;
+  padding: 4px 7px;
+  cursor: pointer;
+  color: var(--muted);
+  background: var(--panel);
+  border: var(--ow) solid var(--outline);
+  border-radius: 6px;
+}
+.ordner__remove:hover {
+  color: var(--c-red);
+  border-color: var(--c-red);
 }
 
 .catalog__title {

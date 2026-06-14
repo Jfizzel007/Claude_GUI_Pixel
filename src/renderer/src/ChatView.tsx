@@ -4,7 +4,8 @@ import type {
   CatalogEntry,
   PermissionDecision,
   PermissionMode,
-  PermissionRequest
+  PermissionRequest,
+  RunEffort
 } from '../../shared/agent'
 import { ToolBlock } from './ToolBlock'
 import { TerminalPanel } from './Terminal'
@@ -13,6 +14,18 @@ import { appendText, finalize, finishTool, startTool } from './transcript'
 import type { TranscriptItem } from './transcript'
 
 const MODES: PermissionMode[] = ['default', 'acceptEdits', 'plan', 'bypassPermissions']
+// 3.x: Modell-Auswahl (SDK-Modell-IDs) + Denk-/Intelligenz-Stufen (effort) fürs Dashboard.
+const MODELS: { id: string; label: string }[] = [
+  { id: 'claude-opus-4-8', label: 'Opus 4.8' },
+  { id: 'claude-sonnet-4-6', label: 'Sonnet 4.6' },
+  { id: 'claude-haiku-4-5-20251001', label: 'Haiku 4.5' }
+]
+const EFFORTS: { id: RunEffort; label: string }[] = [
+  { id: 'low', label: 'Niedrig' },
+  { id: 'medium', label: 'Mittel' },
+  { id: 'high', label: 'Hoch' },
+  { id: 'max', label: 'Maximal' }
+]
 const MODE_LABELS: Record<PermissionMode, string> = {
   default: 'Fragen (default)',
   acceptEdits: 'Edits automatisch',
@@ -40,6 +53,12 @@ export function ChatView({
   const [cwd, setCwd] = useState('')
   const [busyHint, setBusyHint] = useState(false)
   const [mode, setMode] = useState<PermissionMode>('default')
+  // 3.x: Modell/Thinking/Effort — persistiert (localStorage), pro Nachricht mitgesendet.
+  const [model, setModel] = useState<string>(() => localStorage.getItem('cgp-model') || 'claude-opus-4-8')
+  const [thinking, setThinking] = useState<boolean>(() => localStorage.getItem('cgp-thinking') !== '0')
+  const [effort, setEffort] = useState<RunEffort>(
+    () => (localStorage.getItem('cgp-effort') as RunEffort) || 'high'
+  )
   // Queue offener Permission-Anfragen (Claude kann mehrere Tools in einem Turn anstoßen).
   const [pendingPrompts, setPendingPrompts] = useState<PermissionRequest[]>([])
   const [bypassConfirm, setBypassConfirm] = useState(false)
@@ -58,6 +77,12 @@ export function ChatView({
     void window.api.folder.get().then(setCwd)
     void window.api.permission.get().then(setMode)
   }, [])
+
+  // 3.x: Wird das Dashboard sichtbar, den Ordner neu lesen — die Ordner-Verwaltung kann ihn
+  // zwischenzeitlich gewechselt haben (cwd lebt im Hauptprozess).
+  useEffect(() => {
+    if (!hidden) void window.api.folder.get().then(setCwd)
+  }, [hidden])
 
   // Permission-Anfragen des Hauptprozesses einreihen.
   useEffect(() => {
@@ -114,7 +139,13 @@ export function ChatView({
     ])
     try {
       // selectedAgent (Dashboard-Auswahl): Hauptprozess hängt dessen System-Prompt + Modell an.
-      await window.api.agent.send(prompt, selectedAgent?.name)
+      // model/thinking/effort: Dashboard-Regler (ein gewählter Agent nutzt sein eigenes Modell).
+      await window.api.agent.send(prompt, {
+        agentName: selectedAgent?.name,
+        model,
+        thinking,
+        effort
+      })
     } finally {
       setRunning(false)
     }
@@ -192,6 +223,58 @@ export function ChatView({
               </option>
             ))}
           </select>
+        </label>
+        <label className="app__mode">
+          <span className="app__mode-label">Modell:</span>
+          <select
+            className="app__mode-select"
+            value={model}
+            onChange={(e) => {
+              setModel(e.target.value)
+              localStorage.setItem('cgp-model', e.target.value)
+            }}
+            title={
+              selectedAgent
+                ? `Gewählter Agent „${selectedAgent.name}" nutzt sein eigenes Modell`
+                : 'Modell (gilt ab der nächsten Anfrage)'
+            }
+          >
+            {MODELS.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="app__mode">
+          <span className="app__mode-label">Intelligenz:</span>
+          <select
+            className="app__mode-select"
+            value={effort}
+            onChange={(e) => {
+              const v = e.target.value as RunEffort
+              setEffort(v)
+              localStorage.setItem('cgp-effort', v)
+            }}
+            title="Denk-/Intelligenz-Stufe (effort)"
+          >
+            {EFFORTS.map((x) => (
+              <option key={x.id} value={x.id}>
+                {x.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="app__think" title="Erweitertes Denken (adaptiv) an/aus">
+          <input
+            type="checkbox"
+            checked={thinking}
+            onChange={(e) => {
+              setThinking(e.target.checked)
+              localStorage.setItem('cgp-thinking', e.target.checked ? '1' : '0')
+            }}
+          />
+          <span className="app__mode-label">Thinking</span>
         </label>
         <button
           className="app__term-btn"

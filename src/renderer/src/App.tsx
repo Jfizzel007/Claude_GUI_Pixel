@@ -10,6 +10,7 @@ import { ToolsView } from './ToolsView'
 import { TodosView } from './TodosView'
 import { NotesView } from './NotesView'
 import { TrainingView } from './TrainingView'
+import { OrdnerView } from './OrdnerView'
 import { TabPlaceholder } from './TabPlaceholder'
 
 function loadTheme(): ThemeName {
@@ -67,7 +68,8 @@ function App(): JSX.Element {
         {activeTab === 'todos' && <TodosView />}
         {activeTab === 'notizen' && <NotesView />}
         {activeTab === 'training' && <TrainingView />}
-        {activeTab !== 'dashboard' && activeTab !== 'gehirn' && activeTab !== 'werkzeuge' && activeTab !== 'agents' && activeTab !== 'skills' && activeTab !== 'todos' && activeTab !== 'notizen' && activeTab !== 'training' && <TabPlaceholder tab={activeTab} />}
+        {activeTab === 'ordner' && <OrdnerView onOpened={() => setActiveTab('dashboard')} />}
+        {activeTab !== 'dashboard' && activeTab !== 'gehirn' && activeTab !== 'werkzeuge' && activeTab !== 'agents' && activeTab !== 'skills' && activeTab !== 'todos' && activeTab !== 'notizen' && activeTab !== 'training' && activeTab !== 'ordner' && <TabPlaceholder tab={activeTab} />}
       </main>
     </div>
   )

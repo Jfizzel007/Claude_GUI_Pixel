@@ -1,0 +1,147 @@
+import { useEffect, useState } from 'react'
+
+/** Ein gemerktes Projekt (Ordner). In localStorage persistiert. */
+interface Project {
+  path: string
+  name: string
+}
+
+const STORAGE_KEY = 'cgp-projects'
+
+function loadProjects(): Project[] {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY)
+    if (!raw) return []
+    const arr = JSON.parse(raw)
+    return Array.isArray(arr) ? arr.filter((p) => p && typeof p.path === 'string') : []
+  } catch {
+    return []
+  }
+}
+
+function saveProjects(list: Project[]): void {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(list))
+}
+
+/** Basename eines Pfads (ohne Node-`path`, plattformneutral über / und \). */
+function basename(p: string): string {
+  return p.split(/[\\/]/).filter(Boolean).pop() || p
+}
+
+/**
+ * Ordner-Verwaltung (3.x): merkt sich Projekt-Ordner und lädt einen davon als Arbeitsordner ins
+ * Dashboard (setzt `cwd` im Hauptprozess). So greift der Agent dann auf `CLAUDE.md`/`PLAN.md`/Gehirn
+ * des Projekts zu. „Hinzufügen" wählt einen Ordner per Dialog (wird zugleich aktiv).
+ */
+export function OrdnerView({ onOpened }: { onOpened: () => void }): JSX.Element {
+  const [projects, setProjects] = useState<Project[]>(loadProjects)
+  const [activeCwd, setActiveCwd] = useState<string>('')
+  const [hint, setHint] = useState<string>('')
+
+  useEffect(() => {
+    void window.api.folder.get().then(setActiveCwd)
+  }, [])
+
+  async function addProject(): Promise<void> {
+    const result = await window.api.folder.choose()
+    if (result.status === 'busy') {
+      setHint('Ordnerwechsel während einer laufenden Antwort nicht möglich.')
+      return
+    }
+    if (result.status !== 'changed') return
+    setActiveCwd(result.cwd)
+    setProjects((prev) => {
+      if (prev.some((p) => p.path === result.cwd)) return prev
+      const next = [...prev, { path: result.cwd, name: basename(result.cwd) }]
+      saveProjects(next)
+      return next
+    })
+    setHint('')
+  }
+
+  async function openProject(path: string): Promise<void> {
+    const result = await window.api.folder.set(path)
+    if (result.status === 'busy') {
+      setHint('Ordnerwechsel während einer laufenden Antwort nicht möglich.')
+      return
+    }
+    if (result.status === 'notfound') {
+      setHint(`Ordner nicht gefunden: ${path}`)
+      return
+    }
+    setActiveCwd(result.cwd)
+    onOpened()
+  }
+
+  function removeProject(path: string): void {
+    setProjects((prev) => {
+      const next = prev.filter((p) => p.path !== path)
+      saveProjects(next)
+      return next
+    })
+  }
+
+  return (
+    <div className="catalog">
+      <header className="catalog__head">
+        <h2 className="catalog__title">📁 Ordner</h2>
+        <button className="ordner__add" onClick={() => void addProject()}>
+          + Projekt hinzufügen
+        </button>
+      </header>
+
+      <p className="ordner__active">
+        Aktiver Ordner: <strong>{activeCwd || '…'}</strong>
+      </p>
+      {hint && <p className="ordner__hint">{hint}</p>}
+
+      {projects.length === 0 ? (
+        <p className="catalog__empty">
+          Noch keine Projekte. Lege oben mit „+ Projekt hinzufügen“ einen an — der Agent greift dann
+          auf dessen Dateien (CLAUDE.md, PLAN.md, Gehirn …) zu.
+        </p>
+      ) : (
+        <ul className="catalog__list">
+          {projects.map((p) => {
+            const active = p.path === activeCwd
+            return (
+              <li
+                key={p.path}
+                className={`catalog__row catalog__row--clickable${active ? ' ordner__row--active' : ''}`}
+                title={`${p.path}\n→ als Arbeitsordner ins Dashboard laden`}
+                role="button"
+                tabIndex={0}
+                onClick={() => void openProject(p.path)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault()
+                    void openProject(p.path)
+                  }
+                }}
+              >
+                <div className="catalog__info">
+                  <span className="catalog__name">
+                    {p.name}
+                    {active && <span className="ordner__badge">aktiv</span>}
+                  </span>
+                  <span className="catalog__desc">{p.path}</span>
+                </div>
+                <span className="catalog__pick">Im Dashboard öffnen →</span>
+                <button
+                  className="ordner__remove"
+                  title="Aus der Liste entfernen"
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    removeProject(p.path)
+                  }}
+                >
+                  ✕
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </div>
+  )
+}

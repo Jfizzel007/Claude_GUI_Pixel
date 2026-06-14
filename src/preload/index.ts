@@ -9,6 +9,7 @@ import type {
   PermissionDecision,
   PermissionMode,
   PermissionRequest,
+  SendOptions,
   SendResult,
   TodoItem,
   ToolInfo,
@@ -24,8 +25,8 @@ import type {
 // (contextIsolation: true) — nur diese schmale, getypte Oberfläche.
 const api: ExposedApi = {
   agent: {
-    send: (prompt: string, agentName?: string): Promise<SendResult> =>
-      ipcRenderer.invoke(IPC.agentSend, prompt, agentName),
+    send: (prompt: string, opts?: SendOptions): Promise<SendResult> =>
+      ipcRenderer.invoke(IPC.agentSend, prompt, opts),
     stop: (): Promise<boolean> => ipcRenderer.invoke(IPC.agentStop),
     onEvent: (callback: (event: AgentEvent) => void): (() => void) => {
       const listener = (_event: IpcRendererEvent, payload: AgentEvent): void => callback(payload)
@@ -37,7 +38,8 @@ const api: ExposedApi = {
   },
   folder: {
     get: (): Promise<string> => ipcRenderer.invoke(IPC.folderGet),
-    choose: (): Promise<ChooseFolderResult> => ipcRenderer.invoke(IPC.folderChoose)
+    choose: (): Promise<ChooseFolderResult> => ipcRenderer.invoke(IPC.folderChoose),
+    set: (path: string): Promise<ChooseFolderResult> => ipcRenderer.invoke(IPC.folderSet, path)
   },
   permission: {
     get: (): Promise<PermissionMode> => ipcRenderer.invoke(IPC.permissionGet),

@@ -35,24 +35,42 @@ export interface SendResult {
   error?: string
 }
 
+/** Denk-/Intelligenz-Stufe (SDK `effort`). `xhigh` bewusst weggelassen (sehr hoher Verbrauch). */
+export type RunEffort = 'low' | 'medium' | 'high' | 'max'
+
+/**
+ * Pro-Nachricht-Optionen fürs Senden (3.x). Alle optional:
+ * - `agentName`: im Dashboard ausgewählter Agent (System-Prompt-Append + dessen Modell).
+ * - `model`: SDK-Modell-ID (z. B. `claude-opus-4-8`); ein Agent-Modell hat Vorrang.
+ * - `thinking`: erweitertes Denken an (adaptiv) / aus.
+ * - `effort`: Denk-/Intelligenz-Stufe.
+ */
+export interface SendOptions {
+  agentName?: string
+  model?: string
+  thinking?: boolean
+  effort?: RunEffort
+}
+
 /** Schmale, getypte Oberfläche, die der Preload via contextBridge bereitstellt. */
 export interface AgentApi {
-  // `agentName` (optional): im Dashboard ausgewählter Agent — Hauptprozess hängt dessen System-Prompt
-  // an den Preset an + nutzt sein Modell. Ohne Wert antwortet der normale Claude.
-  send: (prompt: string, agentName?: string) => Promise<SendResult>
+  send: (prompt: string, opts?: SendOptions) => Promise<SendResult>
   stop: () => Promise<boolean>
   onEvent: (callback: (event: AgentEvent) => void) => () => void
 }
 
-/** Ergebnis eines Ordner-Wahl-Dialogs. */
+/** Ergebnis eines Ordner-Wahl-Dialogs bzw. -Wechsels. */
 export type ChooseFolderResult =
   | { status: 'changed'; cwd: string } // neuer Ordner gesetzt
   | { status: 'canceled'; cwd: string } // Dialog abgebrochen -> cwd unverändert
   | { status: 'busy'; cwd: string } // laufende Query -> Wechsel verweigert
+  | { status: 'notfound'; cwd: string } // Pfad existiert nicht (mehr) -> cwd unverändert
 
 export interface FolderApi {
   get: () => Promise<string>
   choose: () => Promise<ChooseFolderResult>
+  // 3.x: Arbeitsordner direkt auf einen Pfad setzen (Ordner-Verwaltung -> Dashboard laden).
+  set: (path: string) => Promise<ChooseFolderResult>
 }
 
 /** Permission-Modus der Session — steuert, ob/wie vor Tool-Ausführungen gefragt wird. */
@@ -271,6 +289,7 @@ export const IPC = {
   agentEvent: 'agent:event',
   folderGet: 'folder:get',
   folderChoose: 'folder:choose',
+  folderSet: 'folder:set',
   permissionGet: 'permission:get',
   permissionSet: 'permission:set',
   permissionRequest: 'permission:request',

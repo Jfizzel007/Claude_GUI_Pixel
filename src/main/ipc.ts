@@ -11,6 +11,7 @@ import type {
   PermissionDecision,
   PermissionMode,
   PermissionRequest,
+  SendOptions,
   SendResult,
   ToolInfo,
   VaultFile,
@@ -88,14 +89,15 @@ export function registerAgentIpc(window: BrowserWindow): void {
     trainingWatcher = null
   })
 
-  ipcMain.handle(IPC.agentSend, async (_event, prompt: unknown, agentName: unknown): Promise<SendResult> => {
+  ipcMain.handle(IPC.agentSend, async (_event, prompt: unknown, opts: unknown): Promise<SendResult> => {
     if (typeof prompt !== 'string' || prompt.trim() === '') {
       return { status: 'error', error: 'Leerer Prompt.' }
     }
-    // 3.x: optional ausgewählter Agent (Dashboard) -> System-Prompt + Modell laden.
+    // 3.x: per-Nachricht-Optionen (Agent + Modell/Thinking/Effort) defensiv lesen.
+    const o: SendOptions = opts && typeof opts === 'object' ? (opts as SendOptions) : {}
     let agentDef: { systemPrompt: string; model?: string } | undefined
-    if (typeof agentName === 'string' && agentName.trim() !== '') {
-      const def = loadAgentDefinition(app.getPath('home'), getCurrentCwd(), agentName)
+    if (typeof o.agentName === 'string' && o.agentName.trim() !== '') {
+      const def = loadAgentDefinition(app.getPath('home'), getCurrentCwd(), o.agentName)
       if (def) agentDef = def
     }
     if (current) {
@@ -156,7 +158,10 @@ export function registerAgentIpc(window: BrowserWindow): void {
         permissionMode: currentMode,
         canUseTool,
         disabledTools: [...disabledTools],
-        agent: agentDef
+        agent: agentDef,
+        model: typeof o.model === 'string' && o.model ? o.model : undefined,
+        thinking: typeof o.thinking === 'boolean' ? o.thinking : undefined,
+        effort: o.effort
       })
     } finally {
       // Etwaige noch offene Permission-Prompts dieser Session schließen (deny). Greift, falls die
@@ -196,6 +201,21 @@ export function registerAgentIpc(window: BrowserWindow): void {
       return { status: 'canceled', cwd: currentCwd }
     }
     currentCwd = result.filePaths[0]
+    return { status: 'changed', cwd: currentCwd }
+  })
+
+  // 3.x: Arbeitsordner direkt auf einen Pfad setzen (Ordner-Verwaltung). Validiert + busy-Schutz.
+  ipcMain.handle(IPC.folderSet, (_event, target: unknown): ChooseFolderResult => {
+    if (current !== null) return { status: 'busy', cwd: currentCwd }
+    if (typeof target !== 'string' || target.trim() === '') {
+      return { status: 'notfound', cwd: currentCwd }
+    }
+    try {
+      if (!fs.statSync(target).isDirectory()) return { status: 'notfound', cwd: currentCwd }
+    } catch {
+      return { status: 'notfound', cwd: currentCwd }
+    }
+    currentCwd = target
     return { status: 'changed', cwd: currentCwd }
   })
 
