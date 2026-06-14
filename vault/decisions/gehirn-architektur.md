@@ -70,7 +70,8 @@ Staleness/Dedupe via `/dream`. (= ECC Continuous-Learning + Video-Gewohnheit + l
   vom SDK geladen). Es fehlen: Retrieval, Graph, Write-back-Aktionen, das zentrale Selbst-Gehirn.
 
 ## Roadmap (gestaffelt — Self-Steering bleibt das Finale)
-**Status 2026-06-14:** G1 ✅ · G2 ✅ · **G3 ✅** (Graph-Ansicht + Insights + In-Tab-Editieren + „Merk-dir") · G4/G5 offen.
+**Status 2026-06-14:** G1 ✅ · G2 ✅ · G3 ✅ · **G4 ✅** (zentrales Selbst-Gehirn `app-brain/` —
+core.md immer geladen, end-to-end verifiziert: GUI identifiziert sich selbst) · **G5 offen** (Self-Steering, Finale).
 - **G1 Fundament festziehen:** `schema.md`/`purpose.md` schärfen; Seitentyp **`entities/`** ergänzen
   (Agents/Tabs/Tools als Seiten); `sources: []`-Frontmatter-Konvention; **Daily Notes** einführen
   (`/handover` schreibt eine).

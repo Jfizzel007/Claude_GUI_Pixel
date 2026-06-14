@@ -40,6 +40,24 @@ let current: Session | null = null
 // 1.3: Arbeitsordner — Startwert ist der Home-Ordner des Benutzers.
 let currentCwd = app.getPath('home')
 
+// G4: zentraler Selbst-Kern (app-brain/core.md) der GUI. Best-effort gelesen (mehrere Kandidaten-Pfade,
+// dev vs. paketiert), leer wenn nicht gefunden. Wird IMMER an Dashboard-Anfragen angehängt.
+function readAppBrainCore(): string {
+  const candidates = [
+    path.join(app.getAppPath(), 'app-brain', 'core.md'),
+    path.join(__dirname, '..', '..', 'app-brain', 'core.md'),
+    path.join(process.cwd(), 'app-brain', 'core.md')
+  ]
+  for (const c of candidates) {
+    try {
+      return fs.readFileSync(c, 'utf8')
+    } catch {
+      // nächster Kandidat
+    }
+  }
+  return ''
+}
+
 // 4.1: Vault-Wurzel — wird persistent in userData/vault-path.txt gespeichert.
 let currentVault = ''
 
@@ -163,7 +181,8 @@ export function registerAgentIpc(window: BrowserWindow): void {
         agent: agentDef,
         model: typeof o.model === 'string' && o.model ? o.model : undefined,
         thinking: typeof o.thinking === 'boolean' ? o.thinking : undefined,
-        effort: o.effort
+        effort: o.effort,
+        appBrainCore: readAppBrainCore()
       })
     } finally {
       // Etwaige noch offene Permission-Prompts dieser Session schließen (deny). Greift, falls die

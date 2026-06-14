@@ -118,6 +118,9 @@ Volle Kontextfenster verschlechtern die Qualität. Darum bewusst sauber halten:
 - Große Recherche/Exploration in **Subagenten** auslagern (eigener Kontext), nicht im Hauptkontext.
 
 ## Gedächtnis (Obsidian-Vault)
+- **Zentrales Selbst-Gehirn** der App in **`app-brain/`** (`core.md` = immer geladener Identitäts-Kern,
+  `architecture.md` = Codebase-Karte für Selbst-Änderungen, `capabilities.md`). Projektunabhängig,
+  getrennt vom Projekt-`vault/`. `runQuery` hängt `core.md` an jede Dashboard-Anfrage an (G4). Self-Steering = G5.
 - **Abruf = Memory-Store-Muster** (Skill `gehirn`): `vault/index.md` ZUERST lesen → dann gezielt
   `python .claude/skills/gehirn/scripts/search_brain.py "<begriff>" [--area …]` bzw. `grep` →
   nur 1–3 relevante Seiten öffnen. **Nie den ganzen Vault laden** (Kontext-Hygiene). Architektur:

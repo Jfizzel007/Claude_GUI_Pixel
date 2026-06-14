@@ -122,6 +122,9 @@ export interface RunQueryOptions {
   model?: string
   thinking?: boolean
   effort?: RunEffort
+  // G4: zentraler Selbst-Kern (app-brain/core.md), wird IMMER an den System-Prompt angehängt
+  // (geschichtet VOR einem evtl. gewählten Agenten). Leer/undefined = nichts anhängen.
+  appBrainCore?: string
 }
 
 // Lese-Tools laufen ohne Nachfrage (in allowedTools -> kein canUseTool-Aufruf). Aus dem zentralen
@@ -174,6 +177,10 @@ export async function runQuery(prompt: string, options: RunQueryOptions): Promis
 
   // Modell: Agent-Modell hat Vorrang vor der Dashboard-Auswahl.
   const model = agent?.model ?? options.model
+  // System-Prompt-Append: zentraler Selbst-Kern (immer) VOR dem Agenten-Prompt (falls gewählt).
+  const appends = [options.appBrainCore?.trim(), agent?.systemPrompt?.trim()].filter(
+    (s): s is string => Boolean(s)
+  )
   onEvent({ kind: 'status', status: 'thinking' })
   try {
     const response = query({
@@ -184,13 +191,13 @@ export async function runQuery(prompt: string, options: RunQueryOptions): Promis
         includePartialMessages: true,
         canUseTool,
         ...buildToolOptions(permissionMode, disabledTools),
-        // Ausgewählter Agent: Instruktionen an den Preset anhängen.
-        ...(agent
+        // Selbst-Kern (immer) + ggf. Agent-Instruktionen an den claude_code-Preset anhängen.
+        ...(appends.length > 0
           ? {
               systemPrompt: {
                 type: 'preset' as const,
                 preset: 'claude_code' as const,
-                append: agent.systemPrompt
+                append: appends.join('\n\n---\n\n')
               }
             }
           : {}),
