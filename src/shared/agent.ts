@@ -201,6 +201,30 @@ export interface VaultApi {
   onChange: (callback: (change: VaultChange) => void) => () => void
 }
 
+// ---- Training (6.3) ---------------------------------------------------------
+
+/** Ein einzelner Trainingslauf eines Spezialisten. */
+export interface TrainingRun {
+  task: string
+  score: number
+  ts?: string
+  note?: string
+}
+
+/** Ein trainierter Spezialist mit Score-Verlauf und Gehirn-Markdown. */
+export interface TrainingSpecialist {
+  name: string
+  domain: string
+  scores: number[]
+  brain: string
+}
+
+/** Training-API: Spezialisten aus ~/.claude/training/ lesen und live-Updates abonnieren. */
+export interface TrainingApi {
+  list: () => Promise<TrainingSpecialist[]>
+  onChange: (cb: () => void) => () => void
+}
+
 export interface ExposedApi {
   agent: AgentApi
   folder: FolderApi
@@ -210,6 +234,7 @@ export interface ExposedApi {
   catalog: CatalogApi
   notes: NotesApi
   vault: VaultApi
+  training: TrainingApi
 }
 
 /** IPC-Kanalnamen zentral — main und preload teilen sie, kein Vertippen. */
@@ -241,5 +266,7 @@ export const IPC = {
   vaultList: 'vault:list',
   vaultRead: 'vault:read',
   vaultOpenExternal: 'vault:open-external',
-  vaultChanged: 'vault:changed'
+  vaultChanged: 'vault:changed',
+  trainingList: 'training:list',
+  trainingChanged: 'training:changed'
 } as const

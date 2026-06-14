@@ -53,7 +53,7 @@ Ohne Charakter, ohne Pixel-Design — Funktion vor Stil. (CachyOS-Validierung sp
 
 - [x] 6.1 Trainings-Konzept festziehen: Metriken je Tool-Typ, Level-Schwellen, Gehirn-Dateien auf User-Ebene (`~/.claude/`), Schutz vor Selbstbewertungs-Inflation — *Gate:* Decision in `vault/decisions/`, vom User abgenickt — *Modell:* Opus → [[vault/decisions/training-xp-konzept]]
 - [x] 6.2 Training-Tab: Spezialisten-Liste, XP-Balken, Level, Verlaufskurve, Gehirn-Viewer — *Gate:* mit Mock-Daten korrekt gerendert; **Probe:** Agent ohne Trainingshistorie → Level 0, keine NaN-Anzeige — *Modell:* Sonnet
-- [ ] 6.3 Trainings-Loop v1 (Beispiel Aseprite): Lauf → Eval (objektive Metrik + strenger Judge) → Lesson ins Gehirn → XP-Update — *Gate:* ein kompletter Lauf erzeugt Score, Gehirn-Eintrag und XP; **Probe:** absichtlich schlechtes Ergebnis → Score sinkt, kein Level-Up — *Modell:* Opus
+- [x] 6.3 Trainings-Loop v1 (Beispiel Aseprite): Lauf → Eval (objektive Metrik + strenger Judge) → Lesson ins Gehirn → XP-Update — *Gate:* ein kompletter Lauf erzeugt Score, Gehirn-Eintrag und XP; **Probe:** absichtlich schlechtes Ergebnis → Score sinkt, kein Level-Up — *Modell:* Opus → **erledigt:** Spezialist `aseprite-meister`, 6 Läufe via Aseprite-MCP, strenger Judge-Subagent (Doer≠Judge: Münze 87 … Probe „Stern" 15). App liest die echten `~/.claude/training/`-Daten **live** und sank in der Probe sichtbar **L3 → L2**. Speicher: `~/.claude/{agents,training,skills}/`. [[vault/lessons/aseprite-add-frame-kopiert-cel]] · [[vault/lessons/training-loop-v1-aseprite-meister]]
 
 ## Meilenstein 7 — CachyOS-Umzug & Cross-Platform-Validierung (nach der Linux-Installation)
 

@@ -2,6 +2,26 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-14 — 6.3 erledigt: Trainings-Loop v1 + echter aseprite-meister 🎓
+- **Gate 6.3 grün (live per Screenshot):** Training-Tab liest die ECHTEN `~/.claude/training/`-Daten
+  (chokidar-Watcher). Probe **live** bewiesen: Schreiben des 6. (absichtlich schlechten) Laufs in
+  `stats.json` → App aktualisierte ohne Neuladen von **Level 3 (5 Läufe, Ø 68.2)** auf **Level 2
+  (6 Läufe, Ø 55.0)** → Score sinkt, Level fällt.
+- **Spezialist trainiert (Opus + Aseprite-MCP):** `aseprite-meister` angelegt
+  (`~/.claude/agents/aseprite-meister.md` + `training/aseprite-meister/{brain.md, stats.json}` +
+  `skills/`). 6 Läufe (6×16er-Icon-Streifen auf EINEM Canvas) → **strenger Judge-Subagent**
+  (Doer≠Judge, feste 5er-Rubrik): Herz 81 · Edelstein 73 · Münze 87 · Pilz 61 · Schlüssel 39 ·
+  „Stern"-Probe 15. Judge-Befunde als Heuristiken ins `brain.md` destilliert.
+- **Teil 1 (builder/Sonnet):** `src/main/training.ts` (electron-frei: `parseStats` wirft nie,
+  `listTrainingSpecialists` crash-resistent; 8 Tests) + IPC `training:list`/`training:changed` +
+  chokidar-Watcher (+Cleanup) + Preload + `TrainingView` auf Echtdaten + Empty-State. **Reviewer Opus:
+  PASS-mit-Minors** → gefixt: `selectedIndex` beim Live-Reload geclampt; verwaiste `mock.ts` gelöscht.
+- **Verify + Build grün:** 154 Tests, alle drei Bundles gebaut.
+- **Ehrlich eingeordnet:** v1 = unabhängige Aufgaben in einer Batch-Eval (kein erfundener Lernverlauf);
+  echtes Round-über-Runde-Besserwerden kommt mit mehr Läufen, die das Gehirn anwenden.
+  → **Meilenstein 6 komplett** (M7 = CachyOS nach Linux-Installation).
+- Lessons: [[lessons/aseprite-add-frame-kopiert-cel]] (`art`) · [[lessons/training-loop-v1-aseprite-meister]] (`training`).
+
 ## 2026-06-14 — 6.2 erledigt: Training-Tab (Mock-Daten) 📊
 - **Gate 6.2 grün (GUI per Screenshot):** Tab „Training" zeigt Spezialisten-Liste (Karten:
   Level-Badge + XP-Balken + Score-Sparkline) + Detail (große Verlaufskurve + Gehirn-Viewer als

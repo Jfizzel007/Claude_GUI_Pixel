@@ -1,10 +1,9 @@
-// Training-Tab (Schritt 6.2): Spezialisten-Liste, XP-Balken, Level, Verlaufskurve, Gehirn-Viewer.
-// Mit Mock-Daten (Schritt 6.3 bringt echte Daten).
-import { useState } from 'react'
+// Training-Tab (Schritt 6.3): Echte Daten aus ~/.claude/training/ via IPC.
+// computeLevel, Sparkline, Gehirn-Viewer bleiben unverändert.
+import { useEffect, useState } from 'react'
 import MarkdownIt from 'markdown-it'
-import { MOCK_SPECIALISTS } from './training/mock'
 import { computeLevel } from './training/level'
-import type { TrainingSpecialist } from './training/mock'
+import type { TrainingSpecialist } from '../../shared/agent'
 
 // markdown-it ohne Roh-HTML — kein XSS.
 const md = new MarkdownIt({ html: false, linkify: true })
@@ -177,15 +176,50 @@ function SpecialistDetail({ specialist }: DetailProps): JSX.Element {
 // ---- Haupt-View -------------------------------------------------------------
 
 export function TrainingView(): JSX.Element {
+  const [specialists, setSpecialists] = useState<TrainingSpecialist[]>([])
   const [selectedIndex, setSelectedIndex] = useState(0)
-  const selected = MOCK_SPECIALISTS[selectedIndex]
+
+  useEffect(() => {
+    // Initiales Laden.
+    void window.api.training.list().then((data) => {
+      setSpecialists(data)
+      setSelectedIndex(0)
+    })
+
+    // Live-Updates: bei Dateiänderungen in ~/.claude/training/ neu laden.
+    const unsubscribe = window.api.training.onChange(() => {
+      void window.api.training.list().then((data) => {
+        setSpecialists(data)
+        // Auswahl clampen, falls die Liste schrumpft (gelöschter Spezialist).
+        setSelectedIndex((i) => Math.min(i, Math.max(0, data.length - 1)))
+      })
+    })
+
+    return unsubscribe
+  }, [])
+
+  const selected = specialists[selectedIndex]
+
+  // Leerer Zustand: noch keine Spezialisten vorhanden.
+  if (specialists.length === 0) {
+    return (
+      <div className="training">
+        <nav className="training__list" aria-label="Spezialisten">
+          <h2 className="training__list-title">★ Training</h2>
+        </nav>
+        <div className="training__empty">
+          Noch keine trainierten Spezialisten — starte eine Trainingsrunde.
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="training">
       {/* Linke Spalte: Spezialisten-Liste */}
       <nav className="training__list" aria-label="Spezialisten">
         <h2 className="training__list-title">★ Training</h2>
-        {MOCK_SPECIALISTS.map((s, i) => (
+        {specialists.map((s, i) => (
           <SpecialistCard
             key={s.name}
             specialist={s}

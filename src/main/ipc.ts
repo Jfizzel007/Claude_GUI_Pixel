@@ -1,5 +1,6 @@
 import * as fs from 'fs'
 import * as path from 'path'
+import chokidar from 'chokidar'
 import { app, dialog, ipcMain, shell } from 'electron'
 import type { BrowserWindow } from 'electron'
 import { BUILTIN_TOOLS, IPC } from '../shared/agent'
@@ -21,7 +22,8 @@ import { listAgents, listSkills } from './catalog'
 import { readTodos, writeTodos, readNote, writeNote } from './notes'
 import { listMarkdownFiles, readVaultFile } from './vault'
 import { createVaultWatcher } from './vault-watcher'
-import type { TodoItem, VaultChange } from '../shared/agent'
+import { listTrainingSpecialists } from './training'
+import type { TodoItem, TrainingSpecialist, VaultChange } from '../shared/agent'
 
 // 1.1: genau eine aktive Query. `stopped` entkoppelt die UI-Reaktion von der (trägen)
 // SDK-Abwicklung: nach Stop werden gepufferte Events verworfen und der Slot sofort freigegeben.
@@ -40,6 +42,9 @@ let currentVault = ''
 
 // 4.2: Aktiver Vault-Dateiwatcher — wird beim Vault-Wechsel neu gestartet.
 let vaultWatcher: { close: () => Promise<void> } | null = null
+
+// 6.3: Training-Watcher — überwacht ~/.claude/training/ auf Änderungen.
+let trainingWatcher: { close: () => Promise<void> } | null = null
 
 /** Aktueller Arbeitsordner — auch das eingebettete Terminal (1.5) startet hier. */
 export function getCurrentCwd(): string {
@@ -79,6 +84,8 @@ export function registerAgentIpc(window: BrowserWindow): void {
   window.on('closed', () => {
     void vaultWatcher?.close()
     vaultWatcher = null
+    void trainingWatcher?.close()
+    trainingWatcher = null
   })
 
   ipcMain.handle(IPC.agentSend, async (_event, prompt: unknown): Promise<SendResult> => {
@@ -308,4 +315,39 @@ export function registerAgentIpc(window: BrowserWindow): void {
       void shell.openExternal(url)
     }
   })
+
+  // 6.3: Training-Handlers — Spezialisten aus ~/.claude/training/ lesen + live-Watcher.
+  const trainingDir = path.join(app.getPath('home'), '.claude', 'training')
+
+  ipcMain.handle(IPC.trainingList, (): TrainingSpecialist[] =>
+    listTrainingSpecialists(trainingDir)
+  )
+
+  // Training-Watcher: chokidar auf trainingDir, analog vault-watcher.
+  // Startet nur, wenn der Ordner schon existiert — sonst kein Crash.
+  if (fs.existsSync(trainingDir)) {
+    const tw = chokidar.watch(trainingDir, {
+      ignoreInitial: true,
+      awaitWriteFinish: { stabilityThreshold: 250, pollInterval: 50 }
+    })
+    tw.on('add', (p: string) => {
+      if (p.endsWith('.md') || p.endsWith('.json')) {
+        if (!window.isDestroyed()) window.webContents.send(IPC.trainingChanged)
+      }
+    })
+    tw.on('change', (p: string) => {
+      if (p.endsWith('.md') || p.endsWith('.json')) {
+        if (!window.isDestroyed()) window.webContents.send(IPC.trainingChanged)
+      }
+    })
+    tw.on('unlink', (p: string) => {
+      if (p.endsWith('.md') || p.endsWith('.json')) {
+        if (!window.isDestroyed()) window.webContents.send(IPC.trainingChanged)
+      }
+    })
+    tw.on('error', () => {
+      // Fehler abfangen — kein Crash.
+    })
+    trainingWatcher = { close: () => tw.close() }
+  }
 }

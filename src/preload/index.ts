@@ -12,6 +12,7 @@ import type {
   SendResult,
   TodoItem,
   ToolInfo,
+  TrainingSpecialist,
   VaultChange,
   VaultFile,
   VaultReadResult
@@ -89,6 +90,16 @@ const api: ExposedApi = {
       ipcRenderer.on(IPC.vaultChanged, listener)
       return () => {
         ipcRenderer.removeListener(IPC.vaultChanged, listener)
+      }
+    }
+  },
+  training: {
+    list: (): Promise<TrainingSpecialist[]> => ipcRenderer.invoke(IPC.trainingList),
+    onChange: (callback: () => void): (() => void) => {
+      const listener = (): void => callback()
+      ipcRenderer.on(IPC.trainingChanged, listener)
+      return () => {
+        ipcRenderer.removeListener(IPC.trainingChanged, listener)
       }
     }
   }

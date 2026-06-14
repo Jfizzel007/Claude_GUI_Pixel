@@ -36,6 +36,8 @@ Einstiegspunkt in den Vault. Hier die wichtigsten Seiten verlinken und aktuell h
 - [[lessons/cjs-main-esm-dep-startfehler]] — `area: infra` · ESM-only-Dep im CJS-Main → ERR_REQUIRE_ESM (App crasht); verify/build grün trügt (System-Node v24 vs Electron-Node v20) → Main-Deps per App-Start testen; CJS-Version wählen
 - [[lessons/raf-loop-stale-closure-react]] — `area: ui` · rAF/Interval-Loop in useEffect, der props/state liest → Wert in die Deps (oder Ref), sonst friert die Animation im Erstwert ein; verify fängt's nicht
 - [[lessons/reducer-rein-aber-event-sequenz-bricht]] — `area: engine` · reiner Reducer grün, aber Live-Event-SEQUENZ (done→status:idle) bricht ihn → Sequenz-Logik als reine Helfer testen; transiente UI per Burst-Capture
+- [[lessons/aseprite-add-frame-kopiert-cel]] — `area: art` · Aseprite-MCP `add_frame` kopiert den aktiven Cel (kein Leer-Frame) → Icons auf EIN breites Canvas (x-Versatz) oder Frames vor dem Zeichnen leeren; rohe Elemente nach `apply_outline`
+- [[lessons/training-loop-v1-aseprite-meister]] — `area: training` · Trainings-Loop v1 (aseprite-meister): Gehirn in `~/.claude/{agents,training,skills}/`; Doer≠Judge + feste Rubrik; App liest live, Level sank in der Probe L3→L2 (ehrlich, kein Fake-Lernverlauf)
 
 ## Entities
 <!-- Kernbausteine, sobald sie existieren: chat-panel, event-mapper, sprite-player, training-tab … -->
