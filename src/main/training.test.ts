@@ -1,6 +1,6 @@
-// Tests für training.ts (Schritt 6.3/6.4) — parseStats + parseProgress, rein/testbar.
+// Tests für training.ts (Schritt 6.3/6.4) — parseStats + parseProgress + parseRequest, rein/testbar.
 import { describe, it, expect } from 'vitest'
-import { parseStats, parseProgress } from './training'
+import { parseStats, parseProgress, parseRequest } from './training'
 
 describe('parseStats', () => {
   it('parst gültiges JSON mit domain und scores', () => {
@@ -139,5 +139,71 @@ describe('parseProgress', () => {
     const result = parseProgress(json)
     expect(result).not.toBeNull()
     expect(result?.label).toBe('')
+  })
+})
+
+describe('parseRequest', () => {
+  const validJson = JSON.stringify({
+    reference: '/home/user/ref.png',
+    runs: 7,
+    judge: 'streng-anker',
+    inspiration: ['/home/user/a.png', '/home/user/b.png'],
+    requestedAtMs: 1718360000000,
+    status: 'queued'
+  })
+
+  it('parst gültiges JSON korrekt', () => {
+    const result = parseRequest(validJson)
+    expect(result).not.toBeNull()
+    expect(result?.reference).toBe('/home/user/ref.png')
+    expect(result?.runs).toBe(7)
+    expect(result?.judge).toBe('streng-anker')
+    expect(result?.inspiration).toEqual(['/home/user/a.png', '/home/user/b.png'])
+    expect(result?.requestedAtMs).toBe(1718360000000)
+    expect(result?.status).toBe('queued')
+  })
+
+  it('gibt null bei kaputtem JSON zurück', () => {
+    expect(parseRequest('{kaputt')).toBeNull()
+  })
+
+  it('gibt null bei leerem String zurück', () => {
+    expect(parseRequest('')).toBeNull()
+  })
+
+  it('setzt runs auf 5 wenn außerhalb 1..20 (zu groß)', () => {
+    const json = JSON.stringify({ reference: 'x', runs: 99, judge: 'standard', inspiration: [], requestedAtMs: 0, status: 'queued' })
+    const result = parseRequest(json)
+    expect(result?.runs).toBe(5)
+  })
+
+  it('setzt runs auf 5 wenn außerhalb 1..20 (0)', () => {
+    const json = JSON.stringify({ reference: 'x', runs: 0, judge: 'standard', inspiration: [], requestedAtMs: 0, status: 'queued' })
+    const result = parseRequest(json)
+    expect(result?.runs).toBe(5)
+  })
+
+  it('setzt fehlende Felder auf Defaults', () => {
+    const json = JSON.stringify({ reference: 'r' })
+    const result = parseRequest(json)
+    expect(result).not.toBeNull()
+    expect(result?.runs).toBe(5)
+    expect(result?.judge).toBe('')
+    expect(result?.inspiration).toEqual([])
+    expect(result?.requestedAtMs).toBe(0)
+    expect(result?.status).toBe('queued')
+  })
+
+  it('gibt null bei Nicht-Objekt zurück', () => {
+    expect(parseRequest('null')).toBeNull()
+    expect(parseRequest('"string"')).toBeNull()
+    expect(parseRequest('42')).toBeNull()
+    expect(parseRequest('[]')).toBeNull()
+  })
+
+  it('filtert Nicht-Strings aus inspiration heraus', () => {
+    const json = JSON.stringify({ reference: 'r', runs: 3, judge: 'standard', inspiration: ['a.png', 42, null, 'b.png'], requestedAtMs: 0, status: 'queued' })
+    const result = parseRequest(json)
+    expect(result?.inspiration).toEqual(['a.png', 'b.png'])
   })
 })

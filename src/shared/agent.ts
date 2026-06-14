@@ -229,12 +229,25 @@ export interface TrainingProgress {
   avgRunMs: number
 }
 
+/** Ein Trainings-Auftrag — wird als request.json im Spezialisten-Verzeichnis gespeichert. */
+export interface TrainingRequest {
+  reference: string
+  runs: number
+  judge: string
+  inspiration: string[]
+  requestedAtMs: number
+  status: string
+}
+
 /** Training-API: Spezialisten aus ~/.claude/training/ lesen und live-Updates abonnieren. */
 export interface TrainingApi {
   list: () => Promise<TrainingSpecialist[]>
   onChange: (cb: () => void) => () => void
   progress: (name: string) => Promise<TrainingProgress | null>
   openFolder: (name: string) => Promise<void>
+  pickFiles: (multi: boolean) => Promise<string[]>
+  saveRequest: (name: string, req: TrainingRequest) => Promise<void>
+  getRequest: (name: string) => Promise<TrainingRequest | null>
 }
 
 export interface ExposedApi {
@@ -282,5 +295,8 @@ export const IPC = {
   trainingList: 'training:list',
   trainingChanged: 'training:changed',
   trainingProgress: 'training:progress',
-  trainingOpenFolder: 'training:openFolder'
+  trainingOpenFolder: 'training:openFolder',
+  trainingPickFiles: 'training:pickFiles',
+  trainingSaveRequest: 'training:saveRequest',
+  trainingGetRequest: 'training:getRequest'
 } as const

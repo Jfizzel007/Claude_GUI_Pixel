@@ -1490,6 +1490,191 @@ body {
   transition: width 0.2s linear;
 }
 
+/* Trainings-Steuerung (Auftrag-Formular) */
+.training__ctrl {
+  margin-bottom: 22px;
+  padding: 14px 18px;
+  background: var(--panel2);
+  border: var(--ow) solid var(--outline);
+  border-radius: var(--radius);
+}
+
+/* Status-Pille */
+.training__status-pill {
+  display: inline-block;
+  font-family: var(--font-pixel);
+  font-size: 11px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--muted) 12%, var(--panel));
+  color: var(--muted);
+  border: 1px solid var(--muted);
+  margin-bottom: 10px;
+}
+
+.training__status-pill--active {
+  background: color-mix(in srgb, var(--st-ok) 18%, var(--panel));
+  color: var(--st-ok);
+  border-color: var(--st-ok);
+  animation: training-pulse 2s ease-in-out infinite;
+}
+
+@keyframes training-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.65; }
+}
+
+/* Lauf x/N Fortschrittszeile in der Steuerung */
+.training__ctrl-progress {
+  margin-bottom: 14px;
+}
+
+.training__ctrl-progress-label {
+  display: block;
+  font-size: 12px;
+  color: var(--c-cyan);
+  font-family: var(--font-pixel);
+  margin-bottom: 5px;
+}
+
+.training__ctrl-progress-idle {
+  font-size: 12px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+}
+
+/* Formular-Block */
+.training__form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.training__form-title {
+  font-family: var(--font-pixel);
+  font-size: 12px;
+  color: var(--text);
+  margin: 0 0 6px;
+}
+
+.training__form-label {
+  font-size: 11px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  margin-top: 6px;
+}
+
+.training__form-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.training__form-path {
+  font-size: 11px;
+  font-family: var(--font-mono);
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--outline);
+  border-radius: 6px;
+  padding: 2px 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 200px;
+  flex: 1 1 auto;
+}
+
+.training__form-input,
+.training__form-select {
+  font-family: var(--font-ui);
+  font-size: 12px;
+  padding: 4px 8px;
+  background: var(--panel);
+  color: var(--text);
+  border: var(--ow) solid var(--outline);
+  border-radius: 6px;
+  max-width: 120px;
+}
+
+.training__form-select {
+  max-width: 220px;
+  cursor: pointer;
+}
+
+.training__form-inspiration-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.training__form-inspiration-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.training__form-remove {
+  font-size: 14px;
+  line-height: 1;
+  padding: 0 5px;
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  cursor: pointer;
+  font-family: var(--font-ui);
+}
+
+.training__form-remove:hover {
+  color: var(--st-err);
+}
+
+.training__form-btn {
+  font-family: var(--font-ui);
+  font-size: 12px;
+  padding: 4px 12px;
+  background: var(--panel);
+  color: var(--text);
+  border: var(--ow) solid var(--outline);
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+  cursor: pointer;
+  align-self: flex-start;
+  white-space: nowrap;
+}
+
+.training__form-btn:hover {
+  border-color: var(--c-cyan);
+  background: color-mix(in srgb, var(--c-cyan) 8%, var(--panel));
+}
+
+.training__form-btn--primary {
+  color: var(--st-ok);
+  border-color: var(--st-ok);
+  background: color-mix(in srgb, var(--st-ok) 10%, var(--panel));
+  margin-top: 6px;
+}
+
+.training__form-btn--primary:hover {
+  background: color-mix(in srgb, var(--st-ok) 20%, var(--panel));
+}
+
+.training__form-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.training__form-confirm {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: var(--st-ok);
+  font-family: var(--font-mono);
+}
+
 /* Ergebnis-Ordner öffnen (6.4) */
 .training__open-folder {
   display: inline-flex;

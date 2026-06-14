@@ -13,6 +13,7 @@ import type {
   TodoItem,
   ToolInfo,
   TrainingProgress,
+  TrainingRequest,
   TrainingSpecialist,
   VaultChange,
   VaultFile,
@@ -106,7 +107,13 @@ const api: ExposedApi = {
     progress: (name: string): Promise<TrainingProgress | null> =>
       ipcRenderer.invoke(IPC.trainingProgress, name),
     openFolder: (name: string): Promise<void> =>
-      ipcRenderer.invoke(IPC.trainingOpenFolder, name)
+      ipcRenderer.invoke(IPC.trainingOpenFolder, name),
+    pickFiles: (multi: boolean): Promise<string[]> =>
+      ipcRenderer.invoke(IPC.trainingPickFiles, multi),
+    saveRequest: (name: string, req: TrainingRequest): Promise<void> =>
+      ipcRenderer.invoke(IPC.trainingSaveRequest, name, req),
+    getRequest: (name: string): Promise<TrainingRequest | null> =>
+      ipcRenderer.invoke(IPC.trainingGetRequest, name)
   }
 }
 

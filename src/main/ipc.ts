@@ -22,8 +22,8 @@ import { listAgents, listSkills } from './catalog'
 import { readTodos, writeTodos, readNote, writeNote } from './notes'
 import { listMarkdownFiles, readVaultFile } from './vault'
 import { createVaultWatcher } from './vault-watcher'
-import { listTrainingSpecialists, readProgress } from './training'
-import type { TodoItem, TrainingProgress, TrainingSpecialist, VaultChange } from '../shared/agent'
+import { listTrainingSpecialists, readProgress, readRequest, writeRequest } from './training'
+import type { TodoItem, TrainingProgress, TrainingRequest, TrainingSpecialist, VaultChange } from '../shared/agent'
 
 // 1.1: genau eine aktive Query. `stopped` entkoppelt die UI-Reaktion von der (trägen)
 // SDK-Abwicklung: nach Stop werden gepufferte Events verworfen und der Slot sofort freigegeben.
@@ -338,6 +338,31 @@ export function registerAgentIpc(window: BrowserWindow): void {
     if (dir !== base && !dir.startsWith(base + path.sep)) return
     if (!fs.existsSync(dir)) return
     void shell.openPath(dir)
+  })
+
+  ipcMain.handle(IPC.trainingPickFiles, async (_event, multi: unknown): Promise<string[]> => {
+    const isMulti = multi === true
+    const result = await dialog.showOpenDialog(window, {
+      properties: isMulti ? ['openFile', 'multiSelections'] : ['openFile'],
+      filters: [{ name: 'Bilder', extensions: ['png', 'jpg', 'jpeg', 'gif', 'bmp', 'aseprite'] }]
+    })
+    return result.canceled ? [] : result.filePaths
+  })
+
+  ipcMain.handle(IPC.trainingSaveRequest, (_event, name: unknown, req: unknown): void => {
+    if (typeof name !== 'string') return
+    const base = path.resolve(trainingDir)
+    const dir = path.resolve(path.join(trainingDir, path.basename(name)))
+    if (dir !== base && !dir.startsWith(base + path.sep)) return
+    writeRequest(dir, req as TrainingRequest)
+  })
+
+  ipcMain.handle(IPC.trainingGetRequest, (_event, name: unknown): TrainingRequest | null => {
+    if (typeof name !== 'string') return null
+    const base = path.resolve(trainingDir)
+    const dir = path.resolve(path.join(trainingDir, path.basename(name)))
+    if (dir !== base && !dir.startsWith(base + path.sep)) return null
+    return readRequest(dir)
   })
 
   // Training-Watcher: chokidar auf trainingDir, analog vault-watcher.

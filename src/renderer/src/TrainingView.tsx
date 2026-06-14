@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import MarkdownIt from 'markdown-it'
 import { computeLevel } from './training/level'
-import type { TrainingProgress, TrainingSpecialist } from '../../shared/agent'
+import type { TrainingProgress, TrainingRequest, TrainingSpecialist } from '../../shared/agent'
 
 // markdown-it ohne Roh-HTML — kein XSS.
 const md = new MarkdownIt({ html: false, linkify: true })
@@ -111,6 +111,232 @@ function SpecialistCard({ specialist, active, onClick }: SpecialistCardProps): J
   )
 }
 
+// ---- Trainings-Steuerung ----------------------------------------------------
+
+interface TrainingsFormProps {
+  specialist: TrainingSpecialist
+  trainingProgress: TrainingProgress | null
+  now: number
+}
+
+function TrainingsForm({ specialist, trainingProgress, now }: TrainingsFormProps): JSX.Element {
+  const [reference, setReference] = useState('')
+  const [runs, setRuns] = useState(5)
+  const [judge, setJudge] = useState('streng-anker')
+  const [inspiration, setInspiration] = useState<string[]>([])
+  const [saved, setSaved] = useState(false)
+
+  // Beim Mount / Spezialist-Wechsel: bestehenden Auftrag laden und Formular vorbefüllen.
+  useEffect(() => {
+    setSaved(false)
+    try {
+      const p = window.api.training.getRequest?.(specialist.name)
+      if (p) {
+        void p.then((req: TrainingRequest | null) => {
+          if (req) {
+            setReference(req.reference)
+            setRuns(req.runs)
+            setJudge(req.judge || 'streng-anker')
+            setInspiration(req.inspiration)
+          } else {
+            setReference('')
+            setRuns(5)
+            setJudge('streng-anker')
+            setInspiration([])
+          }
+        }).catch(() => {/* ignorieren */})
+      }
+    } catch {
+      // Bridge noch nicht bereit — ignorieren.
+    }
+  }, [specialist.name])
+
+  const handlePickReference = (): void => {
+    try {
+      const p = window.api.training.pickFiles?.(false)
+      if (p) {
+        void p.then((files: string[]) => {
+          if (files[0]) setReference(files[0])
+        }).catch(() => {/* ignorieren */})
+      }
+    } catch {/* ignorieren */}
+  }
+
+  const handlePickInspiration = (): void => {
+    try {
+      const p = window.api.training.pickFiles?.(true)
+      if (p) {
+        void p.then((files: string[]) => {
+          if (files.length > 0) setInspiration(files)
+        }).catch(() => {/* ignorieren */})
+      }
+    } catch {/* ignorieren */}
+  }
+
+  const handleRemoveInspiration = (idx: number): void => {
+    setInspiration((prev) => prev.filter((_, i) => i !== idx))
+  }
+
+  const handleSave = (): void => {
+    if (!reference) return
+    const req: TrainingRequest = {
+      reference,
+      runs,
+      judge,
+      inspiration,
+      requestedAtMs: Date.now(),
+      status: 'queued'
+    }
+    try {
+      const p = window.api.training.saveRequest?.(specialist.name, req)
+      if (p) {
+        void p.then(() => setSaved(true)).catch(() => {/* ignorieren */})
+      }
+    } catch {/* ignorieren */}
+  }
+
+  // Balken-Interpolation — identisch zur SpecialistDetail-Logik.
+  function clampVal(x: number, lo: number, hi: number): number {
+    return Math.max(lo, Math.min(hi, x))
+  }
+  let overallPercent = 0
+  if (trainingProgress?.running) {
+    const { current, total, startedAtMs, avgRunMs } = trainingProgress
+    const frac = avgRunMs > 0 ? clampVal((now - startedAtMs) / avgRunMs, 0, 1) : 0
+    const overall = total > 0 ? clampVal((current - 1 + frac) / total, 0, 1) : 0
+    overallPercent = overall * 100
+  }
+
+  const isActive = trainingProgress?.running === true
+  const refBasename = reference ? reference.split(/[\\/]/).pop() ?? reference : ''
+
+  return (
+    <div className="training__ctrl">
+      {/* Status-Pille */}
+      <div className={`training__status-pill${isActive ? ' training__status-pill--active' : ''}`}>
+        {isActive ? '● Training aktiv' : '○ Bereit'}
+      </div>
+
+      {/* Lauf x/N + Balken */}
+      <div className="training__ctrl-progress">
+        {trainingProgress?.running ? (
+          <>
+            <span className="training__ctrl-progress-label">
+              Lauf {trainingProgress.current}/{trainingProgress.total}
+              {trainingProgress.label ? ` · ${trainingProgress.label}` : ''}
+            </span>
+            <div className="training__progress-track">
+              <div
+                className="training__progress-bar"
+                style={{ width: `${overallPercent.toFixed(1)}%` }}
+                role="progressbar"
+                aria-valuenow={Math.round(overallPercent)}
+                aria-valuemin={0}
+                aria-valuemax={100}
+              />
+            </div>
+          </>
+        ) : (
+          <span className="training__ctrl-progress-idle">—</span>
+        )}
+      </div>
+
+      {/* Formular */}
+      <div className="training__form">
+        <h3 className="training__form-title">Neues Training</h3>
+
+        {/* Referenz */}
+        <label className="training__form-label">
+          Referenz-Bild
+        </label>
+        <div className="training__form-row">
+          <span className="training__form-path" title={reference}>
+            {refBasename || 'kein Bild gewählt'}
+          </span>
+          <button type="button" className="training__form-btn" onClick={handlePickReference}>
+            Bild wählen…
+          </button>
+        </div>
+
+        {/* Anzahl Läufe */}
+        <label className="training__form-label" htmlFor={`runs-${specialist.name}`}>
+          Anzahl Läufe
+        </label>
+        <input
+          id={`runs-${specialist.name}`}
+          className="training__form-input"
+          type="number"
+          min={1}
+          max={20}
+          value={runs}
+          onChange={(e) => {
+            const v = parseInt(e.target.value, 10)
+            if (!isNaN(v) && v >= 1 && v <= 20) setRuns(v)
+          }}
+        />
+
+        {/* Judge */}
+        <label className="training__form-label" htmlFor={`judge-${specialist.name}`}>
+          Bewertungs-Modus
+        </label>
+        <select
+          id={`judge-${specialist.name}`}
+          className="training__form-select"
+          value={judge}
+          onChange={(e) => setJudge(e.target.value)}
+        >
+          <option value="streng-anker">Streng (Anker-geeicht)</option>
+          <option value="standard">Standard</option>
+        </select>
+
+        {/* Inspiration */}
+        <label className="training__form-label">
+          Inspirations-Beispiele
+        </label>
+        {inspiration.length > 0 && (
+          <ul className="training__form-inspiration-list">
+            {inspiration.map((f, i) => (
+              <li key={i} className="training__form-inspiration-item">
+                <span className="training__form-path" title={f}>
+                  {f.split(/[\\/]/).pop() ?? f}
+                </span>
+                <button
+                  type="button"
+                  className="training__form-remove"
+                  onClick={() => handleRemoveInspiration(i)}
+                  aria-label="Entfernen"
+                >
+                  ×
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <button type="button" className="training__form-btn" onClick={handlePickInspiration}>
+          Bilder wählen…
+        </button>
+
+        {/* Speichern */}
+        <button
+          type="button"
+          className="training__form-btn training__form-btn--primary"
+          onClick={handleSave}
+          disabled={!reference}
+        >
+          Training-Auftrag erstellen
+        </button>
+
+        {/* Bestätigungs-Hinweis */}
+        {saved && (
+          <p className="training__form-confirm">
+            {'✓'} Auftrag gespeichert &mdash; sag Claude &bdquo;starte Training&ldquo; (oder &bdquo;weiter&ldquo;)
+          </p>
+        )}
+      </div>
+    </div>
+  )
+}
+
 // ---- Detailansicht ----------------------------------------------------------
 
 interface DetailProps {
@@ -138,6 +364,9 @@ function SpecialistDetail({ specialist, trainingProgress, now }: DetailProps): J
 
   return (
     <div className="training__detail">
+      {/* Trainings-Steuerung — oben, über allen weiteren Detail-Infos */}
+      <TrainingsForm specialist={specialist} trainingProgress={trainingProgress} now={now} />
+
       <h2 className="training__detail-title">
         {specialist.name}
         <span className="training__detail-domain"> · {specialist.domain}</span>
