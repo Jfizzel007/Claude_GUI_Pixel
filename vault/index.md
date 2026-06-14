@@ -50,6 +50,7 @@ Einstiegspunkt in den Vault. Hier die wichtigsten Seiten verlinken und aktuell h
 - [[concepts/xp-training-loop]] — Training/XP: Eval-Schleife, ehrliche Grenzen, Inflations-Schutz
 
 ## Sources
+- [[sources/pixellab-api-reference]] — **Gehirn des `pixellab-meister`**: komplette PixelLab-Referenz (REST 8 Endpunkte + alle MCP-Tools, Enums, Rezepte, Gelerntes)
 - [[sources/pi-emote]] — Vorbild Pixel-Charakter auf Agent-Events
 - [[sources/hermes-agent]] — Vorbild Agent-Desktop (Skills, Delegation, Sandboxing)
 - [[sources/stil-referenzen]] — Typo-, Farb- und Charakter-Referenzen des Users
