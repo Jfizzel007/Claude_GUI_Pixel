@@ -76,7 +76,14 @@ Tab „Self-Steering"). Mechanismus verifiziert (Worktree+Junction+Gate; **kriti
 gefunden+gefixt** → echtes node_modules bleibt intakt). **Live-E2E erfolgreich** (2026-06-14): erster
 echter Self-Edit über die GUI lief sauber — Builder editierte `capabilities.md` im Worktree → Gate grün →
 korrekter Diff → Verwerfen → `main` makellos + node_modules intakt. UX-Fix: Aktionsleiste als fixe Fußzeile
-(war bei normaler Fenstergröße unter dem Rand). **Offen:** G5.2 (Reviewer/Verlauf) + G5.3 (mehr Autonomie).
+(war bei normaler Fenstergröße unter dem Rand). **G5.2 gebaut** (2026-06-14, Gate grün + committed/gepusht
+`72ca6bc`): **Reviewer-Agent** (Doer≠Judge) prüft den Diff nach grünem Gate read-only (eigener `runQuery`,
+`reviewer`-Agent opus/max, `disabledTools:['Write','Edit']` erzwingt read-only — `loadAgentDefinition`
+liest `tools:` nicht; zusätzlich greift erst der committete Branch beim Merge, Review-Edits erreichen `main` nie).
+`parseVerdict` liest das LETZTE `VERDICT: PASS|FAIL` (advisory — User entscheidet weiter). **Verlauf** in
+`userData/self-steer-history.json` (kein Repo-Dirty), Outcome `applied`/`discarded`/`gatefail` + Urteil.
+SelfSteerView: Reviewer-Stream + Verdict-Badge + Verlauf-Liste, Flow `gate→review→diff`. +10 Tests (211 grün).
+**Offen:** Live-E2E mit Reviewer (user-getrieben) + G5.3 (mehr Autonomie).
 - **G1 Fundament festziehen:** `schema.md`/`purpose.md` schärfen; Seitentyp **`entities/`** ergänzen
   (Agents/Tabs/Tools als Seiten); `sources: []`-Frontmatter-Konvention; **Daily Notes** einführen
   (`/handover` schreibt eine).

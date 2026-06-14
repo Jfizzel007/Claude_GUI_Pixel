@@ -2,6 +2,16 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-14 — G5.2: Self-Steering Reviewer (Doer≠Judge) + Verlauf 🔍
+- **Reviewer-Agent** prüft den Diff nach grünem Gate, BEVOR der User freigibt — frischer Blick ohne
+  Autor-Kontext (eigener `runQuery`, `reviewer`-Agent opus/max). **Read-only erzwungen** via
+  `disabledTools:['Write','Edit']` (catalog liest `tools:` nicht); zweite Sicherung: Merge nimmt nur den
+  bereits committeten Branch, Review-Edits erreichen `main` nie.
+- `parseVerdict` (letztes `VERDICT: PASS|FAIL`, advisory) + **Verlauf** in `userData/self-steer-history.json`
+  (kein Repo-Dirty), Outcome `applied`/`discarded`/`gatefail` + Urteil. SelfSteerView: Reviewer-Stream,
+  Verdict-Badge, Verlauf-Liste; Flow `gate→review→diff`. +10 Tests (211 grün), build grün, `72ca6bc` gepusht.
+- **Offen:** Live-E2E mit Reviewer (user-getrieben). Siehe [[decisions/gehirn-architektur]].
+
 ## 2026-06-14 — Gehirn-Recherche + Architektur-Entscheidung 🧠
 - Recherchiert (User-Vorbilder): **llm_wiki** (nashsu, Hauptvorbild), **ECC** (affaan-m),
   Video **„Obsidian + Claude Code: zweites Gehirn"** (Ivanov, via `/watch` analysiert).
