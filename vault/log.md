@@ -2,6 +2,16 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-14 — G5.5: Self-Steering autonom (agentischer Loop + Selbstkorrektur) 🤖🔁
+- **decider-Agent** (opus/max, read-only) entscheidet je Iteration den nächsten Schritt ODER `DONE`
+  (`parseNextStep`); kein fester Plan. Loop auf EINEM Branch, **Cap 8**: Decider→Builder→Gate→Reviewer
+  (`getDiffSince` = Schritt-Netto-Diff). **Selbstkorrektur 1×** (Builder bekommt Fehlerursache); sonst
+  Schritt verwerfen (`resetHard`) + Decider weiter. Branch = nur verifizierte Schritte; `completed=0`→auto-discard.
+- Abschluss **immer manuell**. UI: „Autonom"-Schalter (Ziel-Modus), dynamischer Tracker, Korrektur-Anzeige, Stop.
+- +4 Tests (227 grün), build grün, `5547020` gepusht. **Agentisch-E2E** (echt, 65s): iter1 Schritt→Gate grün→
+  Reviewer pass→iter2 `DONE`; kumulativer Diff korrekt; discard→`main` makellos. **Leiter G5.1–G5.5 komplett.**
+- **Offen:** Happy-Path autonom (user-getrieben). Siehe [[decisions/gehirn-architektur]].
+
 ## 2026-06-14 — G5.4: Self-Steering Mehrschritt-Loop (Ziel→Plan→Schritte) 🔁
 - **Planner-Agent** (opus/max, read-only) zerlegt ein ZIEL in ≤5 Schritte (`parsePlan`); nach **Freigabe**
   laufen sie sequentiell auf EINEM Branch: je Schritt Builder→Gate→Reviewer (prüft `getStepDiff`).

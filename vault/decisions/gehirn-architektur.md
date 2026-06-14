@@ -111,7 +111,17 @@ Auto-Apply im Loop v1). UI: Modus-Umschalter, Plan-Freigabe, Schritt-Tracker, St
 künstlich gesplittet) → Loop (Builder→Gate grün→Reviewer **PASS**) → manueller Apply → **atomarer `--no-ff`-Merge
 auf `main` + gepusht** (`131ccb1`+Merge `a380eb9`); Verlauf-Eintrag `outcome:applied, verdict:pass, auto:false,
 steps:1`; „App neu starten" lud instant (Dev-Reload-Fix). **Erste echte Mehrschritt-Loop-Selbst-Übernahme.**
-**Offen:** G5.5 (iterativ/agentisch, Selbstkorrektur statt Stopp, Auto-Apply im Loop).
+**G5.5 gebaut** (2026-06-14, Gate grün + `5547020` gepusht): **autonomer agentischer Loop** — `decider`-Agent
+(opus/max, read-only) entscheidet je Iteration den nächsten Schritt ODER `DONE` (`parseNextStep`; leer/unklar
+→ done = sicherer Abbruch), kein fester Plan. Loop auf EINEM Branch, **Cap 8 Iterationen**: Decider→Builder→
+Gate→Reviewer (`getDiffSince` = Schritt-Netto-Diff über Korrektur-Commits). **Selbstkorrektur** (1×): bei
+Gate rot / Reviewer≠PASS bekommt der Builder die Fehlerursache zurück; sonst Schritt verwerfen
+(`resetHard` auf lastGoodRef) + Decider entscheidet weiter. Branch = nur verifizierte Schritte;
+`completed=0`→auto-discard. **Abschluss immer manuell** (kein Auto-Apply im autonomen Lauf v1). UI:
+„Autonom"-Schalter, dynamischer Tracker, Korrektur-Anzeige, Stop. +4 Tests (227 grün). **Agentisch-E2E**
+(echt, 65s): iter1 Schritt→Gate grün→Reviewer pass→iter2 `DONE`, kumulativer Diff korrekt, discard→`main` makellos.
+**Damit ist die Self-Steering-Leiter G5.1–G5.5 vollständig** (sichere Basis → Reviewer → Auto-Anwenden →
+Mehrschritt → autonom). **Offen:** Happy-Path autonom (user-getrieben); optional später Auto-Apply im Loop / >1 Korrektur.
 - **G1 Fundament festziehen:** `schema.md`/`purpose.md` schärfen; Seitentyp **`entities/`** ergänzen
   (Agents/Tabs/Tools als Seiten); `sources: []`-Frontmatter-Konvention; **Daily Notes** einführen
   (`/handover` schreibt eine).
