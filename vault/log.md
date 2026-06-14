@@ -11,7 +11,10 @@ Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
   „auto"-Tag im Verlauf. `touchesProtectedPaths` rein/testbar.
 - +7 Tests (218 grün), build grün, `d42bf27` gepusht. **Schutzrail-E2E** (echter Builder editiert
   `platform.ts`, 29s): Auto-Anwenden blockiert, `main` makellos, `.bin` intakt.
-- **Offen:** Happy-Path-Auto-Anwenden (user-getrieben). Siehe [[decisions/gehirn-architektur]].
+- **🎉 Happy-Path live (echte UI):** Schalter an → Builder editierte `capabilities.md` → Gate grün →
+  Reviewer PASS → **automatisch auf `main` übernommen + gepusht** (`a12d471`+Merge `09e63c7`), Countdown
+  abgebrochen, Worktree sauber. **Erste autonome Selbst-Übernahme** — GUI erweitert ihr Gehirn ohne Apply-Klick.
+- **Offen:** G5.4 (autonomer Mehrschritt-Loop). Siehe [[decisions/gehirn-architektur]].
 
 ## 2026-06-14 — G5.2: Self-Steering Reviewer (Doer≠Judge) + Verlauf 🔍
 - **Reviewer-Agent** prüft den Diff nach grünem Gate, BEVOR der User freigibt — frischer Blick ohne

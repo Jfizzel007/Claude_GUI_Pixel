@@ -94,7 +94,11 @@ ihre Leitplanken nicht selbst ändert). **Defense-in-Depth:** Main erzwingt Verd
 (`apply(auto)`), UI kann auto nicht durchdrücken; manuelles Anwenden unverändert. Danach **abbrechbarer
 Countdown-Neustart** + Transparenz-Banner + „auto"-Tag im Verlauf. +7 Tests (218 grün). **Schutzrail-E2E**
 (echter Builder editiert `platform.ts`) live bestanden: Auto-Anwenden blockiert, `main` makellos.
-**Offen:** Happy-Path-Auto-Anwenden (user-getrieben, merged wirklich auf main) + G5.4 (Mehrschritt-Loop).
+**🎉 Happy-Path live (2026-06-14, user-getrieben in der echten UI):** Schalter an → Builder editierte
+`app-brain/capabilities.md` → Gate grün → Reviewer **PASS** → **automatisch übernommen auf `main` + gepusht**
+(`a12d471`+Merge `09e63c7`), Diff transparent, Countdown erschien + wurde abgebrochen, Worktree/Branch
+sauber aufgeräumt. **Erste echte autonome Selbst-Übernahme** — die GUI hat ihr eigenes Gehirn ohne
+manuellen Apply-Klick erweitert. **Offen:** G5.4 (autonomer Mehrschritt-Loop).
 - **G1 Fundament festziehen:** `schema.md`/`purpose.md` schärfen; Seitentyp **`entities/`** ergänzen
   (Agents/Tabs/Tools als Seiten); `sources: []`-Frontmatter-Konvention; **Daily Notes** einführen
   (`/handover` schreibt eine).
