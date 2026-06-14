@@ -10,19 +10,21 @@
     { "frame": { "x": 672,  "y": 0, "w": 96, "h": 96 }, "duration": 400 },
     { "frame": { "x": 768,  "y": 0, "w": 96, "h": 96 }, "duration": 400 },
     { "frame": { "x": 864,  "y": 0, "w": 96, "h": 96 }, "duration": 400 },
-    { "frame": { "x": 960,  "y": 0, "w": 96, "h": 96 }, "duration": 400 }
+    { "frame": { "x": 960,  "y": 0, "w": 96, "h": 96 }, "duration": 400 },
+    { "frame": { "x": 1056, "y": 0, "w": 96, "h": 96 }, "duration": 400 },
+    { "frame": { "x": 1152, "y": 0, "w": 96, "h": 96 }, "duration": 400 }
   ],
   "meta": {
     "image": "character-1.png",
-    "size": { "w": 1056, "h": 96 },
+    "size": { "w": 1248, "h": 96 },
     "frameTags": [
       { "name": "idle",    "from": 0,  "to": 6,  "direction": "forward" },
       { "name": "think",   "from": 7,  "to": 7,  "direction": "forward" },
       { "name": "read",    "from": 8,  "to": 8,  "direction": "forward" },
-      { "name": "write",   "from": 8,  "to": 8,  "direction": "forward" },
-      { "name": "tool",    "from": 8,  "to": 8,  "direction": "forward" },
-      { "name": "success", "from": 9,  "to": 9,  "direction": "forward" },
-      { "name": "failure", "from": 10, "to": 10, "direction": "forward" }
+      { "name": "write",   "from": 9,  "to": 9,  "direction": "forward" },
+      { "name": "tool",    "from": 10, "to": 10, "direction": "forward" },
+      { "name": "success", "from": 11, "to": 11, "direction": "forward" },
+      { "name": "failure", "from": 12, "to": 12, "direction": "forward" }
     ]
   }
 }
