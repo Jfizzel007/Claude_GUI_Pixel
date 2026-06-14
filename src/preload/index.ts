@@ -21,9 +21,11 @@ import type {
   SendResult,
   TodoItem,
   ToolInfo,
+  TrainingEvent,
   TrainingProgress,
   TrainingRequest,
   TrainingSpecialist,
+  TrainingStartResult,
   VaultChange,
   VaultFile,
   VaultGraphData,
@@ -129,7 +131,16 @@ const api: ExposedApi = {
     saveRequest: (name: string, req: TrainingRequest): Promise<void> =>
       ipcRenderer.invoke(IPC.trainingSaveRequest, name, req),
     getRequest: (name: string): Promise<TrainingRequest | null> =>
-      ipcRenderer.invoke(IPC.trainingGetRequest, name)
+      ipcRenderer.invoke(IPC.trainingGetRequest, name),
+    start: (name: string): Promise<TrainingStartResult> => ipcRenderer.invoke(IPC.trainingStart, name),
+    stop: (): Promise<void> => ipcRenderer.invoke(IPC.trainingStop),
+    onEvent: (callback: (e: TrainingEvent) => void): (() => void) => {
+      const listener = (_event: IpcRendererEvent, payload: TrainingEvent): void => callback(payload)
+      ipcRenderer.on(IPC.trainingEvent, listener)
+      return () => {
+        ipcRenderer.removeListener(IPC.trainingEvent, listener)
+      }
+    }
   },
   selfsteer: {
     start: (task: string): Promise<SelfSteerStartResult> => ipcRenderer.invoke(IPC.selfsteerStart, task),

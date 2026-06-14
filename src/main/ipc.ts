@@ -22,6 +22,8 @@ import type {
   SendOptions,
   SendResult,
   ToolInfo,
+  TrainingEvent,
+  TrainingStartResult,
   VaultFile,
   VaultGraphData,
   VaultReadResult,
@@ -34,7 +36,19 @@ import { readTodos, writeTodos, readNote, writeNote } from './notes'
 import { buildVaultGraph, listMarkdownFiles, readVaultFile, writeVaultFile } from './vault'
 import * as selfsteer from './selfsteer'
 import { createVaultWatcher } from './vault-watcher'
-import { listTrainingSpecialists, readProgress, readRequest, writeRequest } from './training'
+import {
+  listTrainingSpecialists,
+  readProgress,
+  readRequest,
+  writeRequest,
+  parseSpec,
+  parseScore,
+  appendRun,
+  writeProgress,
+  appendBrain,
+  setRequestStatus
+} from './training'
+import { generatePixflux, readPixelLabKey } from './pixellab'
 import type { TodoItem, TrainingProgress, TrainingRequest, TrainingSpecialist, VaultChange } from '../shared/agent'
 
 // 1.1: genau eine aktive Query. `stopped` entkoppelt die UI-Reaktion von der (trägen)
@@ -1039,6 +1053,146 @@ export function registerAgentIpc(window: BrowserWindow): void {
     const dir = path.resolve(path.join(trainingDir, path.basename(name)))
     if (dir !== base && !dir.startsWith(base + path.sep)) return null
     return readRequest(dir)
+  })
+
+  // 6.x: Backend-Training-Runner — Producer (Specialist) entwirft Spec → Main macht PixelLab-REST →
+  // SEPARATER Judge bewertet (Doer≠Judge). Kein Agent-Bash/-Subagent nötig; läuft im Main wie Self-Steering.
+  const sendTraining = (e: TrainingEvent): void => {
+    if (!window.isDestroyed()) window.webContents.send(IPC.trainingEvent, e)
+  }
+  const fwd = (p: string): string => p.replace(/\\/g, '/')
+
+  ipcMain.handle(IPC.trainingStart, async (_event, name: unknown): Promise<TrainingStartResult> => {
+    if (typeof name !== 'string' || name.trim() === '') return { status: 'error', message: 'Kein Specialist.' }
+    if (current) return { status: 'busy' }
+    const base = path.resolve(trainingDir)
+    const dir = path.resolve(path.join(trainingDir, path.basename(name)))
+    if (dir !== base && !dir.startsWith(base + path.sep)) return { status: 'error', message: 'Ungültiger Name.' }
+    const req = readRequest(dir)
+    if (!req || req.status !== 'queued') return { status: 'norequest' }
+    const repo = appRepoRoot()
+    if (!repo) return { status: 'norepo' }
+    const key = readPixelLabKey(repo)
+    if (!key) return { status: 'nokey', message: 'Kein PixelLab-Key (.mcp.json / PIXELLAB_API_KEY).' }
+
+    const total = Math.max(1, Math.min(20, req.runs || 1))
+    const startedAtMs = Date.now()
+    const domain = 'Pixel-Art / PixelLab'
+    const session: Session = { abort: new AbortController(), stopped: false }
+    current = session
+    const allowAll: CanUseTool = (_t, input) => Promise.resolve({ behavior: 'allow', updatedInput: input })
+    const producer = loadAgentDefinition(app.getPath('home'), repo, name) // Specialist-Agent gleichen Namens
+    const inspiration = req.inspiration.map((p) => `- ${fwd(p)}`).join('\n') || '(keine)'
+    let completed = 0
+
+    writeProgress(dir, { running: true, current: 0, total, label: `${name}: startet…`, startedAtMs, avgRunMs: 0 })
+    try {
+      for (let i = 1; i <= total; i++) {
+        if (session.stopped) break
+        const avgRunMs = i > 1 ? Math.round((Date.now() - startedAtMs) / (i - 1)) : 0
+
+        // ── Producer: NUR eine pixflux-Spec entwerfen (read-only, Vision) ──
+        sendTraining({ kind: 'phase', phase: `Lauf ${i}/${total}: Producer entwirft Spec…` })
+        writeProgress(dir, { running: true, current: i, total, label: `Lauf ${i}/${total}: Producer`, startedAtMs, avgRunMs })
+        const producerPrompt =
+          'TRAININGS-Modus (PRODUCER). Du entwirfst NUR eine PixelLab-Spec — du erzeugst KEIN Bild (das macht ' +
+          'das System per REST). Sieh dir die ZIEL-REFERENZ per Vision an und entwirf einen präzisen pixflux-Prompt, ' +
+          'der die Figur referenztreu trifft (Farben EXAKT benennen!).\n' +
+          `ZIEL-REFERENZ (Read/Vision): ${fwd(req.reference)}\nSTIL-INSPIRATION:\n${inspiration}\n` +
+          `Dein Gehirn (optional lesen): ${fwd(dir)}/brain.md\n\n` +
+          'Gib AUSSCHLIESSLICH EINEN JSON-Block aus, sonst nichts:\n```json\n' +
+          '{"description":"<präziser pixflux-Prompt: Figur + EXAKTE Farben aus der Referenz + Stil>","width":64,"height":64,"no_background":true}\n```'
+        let pText = ''
+        await runQuery(producerPrompt, {
+          onEvent: (ev) => {
+            if (session.stopped) return
+            if (ev.kind === 'text') pText += ev.text
+            sendTraining({ kind: 'agent', event: ev })
+          },
+          abortController: session.abort,
+          cwd: repo,
+          permissionMode: 'bypassPermissions',
+          canUseTool: allowAll,
+          disabledTools: ['Write', 'Edit'],
+          agent: producer ?? undefined
+        })
+        if (session.stopped) break
+        const spec = parseSpec(pText)
+
+        // ── PixelLab-REST im Main ──
+        sendTraining({ kind: 'phase', phase: `Lauf ${i}/${total}: PixelLab generiert (${spec.width}×${spec.height})…` })
+        let png: Buffer
+        try {
+          png = await generatePixflux(key, spec)
+        } catch (e) {
+          sendTraining({ kind: 'phase', phase: 'PixelLab-Fehler: ' + (e instanceof Error ? e.message : String(e)) })
+          break
+        }
+        const runPath = path.join(dir, 'runs', `run-${Date.now().toString(36)}.png`)
+        fs.mkdirSync(path.join(dir, 'runs'), { recursive: true })
+        fs.writeFileSync(runPath, png)
+
+        // ── SEPARATER Judge (Doer≠Judge, kein Agent = neutral) ──
+        sendTraining({ kind: 'phase', phase: `Lauf ${i}/${total}: Judge bewertet…` })
+        const judgePrompt =
+          'Du bist ein STRENGER, ADVERSARIALER Pixel-Art-Judge (Bug-Hunt, kein Wohlwollen). Du hast das Asset ' +
+          'NICHT gebaut. Bewerte, wie gut das produzierte Sprite die Referenz trifft.\n' +
+          `REFERENZ (Soll): ${fwd(req.reference)}\nPRODUZIERT (Ist): ${fwd(runPath)}\nSieh BEIDE per Vision an (Read).\n` +
+          'Rubrik je 0–100 (erst Befund, dann Zahl): Erkennbarkeit · Silhouette/Proportionen · Palette/Farbtreue · ' +
+          'Schattierung/Volumen · Sauberkeit. Modus streng-anker → Referenztreue STARK gewichten. Kalibrierung: ' +
+          'referenztreuer Profi 85–95, solide mit klaren Abweichungen 55–70, grob getroffen 40–55, verfehlt <40.\n' +
+          'RÜCKGABE: erst die 5 Kriterien mit Befund+Zahl, dann 1-Satz-Fazit, dann ALLERLETZTE Zeile EXAKT `SCORE: <0-100>`.'
+        let jText = ''
+        await runQuery(judgePrompt, {
+          onEvent: (ev) => {
+            if (session.stopped) return
+            if (ev.kind === 'text') jText += ev.text
+            sendTraining({ kind: 'judge', event: ev })
+          },
+          abortController: session.abort,
+          cwd: repo,
+          permissionMode: 'bypassPermissions',
+          canUseTool: allowAll,
+          disabledTools: ['Write', 'Edit'] // kein agent → neutraler Judge
+        })
+        if (session.stopped) break
+
+        const score = parseScore(jText) ?? 50
+        const finding = jText.replace(/SCORE:.*$/is, '').replace(/\s+/g, ' ').trim().slice(0, 180)
+        appendRun(dir, domain, {
+          task: `PixelLab-Lauf ${spec.width}×${spec.height}`,
+          score,
+          ts: new Date().toISOString().slice(0, 19),
+          note: `streng-anker, Doer!=Judge. ${finding}`
+        })
+        appendBrain(dir, `\n- Backend-Lauf (Score ${score}): ${finding.slice(0, 150)}`)
+        completed = i
+        sendTraining({ kind: 'phase', phase: `Lauf ${i}/${total}: Score ${score}` })
+      }
+    } finally {
+      session.abort.abort()
+      if (current === session) current = null
+    }
+
+    writeProgress(dir, {
+      running: false,
+      current: completed,
+      total,
+      label: completed >= total ? `Fertig (${completed} Läufe)` : `Gestoppt nach ${completed}/${total}`,
+      startedAtMs,
+      avgRunMs: completed > 0 ? Math.round((Date.now() - startedAtMs) / completed) : 0
+    })
+    if (completed > 0) setRequestStatus(dir, 'done')
+    sendTraining({ kind: 'phase', phase: completed >= total ? 'fertig' : 'gestoppt' })
+    return { status: session.stopped ? 'stopped' : 'done', completed }
+  })
+
+  ipcMain.handle(IPC.trainingStop, (): void => {
+    if (current) {
+      current.stopped = true
+      current.abort.abort()
+      current = null
+    }
   })
 
   // Training-Watcher: chokidar auf trainingDir, analog vault-watcher.

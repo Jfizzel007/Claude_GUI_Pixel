@@ -3,10 +3,49 @@
 import { useEffect, useRef, useState } from 'react'
 import MarkdownIt from 'markdown-it'
 import { computeLevel } from './training/level'
-import type { TrainingProgress, TrainingRequest, TrainingSpecialist } from '../../shared/agent'
+import type {
+  AgentEvent,
+  TrainingEvent,
+  TrainingProgress,
+  TrainingRequest,
+  TrainingSpecialist
+} from '../../shared/agent'
 
 // markdown-it ohne Roh-HTML — kein XSS.
 const md = new MarkdownIt({ html: false, linkify: true })
+
+// ---- Backend-Runner: Live-Log-Helfer (6.x) --------------------------------
+interface RunLogItem {
+  side: 'producer' | 'judge'
+  kind: 'text' | 'tool'
+  text: string
+}
+function evToolHint(input: unknown): string {
+  if (input && typeof input === 'object') {
+    const o = input as Record<string, unknown>
+    const p = o.file_path ?? o.path
+    if (typeof p === 'string') return p.split(/[\\/]/).pop() ?? p
+  }
+  return ''
+}
+function reduceRun(
+  setter: React.Dispatch<React.SetStateAction<RunLogItem[]>>,
+  side: 'producer' | 'judge',
+  ev: AgentEvent
+): void {
+  if (ev.kind === 'text') {
+    setter((prev) => {
+      const last = prev[prev.length - 1]
+      if (last && last.kind === 'text' && last.side === side) {
+        return [...prev.slice(0, -1), { side, kind: 'text', text: last.text + ev.text }]
+      }
+      return [...prev, { side, kind: 'text', text: ev.text }]
+    })
+  } else if (ev.kind === 'tool_use') {
+    const hint = evToolHint(ev.tool.input)
+    setter((prev) => [...prev, { side, kind: 'tool', text: `🔧 ${ev.tool.name}${hint ? ' · ' + hint : ''}` }])
+  }
+}
 
 // ---- Sparkline (SVG) -------------------------------------------------------
 
@@ -125,6 +164,22 @@ function TrainingsForm({ specialist, trainingProgress, now }: TrainingsFormProps
   const [judge, setJudge] = useState('streng-anker')
   const [inspiration, setInspiration] = useState<string[]>([])
   const [saved, setSaved] = useState(false)
+  // 6.x: Backend-Runner — Start/Stop + Live-Log.
+  const [queued, setQueued] = useState(false)
+  const [running, setRunning] = useState(false)
+  const [phase, setPhase] = useState('')
+  const [runLog, setRunLog] = useState<RunLogItem[]>([])
+  const [result, setResult] = useState('')
+
+  // Live-Stream des Backend-Laufs (Producer/Judge + Phasen).
+  useEffect(() => {
+    const off = window.api.training.onEvent?.((e: TrainingEvent) => {
+      if (e.kind === 'phase') setPhase(e.phase)
+      else if (e.kind === 'agent') reduceRun(setRunLog, 'producer', e.event)
+      else if (e.kind === 'judge') reduceRun(setRunLog, 'judge', e.event)
+    })
+    return off
+  }, [])
 
   // Beim Mount / Spezialist-Wechsel: bestehenden Auftrag laden und Formular vorbefüllen.
   useEffect(() => {
@@ -138,11 +193,13 @@ function TrainingsForm({ specialist, trainingProgress, now }: TrainingsFormProps
             setRuns(req.runs)
             setJudge(req.judge || 'streng-anker')
             setInspiration(req.inspiration)
+            setQueued(req.status === 'queued')
           } else {
             setReference('')
             setRuns(5)
             setJudge('streng-anker')
             setInspiration([])
+            setQueued(false)
           }
         }).catch(() => {/* ignorieren */})
       }
@@ -190,8 +247,59 @@ function TrainingsForm({ specialist, trainingProgress, now }: TrainingsFormProps
     try {
       const p = window.api.training.saveRequest?.(specialist.name, req)
       if (p) {
-        void p.then(() => setSaved(true)).catch(() => {/* ignorieren */})
+        void p.then(() => {
+          setSaved(true)
+          setQueued(true)
+          setResult('')
+        }).catch(() => {/* ignorieren */})
       }
+    } catch {/* ignorieren */}
+  }
+
+  // 6.x: Backend-Lauf starten (Producer → PixelLab-REST → separater Judge, alles im Main-Prozess).
+  const handleStart = (): void => {
+    if (!queued || running) return
+    setRunning(true)
+    setRunLog([])
+    setResult('')
+    setPhase('startet…')
+    try {
+      const p = window.api.training.start?.(specialist.name)
+      if (p) {
+        void p
+          .then((r) => {
+            setRunning(false)
+            if (r.status === 'done') {
+              setQueued(false)
+              setResult(`✓ Fertig — ${r.completed} Lauf/Läufe bewertet (siehe Verlauf unten).`)
+            } else if (r.status === 'stopped') {
+              setQueued(false)
+              setResult(`Gestoppt — ${r.completed} Lauf/Läufe abgeschlossen.`)
+            } else if (r.status === 'nokey') {
+              setResult('Kein PixelLab-Key gefunden (.mcp.json / PIXELLAB_API_KEY).')
+            } else if (r.status === 'norequest') {
+              setResult('Kein offener Auftrag (status: queued) — erst „Training-Auftrag erstellen".')
+            } else if (r.status === 'busy') {
+              setResult('Es läuft bereits ein Lauf.')
+            } else {
+              setResult('Fehler: ' + (('message' in r && r.message) ? r.message : r.status))
+            }
+          })
+          .catch(() => {
+            setRunning(false)
+            setResult('Trainingslauf fehlgeschlagen.')
+          })
+      } else {
+        setRunning(false)
+      }
+    } catch {
+      setRunning(false)
+    }
+  }
+
+  const handleStop = (): void => {
+    try {
+      void window.api.training.stop?.()
     } catch {/* ignorieren */}
   }
 
@@ -319,18 +427,51 @@ function TrainingsForm({ specialist, trainingProgress, now }: TrainingsFormProps
         {/* Speichern */}
         <button
           type="button"
-          className="training__form-btn training__form-btn--primary"
+          className="training__form-btn"
           onClick={handleSave}
-          disabled={!reference}
+          disabled={!reference || running}
         >
           Training-Auftrag erstellen
         </button>
 
-        {/* Bestätigungs-Hinweis */}
-        {saved && (
-          <p className="training__form-confirm">
-            {'✓'} Auftrag gespeichert &mdash; sag Claude &bdquo;starte Training&ldquo; (oder &bdquo;weiter&ldquo;)
-          </p>
+        {saved && !running && (
+          <p className="training__form-confirm">{'✓'} Auftrag gespeichert &mdash; klick &bdquo;▶ Training starten&ldquo;.</p>
+        )}
+
+        {/* 6.x: Backend-Lauf starten/stoppen (Producer → PixelLab → separater Judge, im Main-Prozess) */}
+        {running ? (
+          <button type="button" className="training__form-btn" onClick={handleStop}>
+            ⏹ Stop
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="training__form-btn training__form-btn--primary"
+            onClick={handleStart}
+            disabled={!queued}
+            title={queued ? 'Lauf im Hintergrund starten' : 'Erst einen Auftrag erstellen'}
+          >
+            ▶ Training starten
+          </button>
+        )}
+
+        {running && phase && <p className="training__run-phase">{phase}</p>}
+        {result && <p className="training__form-confirm">{result}</p>}
+
+        {/* Live-Log: Producer + separater Judge */}
+        {runLog.length > 0 && (
+          <div className="training__run-log">
+            {runLog.map((it, i) => (
+              <div
+                key={i}
+                className={`training__run-line training__run-line--${it.side}${
+                  it.kind === 'tool' ? ' training__run-tool' : ''
+                }`}
+              >
+                {it.text}
+              </div>
+            ))}
+          </div>
         )}
       </div>
     </div>

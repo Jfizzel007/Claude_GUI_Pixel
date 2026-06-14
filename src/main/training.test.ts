@@ -1,6 +1,88 @@
 // Tests für training.ts (Schritt 6.3/6.4) — parseStats + parseProgress + parseRequest, rein/testbar.
-import { describe, it, expect } from 'vitest'
-import { parseStats, parseProgress, parseRequest } from './training'
+import { describe, it, expect, afterEach } from 'vitest'
+import * as fs from 'fs'
+import * as os from 'os'
+import * as path from 'path'
+import { parseStats, parseProgress, parseRequest, parseSpec, parseScore, appendRun } from './training'
+import { readPixelLabKey, clampSize } from './pixellab'
+
+describe('parseSpec (Backend-Runner)', () => {
+  it('liest JSON aus ```json-Fence', () => {
+    const out = 'Hier die Spec:\n```json\n{"description":"chibi catgirl, peach hair","width":96,"height":96,"no_background":false}\n```'
+    expect(parseSpec(out)).toEqual({ description: 'chibi catgirl, peach hair', width: 96, height: 96, no_background: false })
+  })
+  it('liest bloßes {…} ohne Fence; Defaults greifen', () => {
+    expect(parseSpec('{"description":"x"}')).toEqual({ description: 'x', width: 64, height: 64, no_background: true })
+  })
+  it('akzeptiert image_size{width,height}', () => {
+    expect(parseSpec('{"description":"y","image_size":{"width":32,"height":48}}')).toMatchObject({ width: 32, height: 48 })
+  })
+  it('Fallback: kein JSON → ganzer Text als description', () => {
+    const s = parseSpec('einfach ein süßes Sprite')
+    expect(s.description).toBe('einfach ein süßes Sprite')
+    expect(s.width).toBe(64)
+  })
+})
+
+describe('parseScore (Backend-Runner)', () => {
+  it('nimmt das LETZTE SCORE', () => {
+    expect(parseScore('SCORE: 80 ... korrigiert ... SCORE: 60')).toBe(60)
+  })
+  it('case-insensitiv, kein Score → null, außerhalb 0-100 → null', () => {
+    expect(parseScore('score: 72')).toBe(72)
+    expect(parseScore('kein Urteil')).toBe(null)
+    expect(parseScore('SCORE: 150')).toBe(null)
+  })
+})
+
+describe('clampSize', () => {
+  it('begrenzt auf 16–400, rundet, fängt NaN', () => {
+    expect(clampSize(5)).toBe(16)
+    expect(clampSize(999)).toBe(400)
+    expect(clampSize(63.6)).toBe(64)
+    expect(clampSize(NaN)).toBe(64)
+  })
+})
+
+describe('readPixelLabKey', () => {
+  let dir = ''
+  afterEach(() => {
+    if (dir) fs.rmSync(dir, { recursive: true, force: true })
+    dir = ''
+    delete process.env.PIXELLAB_API_KEY
+  })
+  it('liest aus .mcp.json (Bearer-Präfix entfernt)', () => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cgp-mcp-'))
+    fs.writeFileSync(
+      path.join(dir, '.mcp.json'),
+      JSON.stringify({ mcpServers: { pixellab: { headers: { Authorization: 'Bearer abc-123' } } } })
+    )
+    expect(readPixelLabKey(dir)).toBe('abc-123')
+  })
+  it('env hat Vorrang; fehlt alles → null', () => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cgp-mcp-'))
+    process.env.PIXELLAB_API_KEY = 'env-key'
+    expect(readPixelLabKey(dir)).toBe('env-key')
+    delete process.env.PIXELLAB_API_KEY
+    expect(readPixelLabKey(dir)).toBe(null)
+  })
+})
+
+describe('appendRun (Backend-Runner)', () => {
+  let dir = ''
+  afterEach(() => {
+    if (dir) fs.rmSync(dir, { recursive: true, force: true })
+    dir = ''
+  })
+  it('legt stats.json an und hängt Läufe an', () => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cgp-stats-'))
+    appendRun(dir, 'Pixel-Art / PixelLab', { task: 'A', score: 60, ts: '2026-06-15', note: 'n' })
+    appendRun(dir, 'Pixel-Art / PixelLab', { task: 'B', score: 70, ts: '2026-06-15', note: 'm' })
+    const data = JSON.parse(fs.readFileSync(path.join(dir, 'stats.json'), 'utf8'))
+    expect(data.domain).toBe('Pixel-Art / PixelLab')
+    expect(data.runs.map((r: { score: number }) => r.score)).toEqual([60, 70])
+  })
+})
 
 describe('parseStats', () => {
   it('parst gültiges JSON mit domain und scores', () => {

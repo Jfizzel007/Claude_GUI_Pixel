@@ -293,7 +293,18 @@ export interface TrainingRequest {
   status: string
 }
 
-/** Training-API: Spezialisten aus ~/.claude/training/ lesen und live-Updates abonnieren. */
+/** Ergebnis von `training.start` (Backend-Runner, 6.x). */
+export type TrainingStartResult =
+  | { status: 'done' | 'stopped'; completed: number }
+  | { status: 'busy' | 'norequest' | 'norepo' | 'nokey' | 'error'; message?: string }
+
+/** Live-Events des Trainings-Laufs (eigener Kanal): Producer-/Judge-Streams + Phasen. */
+export type TrainingEvent =
+  | { kind: 'agent'; event: AgentEvent } // Producer (Specialist) Stream
+  | { kind: 'judge'; event: AgentEvent } // separater Judge (Doer≠Judge)
+  | { kind: 'phase'; phase: string }
+
+/** Training-API: Spezialisten aus ~/.claude/training/ lesen, live-Updates abonnieren, Lauf starten. */
 export interface TrainingApi {
   list: () => Promise<TrainingSpecialist[]>
   onChange: (cb: () => void) => () => void
@@ -302,6 +313,9 @@ export interface TrainingApi {
   pickFiles: (multi: boolean) => Promise<string[]>
   saveRequest: (name: string, req: TrainingRequest) => Promise<void>
   getRequest: (name: string) => Promise<TrainingRequest | null>
+  start: (name: string) => Promise<TrainingStartResult> // 6.x: Backend-Loop (Producer→PixelLab→Judge)
+  stop: () => Promise<void>
+  onEvent: (cb: (e: TrainingEvent) => void) => () => void
 }
 
 // ---- Self-Steering (G5.1) ----------------------------------------------------
@@ -436,6 +450,9 @@ export const IPC = {
   trainingPickFiles: 'training:pickFiles',
   trainingSaveRequest: 'training:saveRequest',
   trainingGetRequest: 'training:getRequest',
+  trainingStart: 'training:start',
+  trainingStop: 'training:stop',
+  trainingEvent: 'training:event',
   selfsteerStart: 'selfsteer:start',
   selfsteerPlan: 'selfsteer:plan',
   selfsteerStartLoop: 'selfsteer:start-loop',

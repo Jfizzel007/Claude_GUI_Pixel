@@ -3,6 +3,7 @@
 import * as fs from 'fs'
 import * as path from 'path'
 import type { TrainingProgress, TrainingRequest, TrainingSpecialist } from '../shared/agent'
+import type { PixfluxSpec } from './pixellab' // nur Typ — zieht kein https ins Testumfeld
 
 /**
  * Parst den Inhalt einer progress.json-Datei.
@@ -126,6 +127,96 @@ export function writeRequest(specialistDir: string, req: TrainingRequest): void 
   fs.mkdirSync(specialistDir, { recursive: true })
   const reqPath = path.join(specialistDir, 'request.json')
   fs.writeFileSync(reqPath, JSON.stringify(req, null, 2), 'utf8')
+}
+
+// ---- Backend-Runner-Helfer (6.x) -------------------------------------------------
+
+/**
+ * Producer-Ausgabe → pixflux-Spec. Bevorzugt JSON (```-Fence oder erstes `{…}`); Fallback:
+ * ganzer Text als `description`. Niemals werfen.
+ */
+export function parseSpec(text: string): PixfluxSpec {
+  const def: PixfluxSpec = {
+    description: text.trim().slice(0, 600) || 'pixel art sprite',
+    width: 64,
+    height: 64,
+    no_background: true
+  }
+  const fence = text.match(/```(?:json)?\s*([\s\S]*?)```/)
+  let jsonStr: string | null = fence ? fence[1] : null
+  if (!jsonStr) {
+    const a = text.indexOf('{')
+    const b = text.lastIndexOf('}')
+    if (a >= 0 && b > a) jsonStr = text.slice(a, b + 1)
+  }
+  if (!jsonStr) return def
+  try {
+    const o = JSON.parse(jsonStr) as Record<string, unknown>
+    const size = (o.image_size ?? o.size ?? {}) as Record<string, unknown>
+    const numOr = (v: unknown, d: number): number => (typeof v === 'number' && Number.isFinite(v) ? v : d)
+    const description =
+      typeof o.description === 'string' && o.description.trim() ? o.description.trim() : def.description
+    return {
+      description,
+      width: numOr(o.width ?? size.width, 64),
+      height: numOr(o.height ?? size.height, 64),
+      no_background: typeof o.no_background === 'boolean' ? o.no_background : true
+    }
+  } catch {
+    return def
+  }
+}
+
+/** Judge-Ausgabe → das LETZTE `SCORE: <0-100>` (autoregressiv: Urteil zuletzt). Keiner/ungültig → null. */
+export function parseScore(text: string): number | null {
+  const ms = [...text.matchAll(/SCORE:\s*(\d{1,3})/gi)]
+  if (ms.length === 0) return null
+  const n = parseInt(ms[ms.length - 1][1], 10)
+  return n >= 0 && n <= 100 ? n : null
+}
+
+/** Lauf an stats.json anhängen (legt `{domain,runs:[]}` an, falls fehlt/kaputt). */
+export function appendRun(
+  specialistDir: string,
+  domain: string,
+  run: { task: string; score: number; ts: string; note: string }
+): void {
+  let data: { domain: string; runs: unknown[] } = { domain, runs: [] }
+  try {
+    const parsed = JSON.parse(fs.readFileSync(path.join(specialistDir, 'stats.json'), 'utf8'))
+    if (parsed && typeof parsed === 'object' && Array.isArray(parsed.runs)) {
+      data = {
+        domain: typeof parsed.domain === 'string' && parsed.domain ? parsed.domain : domain,
+        runs: parsed.runs
+      }
+    }
+  } catch {
+    // neu anlegen
+  }
+  data.runs.push(run)
+  fs.mkdirSync(specialistDir, { recursive: true })
+  fs.writeFileSync(path.join(specialistDir, 'stats.json'), JSON.stringify(data, null, 2), 'utf8')
+}
+
+/** progress.json schreiben (Live-Tracker im GUI-Tab). */
+export function writeProgress(specialistDir: string, p: TrainingProgress): void {
+  fs.mkdirSync(specialistDir, { recursive: true })
+  fs.writeFileSync(path.join(specialistDir, 'progress.json'), JSON.stringify(p, null, 2), 'utf8')
+}
+
+/** Eine Heuristik an brain.md anhängen (Gehirn knapp halten — eine Lektion pro Lauf). */
+export function appendBrain(specialistDir: string, text: string): void {
+  try {
+    fs.appendFileSync(path.join(specialistDir, 'brain.md'), text, 'utf8')
+  } catch {
+    // nicht-kritisch
+  }
+}
+
+/** request.json-Status setzen (z. B. 'done'); übrige Felder bleiben. */
+export function setRequestStatus(specialistDir: string, status: string): void {
+  const req = readRequest(specialistDir)
+  if (req) writeRequest(specialistDir, { ...req, status })
 }
 
 /**
