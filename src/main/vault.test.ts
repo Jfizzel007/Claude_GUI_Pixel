@@ -1,7 +1,14 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, afterEach } from 'vitest'
+import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
-import { resolveVaultPath } from './vault'
+import {
+  resolveVaultPath,
+  parseArea,
+  parseTitle,
+  extractWikilinkTargets,
+  buildVaultGraph
+} from './vault'
 
 // resolveVaultPath tests — nur Pure-Logik, kein Dateisystem nötig.
 describe('resolveVaultPath', () => {
@@ -36,5 +43,68 @@ describe('resolveVaultPath', () => {
 
   it('gibt null für Pfad ohne Endung zurück', () => {
     expect(resolveVaultPath(root, 'index')).toBeNull()
+  })
+})
+
+// ── Graph-Helfer (G3) ────────────────────────────────────────────────────────
+
+describe('parseArea / parseTitle / extractWikilinkTargets', () => {
+  it('liest area aus Frontmatter', () => {
+    expect(parseArea('---\narea: engine\ntags: [x]\n---\n# T\nBody')).toBe('engine')
+  })
+  it('ohne Frontmatter → area undefined', () => {
+    expect(parseArea('# Titel\nBody')).toBeUndefined()
+  })
+  it('liest ersten H1-Titel', () => {
+    expect(parseTitle('---\narea: ui\n---\n# Mein Titel\n## Sub')).toBe('Mein Titel')
+  })
+  it('extrahiert Wikilink-Ziele (alias/anchor abgeschnitten)', () => {
+    const t = extractWikilinkTargets('siehe [[index]] und [[decisions/x|Alias]] und [[y#abschnitt]]')
+    expect(t).toEqual(['index', 'decisions/x', 'y'])
+  })
+})
+
+describe('buildVaultGraph (Dateisystem)', () => {
+  let dir = ''
+  afterEach(() => {
+    if (dir) fs.rmSync(dir, { recursive: true, force: true })
+    dir = ''
+  })
+
+  function write(rel: string, content: string): void {
+    const abs = path.join(dir, ...rel.split('/'))
+    fs.mkdirSync(path.dirname(abs), { recursive: true })
+    fs.writeFileSync(abs, content)
+  }
+
+  it('baut Knoten + Wikilink-Kanten, erkennt isolierte Seiten & kaputte Links', () => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cgp-graph-'))
+    write('index.md', '---\narea: general\n---\n# Index\n- [[decisions/a]] · [[entities/b]]')
+    write('decisions/a.md', '---\narea: engine\n---\n# Decision A\nverweist auf [[entities/b]] und [[gibt-es-nicht]]')
+    write('entities/b.md', '---\narea: art\n---\n# Entity B\nkein Link')
+    write('lonely.md', '# Einsam\nkeine Links hier')
+
+    const g = buildVaultGraph(dir)
+
+    expect(g.nodes.map((n) => n.id).sort()).toEqual([
+      'decisions/a.md',
+      'entities/b.md',
+      'index.md',
+      'lonely.md'
+    ])
+    // Titel + area korrekt
+    const a = g.nodes.find((n) => n.id === 'decisions/a.md')!
+    expect(a.name).toBe('Decision A')
+    expect(a.area).toBe('engine')
+    // Kanten: index→a, index→b, a→b  = 3
+    expect(g.edges).toHaveLength(3)
+    // entities/b ist Ziel von 2 Kanten → degree 2 (Hub)
+    expect(g.nodes.find((n) => n.id === 'entities/b.md')!.degree).toBe(2)
+    // lonely ist isoliert; 1 kaputter Link ([[gibt-es-nicht]])
+    expect(g.insights.isolated).toContain('lonely.md')
+    expect(g.insights.brokenLinks).toBe(1)
+    // index, a, b haben alle degree 2 → Tie-Break alphabetisch nach id
+    expect(g.insights.hubs[0].id).toBe('decisions/a.md')
+    expect(g.insights.hubs[0].degree).toBe(2)
   })
 })

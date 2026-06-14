@@ -12,6 +12,7 @@ import type {
   SendOptions,
   SendResult,
   TodoItem,
+  VaultGraphData,
   ToolInfo,
   TrainingProgress,
   TrainingRequest,
@@ -89,6 +90,7 @@ const api: ExposedApi = {
     get: (): Promise<string> => ipcRenderer.invoke(IPC.vaultGet),
     list: (): Promise<VaultFile[]> => ipcRenderer.invoke(IPC.vaultList),
     read: (relPath: string): Promise<VaultReadResult> => ipcRenderer.invoke(IPC.vaultRead, relPath),
+    graph: (): Promise<VaultGraphData> => ipcRenderer.invoke(IPC.vaultGraph),
     openExternal: (url: string): Promise<void> => ipcRenderer.invoke(IPC.vaultOpenExternal, url),
     onChange: (callback: (change: VaultChange) => void): (() => void) => {
       const listener = (_event: IpcRendererEvent, payload: VaultChange): void => callback(payload)

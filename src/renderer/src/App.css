@@ -1300,6 +1300,96 @@ body {
   overflow: hidden;
 }
 
+/* G3: Ansicht-Umschalter (Seiten/Graph) */
+.gehirn__viewtoggle {
+  margin-left: auto;
+  display: flex;
+  gap: 4px;
+}
+.gehirn__toggle {
+  font-family: var(--font-ui);
+  font-size: 12px;
+  padding: 3px 10px;
+  cursor: pointer;
+  color: var(--text);
+  background: var(--panel);
+  border: var(--ow) solid var(--outline);
+  border-radius: 6px;
+}
+.gehirn__toggle--active {
+  background: color-mix(in srgb, var(--c-cyan) 28%, var(--panel));
+  border-color: var(--c-cyan);
+  font-weight: 700;
+}
+
+/* G3: Insights-Panel + Graph */
+.gehirn__insights {
+  overflow-y: auto;
+  border-right: var(--ow) solid var(--outline);
+  background: var(--panel2);
+  padding: 10px;
+  font-size: 12px;
+}
+.gehirn__insights-title {
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 6px;
+}
+.gehirn__insights-stat {
+  color: var(--muted);
+  margin: 0 0 10px;
+}
+.gehirn__insights-sec {
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 10px;
+}
+.gehirn__insights-sec ul {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  font-weight: 400;
+}
+.gehirn__insights-link {
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: none;
+  padding: 2px 0;
+  cursor: pointer;
+  color: var(--c-cyan);
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gehirn__insights-link:hover {
+  text-decoration: underline;
+}
+.gehirn__insights-deg {
+  color: var(--muted);
+}
+.gehirn__insights-muted {
+  color: var(--muted);
+  font-weight: 400;
+}
+.gehirn__insights-broken {
+  color: var(--c-red);
+  margin-top: 8px;
+}
+.vgraph {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--c-cyan) 6%, var(--bg)), var(--bg));
+}
+.vgraph--empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+}
+
 .gehirn__nav {
   overflow-y: auto;
   border-right: var(--ow) solid var(--outline);

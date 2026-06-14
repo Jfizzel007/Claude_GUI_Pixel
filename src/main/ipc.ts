@@ -15,13 +15,14 @@ import type {
   SendResult,
   ToolInfo,
   VaultFile,
+  VaultGraphData,
   VaultReadResult
 } from '../shared/agent'
 import type { CanUseTool, PermissionResult } from '@anthropic-ai/claude-agent-sdk'
 import { runQuery } from './agent'
 import { listAgents, listSkills, loadAgentDefinition } from './catalog'
 import { readTodos, writeTodos, readNote, writeNote } from './notes'
-import { listMarkdownFiles, readVaultFile } from './vault'
+import { buildVaultGraph, listMarkdownFiles, readVaultFile } from './vault'
 import { createVaultWatcher } from './vault-watcher'
 import { listTrainingSpecialists, readProgress, readRequest, writeRequest } from './training'
 import type { TodoItem, TrainingProgress, TrainingRequest, TrainingSpecialist, VaultChange } from '../shared/agent'
@@ -334,6 +335,11 @@ export function registerAgentIpc(window: BrowserWindow): void {
       return { status: 'error', message: 'Kein Vault gewählt.' }
     }
     return readVaultFile(currentVault, relPath)
+  })
+
+  ipcMain.handle(IPC.vaultGraph, (): VaultGraphData => {
+    const empty: VaultGraphData = { nodes: [], edges: [], insights: { isolated: [], hubs: [], brokenLinks: 0 } }
+    return currentVault ? buildVaultGraph(currentVault) : empty
   })
 
   ipcMain.handle(IPC.vaultOpenExternal, (_event, url: unknown): void => {

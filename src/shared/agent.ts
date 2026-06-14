@@ -210,12 +210,39 @@ export type VaultReadResult =
   | { status: 'ok'; content: string }
   | { status: 'error'; message: string }
 
+/** Ein Knoten im Vault-Graph (G3): eine .md-Seite. `area` aus Frontmatter, `dir` = Ordner/Typ. */
+export interface VaultNode {
+  id: string // POSIX-Relativpfad (= VaultFile.path)
+  name: string // Titel (H1) oder Dateiname
+  dir: string // Ordner (decisions/lessons/…) bzw. '' für Wurzel
+  area?: string // Frontmatter area, falls vorhanden
+  degree: number // Anzahl Kanten
+}
+
+/** Eine (gerichtete) Wikilink-Kante zwischen zwei Seiten. */
+export interface VaultEdge {
+  source: string // id der verlinkenden Seite
+  target: string // id der verlinkten Seite
+}
+
+/** Vault als Graph + automatische „Insights" (Lücken/Hubs) — Vorbild llm_wiki. */
+export interface VaultGraphData {
+  nodes: VaultNode[]
+  edges: VaultEdge[]
+  insights: {
+    isolated: string[] // Seiten ohne Verbindung (degree 0) — „Wissenslücken"
+    hubs: { id: string; degree: number }[] // am stärksten verknüpfte Seiten
+    brokenLinks: number // Wikilinks, deren Ziel nicht existiert
+  }
+}
+
 /** Vault-API (Schritt 4.1/4.2): Obsidian-Vault lesen, navigieren und auf Änderungen reagieren. */
 export interface VaultApi {
   choose: () => Promise<{ status: 'changed' | 'canceled'; root: string }>
   get: () => Promise<string>
   list: () => Promise<VaultFile[]>
   read: (relPath: string) => Promise<VaultReadResult>
+  graph: () => Promise<VaultGraphData> // G3: Knoten + Wikilink-Kanten + Insights
   openExternal: (url: string) => Promise<void>
   /** Abonniert Vault-Dateiänderungen (add/change/unlink). Gibt Unsubscribe zurück. */
   onChange: (callback: (change: VaultChange) => void) => () => void
@@ -311,6 +338,7 @@ export const IPC = {
   vaultGet: 'vault:get',
   vaultList: 'vault:list',
   vaultRead: 'vault:read',
+  vaultGraph: 'vault:graph',
   vaultOpenExternal: 'vault:open-external',
   vaultChanged: 'vault:changed',
   trainingList: 'training:list',

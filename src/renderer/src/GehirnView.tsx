@@ -1,8 +1,9 @@
 // Gehirn-Tab (Schritt 4.1/4.2): Obsidian-Vault-Viewer mit Markdown-Renderer, [[Wikilinks]] und Live-Watcher.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import MarkdownIt from 'markdown-it'
-import type { VaultFile } from '../../shared/agent'
+import type { VaultFile, VaultGraphData } from '../../shared/agent'
 import { preprocessWikilinks, resolveWikilink } from './vault-link'
+import { VaultGraph } from './VaultGraph'
 
 // markdown-it ohne Roh-HTML (kein html: true) — kein XSS aus .md-Dateien.
 const md = new MarkdownIt({ html: false, linkify: true, breaks: false })
@@ -17,6 +18,9 @@ export function GehirnView(): JSX.Element {
   const [loading, setLoading] = useState(false)
   // 4.2: Kürzlich geänderte/neue Dateipfade — für Markierungs-Badge.
   const [changed, setChanged] = useState<Set<string>>(new Set())
+  // G3: Ansicht (Seiten | Graph) + Graph-Daten.
+  const [view, setView] = useState<'pages' | 'graph'>('pages')
+  const [graph, setGraph] = useState<VaultGraphData | null>(null)
 
   // Scroll-Reset beim Seitenwechsel.
   const contentRef = useRef<HTMLDivElement>(null)
@@ -126,6 +130,11 @@ export function GehirnView(): JSX.Element {
     return unsubscribe
   }, [])
 
+  // G3: Graph (neu) laden, wenn die Graph-Ansicht aktiv wird oder sich Dateien ändern.
+  useEffect(() => {
+    if (view === 'graph') void window.api.vault.graph().then(setGraph)
+  }, [view, files])
+
   /** Vault-Auswahl-Dialog öffnen. */
   async function chooseVault(): Promise<void> {
     const result = await window.api.vault.choose()
@@ -221,6 +230,22 @@ export function GehirnView(): JSX.Element {
           {current || '—'}
         </span>
         {loading && <span className="gehirn__loading">Lade…</span>}
+        <div className="gehirn__viewtoggle">
+          <button
+            type="button"
+            className={`gehirn__toggle${view === 'pages' ? ' gehirn__toggle--active' : ''}`}
+            onClick={() => setView('pages')}
+          >
+            Seiten
+          </button>
+          <button
+            type="button"
+            className={`gehirn__toggle${view === 'graph' ? ' gehirn__toggle--active' : ''}`}
+            onClick={() => setView('graph')}
+          >
+            Graph
+          </button>
+        </div>
       </div>
 
       {/* Broken-Link-Hinweis */}
@@ -238,7 +263,61 @@ export function GehirnView(): JSX.Element {
         </div>
       )}
 
-      {/* Zweispaltiger Bereich: Dateiliste links, Inhalt rechts */}
+      {/* Graph-Ansicht (G3): Insights links, Kraftgraph rechts */}
+      {view === 'graph' ? (
+        <div className="gehirn__body">
+          <aside className="gehirn__insights" aria-label="Graph-Insights">
+            <div className="gehirn__insights-title">Insights</div>
+            {graph ? (
+              <>
+                <p className="gehirn__insights-stat">
+                  {graph.nodes.length} Seiten · {graph.edges.length} Verbindungen
+                </p>
+                <div className="gehirn__insights-sec">
+                  Hubs (stärkst verknüpft)
+                  <ul>
+                    {graph.insights.hubs.length === 0 && <li className="gehirn__insights-muted">—</li>}
+                    {graph.insights.hubs.map((h) => (
+                      <li key={h.id}>
+                        <button className="gehirn__insights-link" onClick={() => { setView('pages'); void open(h.id) }} title={h.id}>
+                          {h.id.replace(/\.md$/, '')} <span className="gehirn__insights-deg">{h.degree}</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                <div className="gehirn__insights-sec">
+                  Wissenslücken (unverlinkt: {graph.insights.isolated.length})
+                  <ul>
+                    {graph.insights.isolated.length === 0 && <li className="gehirn__insights-muted">keine 🎉</li>}
+                    {graph.insights.isolated.slice(0, 12).map((id) => (
+                      <li key={id}>
+                        <button className="gehirn__insights-link" onClick={() => { setView('pages'); void open(id) }} title={id}>
+                          {id.replace(/\.md$/, '')}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                {graph.insights.brokenLinks > 0 && (
+                  <p className="gehirn__insights-broken">⚠ {graph.insights.brokenLinks} kaputte Wikilinks</p>
+                )}
+              </>
+            ) : (
+              <p className="gehirn__insights-muted">Lade Graph…</p>
+            )}
+          </aside>
+          <VaultGraph
+            data={graph ?? { nodes: [], edges: [], insights: { isolated: [], hubs: [], brokenLinks: 0 } }}
+            current={current}
+            onOpen={(id) => {
+              setView('pages')
+              void open(id)
+            }}
+          />
+        </div>
+      ) : (
+      /* Zweispaltiger Bereich: Dateiliste links, Inhalt rechts */
       <div className="gehirn__body">
         {/* Dateiliste */}
         <nav className="gehirn__nav" aria-label="Vault-Dateien">
@@ -272,6 +351,7 @@ export function GehirnView(): JSX.Element {
           onClick={handleLinkClick}
         />
       </div>
+      )}
     </div>
   )
 }
