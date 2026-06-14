@@ -2,6 +2,25 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-14 — 6.4 erledigt: Loop v2 (referenz-getrieben) + GUI-Steuerung + diivi + Char-1-Saga 🎨
+- **GUI-Trainings-Steuerung** (committed `a23c733`): Status-Pille (grün aktiv/grau bereit) + „Lauf x/N" +
+  Balken + Konfig-Formular (Referenz-Picker/Läufe/Judge-Dropdown/Inspiration) + „Auftrag erstellen" →
+  `request.json` (Mechanismus „Auftrag + weiter"). 173 Tests grün; IPC pickFiles/saveRequest/getRequest.
+- **Methodik referenz-getrieben** (Recherche: Video kloworks + Dead-Cells/GG + Repos): TRACING/Downsample
+  statt Freihand, whole-script statt Klick-für-Klick, sel-out/Hue-Shift/Cluster/Exaggeration. Gehirn +
+  **4 selbstgebaute Tools** (`posterize_clean`/`shade_ramp`/`silhouette_clean`/`sel_out`).
+- **diivi/aseprite-mcp** lokal eingerichtet + verifiziert (projekt-`.mcp.json`, gitignored): `run_lua_script`
+  + Animations-/QA-Tools. aseprite-mcp-pro geprüft → nicht übernehmen (Server kostenpflichtig, kein echter Skill-Guide).
+- **Judge neu geeicht** (Anker Staryu/GG): ehrlich-streng statt geschönt.
+- **Char-1 (ehrlich):** referenz-getrieben trainierte idle-Figur 96×96 integriert (Twin-Tails/Hörner/grimmig,
+  mauve-Farbkorrektur). **Plateau ~56–69 über 5 Ansätze** (PIL/sel_out/diivi-Lua/Hybrid/Clean-Pass) =
+  **Agent-Ceiling** für komplexes Anime-Gesicht @96px; roher Downsample konkurrenzfähig. **Doer-Selbst-Judge
+  74 vs unabhängig 56** → Selbst-Bewertung inflationiert (Doer≠Judge bestätigt). Pro-Figur → PixelLab/Mensch.
+  Unterwegs Crash-Fix (`5cd39a9`, White-Screen durch stale Preload-HMR).
+- **Stand:** System (Training/GUI/Judge/diivi/Tools) steht; Char-1 gut-genug (~65) in App. PLAN: 6.4 [x],
+  5.3 [~] (idle integriert, 7 Animationen + 5.4 offen). Pause/Finalize (User-Entscheid).
+- Lessons: [[lessons/aseprite-agent-ceiling-und-methodik]] · [[lessons/mcp-server-projekt-einrichten]].
+
 ## 2026-06-14 — 6.3 erledigt: Trainings-Loop v1 + echter aseprite-meister 🎓
 - **Gate 6.3 grün (live per Screenshot):** Training-Tab liest die ECHTEN `~/.claude/training/`-Daten
   (chokidar-Watcher). Probe **live** bewiesen: Schreiben des 6. (absichtlich schlechten) Laufs in
