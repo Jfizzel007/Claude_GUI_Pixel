@@ -121,7 +121,13 @@ Gate rot / Reviewer≠PASS bekommt der Builder die Fehlerursache zurück; sonst 
 „Autonom"-Schalter, dynamischer Tracker, Korrektur-Anzeige, Stop. +4 Tests (227 grün). **Agentisch-E2E**
 (echt, 65s): iter1 Schritt→Gate grün→Reviewer pass→iter2 `DONE`, kumulativer Diff korrekt, discard→`main` makellos.
 **Damit ist die Self-Steering-Leiter G5.1–G5.5 vollständig** (sichere Basis → Reviewer → Auto-Anwenden →
-Mehrschritt → autonom). **Offen:** Happy-Path autonom (user-getrieben); optional später Auto-Apply im Loop / >1 Korrektur.
+Mehrschritt → autonom). **🎉 Happy-Path autonom live (2026-06-14, echte UI):** Ziel → „Autonom" an →
+Decider (1 Schritt) → Gate grün → Reviewer PASS → Decider `DONE` → manueller Apply → atomarer Merge auf
+`main` + gepusht (`5ee6f0d`+Merge `18d45f8`); App neu starten = instant. **Erste autonome agentische
+Selbst-Übernahme.** **UX-Fix** (`24ed902`): `.selfsteer` nutzte als einzige View `height:100%` statt
+`flex:1` → Body bekam in der auto-hohen Grid-Zeile keine begrenzte Höhe → keine Scrollbar (Diff/Verlauf
+abgeschnitten); jetzt `flex:1` wie `.gehirn`/`.tools` → Body scrollt. **Offen:** optional Auto-Apply im
+Loop / >1 Korrektur (nur bei Bedarf).
 - **G1 Fundament festziehen:** `schema.md`/`purpose.md` schärfen; Seitentyp **`entities/`** ergänzen
   (Agents/Tabs/Tools als Seiten); `sources: []`-Frontmatter-Konvention; **Daily Notes** einführen
   (`/handover` schreibt eine).

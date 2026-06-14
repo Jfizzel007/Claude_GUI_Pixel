@@ -10,7 +10,10 @@ Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 - Abschluss **immer manuell**. UI: „Autonom"-Schalter (Ziel-Modus), dynamischer Tracker, Korrektur-Anzeige, Stop.
 - +4 Tests (227 grün), build grün, `5547020` gepusht. **Agentisch-E2E** (echt, 65s): iter1 Schritt→Gate grün→
   Reviewer pass→iter2 `DONE`; kumulativer Diff korrekt; discard→`main` makellos. **Leiter G5.1–G5.5 komplett.**
-- **Offen:** Happy-Path autonom (user-getrieben). Siehe [[decisions/gehirn-architektur]].
+- **🎉 Happy-Path autonom live (echte UI):** Ziel → „Autonom" an → Decider→Gate grün→Reviewer PASS→`DONE` →
+  manueller Apply → Merge auf `main` (`5ee6f0d`+`18d45f8`). **Erste autonome agentische Selbst-Übernahme.**
+- **UX-Fix** (`24ed902`): `.selfsteer` `height:100%`→`flex:1` (wie andere Views) → Body scrollt wieder
+  (Diff/Verlauf waren abgeschnitten, keine Scrollbar). Siehe [[decisions/gehirn-architektur]].
 
 ## 2026-06-14 — G5.4: Self-Steering Mehrschritt-Loop (Ziel→Plan→Schritte) 🔁
 - **Planner-Agent** (opus/max, read-only) zerlegt ein ZIEL in ≤5 Schritte (`parsePlan`); nach **Freigabe**
