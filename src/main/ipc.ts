@@ -572,8 +572,14 @@ export function registerAgentIpc(window: BrowserWindow): void {
   )
 
   ipcMain.handle(IPC.selfsteerRestart, (): void => {
-    app.relaunch()
-    app.exit(0)
+    if (app.isPackaged) {
+      app.relaunch()
+      app.exit(0)
+    } else {
+      // Dev: app.relaunch() würde den extern laufenden Vite-Dev-Server verwaisen → weißer Screen.
+      // Renderer neu laden genügt; Main-/Preload-Änderungen restartet electron-vite selbst beim Dateiwechsel.
+      if (!window.isDestroyed()) window.webContents.reload()
+    }
   })
 
   ipcMain.handle(IPC.vaultOpenExternal, (_event, url: unknown): void => {
