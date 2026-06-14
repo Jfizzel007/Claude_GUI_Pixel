@@ -12,14 +12,15 @@ import type {
   SendOptions,
   SendResult,
   TodoItem,
-  VaultGraphData,
   ToolInfo,
   TrainingProgress,
   TrainingRequest,
   TrainingSpecialist,
   VaultChange,
   VaultFile,
-  VaultReadResult
+  VaultGraphData,
+  VaultReadResult,
+  VaultWriteResult
 } from '../shared/agent'
 
 // Sichere Bridge Haupt<->Renderer. Der Renderer bekommt KEINEN direkten ipcRenderer-/Node-Zugriff
@@ -90,6 +91,8 @@ const api: ExposedApi = {
     get: (): Promise<string> => ipcRenderer.invoke(IPC.vaultGet),
     list: (): Promise<VaultFile[]> => ipcRenderer.invoke(IPC.vaultList),
     read: (relPath: string): Promise<VaultReadResult> => ipcRenderer.invoke(IPC.vaultRead, relPath),
+    write: (relPath: string, content: string): Promise<VaultWriteResult> =>
+      ipcRenderer.invoke(IPC.vaultWrite, relPath, content),
     graph: (): Promise<VaultGraphData> => ipcRenderer.invoke(IPC.vaultGraph),
     openExternal: (url: string): Promise<void> => ipcRenderer.invoke(IPC.vaultOpenExternal, url),
     onChange: (callback: (change: VaultChange) => void): (() => void) => {

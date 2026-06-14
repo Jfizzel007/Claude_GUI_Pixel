@@ -21,6 +21,15 @@ export function GehirnView(): JSX.Element {
   // G3: Ansicht (Seiten | Graph) + Graph-Daten.
   const [view, setView] = useState<'pages' | 'graph'>('pages')
   const [graph, setGraph] = useState<VaultGraphData | null>(null)
+  // G3b: Editieren + „Merk-dir".
+  const [raw, setRaw] = useState('')
+  const [editing, setEditing] = useState(false)
+  const [draft, setDraft] = useState('')
+  const [memoOpen, setMemoOpen] = useState(false)
+  const [memoType, setMemoType] = useState<'lesson' | 'daily'>('lesson')
+  const [memoTitle, setMemoTitle] = useState('')
+  const [memoArea, setMemoArea] = useState('general')
+  const [memoText, setMemoText] = useState('')
 
   // Scroll-Reset beim Seitenwechsel.
   const contentRef = useRef<HTMLDivElement>(null)
@@ -36,6 +45,8 @@ export function GehirnView(): JSX.Element {
         const result = await window.api.vault.read(relPath)
         if (result.status === 'ok') {
           setHtml(md.render(preprocessWikilinks(result.content)))
+          setRaw(result.content)
+          setEditing(false)
           setCurrent((prev) => {
             if (pushHistory && prev && prev !== relPath) {
               setHistory((h) => [...h, prev])
@@ -185,6 +196,68 @@ export function GehirnView(): JSX.Element {
     // Alle anderen Schemas (file://, mailto:, etc.) ignorieren — kein Navigieren.
   }
 
+  /** G3b: aktuelle Seite bearbeiten. */
+  function startEdit(): void {
+    setDraft(raw)
+    setEditing(true)
+  }
+  async function saveEdit(): Promise<void> {
+    const res = await window.api.vault.write(current, draft)
+    if (res.status === 'ok') {
+      setEditing(false)
+      await open(current, false)
+    } else {
+      setNotice(`Speichern fehlgeschlagen: ${res.message}`)
+    }
+  }
+
+  /** slug aus Titel (Umlaute → ascii, Rest → kebab). */
+  function slugify(s: string): string {
+    return s
+      .toLowerCase()
+      .replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 60)
+  }
+
+  /** G3b: „Merk-dir" — neue Lesson oder Eintrag in die heutige Daily Note. */
+  async function saveMemo(): Promise<void> {
+    const text = memoText.trim()
+    if (!text) return
+    const today = new Date().toISOString().slice(0, 10)
+    let relPath: string
+    let content: string
+    if (memoType === 'lesson') {
+      const title = memoTitle.trim()
+      if (!title) {
+        setNotice('Bitte einen Titel für die Lesson angeben.')
+        return
+      }
+      relPath = `lessons/${slugify(title) || 'lesson'}.md`
+      content = `---\narea: ${memoArea}\ntags: []\n---\n\n# ${title}\n\n${text}\n`
+    } else {
+      relPath = `daily/${today}.md`
+      const existing = await window.api.vault.read(relPath)
+      content =
+        existing.status === 'ok'
+          ? existing.content.replace(/\s*$/, '') + `\n- ${text}\n`
+          : `---\narea: general\ntags: [daily]\n---\n\n# Daily — ${today}\n\n## Notizen\n- ${text}\n`
+    }
+    const res = await window.api.vault.write(relPath, content)
+    if (res.status === 'ok') {
+      setMemoOpen(false)
+      setMemoTitle('')
+      setMemoText('')
+      const list = await window.api.vault.list()
+      setFiles(list)
+      setView('pages')
+      await open(res.path, false)
+    } else {
+      setNotice(`Merken fehlgeschlagen: ${res.message}`)
+    }
+  }
+
   // Dateien nach Ordner gruppieren.
   const grouped = useMemo(() => {
     const map = new Map<string, VaultFile[]>()
@@ -230,6 +303,21 @@ export function GehirnView(): JSX.Element {
           {current || '—'}
         </span>
         {loading && <span className="gehirn__loading">Lade…</span>}
+        {view === 'pages' && current && !editing && (
+          <button type="button" className="gehirn__act-btn" onClick={startEdit} title="Diese Seite bearbeiten">
+            ✏️ Bearbeiten
+          </button>
+        )}
+        {view === 'pages' && (
+          <button
+            type="button"
+            className="gehirn__act-btn"
+            onClick={() => setMemoOpen((v) => !v)}
+            title="Schnell etwas merken (Lesson / Daily Note)"
+          >
+            ✎ Merk-dir
+          </button>
+        )}
         <div className="gehirn__viewtoggle">
           <button
             type="button"
@@ -260,6 +348,57 @@ export function GehirnView(): JSX.Element {
           >
             ×
           </button>
+        </div>
+      )}
+
+      {/* G3b: Merk-dir-Panel */}
+      {memoOpen && (
+        <div className="gehirn__memo">
+          <div className="gehirn__memo-row">
+            <select
+              className="gehirn__memo-select"
+              value={memoType}
+              onChange={(e) => setMemoType(e.target.value as 'lesson' | 'daily')}
+            >
+              <option value="lesson">Lesson</option>
+              <option value="daily">Daily Note (heute)</option>
+            </select>
+            {memoType === 'lesson' && (
+              <>
+                <input
+                  className="gehirn__memo-input"
+                  placeholder="Titel der Lesson"
+                  value={memoTitle}
+                  onChange={(e) => setMemoTitle(e.target.value)}
+                />
+                <select
+                  className="gehirn__memo-select"
+                  value={memoArea}
+                  onChange={(e) => setMemoArea(e.target.value)}
+                >
+                  {['ui', 'engine', 'art', 'training', 'infra', 'general'].map((a) => (
+                    <option key={a} value={a}>
+                      {a}
+                    </option>
+                  ))}
+                </select>
+              </>
+            )}
+          </div>
+          <textarea
+            className="gehirn__memo-text"
+            placeholder={memoType === 'lesson' ? 'Erkenntnis / Inhalt…' : 'Notiz für heute…'}
+            value={memoText}
+            onChange={(e) => setMemoText(e.target.value)}
+          />
+          <div className="gehirn__memo-actions">
+            <button type="button" className="gehirn__act-btn gehirn__act-btn--primary" onClick={() => void saveMemo()}>
+              Merken
+            </button>
+            <button type="button" className="gehirn__act-btn" onClick={() => setMemoOpen(false)}>
+              Abbrechen
+            </button>
+          </div>
         </div>
       )}
 
@@ -342,14 +481,37 @@ export function GehirnView(): JSX.Element {
           ))}
         </nav>
 
-        {/* Markdown-Inhalt */}
-        <div
-          ref={contentRef}
-          className="gehirn__content"
-          // eslint-disable-next-line react/no-danger
-          dangerouslySetInnerHTML={{ __html: html }}
-          onClick={handleLinkClick}
-        />
+        {/* Markdown-Inhalt oder Editor */}
+        {editing ? (
+          <div className="gehirn__editor">
+            <textarea
+              className="gehirn__editor-area"
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              spellCheck={false}
+            />
+            <div className="gehirn__editor-actions">
+              <button
+                type="button"
+                className="gehirn__act-btn gehirn__act-btn--primary"
+                onClick={() => void saveEdit()}
+              >
+                Speichern
+              </button>
+              <button type="button" className="gehirn__act-btn" onClick={() => setEditing(false)}>
+                Abbrechen
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div
+            ref={contentRef}
+            className="gehirn__content"
+            // eslint-disable-next-line react/no-danger
+            dangerouslySetInnerHTML={{ __html: html }}
+            onClick={handleLinkClick}
+          />
+        )}
       </div>
       )}
     </div>

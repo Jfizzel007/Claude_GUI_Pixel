@@ -1390,6 +1390,101 @@ body {
   color: var(--muted);
 }
 
+/* G3b: Aktions-Buttons (Bearbeiten/Merk-dir/Speichern) */
+.gehirn__act-btn {
+  font-family: var(--font-ui);
+  font-size: 12px;
+  padding: 3px 10px;
+  cursor: pointer;
+  color: var(--text);
+  background: var(--panel);
+  border: var(--ow) solid var(--outline);
+  border-radius: 6px;
+  white-space: nowrap;
+}
+.gehirn__act-btn:hover {
+  border-color: var(--c-cyan);
+}
+.gehirn__act-btn--primary {
+  background: color-mix(in srgb, var(--c-cyan) 28%, var(--panel));
+  border-color: var(--c-cyan);
+  font-weight: 700;
+}
+
+/* G3b: Merk-dir-Panel */
+.gehirn__memo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  background: var(--panel2);
+  border-bottom: var(--ow) solid var(--outline);
+  flex-shrink: 0;
+}
+.gehirn__memo-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.gehirn__memo-select,
+.gehirn__memo-input {
+  font-family: var(--font-ui);
+  font-size: 12px;
+  padding: 4px 8px;
+  color: var(--text);
+  background: var(--panel);
+  border: var(--ow) solid var(--outline);
+  border-radius: 6px;
+}
+.gehirn__memo-input {
+  flex: 1;
+  min-width: 160px;
+}
+.gehirn__memo-text {
+  min-height: 64px;
+  resize: vertical;
+  font-family: var(--font-ui);
+  font-size: 13px;
+  padding: 8px;
+  color: var(--text);
+  background: var(--panel);
+  border: var(--ow) solid var(--outline);
+  border-radius: 6px;
+}
+.gehirn__memo-actions {
+  display: flex;
+  gap: 8px;
+}
+
+/* G3b: In-Tab-Editor */
+.gehirn__editor {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+.gehirn__editor-area {
+  flex: 1;
+  min-height: 0;
+  resize: none;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.5;
+  padding: 12px;
+  color: var(--text);
+  background: var(--bg);
+  border: none;
+  outline: none;
+}
+.gehirn__editor-actions {
+  display: flex;
+  gap: 8px;
+  padding: 8px 12px;
+  border-top: var(--ow) solid var(--outline);
+  background: var(--panel2);
+  flex-shrink: 0;
+}
+
 .gehirn__nav {
   overflow-y: auto;
   border-right: var(--ow) solid var(--outline);

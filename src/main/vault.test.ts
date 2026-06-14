@@ -7,7 +7,8 @@ import {
   parseArea,
   parseTitle,
   extractWikilinkTargets,
-  buildVaultGraph
+  buildVaultGraph,
+  writeVaultFile
 } from './vault'
 
 // resolveVaultPath tests — nur Pure-Logik, kein Dateisystem nötig.
@@ -106,5 +107,26 @@ describe('buildVaultGraph (Dateisystem)', () => {
     // index, a, b haben alle degree 2 → Tie-Break alphabetisch nach id
     expect(g.insights.hubs[0].id).toBe('decisions/a.md')
     expect(g.insights.hubs[0].degree).toBe(2)
+  })
+})
+
+describe('writeVaultFile (G3b)', () => {
+  let dir = ''
+  afterEach(() => {
+    if (dir) fs.rmSync(dir, { recursive: true, force: true })
+    dir = ''
+  })
+
+  it('schreibt eine .md-Datei (legt Ordner an) und liefert den Relativpfad', () => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cgp-write-'))
+    const res = writeVaultFile(dir, 'lessons/neu.md', '# Neu\nInhalt')
+    expect(res).toEqual({ status: 'ok', path: 'lessons/neu.md' })
+    expect(fs.readFileSync(path.join(dir, 'lessons', 'neu.md'), 'utf8')).toBe('# Neu\nInhalt')
+  })
+
+  it('verweigert Path-Traversal (../) und Nicht-.md', () => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cgp-write-'))
+    expect(writeVaultFile(dir, '../escape.md', 'x').status).toBe('error')
+    expect(writeVaultFile(dir, 'notes.txt', 'x').status).toBe('error')
   })
 })

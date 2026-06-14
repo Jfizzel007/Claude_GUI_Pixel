@@ -16,13 +16,14 @@ import type {
   ToolInfo,
   VaultFile,
   VaultGraphData,
-  VaultReadResult
+  VaultReadResult,
+  VaultWriteResult
 } from '../shared/agent'
 import type { CanUseTool, PermissionResult } from '@anthropic-ai/claude-agent-sdk'
 import { runQuery } from './agent'
 import { listAgents, listSkills, loadAgentDefinition } from './catalog'
 import { readTodos, writeTodos, readNote, writeNote } from './notes'
-import { buildVaultGraph, listMarkdownFiles, readVaultFile } from './vault'
+import { buildVaultGraph, listMarkdownFiles, readVaultFile, writeVaultFile } from './vault'
 import { createVaultWatcher } from './vault-watcher'
 import { listTrainingSpecialists, readProgress, readRequest, writeRequest } from './training'
 import type { TodoItem, TrainingProgress, TrainingRequest, TrainingSpecialist, VaultChange } from '../shared/agent'
@@ -340,6 +341,16 @@ export function registerAgentIpc(window: BrowserWindow): void {
   ipcMain.handle(IPC.vaultGraph, (): VaultGraphData => {
     const empty: VaultGraphData = { nodes: [], edges: [], insights: { isolated: [], hubs: [], brokenLinks: 0 } }
     return currentVault ? buildVaultGraph(currentVault) : empty
+  })
+
+  ipcMain.handle(IPC.vaultWrite, (_event, relPath: unknown, content: unknown): VaultWriteResult => {
+    if (typeof relPath !== 'string' || typeof content !== 'string') {
+      return { status: 'error', message: 'Ungültige Argumente.' }
+    }
+    if (!currentVault) {
+      return { status: 'error', message: 'Kein Vault gewählt.' }
+    }
+    return writeVaultFile(currentVault, relPath, content)
   })
 
   ipcMain.handle(IPC.vaultOpenExternal, (_event, url: unknown): void => {

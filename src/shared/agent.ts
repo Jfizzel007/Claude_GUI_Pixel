@@ -210,6 +210,11 @@ export type VaultReadResult =
   | { status: 'ok'; content: string }
   | { status: 'error'; message: string }
 
+/** Ergebnis eines vault:write-Aufrufs (G3: Editieren / „Merk-dir"). */
+export type VaultWriteResult =
+  | { status: 'ok'; path: string }
+  | { status: 'error'; message: string }
+
 /** Ein Knoten im Vault-Graph (G3): eine .md-Seite. `area` aus Frontmatter, `dir` = Ordner/Typ. */
 export interface VaultNode {
   id: string // POSIX-Relativpfad (= VaultFile.path)
@@ -242,6 +247,8 @@ export interface VaultApi {
   get: () => Promise<string>
   list: () => Promise<VaultFile[]>
   read: (relPath: string) => Promise<VaultReadResult>
+  /** G3: Datei schreiben/anlegen (pfadsicher, nur .md innerhalb der Wurzel). */
+  write: (relPath: string, content: string) => Promise<VaultWriteResult>
   graph: () => Promise<VaultGraphData> // G3: Knoten + Wikilink-Kanten + Insights
   openExternal: (url: string) => Promise<void>
   /** Abonniert Vault-Dateiänderungen (add/change/unlink). Gibt Unsubscribe zurück. */
@@ -338,6 +345,7 @@ export const IPC = {
   vaultGet: 'vault:get',
   vaultList: 'vault:list',
   vaultRead: 'vault:read',
+  vaultWrite: 'vault:write',
   vaultGraph: 'vault:graph',
   vaultOpenExternal: 'vault:open-external',
   vaultChanged: 'vault:changed',
