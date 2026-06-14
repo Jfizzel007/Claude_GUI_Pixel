@@ -304,6 +304,40 @@ export interface TrainingApi {
   getRequest: (name: string) => Promise<TrainingRequest | null>
 }
 
+// ---- Self-Steering (G5.1) ----------------------------------------------------
+
+/** Ergebnis von `selfsteer.start` (Builder-Lauf im Worktree fertig). */
+export type SelfSteerStartResult =
+  | { status: 'committed' | 'nochange' | 'aborted' }
+  | { status: 'busy' | 'dirty' | 'norepo' | 'error'; message?: string }
+
+/** Ergebnis des Gates (verify + build im Worktree). */
+export interface GateResult {
+  ok: boolean
+}
+
+/** Ergebnis von `selfsteer.apply` (Merge → main + Push). */
+export type ApplyResultMsg =
+  | { status: 'applied'; pushed: boolean }
+  | { status: 'error'; message: string }
+
+/** Live-Events des Self-Steering-Laufs (eigener Kanal): Builder-Events + Gate-Ausgabe + Phasen. */
+export type SelfSteerEvent =
+  | { kind: 'agent'; event: AgentEvent }
+  | { kind: 'gate'; text: string }
+  | { kind: 'phase'; phase: string }
+
+/** Self-Steering-API (G5.1): die App ändert ihren eigenen Code isoliert + mit Freigabe. */
+export interface SelfSteerApi {
+  start: (task: string) => Promise<SelfSteerStartResult> // Worktree + Builder-Lauf + commit
+  gate: () => Promise<GateResult> // npm run verify + build im Worktree
+  diff: () => Promise<string> // unified diff main..branch
+  apply: () => Promise<ApplyResultMsg> // merge → main + push + cleanup
+  discard: () => Promise<void> // Worktree + Branch verwerfen (main makellos)
+  restart: () => Promise<void> // app.relaunch()
+  onEvent: (cb: (e: SelfSteerEvent) => void) => () => void
+}
+
 export interface ExposedApi {
   agent: AgentApi
   folder: FolderApi
@@ -314,6 +348,7 @@ export interface ExposedApi {
   notes: NotesApi
   vault: VaultApi
   training: TrainingApi
+  selfsteer: SelfSteerApi
 }
 
 /** IPC-Kanalnamen zentral — main und preload teilen sie, kein Vertippen. */
@@ -355,5 +390,12 @@ export const IPC = {
   trainingOpenFolder: 'training:openFolder',
   trainingPickFiles: 'training:pickFiles',
   trainingSaveRequest: 'training:saveRequest',
-  trainingGetRequest: 'training:getRequest'
+  trainingGetRequest: 'training:getRequest',
+  selfsteerStart: 'selfsteer:start',
+  selfsteerGate: 'selfsteer:gate',
+  selfsteerDiff: 'selfsteer:diff',
+  selfsteerApply: 'selfsteer:apply',
+  selfsteerDiscard: 'selfsteer:discard',
+  selfsteerRestart: 'selfsteer:restart',
+  selfsteerEvent: 'selfsteer:event'
 } as const

@@ -1,5 +1,6 @@
 // OS-Weiche — die EINZIGE erlaubte Stelle im Code für direkte OS-Abfragen (process.platform).
 // Überall sonst verboten und per Gate 0.4 (grep) erzwungen (siehe CLAUDE.md / spec.md).
+import * as fs from 'fs'
 //
 // Aufbau bewusst zweigeteilt:
 //   1. Reine Entscheidungsfunktionen (Plattform als Parameter) -> für BEIDE OS-Zweige
@@ -33,4 +34,13 @@ export function getShell(): string {
 /** System-Wurzel für die aktuelle Plattform (Startpunkt der Ordnerwahl). */
 export function getSystemRoot(): string {
   return systemRootForPlatform(currentPlatform)
+}
+
+/**
+ * G5 (Self-Steering): `node_modules` in einen Git-Worktree teilen, damit das Gate dort ohne
+ * `npm install` läuft. Windows → Verzeichnis-**Junction** (kein Admin nötig), POSIX → Symlink.
+ * Node bildet `'junction'` plattformgerecht ab (Junction auf Windows, Symlink auf POSIX).
+ */
+export function linkNodeModules(target: string, link: string): void {
+  fs.symlinkSync(target, link, 'junction')
 }

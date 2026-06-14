@@ -1,0 +1,138 @@
+// G5.1 Self-Steering: die App ändert ihren EIGENEN Code in einem isolierten Git-Worktree.
+// Ablauf: prepareWorktree → (Agent editiert via runQuery, cwd=Worktree) → commitWorktree → runGate
+// → getDiff → User-Freigabe → applyChange (merge→main+push) ODER discard. main bleibt bis zur Freigabe unberührt.
+// Reine Helfer (slugify/branchName) sind vitest-testbar; git/spawn-Wrapper kapseln die Seiteneffekte.
+// KEIN electron-Import (ipc.ts reicht den Repo-Pfad rein).
+import { spawn, spawnSync } from 'child_process'
+import * as fs from 'fs'
+import * as os from 'os'
+import * as path from 'path'
+import { linkNodeModules } from './platform'
+
+/** Branch-/Ordner-Slug aus einer Aufgabenbeschreibung (Umlaute → ascii, Rest → kebab). */
+export function slugify(s: string): string {
+  return (
+    s
+      .toLowerCase()
+      .replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 40) || 'task'
+  )
+}
+
+/** Eindeutiger Branch-Name für einen Self-Steering-Lauf. */
+export function branchName(task: string, id: string): string {
+  return `self-steer/${slugify(task)}-${id}`
+}
+
+function git(repo: string, args: string[]): { ok: boolean; out: string; err: string } {
+  const r = spawnSync('git', ['-C', repo, ...args], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
+  return { ok: r.status === 0, out: r.stdout ?? '', err: r.stderr ?? '' }
+}
+
+/** Ist der Arbeitsbaum sauber (keine uncommitteten Änderungen)? Guard vor dem Worktree-Lauf. */
+export function isClean(repo: string): boolean {
+  const r = git(repo, ['status', '--porcelain'])
+  return r.ok && r.out.trim() === ''
+}
+
+export interface Worktree {
+  dir: string
+  branch: string
+}
+
+/**
+ * Legt einen isolierten Worktree (+ Branch aus dem aktuellen HEAD) an und teilt node_modules per
+ * Junction/Symlink (damit das Gate dort läuft). Wirft bei Fehler.
+ */
+export function prepareWorktree(repo: string, task: string, id: string): Worktree {
+  const branch = branchName(task, id)
+  const dir = path.join(os.tmpdir(), 'cgp-selfsteer', `${slugify(task)}-${id}`)
+  fs.rmSync(dir, { recursive: true, force: true })
+  fs.mkdirSync(path.dirname(dir), { recursive: true })
+  const add = git(repo, ['worktree', 'add', dir, '-b', branch])
+  if (!add.ok) throw new Error('git worktree add fehlgeschlagen: ' + (add.err || add.out))
+  // node_modules teilen — Gate (verify/build) braucht die Deps, der Worktree hat sie nicht.
+  try {
+    linkNodeModules(path.join(repo, 'node_modules'), path.join(dir, 'node_modules'))
+  } catch {
+    // Wenn das Linken scheitert, meldet das Gate später den fehlenden Dep-Fehler.
+  }
+  return { dir, branch }
+}
+
+/** Committet alle Änderungen im Worktree. false = nichts zu committen (Agent hat nichts geändert). */
+export function commitWorktree(dir: string, msg: string): boolean {
+  git(dir, ['add', '-A'])
+  const r = git(dir, ['commit', '-m', msg])
+  return r.ok
+}
+
+/** Unified-Diff der Branch-Änderungen gegen die Basis (default `main`). */
+export function getDiff(repo: string, branch: string, baseBranch = 'main'): string {
+  return git(repo, ['diff', `${baseBranch}..${branch}`]).out
+}
+
+export interface ApplyResult {
+  merged: boolean
+  pushed: boolean
+  err: string
+}
+
+/**
+ * Übernimmt den Branch nach `main` (im Live-Repo), pusht (Backup) und räumt Worktree + Branch auf.
+ * Reihenfolge: merge → push → worktree remove → branch -d (Worktree muss vor branch -d weg sein).
+ */
+export function applyChange(repo: string, branch: string, dir: string, msg: string): ApplyResult {
+  const m = git(repo, ['merge', '--no-ff', branch, '-m', msg])
+  if (!m.ok) return { merged: false, pushed: false, err: m.err || m.out }
+  const p = git(repo, ['push'])
+  git(repo, ['worktree', 'remove', '--force', dir])
+  git(repo, ['branch', '-d', branch])
+  return { merged: true, pushed: p.ok, err: p.ok ? '' : p.err }
+}
+
+/** Verwirft den Lauf: Worktree + Branch löschen. `main` bleibt unberührt (voller Rollback). */
+export function discard(repo: string, dir: string, branch: string): void {
+  git(repo, ['worktree', 'remove', '--force', dir])
+  git(repo, ['branch', '-D', branch])
+}
+
+/**
+ * Führt das Gate im Worktree aus: `npm run verify` → (bei Erfolg) `npm run build`. Streamt Ausgabe
+ * an `onOutput`. Auf Windows via `shell:true`, damit `npm.cmd` aufgelöst wird.
+ */
+export function runGate(dir: string, onOutput: (s: string) => void): Promise<{ ok: boolean }> {
+  const steps = [
+    ['run', 'verify'],
+    ['run', 'build']
+  ]
+  return new Promise((resolve) => {
+    let i = 0
+    const next = (): void => {
+      if (i >= steps.length) {
+        onOutput('\n✓ Gate grün (verify + build)\n')
+        resolve({ ok: true })
+        return
+      }
+      const step = steps[i++]
+      onOutput(`\n$ npm ${step.join(' ')}\n`)
+      const p = spawn('npm', step, { cwd: dir, shell: true })
+      p.stdout.on('data', (d) => onOutput(d.toString()))
+      p.stderr.on('data', (d) => onOutput(d.toString()))
+      p.on('close', (code) => {
+        if (code === 0) next()
+        else {
+          onOutput(`\n✖ Fehlgeschlagen (exit ${code}) bei: npm ${step.join(' ')}\n`)
+          resolve({ ok: false })
+        }
+      })
+      p.on('error', (e) => {
+        onOutput(`\nFehler beim Start: ${e.message}\n`)
+        resolve({ ok: false })
+      })
+    }
+    next()
+  })
+}

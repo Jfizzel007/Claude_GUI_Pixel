@@ -10,6 +10,7 @@ export type Tab =
   | 'todos'
   | 'notizen'
   | 'training'
+  | 'selfsteer'
 
 export interface TabInfo {
   id: Tab
@@ -28,7 +29,8 @@ export const TABS: TabInfo[] = [
   { id: 'ordner', label: 'Ordner', icon: '📁', soon: 'Ordner-Verwaltung — die Ordnerwahl ist schon im Dashboard-Kopf' },
   { id: 'todos', label: 'TODOs', icon: '☑' },
   { id: 'notizen', label: 'Notizen', icon: '✎' },
-  { id: 'training', label: 'Training', icon: '★' }
+  { id: 'training', label: 'Training', icon: '★' },
+  { id: 'selfsteer', label: 'Self-Steering', icon: '🔧' }
 ]
 
 export type ThemeName = 'chunky' | 'milady' | 'pastell' | 'minimal'

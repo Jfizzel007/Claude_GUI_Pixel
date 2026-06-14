@@ -6,11 +6,15 @@ import type { BrowserWindow } from 'electron'
 import { BUILTIN_TOOLS, IPC } from '../shared/agent'
 import type {
   AgentEvent,
+  ApplyResultMsg,
   CatalogEntry,
   ChooseFolderResult,
+  GateResult,
   PermissionDecision,
   PermissionMode,
   PermissionRequest,
+  SelfSteerEvent,
+  SelfSteerStartResult,
   SendOptions,
   SendResult,
   ToolInfo,
@@ -24,6 +28,7 @@ import { runQuery } from './agent'
 import { listAgents, listSkills, loadAgentDefinition } from './catalog'
 import { readTodos, writeTodos, readNote, writeNote } from './notes'
 import { buildVaultGraph, listMarkdownFiles, readVaultFile, writeVaultFile } from './vault'
+import * as selfsteer from './selfsteer'
 import { createVaultWatcher } from './vault-watcher'
 import { listTrainingSpecialists, readProgress, readRequest, writeRequest } from './training'
 import type { TodoItem, TrainingProgress, TrainingRequest, TrainingSpecialist, VaultChange } from '../shared/agent'
@@ -57,6 +62,22 @@ function readAppBrainCore(): string {
   }
   return ''
 }
+
+// G5: Wurzel des EIGENEN App-Repos (für Self-Steering). Kandidaten wie oben; muss package.json + .git haben.
+function appRepoRoot(): string | null {
+  const candidates = [app.getAppPath(), path.join(__dirname, '..', '..'), process.cwd()]
+  for (const c of candidates) {
+    try {
+      if (fs.existsSync(path.join(c, 'package.json')) && fs.existsSync(path.join(c, '.git'))) return c
+    } catch {
+      // nächster Kandidat
+    }
+  }
+  return null
+}
+
+// G5: aktiver Self-Steering-Lauf (ein Worktree zur Zeit). null = keiner.
+let selfSteer: { repo: string; dir: string; branch: string; task: string } | null = null
 
 // 4.1: Vault-Wurzel — wird persistent in userData/vault-path.txt gespeichert.
 let currentVault = ''
@@ -370,6 +391,104 @@ export function registerAgentIpc(window: BrowserWindow): void {
       return { status: 'error', message: 'Kein Vault gewählt.' }
     }
     return writeVaultFile(currentVault, relPath, content)
+  })
+
+  // ── G5.1 Self-Steering: App ändert eigenen Code isoliert (Worktree) + Freigabe ──
+  const sendSelfSteer = (e: SelfSteerEvent): void => {
+    if (!window.isDestroyed()) window.webContents.send(IPC.selfsteerEvent, e)
+  }
+
+  ipcMain.handle(IPC.selfsteerStart, async (_event, task: unknown): Promise<SelfSteerStartResult> => {
+    if (typeof task !== 'string' || task.trim() === '') return { status: 'error', message: 'Leere Aufgabe.' }
+    if (current) return { status: 'busy' }
+    const repo = appRepoRoot()
+    if (!repo) return { status: 'norepo', message: 'App-Repo (mit .git) nicht gefunden.' }
+    if (!selfsteer.isClean(repo)) {
+      return { status: 'dirty', message: 'Der Live-Ordner hat uncommittete Änderungen — erst committen/stashen.' }
+    }
+    const id = Date.now().toString(36).slice(-6)
+    let wt: { dir: string; branch: string }
+    try {
+      wt = selfsteer.prepareWorktree(repo, task, id)
+    } catch (e) {
+      return { status: 'error', message: e instanceof Error ? e.message : String(e) }
+    }
+    selfSteer = { repo, dir: wt.dir, branch: wt.branch, task }
+
+    const session: Session = { abort: new AbortController(), stopped: false }
+    current = session
+    sendSelfSteer({ kind: 'phase', phase: 'running' })
+
+    const builder = loadAgentDefinition(app.getPath('home'), repo, 'builder')
+    const preamble =
+      'Du arbeitest im SELF-STEERING-Modus an deinem EIGENEN Code (Git-Worktree, cwd). Mach NUR die ' +
+      'folgende Aufgabe — chirurgisch + minimal, im Stil der Codebase. Lies bei Bedarf ' +
+      '`app-brain/architecture.md` + `CLAUDE.md`. Fasse KEINE Secrets an (`.env*`, `.mcp.json`). Du darfst ' +
+      '`npm run verify` zur Selbstkontrolle ausführen. Committe NICHT (das übernimmt das System).\n\nAUFGABE:\n' +
+      task
+
+    // Permissiv: im isolierten Worktree ohne Prompts arbeiten (bypassPermissions ruft canUseTool nicht).
+    const allowAll: CanUseTool = (_t, input) => Promise.resolve({ behavior: 'allow', updatedInput: input })
+    try {
+      await runQuery(preamble, {
+        onEvent: (event) => {
+          if (!session.stopped) sendSelfSteer({ kind: 'agent', event })
+        },
+        abortController: session.abort,
+        cwd: wt.dir,
+        permissionMode: 'bypassPermissions',
+        canUseTool: allowAll,
+        disabledTools: [],
+        agent: builder ?? undefined,
+        appBrainCore: readAppBrainCore()
+      })
+    } finally {
+      session.abort.abort()
+      if (current === session) current = null
+    }
+
+    if (session.stopped) {
+      selfsteer.discard(repo, wt.dir, wt.branch)
+      selfSteer = null
+      return { status: 'aborted' }
+    }
+    const changed = selfsteer.commitWorktree(wt.dir, `self-steer: ${task.slice(0, 72)}`)
+    sendSelfSteer({ kind: 'phase', phase: changed ? 'committed' : 'nochange' })
+    return { status: changed ? 'committed' : 'nochange' }
+  })
+
+  ipcMain.handle(IPC.selfsteerGate, async (): Promise<GateResult> => {
+    if (!selfSteer) return { ok: false }
+    return selfsteer.runGate(selfSteer.dir, (text) => sendSelfSteer({ kind: 'gate', text }))
+  })
+
+  ipcMain.handle(IPC.selfsteerDiff, (): string =>
+    selfSteer ? selfsteer.getDiff(selfSteer.repo, selfSteer.branch) : ''
+  )
+
+  ipcMain.handle(IPC.selfsteerApply, (): ApplyResultMsg => {
+    if (!selfSteer) return { status: 'error', message: 'Kein aktiver Lauf.' }
+    const res = selfsteer.applyChange(
+      selfSteer.repo,
+      selfSteer.branch,
+      selfSteer.dir,
+      `self-steer: ${selfSteer.task.slice(0, 72)}`
+    )
+    if (!res.merged) return { status: 'error', message: res.err }
+    selfSteer = null
+    return { status: 'applied', pushed: res.pushed }
+  })
+
+  ipcMain.handle(IPC.selfsteerDiscard, (): void => {
+    if (selfSteer) {
+      selfsteer.discard(selfSteer.repo, selfSteer.dir, selfSteer.branch)
+      selfSteer = null
+    }
+  })
+
+  ipcMain.handle(IPC.selfsteerRestart, (): void => {
+    app.relaunch()
+    app.exit(0)
   })
 
   ipcMain.handle(IPC.vaultOpenExternal, (_event, url: unknown): void => {

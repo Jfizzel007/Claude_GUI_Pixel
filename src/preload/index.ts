@@ -8,7 +8,11 @@ import type {
   ExposedApi,
   PermissionDecision,
   PermissionMode,
+  ApplyResultMsg,
+  GateResult,
   PermissionRequest,
+  SelfSteerEvent,
+  SelfSteerStartResult,
   SendOptions,
   SendResult,
   TodoItem,
@@ -122,6 +126,21 @@ const api: ExposedApi = {
       ipcRenderer.invoke(IPC.trainingSaveRequest, name, req),
     getRequest: (name: string): Promise<TrainingRequest | null> =>
       ipcRenderer.invoke(IPC.trainingGetRequest, name)
+  },
+  selfsteer: {
+    start: (task: string): Promise<SelfSteerStartResult> => ipcRenderer.invoke(IPC.selfsteerStart, task),
+    gate: (): Promise<GateResult> => ipcRenderer.invoke(IPC.selfsteerGate),
+    diff: (): Promise<string> => ipcRenderer.invoke(IPC.selfsteerDiff),
+    apply: (): Promise<ApplyResultMsg> => ipcRenderer.invoke(IPC.selfsteerApply),
+    discard: (): Promise<void> => ipcRenderer.invoke(IPC.selfsteerDiscard),
+    restart: (): Promise<void> => ipcRenderer.invoke(IPC.selfsteerRestart),
+    onEvent: (callback: (e: SelfSteerEvent) => void): (() => void) => {
+      const listener = (_event: IpcRendererEvent, payload: SelfSteerEvent): void => callback(payload)
+      ipcRenderer.on(IPC.selfsteerEvent, listener)
+      return () => {
+        ipcRenderer.removeListener(IPC.selfsteerEvent, listener)
+      }
+    }
   }
 }
 
