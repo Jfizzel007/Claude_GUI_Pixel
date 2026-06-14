@@ -2,6 +2,18 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-14 — Gehirn-Recherche + Architektur-Entscheidung 🧠
+- Recherchiert (User-Vorbilder): **llm_wiki** (nashsu, Hauptvorbild), **ECC** (affaan-m),
+  Video **„Obsidian + Claude Code: zweites Gehirn"** (Ivanov, via `/watch` analysiert).
+- **Entscheidung** [[decisions/gehirn-architektur]]: zweischichtig (zentrales Selbst-Gehirn +
+  Projekt-Gehirn), Markdown+Wikilinks, **Retrieval statt Voll-Dump**, selbst-pflegend; Roadmap G1–G5,
+  Self-Steering = Finale ([[self-steering-gui-endstate]]). Quellen: [[sources/llm-wiki]] ·
+  [[sources/ecc-agent-os]] · [[sources/obsidian-zweites-gehirn-video]].
+- Befund: unser `vault/` ist **schon llm_wiki-förmig** (purpose/schema/index/log + decisions/lessons/
+  sources/concepts + Wikilinks) → ~60% fertig; wir evolvieren statt neu zu bauen.
+- Auch in M3/M4-Buchhaltung: davor 3.x-Feintuning erledigt (Modell/Thinking/Effort-Regler +
+  Ordner-Verwaltung; pixellab-meister-Agent + Vollbild-Hintergrund).
+
 ## 2026-06-14 — M5 fertig: Char-1 voll animiert · 5.4 Sprechblasen · PixelLab-Hintergrund 🔥
 - **5.3 [x]** Char-1 voll animiert: 49-Frame-Sheet (4704×96) via PixelLab `animate_character`,
   7 Zustände mit Aktionen (idle/think Hand-an-Wange+blinzeln/read Buch/write Block/tool

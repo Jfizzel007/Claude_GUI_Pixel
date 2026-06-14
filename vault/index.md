@@ -16,6 +16,7 @@ Einstiegspunkt in den Vault. Hier die wichtigsten Seiten verlinken und aktuell h
 - [[decisions/design-richtung-vier-themes]] — alle 4 Design-Richtungen als umschaltbare Themes (Wähler unten links); Token-Blaupause für 2.2
 - [[decisions/charakter-assets-nach-training]] — Charakter-1-Figur (5.3) + Sprechblasen (5.4) zurückgestellt; Platzhalter bleibt, echte Figur nach M6 via trainiertem Aseprite-Agent (6.3)
 - [[decisions/training-xp-konzept]] — XP/Training festgezogen: Score = objektiv + Judge (Doer≠Judge); Level = rollendes Fenster (kann sinken); Gehirn in ~/.claude/training/; Inflations-Schutz
+- [[decisions/gehirn-architektur]] — **Gehirn-Plan**: zweischichtig (zentrales Selbst-Gehirn + Projekt-Gehirn), Markdown+Wikilinks, **Retrieval statt Voll-Dump**, selbst-pflegend; Vorbild llm_wiki + ECC + Video; Roadmap G1–G5 (Self-Steering = Finale)
 
 ## Lessons Learned
 <!-- entstehen ab der ersten Arbeitssession; mit area: ui|engine|art|training|infra|general -->
@@ -50,6 +51,9 @@ Einstiegspunkt in den Vault. Hier die wichtigsten Seiten verlinken und aktuell h
 - [[concepts/xp-training-loop]] — Training/XP: Eval-Schleife, ehrliche Grenzen, Inflations-Schutz
 
 ## Sources
+- [[sources/llm-wiki]] — `area: engine` · Hauptvorbild Gehirn: Karpathy-Wiki, raw→wiki→schema, Mehrphasen-Retrieval + Graph/Insights, MCP; Stack ≈ unserer
+- [[sources/ecc-agent-os]] — `area: engine` · geschichtetes Wissen (Rules/Instincts/Skills/Agents), Continuous Learning, Kontext-Disziplin
+- [[sources/obsidian-zweites-gehirn-video]] — `area: engine` · PARA-Vault als zweites Gehirn, Daily Notes, „merk-dir"-Gewohnheit, Graph mit Ordner-Farben
 - [[sources/pixellab-api-reference]] — **Gehirn des `pixellab-meister`**: komplette PixelLab-Referenz (REST 8 Endpunkte + alle MCP-Tools, Enums, Rezepte, Gelerntes)
 - [[sources/pi-emote]] — Vorbild Pixel-Charakter auf Agent-Events
 - [[sources/hermes-agent]] — Vorbild Agent-Desktop (Skills, Delegation, Sandboxing)
