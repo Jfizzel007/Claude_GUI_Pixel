@@ -27,5 +27,5 @@
 
 ## Noch offen (Gehirn-Roadmap, siehe `vault/decisions/gehirn-architektur.md`)
 - **G4** (dieses): zentrales Selbst-Gehirn (`app-brain/`) — gerade im Aufbau.
-- **G5 Self-Steering:** die GUI wartet/erweitert sich selbst (Finale). Sprechblasen-Feinschliff, M7 CachyOS.
+- **G5 Self-Steering:** die GUI wartet/erweitert sich selbst (Finale). **G5.3 Auto-Anwenden aktiv** (Opt-in, Schutzrail E2E bestanden). Sprechblasen-Feinschliff, M7 CachyOS.
 Verknüpft: [[app-brain/core]] · [[app-brain/architecture]]
