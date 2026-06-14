@@ -83,7 +83,10 @@ liest `tools:` nicht; zusätzlich greift erst der committete Branch beim Merge, 
 `parseVerdict` liest das LETZTE `VERDICT: PASS|FAIL` (advisory — User entscheidet weiter). **Verlauf** in
 `userData/self-steer-history.json` (kein Repo-Dirty), Outcome `applied`/`discarded`/`gatefail` + Urteil.
 SelfSteerView: Reviewer-Stream + Verdict-Badge + Verlauf-Liste, Flow `gate→review→diff`. +10 Tests (211 grün).
-**Offen:** Live-E2E mit Reviewer (user-getrieben) + G5.3 (mehr Autonomie).
+**Live-E2E erfolgreich** (2026-06-14, echte LLM-Calls, 64s): Builder editierte `capabilities.md` → Gate grün
+→ **Reviewer lief read-only** (nur `Read`, nie `Write`/`Edit` — assertiert) → strukturierte Befunde +
+`VERDICT: PASS` → `parseVerdict`→`pass` → Discard → `main` makellos + `node_modules/.bin` intakt.
+**Offen:** G5.3 (mehr Autonomie: Auto-Anwenden bei grünem Gate als Opt-in).
 - **G1 Fundament festziehen:** `schema.md`/`purpose.md` schärfen; Seitentyp **`entities/`** ergänzen
   (Agents/Tabs/Tools als Seiten); `sources: []`-Frontmatter-Konvention; **Daily Notes** einführen
   (`/handover` schreibt eine).

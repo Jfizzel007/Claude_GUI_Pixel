@@ -10,7 +10,9 @@ Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 - `parseVerdict` (letztes `VERDICT: PASS|FAIL`, advisory) + **Verlauf** in `userData/self-steer-history.json`
   (kein Repo-Dirty), Outcome `applied`/`discarded`/`gatefail` + Urteil. SelfSteerView: Reviewer-Stream,
   Verdict-Badge, Verlauf-Liste; Flow `gate→review→diff`. +10 Tests (211 grün), build grün, `72ca6bc` gepusht.
-- **Offen:** Live-E2E mit Reviewer (user-getrieben). Siehe [[decisions/gehirn-architektur]].
+- **Live-E2E erfolgreich** (echte LLM-Calls, 64s): Builder→Gate grün→Reviewer **read-only** (nur `Read`,
+  Write/Edit assertiert blockiert)→`VERDICT: PASS`→`parseVerdict`=`pass`→Discard→`main` makellos, `.bin` intakt.
+- **Offen:** G5.3 (mehr Autonomie). Siehe [[decisions/gehirn-architektur]].
 
 ## 2026-06-14 — Gehirn-Recherche + Architektur-Entscheidung 🧠
 - Recherchiert (User-Vorbilder): **llm_wiki** (nashsu, Hauptvorbild), **ECC** (affaan-m),
