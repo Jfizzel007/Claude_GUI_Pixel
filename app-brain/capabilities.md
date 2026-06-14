@@ -28,4 +28,6 @@
 ## Noch offen (Gehirn-Roadmap, siehe `vault/decisions/gehirn-architektur.md`)
 - **G4** (dieses): zentrales Selbst-Gehirn (`app-brain/`) — gerade im Aufbau.
 - **G5 Self-Steering:** die GUI wartet/erweitert sich selbst (Finale). **G5.3 Auto-Anwenden aktiv** (Opt-in, Schutzrail E2E bestanden). Sprechblasen-Feinschliff, M7 CachyOS.
+- **G5.1–G5.4 vollständig:** Stufen Ziel→Plan→Builder→Gate→Reviewer alle implementiert und E2E-getestet.
+- **Mehrschritt-Loop aktiv:** Self-Steering kann Ziele in eine Schrittliste zerlegen und jeden Schritt atomar umsetzen (G5.4).
 Verknüpft: [[app-brain/core]] · [[app-brain/architecture]]
