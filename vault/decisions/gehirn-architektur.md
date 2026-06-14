@@ -70,8 +70,11 @@ Staleness/Dedupe via `/dream`. (= ECC Continuous-Learning + Video-Gewohnheit + l
   vom SDK geladen). Es fehlen: Retrieval, Graph, Write-back-Aktionen, das zentrale Selbst-Gehirn.
 
 ## Roadmap (gestaffelt — Self-Steering bleibt das Finale)
-**Status 2026-06-14:** G1 ✅ · G2 ✅ · G3 ✅ · **G4 ✅** (zentrales Selbst-Gehirn `app-brain/` —
-core.md immer geladen, end-to-end verifiziert: GUI identifiziert sich selbst) · **G5 offen** (Self-Steering, Finale).
+**Status 2026-06-14:** G1 ✅ · G2 ✅ · G3 ✅ · G4 ✅ · **G5.1 gebaut** (Self-Steering sichere Basis:
+Worktree-Isolation + node_modules-Junction + Gate-Runner + Diff-Ansicht + Freigabe/Verwerfen/Neustart,
+Tab „Self-Steering"). Mechanismus verifiziert (Worktree+Junction+Gate; **kritischer Junction-Cleanup-Bug
+gefunden+gefixt** → echtes node_modules bleibt intakt); UI rendert. **Offen:** Live-E2E (echter Agent-Lauf
+über die GUI) + G5.2 (Reviewer/Verlauf) + G5.3 (mehr Autonomie).
 - **G1 Fundament festziehen:** `schema.md`/`purpose.md` schärfen; Seitentyp **`entities/`** ergänzen
   (Agents/Tabs/Tools als Seiten); `sources: []`-Frontmatter-Konvention; **Daily Notes** einführen
   (`/handover` schreibt eine).
