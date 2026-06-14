@@ -44,3 +44,18 @@ export function getSystemRoot(): string {
 export function linkNodeModules(target: string, link: string): void {
   fs.symlinkSync(target, link, 'junction')
 }
+
+/**
+ * G5: die node_modules-Junction/Symlink eines Worktrees entfernen — **ohne dem Ziel zu folgen**
+ * (sonst löscht ein anschließendes rekursives Löschen das ECHTE node_modules). Windows: `rmdirSync`
+ * entfernt nur den Reparse-Point (Junction), POSIX: `unlinkSync` entfernt den Symlink. Kein Link → no-op.
+ */
+export function unlinkNodeModules(link: string): void {
+  try {
+    fs.lstatSync(link)
+  } catch {
+    return
+  }
+  if (currentPlatform === 'win32') fs.rmdirSync(link)
+  else fs.unlinkSync(link)
+}

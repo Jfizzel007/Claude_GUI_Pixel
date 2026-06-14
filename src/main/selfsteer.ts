@@ -7,7 +7,7 @@ import { spawn, spawnSync } from 'child_process'
 import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
-import { linkNodeModules } from './platform'
+import { linkNodeModules, unlinkNodeModules } from './platform'
 
 /** Branch-/Ordner-Slug aus einer Aufgabenbeschreibung (Umlaute → ascii, Rest → kebab). */
 export function slugify(s: string): string {
@@ -49,6 +49,9 @@ export interface Worktree {
 export function prepareWorktree(repo: string, task: string, id: string): Worktree {
   const branch = branchName(task, id)
   const dir = path.join(os.tmpdir(), 'cgp-selfsteer', `${slugify(task)}-${id}`)
+  // Stale-Rest junction-SICHER löschen: erst eine evtl. node_modules-Junction trennen, sonst würde
+  // das rekursive rmSync dem Junction folgen und das ECHTE node_modules löschen.
+  unlinkNodeModules(path.join(dir, 'node_modules'))
   fs.rmSync(dir, { recursive: true, force: true })
   fs.mkdirSync(path.dirname(dir), { recursive: true })
   const add = git(repo, ['worktree', 'add', dir, '-b', branch])
@@ -74,6 +77,22 @@ export function getDiff(repo: string, branch: string, baseBranch = 'main'): stri
   return git(repo, ['diff', `${baseBranch}..${branch}`]).out
 }
 
+/**
+ * Worktree-Ordner sicher entfernen: ZUERST die node_modules-Junction trennen (sonst folgt
+ * `git worktree remove`/rmSync der Junction und löscht das ECHTE node_modules), dann den Worktree
+ * deregistrieren + Ordnerrest löschen.
+ */
+function removeWorktreeDir(repo: string, dir: string): void {
+  unlinkNodeModules(path.join(dir, 'node_modules'))
+  git(repo, ['worktree', 'remove', '--force', dir])
+  git(repo, ['worktree', 'prune'])
+  try {
+    fs.rmSync(dir, { recursive: true, force: true })
+  } catch {
+    // Rest bleibt im Temp — unkritisch.
+  }
+}
+
 export interface ApplyResult {
   merged: boolean
   pushed: boolean
@@ -88,14 +107,14 @@ export function applyChange(repo: string, branch: string, dir: string, msg: stri
   const m = git(repo, ['merge', '--no-ff', branch, '-m', msg])
   if (!m.ok) return { merged: false, pushed: false, err: m.err || m.out }
   const p = git(repo, ['push'])
-  git(repo, ['worktree', 'remove', '--force', dir])
+  removeWorktreeDir(repo, dir)
   git(repo, ['branch', '-d', branch])
   return { merged: true, pushed: p.ok, err: p.ok ? '' : p.err }
 }
 
 /** Verwirft den Lauf: Worktree + Branch löschen. `main` bleibt unberührt (voller Rollback). */
 export function discard(repo: string, dir: string, branch: string): void {
-  git(repo, ['worktree', 'remove', '--force', dir])
+  removeWorktreeDir(repo, dir)
   git(repo, ['branch', '-D', branch])
 }
 
