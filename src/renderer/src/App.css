@@ -116,8 +116,8 @@ body {
 .scenery {
   position: absolute;
   inset: 0;
-  background: url('./assets/scenery.png') no-repeat bottom center;
-  background-size: auto 240px;
+  background: url('./assets/scenery.png') no-repeat center center;
+  background-size: cover;
   image-rendering: pixelated;
   opacity: var(--scenery-op);
   pointer-events: none;

@@ -1,9 +1,21 @@
 # Hintergrundszene (scenery.png) — PixelLab-Quelle
 
-Die Boden-Streifen-Szene hinter dem Chat (`src/renderer/src/assets/scenery.png`) entstand aus
-einzeln per **PixelLab** (REST `generate-image-pixflux`, `no_background:true`, `view:"side"`)
-generierten Elementen, die `compose.py` deterministisch zu einem transparenten Streifen
-(560×120) zusammensetzt.
+## AKTIV: Vollbild-Szene (`fullscreen.png` → `scenery.png`)
+Der aktuelle Hintergrund ist eine **bildschirmfüllende** Dämmerungs-Wald-Szene (opak, 400×250),
+per **PixelLab REST `generate-image-pixflux`** in einem Wurf erzeugt (vom `pixellab-meister`-Agenten):
+`shading:"detailed shading"`, `detail:"highly detailed"`, `outline:"selective outline"`, `view:"side"`,
+`no_background:false`, `text_guidance_scale:9`. Zwei Seeds generiert, pro Drittel Kontrast (numpy)
+gemessen, die für Text ruhigere Variante gewählt → `fullscreen.png` (= `fullscreen_v2.png`;
+Alternative `fullscreen_v1.png` symmetrischer/wärmer). Auf exakt 400×250 normalisiert (sonst CSS-`cover`-Rand).
+**Einbindung** `App.css .scenery`: `no-repeat center center` + `background-size: cover` (füllt die `.stage`),
+Deckkraft je Theme `--scenery-op` (tokens.css). Lesbarkeit per PIL-Proxy (Text oben/Mitte/unten, Dark+Hell) geprüft.
+Aktiv setzen: `cp tools/scenery/fullscreen.png src/renderer/src/assets/scenery.png` (oder `fullscreen_v1.png`).
+
+## ALT/Alternative: transparenter Boden-Streifen (`compose.py`)
+Frühere Variante: einzeln per PixelLab (`no_background:true`, `view:"side"`) generierte Elemente,
+die `compose.py` deterministisch zu einem **transparenten Streifen** (560×120) zusammensetzt.
+⚠ `compose.py` ÜBERSCHREIBT `scenery.png` mit dem Streifen — nur ausführen, wenn du zurück zur
+Streifen-Variante willst (dann CSS wieder auf `no-repeat bottom center` / `background-size: auto 240px`).
 
 ## Dateien
 - `elements/*.png` — die generierten Einzel-Elemente (transparent): Hütte, Lagerfeuer,

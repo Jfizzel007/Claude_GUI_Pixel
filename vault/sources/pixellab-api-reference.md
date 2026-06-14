@@ -141,5 +141,9 @@ Treue/Transparenz messen (numpy Alpha-Anteil). Erst dann abliefern.
 - **base64-Prefix** `data:image/png;base64,` abschneiden.
 - **Character-Animation 404** „rotation image not found for direction": die (Re-)Pose/Variante war beim
   `animate_*`-Aufruf noch nicht fertig → erst `get_*` bis completed pollen, dann animieren.
+- **pixflux rundet die Größe leicht** (z. B. 400×250 angefragt → 400×248 geliefert). Vor dem Speichern
+  auf das Zielmaß normalisieren (1-px-Streifen oben in Himmel-, unten in Bodenfarbe), sonst beim
+  CSS-`cover` ein dünner Rand. Mehrere Seeds generieren + pro Drittel Kontrast (numpy std) messen →
+  die für Text ruhigste Variante wählen (oberes/mittleres Drittel niedrige std).
 
 Verknüpft: [[index]] · [[lessons/pixellab-rest-szene-elemente]] · [[lessons/aseprite-agent-ceiling-und-methodik]]
