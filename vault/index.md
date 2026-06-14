@@ -42,6 +42,7 @@ Einstiegspunkt in den Vault. Hier die wichtigsten Seiten verlinken und aktuell h
 - [[lessons/aseprite-agent-ceiling-und-methodik]] — `area: art` · Referenz-getriebene Methodik (Tracing/whole-script/sel-out/Hue-Shift) + 4 selbstgebaute Tools + diivi `run_lua_script`; **ehrlicher Agent-Ceiling ~56–69** über 5 Ansätze (roher Downsample konkurrenzfähig) → Profi-Figur via PixelLab/Mensch; **Selbst-Judge inflationiert (74 vs unabhängig 56)**
 - [[lessons/mcp-server-projekt-einrichten]] — `area: infra` · Lokalen MCP-Server projekt-scoped via `.mcp.json` (gitignored) einrichten: uv sync + Handshake-Test + voller uv.exe-Pfad + Reload/Bestätigen; Auto-Mode blockt Token-Eintrag (korrekt)
 - [[lessons/pixellab-rest-szene-elemente]] — `area: art` · PixelLab **REST** (`pixflux`) direkt nutzen wenn MCP fehlt; Enum „detailed **shading**" (422-Body lesen); `no_background` macht nur Einzel-Objekte transparent (Vollszene opak) → Elemente einzeln + selbst komponieren (`tools/scenery/`, Key aus Env)
+- [[lessons/selfsteer-restart-dev-weisser-screen]] — `area: infra` · `app.relaunch()` macht im electron-vite-**Dev** weißen Screen (Vite-Server stirbt mit `app.exit(0)`) → `app.isPackaged`-Weiche: Prod relaunch, Dev `webContents.reload()`; betrifft „App neu starten" + G5.3-Countdown
 
 ## Entities
 <!-- Kernbausteine; wachsen organisch (chat-panel, event-mapper, sprite-player … später) -->
