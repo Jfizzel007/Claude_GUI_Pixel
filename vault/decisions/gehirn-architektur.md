@@ -107,7 +107,11 @@ kumulativ am Ende). Stopp bei Gate rot / Reviewer≠PASS / keine Änderung / Sto
 Branch auf **nur verifizierten** Schritten; `completed=0`→auto-discard. **Atomar + manueller Apply** (kein
 Auto-Apply im Loop v1). UI: Modus-Umschalter, Plan-Freigabe, Schritt-Tracker, Stop. +5 Tests (223 grün).
 **2-Schritt-Loop-E2E** (echt, 60s): `getStepDiff` inkrementell, `getDiff` kumulativ, discard→`main` makellos.
-**Offen:** Happy-Path Mehrschritt (user-getrieben) + G5.5 (iterativ/agentisch, Auto-Apply im Loop).
+**🎉 Happy-Path Mehrschritt live (2026-06-14, echte UI):** Ziel → Planner (sinnvoll **1 Schritt**, nicht
+künstlich gesplittet) → Loop (Builder→Gate grün→Reviewer **PASS**) → manueller Apply → **atomarer `--no-ff`-Merge
+auf `main` + gepusht** (`131ccb1`+Merge `a380eb9`); Verlauf-Eintrag `outcome:applied, verdict:pass, auto:false,
+steps:1`; „App neu starten" lud instant (Dev-Reload-Fix). **Erste echte Mehrschritt-Loop-Selbst-Übernahme.**
+**Offen:** G5.5 (iterativ/agentisch, Selbstkorrektur statt Stopp, Auto-Apply im Loop).
 - **G1 Fundament festziehen:** `schema.md`/`purpose.md` schärfen; Seitentyp **`entities/`** ergänzen
   (Agents/Tabs/Tools als Seiten); `sources: []`-Frontmatter-Konvention; **Daily Notes** einführen
   (`/handover` schreibt eine).

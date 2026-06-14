@@ -11,7 +11,10 @@ Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 - UI: Modus-Umschalter Einzelschritt/Ziel, Plan-Freigabe, Schritt-Tracker (○/⏳/✓/✖) + Live-Streams, Stop.
 - +5 Tests (223 grün), build grün, `11597bd` gepusht. **2-Schritt-Loop-E2E** (echt, 60s): `getStepDiff`
   inkrementell, `getDiff` kumulativ (beide Schritte), Reviewer pass, discard→`main` makellos.
-- **Offen:** Happy-Path Mehrschritt (user-getrieben) + G5.5. Siehe [[decisions/gehirn-architektur]].
+- **🎉 Happy-Path Mehrschritt live (echte UI):** Ziel → Planner (1 sinnvoller Schritt) → Loop (Gate grün,
+  Reviewer PASS) → manueller Apply → atomarer `--no-ff`-Merge auf `main` + gepusht (`131ccb1`+`a380eb9`);
+  Verlauf `applied/pass/steps:1`; Neustart instant. **Erste Mehrschritt-Loop-Selbst-Übernahme.**
+- **Offen:** G5.5. Siehe [[decisions/gehirn-architektur]].
 
 ## 2026-06-14 — G5.3: Self-Steering Auto-Anwenden (Opt-in, sicher) 🤖
 - **Opt-in-Schalter** „Auto-Anwenden bei PASS" (`localStorage`, Kill-Switch via Ref = wirkt mitten im Lauf).
