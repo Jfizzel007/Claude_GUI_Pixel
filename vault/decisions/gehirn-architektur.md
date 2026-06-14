@@ -98,7 +98,16 @@ Countdown-Neustart** + Transparenz-Banner + „auto"-Tag im Verlauf. +7 Tests (2
 `app-brain/capabilities.md` → Gate grün → Reviewer **PASS** → **automatisch übernommen auf `main` + gepusht**
 (`a12d471`+Merge `09e63c7`), Diff transparent, Countdown erschien + wurde abgebrochen, Worktree/Branch
 sauber aufgeräumt. **Erste echte autonome Selbst-Übernahme** — die GUI hat ihr eigenes Gehirn ohne
-manuellen Apply-Klick erweitert. **Offen:** G5.4 (autonomer Mehrschritt-Loop).
+manuellen Apply-Klick erweitert. **Bugfix** (`a24afb0`): `app.relaunch()` weißer Screen im electron-vite-Dev
+→ Dev lädt Renderer neu, Prod relauncht ([[lessons/selfsteer-restart-dev-weisser-screen]]).
+**G5.4 gebaut** (2026-06-14, Gate grün + `11597bd` gepusht): **Mehrschritt-Loop** — `planner`-Agent
+(opus/max, read-only) zerlegt ein ZIEL in ≤5 Schritte (`parsePlan`), die nach **Freigabe** sequentiell auf
+EINEM Branch laufen (Builder→Gate→Reviewer je Schritt; `getStepDiff`=`HEAD~1..HEAD` pro Schritt, `getDiff`
+kumulativ am Ende). Stopp bei Gate rot / Reviewer≠PASS / keine Änderung / Stop / Cap; `resetHard` hält den
+Branch auf **nur verifizierten** Schritten; `completed=0`→auto-discard. **Atomar + manueller Apply** (kein
+Auto-Apply im Loop v1). UI: Modus-Umschalter, Plan-Freigabe, Schritt-Tracker, Stop. +5 Tests (223 grün).
+**2-Schritt-Loop-E2E** (echt, 60s): `getStepDiff` inkrementell, `getDiff` kumulativ, discard→`main` makellos.
+**Offen:** Happy-Path Mehrschritt (user-getrieben) + G5.5 (iterativ/agentisch, Auto-Apply im Loop).
 - **G1 Fundament festziehen:** `schema.md`/`purpose.md` schärfen; Seitentyp **`entities/`** ergänzen
   (Agents/Tabs/Tools als Seiten); `sources: []`-Frontmatter-Konvention; **Daily Notes** einführen
   (`/handover` schreibt eine).

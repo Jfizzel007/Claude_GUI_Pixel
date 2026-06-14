@@ -2,6 +2,17 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-14 — G5.4: Self-Steering Mehrschritt-Loop (Ziel→Plan→Schritte) 🔁
+- **Planner-Agent** (opus/max, read-only) zerlegt ein ZIEL in ≤5 Schritte (`parsePlan`); nach **Freigabe**
+  laufen sie sequentiell auf EINEM Branch: je Schritt Builder→Gate→Reviewer (prüft `getStepDiff`).
+  Stopp bei Gate rot / Reviewer≠PASS / keine Änderung / Stop-Button / Cap 5.
+- **Atomar:** `resetHard` hält den Branch auf nur verifizierten Schritten; am Ende kumulativer Diff →
+  **manueller** Apply (1 Merge+push) oder Verwerfen; `completed=0`→auto-discard. Kein Auto-Apply im Loop v1.
+- UI: Modus-Umschalter Einzelschritt/Ziel, Plan-Freigabe, Schritt-Tracker (○/⏳/✓/✖) + Live-Streams, Stop.
+- +5 Tests (223 grün), build grün, `11597bd` gepusht. **2-Schritt-Loop-E2E** (echt, 60s): `getStepDiff`
+  inkrementell, `getDiff` kumulativ (beide Schritte), Reviewer pass, discard→`main` makellos.
+- **Offen:** Happy-Path Mehrschritt (user-getrieben) + G5.5. Siehe [[decisions/gehirn-architektur]].
+
 ## 2026-06-14 — G5.3: Self-Steering Auto-Anwenden (Opt-in, sicher) 🤖
 - **Opt-in-Schalter** „Auto-Anwenden bei PASS" (`localStorage`, Kill-Switch via Ref = wirkt mitten im Lauf).
   Feuert **nur** bei Reviewer-`pass` UND ohne **Schutzpfade** (selfsteer/ipc/platform/agent.ts, package.json,
