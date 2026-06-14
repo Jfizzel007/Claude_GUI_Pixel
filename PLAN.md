@@ -56,9 +56,11 @@ Ohne Charakter, ohne Pixel-Design — Funktion vor Stil. (CachyOS-Validierung sp
 - [x] 6.3 Trainings-Loop v1 (Beispiel Aseprite): Lauf → Eval (objektive Metrik + strenger Judge) → Lesson ins Gehirn → XP-Update — *Gate:* ein kompletter Lauf erzeugt Score, Gehirn-Eintrag und XP; **Probe:** absichtlich schlechtes Ergebnis → Score sinkt, kein Level-Up — *Modell:* Opus → **erledigt:** Spezialist `aseprite-meister`, 6 Läufe via Aseprite-MCP, strenger Judge-Subagent (Doer≠Judge: Münze 87 … Probe „Stern" 15). App liest die echten `~/.claude/training/`-Daten **live** und sank in der Probe sichtbar **L3 → L2**. Speicher: `~/.claude/{agents,training,skills}/`. [[vault/lessons/aseprite-add-frame-kopiert-cel]] · [[vault/lessons/training-loop-v1-aseprite-meister]]
 - [x] 6.4 Trainings-Loop v2 (referenz-getrieben) + GUI-Steuerung + Tool-Recherche/-Ausbau — *Gate:* App zeigt Training live (Status-Pille + Lauf x/N + Balken + Konfig-Formular → `request.json`), Judge ehrlich geeicht, Tools/Server laufen, verify+build grün — *Modell:* Opus → **erledigt:** TRACING/Clean-Redraw-Methodik; strenger **Anker-geeichter** Judge; **4 selbstgebaute Tools** (`posterize_clean`/`shade_ramp`/`silhouette_clean`/`sel_out`); **diivi-MCP-Server** (`run_lua_script` + Animations-/QA-Tools) lokal eingerichtet; GUI-Trainings-Steuerung. **Erkenntnis:** Char-1 plateaut ~56–69 (Agent-Ceiling für komplexes Anime-Gesicht @96px über 5 Ansätze); Selbst-Judge inflationiert (74 vs unabhängig 56 → Doer≠Judge bestätigt). Echte Pro-Figur → PixelLab/Mensch. [[vault/lessons/aseprite-agent-ceiling-und-methodik]]
 
-## Meilenstein 7 — CachyOS-Umzug & Cross-Platform-Validierung (nach der Linux-Installation)
+## Meilenstein 7 — CachyOS-Umzug & Cross-Platform-Validierung ⏸️ AUF EIS
 
-> Kann vorgezogen werden, sobald CachyOS installiert ist — sinnvoll frühestens nach Meilenstein 1.
+> **AUF EIS GELEGT (User-Entscheid 2026-06-14):** Windows läuft rund → CachyOS/Cross-Platform wird
+> vorerst **komplett ausgeklammert** (nicht aktiv verfolgt). Jederzeit wieder aufnehmbar; die
+> OS-Weiche in `platform.ts` bleibt vorbereitet. Die folgenden Schritte ruhen bis dahin.
 
 - [ ] 7.1 Setup auf CachyOS: Repo klonen, Node LTS + Git (pacman), Claude CLI + Max-Abo-Login, `npm install` (+ node-pty-Rebuild) — *Gate:* `npm run verify` grün auf Linux — *Modell:* Sonnet
 - [ ] 7.2 Alle Stufe-1-Gates (1.1–1.5) auf CachyOS erneut durchlaufen: Shell = bash, Pfade, Auth, Terminal — *Gate:* alle grün ohne Code-Fork; jede nötige Abweichung landet in `platform.ts` + als Lesson (`area: infra`) — *Modell:* Opus bei Fails, sonst Sonnet
