@@ -30,4 +30,5 @@
 - **G5 Self-Steering:** die GUI wartet/erweitert sich selbst (Finale). **G5.3 Auto-Anwenden aktiv** (Opt-in, Schutzrail E2E bestanden). Sprechblasen-Feinschliff, M7 CachyOS.
 - **G5.1–G5.4 vollständig:** Stufen Ziel→Plan→Builder→Gate→Reviewer alle implementiert und E2E-getestet.
 - **Mehrschritt-Loop aktiv:** Self-Steering kann Ziele in eine Schrittliste zerlegen und jeden Schritt atomar umsetzen (G5.4).
+- **Autonomer Self-Steering-Loop aktiv (G5.5):** Die GUI steuert sich vollständig selbst — Ziel→Plan→Builder→Gate→Reviewer laufen ohne manuellen Eingriff durch.
 Verknüpft: [[app-brain/core]] · [[app-brain/architecture]]
