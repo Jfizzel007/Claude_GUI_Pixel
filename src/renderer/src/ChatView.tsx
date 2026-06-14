@@ -1,5 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import type { AgentEvent, PermissionDecision, PermissionMode, PermissionRequest } from '../../shared/agent'
+import type {
+  AgentEvent,
+  CatalogEntry,
+  PermissionDecision,
+  PermissionMode,
+  PermissionRequest
+} from '../../shared/agent'
 import { ToolBlock } from './ToolBlock'
 import { TerminalPanel } from './Terminal'
 import { SpriteDebug } from './SpriteDebug'
@@ -19,7 +25,15 @@ const MODE_LABELS: Record<PermissionMode, string> = {
  * nur per `hidden` (display:none) versteckt — so überleben Verlauf, Event-Subscription und ein
  * laufender Stream den Wechsel zu anderen Sidebar-Tabs.
  */
-export function ChatView({ hidden }: { hidden: boolean }): JSX.Element {
+export function ChatView({
+  hidden,
+  selectedAgent,
+  onClearAgent
+}: {
+  hidden: boolean
+  selectedAgent?: CatalogEntry | null
+  onClearAgent?: () => void
+}): JSX.Element {
   const [items, setItems] = useState<TranscriptItem[]>([])
   const [input, setInput] = useState('')
   const [running, setRunning] = useState(false)
@@ -99,7 +113,8 @@ export function ChatView({ hidden }: { hidden: boolean }): JSX.Element {
       { type: 'message', id: assistantId, role: 'assistant', text: '', state: 'streaming' }
     ])
     try {
-      await window.api.agent.send(prompt)
+      // selectedAgent (Dashboard-Auswahl): Hauptprozess hängt dessen System-Prompt + Modell an.
+      await window.api.agent.send(prompt, selectedAgent?.name)
     } finally {
       setRunning(false)
     }
@@ -260,6 +275,22 @@ export function ChatView({ hidden }: { hidden: boolean }): JSX.Element {
       {showTerminal && <TerminalPanel />}
 
       <SpriteDebug />
+
+      {selectedAgent && (
+        <div className="agent-badge">
+          <span className="agent-badge__icon">🤖</span>
+          <span className="agent-badge__text">
+            Aktiver Agent: <strong>{selectedAgent.name}</strong> — Nachrichten laufen über diesen Agenten
+          </span>
+          <button
+            className="agent-badge__clear"
+            onClick={() => onClearAgent?.()}
+            title="Zurück zum normalen Claude"
+          >
+            ✕ Normal
+          </button>
+        </div>
+      )}
 
       <div className="composer">
         <textarea

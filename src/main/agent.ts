@@ -113,6 +113,10 @@ export interface RunQueryOptions {
   // 3.1: in der Werkzeuge-Ansicht deaktivierte Tool-IDs. Werden komplett aus tools/allowedTools
   // entfernt -> modus-unabhängig gesperrt (das SDK bietet sie dem Modell gar nicht erst an).
   disabledTools: readonly string[]
+  // 3.x: optional ausgewählter Agent (Dashboard). Sein System-Prompt (Markdown-Body ohne Frontmatter)
+  // wird an den `claude_code`-Preset ANGEHÄNGT (Tool-Use etc. bleiben), sein Modell überschreibt das
+  // Default. Undefined = normaler Claude.
+  agent?: { systemPrompt: string; model?: string }
 }
 
 // Lese-Tools laufen ohne Nachfrage (in allowedTools -> kein canUseTool-Aufruf). Aus dem zentralen
@@ -160,7 +164,7 @@ export function buildToolOptions(mode: PermissionMode, disabledTools: readonly s
  * ipc.ts) darf nie hängen bleiben -> er löst bei Abbruch/Session-Ende auf deny auf.
  */
 export async function runQuery(prompt: string, options: RunQueryOptions): Promise<void> {
-  const { onEvent, abortController, cwd, permissionMode, canUseTool, disabledTools } = options
+  const { onEvent, abortController, cwd, permissionMode, canUseTool, disabledTools, agent } = options
   const { query } = await import('@anthropic-ai/claude-agent-sdk')
 
   onEvent({ kind: 'status', status: 'thinking' })
@@ -172,7 +176,18 @@ export async function runQuery(prompt: string, options: RunQueryOptions): Promis
         abortController,
         includePartialMessages: true,
         canUseTool,
-        ...buildToolOptions(permissionMode, disabledTools)
+        ...buildToolOptions(permissionMode, disabledTools),
+        // Ausgewählter Agent: Instruktionen an den Preset anhängen + Modell überschreiben.
+        ...(agent
+          ? {
+              systemPrompt: {
+                type: 'preset' as const,
+                preset: 'claude_code' as const,
+                append: agent.systemPrompt
+              },
+              ...(agent.model ? { model: agent.model } : {})
+            }
+          : {})
       }
     })
     for await (const message of response) {

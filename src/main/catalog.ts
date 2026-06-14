@@ -158,6 +158,66 @@ export function listAgents(homeDir: string, projectDir: string): CatalogEntry[] 
   return [...userEntries, ...projectEntries]
 }
 
+/** System-Prompt (Markdown-Body ohne Frontmatter) + optionales Modell eines Agenten. */
+export interface AgentDefinition {
+  systemPrompt: string
+  model?: string
+}
+
+/** Entfernt den `--- … ---`-Frontmatter-Block und gibt den restlichen Body (getrimmt) zurück. */
+export function stripFrontmatter(text: string): string {
+  const lines = text.split(/\r?\n/)
+  if (lines[0]?.trim() !== '---') return text.trim()
+  for (let i = 1; i < lines.length; i++) {
+    if (lines[i].trim() === '---') return lines.slice(i + 1).join('\n').trim()
+  }
+  return text.trim()
+}
+
+/** Liest einen beliebigen Frontmatter-Wert (z. B. `model`); undefined, wenn nicht vorhanden. */
+export function parseFrontmatterValue(text: string, key: string): string | undefined {
+  const lines = text.split(/\r?\n/)
+  if (lines[0]?.trim() !== '---') return undefined
+  for (let i = 1; i < lines.length; i++) {
+    if (lines[i].trim() === '---') break
+    const idx = lines[i].indexOf(':')
+    if (idx === -1) continue
+    if (lines[i].slice(0, idx).trim() !== key) continue
+    let value = lines[i].slice(idx + 1).trim()
+    if (
+      (value.startsWith('"') && value.endsWith('"')) ||
+      (value.startsWith("'") && value.endsWith("'"))
+    ) {
+      value = value.slice(1, -1)
+    }
+    return value || undefined
+  }
+  return undefined
+}
+
+/**
+ * Findet einen Agenten per Name (Benutzer- + Projekt-Ebene) und lädt seinen System-Prompt (Body)
+ * + Modell aus der Quelldatei. `null`, wenn nicht gefunden oder ohne Body. Für den Dashboard-Flow
+ * (3.x): der Body wird als `append` an den `claude_code`-Preset gehängt.
+ */
+export function loadAgentDefinition(
+  homeDir: string,
+  projectDir: string,
+  name: string
+): AgentDefinition | null {
+  const entry = listAgents(homeDir, projectDir).find((e) => e.name === name)
+  if (!entry) return null
+  let text: string
+  try {
+    text = fs.readFileSync(entry.source, 'utf8')
+  } catch {
+    return null
+  }
+  const systemPrompt = stripFrontmatter(text)
+  if (!systemPrompt) return null
+  return { systemPrompt, model: parseFrontmatterValue(text, 'model') }
+}
+
 /**
  * Listet alle Skills aus Benutzer-Ebene (`~/.claude/skills`) und Projekt-Ebene
  * (`<projectDir>/.claude/skills`). Dedupliziert, wenn beide Pfade identisch sind.

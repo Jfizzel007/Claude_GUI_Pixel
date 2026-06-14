@@ -37,7 +37,9 @@ export interface SendResult {
 
 /** Schmale, getypte Oberfläche, die der Preload via contextBridge bereitstellt. */
 export interface AgentApi {
-  send: (prompt: string) => Promise<SendResult>
+  // `agentName` (optional): im Dashboard ausgewählter Agent — Hauptprozess hängt dessen System-Prompt
+  // an den Preset an + nutzt sein Modell. Ohne Wert antwortet der normale Claude.
+  send: (prompt: string, agentName?: string) => Promise<SendResult>
   stop: () => Promise<boolean>
   onEvent: (callback: (event: AgentEvent) => void) => () => void
 }

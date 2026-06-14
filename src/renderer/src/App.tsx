@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import './App.css'
 import { Sidebar } from './Sidebar'
 import type { Tab, ThemeName } from './Sidebar'
+import type { CatalogEntry } from '../../shared/agent'
 import { ChatView } from './ChatView'
 import { CatalogView } from './CatalogView'
 import { GehirnView } from './GehirnView'
@@ -25,6 +26,8 @@ function App(): JSX.Element {
   const [activeTab, setActiveTab] = useState<Tab>('dashboard')
   const [theme, setTheme] = useState<ThemeName>(loadTheme)
   const [dark, setDark] = useState<boolean>(() => localStorage.getItem('cgp-dark') === '1')
+  // 3.x: im Agents-Tab gewählter Agent — das Dashboard schreibt dann an diesen Agenten (bis abgewählt).
+  const [selectedAgent, setSelectedAgent] = useState<CatalogEntry | null>(null)
 
   // Theme + Hell/Dunkel auf den <body> spiegeln (tokens.css) und persistieren.
   useEffect(() => {
@@ -44,10 +47,22 @@ function App(): JSX.Element {
         onToggleDark={() => setDark((value) => !value)}
       />
       <main className="main">
-        <ChatView hidden={activeTab !== 'dashboard'} />
+        <ChatView
+          hidden={activeTab !== 'dashboard'}
+          selectedAgent={selectedAgent}
+          onClearAgent={() => setSelectedAgent(null)}
+        />
         {activeTab === 'gehirn' && <GehirnView />}
         {activeTab === 'werkzeuge' && <ToolsView />}
-        {activeTab === 'agents' && <CatalogView kind="agents" />}
+        {activeTab === 'agents' && (
+          <CatalogView
+            kind="agents"
+            onPick={(entry) => {
+              setSelectedAgent(entry)
+              setActiveTab('dashboard')
+            }}
+          />
+        )}
         {activeTab === 'skills' && <CatalogView kind="skills" />}
         {activeTab === 'todos' && <TodosView />}
         {activeTab === 'notizen' && <NotesView />}

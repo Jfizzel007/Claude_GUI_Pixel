@@ -2,7 +2,14 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
-import { parseFrontmatter, listAgents, listSkills } from './catalog'
+import {
+  parseFrontmatter,
+  listAgents,
+  listSkills,
+  stripFrontmatter,
+  parseFrontmatterValue,
+  loadAgentDefinition
+} from './catalog'
 
 // ── parseFrontmatter ─────────────────────────────────────────────────────────
 
@@ -258,5 +265,77 @@ describe('listSkills: Dateisystem-Integration', () => {
     const result = listSkills(homeDir, homeDir)
     expect(result).toHaveLength(1)
     expect(result[0].scope).toBe('user')
+  })
+})
+
+// ── stripFrontmatter / parseFrontmatterValue (3.x: Agent-Definition fürs Dashboard) ──
+
+describe('stripFrontmatter', () => {
+  it('entfernt den Frontmatter-Block und gibt den Body getrimmt zurück', () => {
+    const text = '---\nname: a\nmodel: opus\n---\n\nDu bist ein Agent.\nZweite Zeile.'
+    expect(stripFrontmatter(text)).toBe('Du bist ein Agent.\nZweite Zeile.')
+  })
+
+  it('ohne Frontmatter → ganzer Text (getrimmt)', () => {
+    expect(stripFrontmatter('  Nur Body, kein Frontmatter.  ')).toBe('Nur Body, kein Frontmatter.')
+  })
+
+  it('ungeschlossener Frontmatter → ganzer Text (kein Crash)', () => {
+    const text = '---\nname: a\nimmer noch Frontmatter'
+    expect(stripFrontmatter(text)).toBe(text.trim())
+  })
+})
+
+describe('parseFrontmatterValue', () => {
+  it('liest model', () => {
+    expect(parseFrontmatterValue('---\nname: a\nmodel: opus\n---\nBody', 'model')).toBe('opus')
+  })
+
+  it('fehlender Schlüssel → undefined', () => {
+    expect(parseFrontmatterValue('---\nname: a\n---\nBody', 'model')).toBeUndefined()
+  })
+
+  it('ohne Frontmatter → undefined', () => {
+    expect(parseFrontmatterValue('kein Frontmatter', 'model')).toBeUndefined()
+  })
+})
+
+describe('loadAgentDefinition: Dateisystem-Integration', () => {
+  let tmpDir: string
+  let homeDir: string
+  let projectDir: string
+
+  beforeEach(() => {
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cgp-test-'))
+    homeDir = path.join(tmpDir, 'home')
+    projectDir = path.join(tmpDir, 'project')
+    fs.mkdirSync(homeDir, { recursive: true })
+    fs.mkdirSync(projectDir, { recursive: true })
+  })
+
+  afterEach(() => {
+    fs.rmSync(tmpDir, { recursive: true, force: true })
+  })
+
+  it('lädt System-Prompt (Body) + Modell eines Agenten per Name', () => {
+    const agentsDir = path.join(homeDir, '.claude', 'agents')
+    fs.mkdirSync(agentsDir, { recursive: true })
+    fs.writeFileSync(
+      path.join(agentsDir, 'pixellab-meister.md'),
+      '---\nname: pixellab-meister\nmodel: opus\n---\nDu bist der PixelLab-Meister.'
+    )
+    const def = loadAgentDefinition(homeDir, projectDir, 'pixellab-meister')
+    expect(def).toEqual({ systemPrompt: 'Du bist der PixelLab-Meister.', model: 'opus' })
+  })
+
+  it('unbekannter Name → null', () => {
+    expect(loadAgentDefinition(homeDir, projectDir, 'gibt-es-nicht')).toBeNull()
+  })
+
+  it('Agent ohne Body (nur Frontmatter) → null', () => {
+    const agentsDir = path.join(homeDir, '.claude', 'agents')
+    fs.mkdirSync(agentsDir, { recursive: true })
+    fs.writeFileSync(path.join(agentsDir, 'leer.md'), '---\nname: leer\n---\n')
+    expect(loadAgentDefinition(homeDir, projectDir, 'leer')).toBeNull()
   })
 })

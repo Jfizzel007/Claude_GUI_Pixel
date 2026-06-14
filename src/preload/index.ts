@@ -24,7 +24,8 @@ import type {
 // (contextIsolation: true) — nur diese schmale, getypte Oberfläche.
 const api: ExposedApi = {
   agent: {
-    send: (prompt: string): Promise<SendResult> => ipcRenderer.invoke(IPC.agentSend, prompt),
+    send: (prompt: string, agentName?: string): Promise<SendResult> =>
+      ipcRenderer.invoke(IPC.agentSend, prompt, agentName),
     stop: (): Promise<boolean> => ipcRenderer.invoke(IPC.agentStop),
     onEvent: (callback: (event: AgentEvent) => void): (() => void) => {
       const listener = (_event: IpcRendererEvent, payload: AgentEvent): void => callback(payload)

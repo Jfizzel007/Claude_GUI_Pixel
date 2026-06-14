@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react'
+import type { KeyboardEvent } from 'react'
 import type { CatalogEntry } from '../../shared/agent'
 
 interface Props {
   kind: 'agents' | 'skills'
+  // 3.x: optional — Klick auf einen Eintrag (Agents) wählt ihn fürs Dashboard aus.
+  onPick?: (entry: CatalogEntry) => void
 }
 
 const TITLE: Record<Props['kind'], string> = {
@@ -26,10 +29,41 @@ const EMPTY_MSG: Record<Props['kind'], { user: string; project: string }> = {
  * aus Benutzer-Ebene und Projekt-Ebene — mit Name, Beschreibung und Quellpfad (Tooltip).
  * Kein Node-Zugriff; alles über window.api.
  */
-export function CatalogView({ kind }: Props): JSX.Element {
+export function CatalogView({ kind, onPick }: Props): JSX.Element {
   const [entries, setEntries] = useState<CatalogEntry[]>([])
   const [cwd, setCwd] = useState<string>('')
   const [loading, setLoading] = useState(true)
+
+  // Eine Eintrags-Zeile — bei vorhandenem onPick anklickbar (Tastatur: Enter/Space).
+  function renderRow(entry: CatalogEntry): JSX.Element {
+    const clickable = Boolean(onPick)
+    return (
+      <li
+        key={entry.source}
+        className={`catalog__row${clickable ? ' catalog__row--clickable' : ''}`}
+        title={clickable ? `${entry.source}\n→ im Dashboard mit diesem Agenten schreiben` : entry.source}
+        {...(clickable
+          ? {
+              role: 'button' as const,
+              tabIndex: 0,
+              onClick: () => onPick?.(entry),
+              onKeyDown: (e: KeyboardEvent) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault()
+                  onPick?.(entry)
+                }
+              }
+            }
+          : {})}
+      >
+        <div className="catalog__info">
+          <span className="catalog__name">{entry.name}</span>
+          {entry.description && <span className="catalog__desc">{entry.description}</span>}
+        </div>
+        {clickable && <span className="catalog__pick">Im Dashboard nutzen →</span>}
+      </li>
+    )
+  }
 
   useEffect(() => {
     setLoading(true)
@@ -64,18 +98,7 @@ export function CatalogView({ kind }: Props): JSX.Element {
             {userEntries.length === 0 ? (
               <p className="catalog__empty">{msgs.user}</p>
             ) : (
-              <ul className="catalog__list">
-                {userEntries.map((entry) => (
-                  <li key={entry.source} className="catalog__row" title={entry.source}>
-                    <div className="catalog__info">
-                      <span className="catalog__name">{entry.name}</span>
-                      {entry.description && (
-                        <span className="catalog__desc">{entry.description}</span>
-                      )}
-                    </div>
-                  </li>
-                ))}
-              </ul>
+              <ul className="catalog__list">{userEntries.map(renderRow)}</ul>
             )}
           </section>
 
@@ -86,18 +109,7 @@ export function CatalogView({ kind }: Props): JSX.Element {
             {projectEntries.length === 0 ? (
               <p className="catalog__empty">{msgs.project}</p>
             ) : (
-              <ul className="catalog__list">
-                {projectEntries.map((entry) => (
-                  <li key={entry.source} className="catalog__row" title={entry.source}>
-                    <div className="catalog__info">
-                      <span className="catalog__name">{entry.name}</span>
-                      {entry.description && (
-                        <span className="catalog__desc">{entry.description}</span>
-                      )}
-                    </div>
-                  </li>
-                ))}
-              </ul>
+              <ul className="catalog__list">{projectEntries.map(renderRow)}</ul>
             )}
           </section>
         </>

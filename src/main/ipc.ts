@@ -18,7 +18,7 @@ import type {
 } from '../shared/agent'
 import type { CanUseTool, PermissionResult } from '@anthropic-ai/claude-agent-sdk'
 import { runQuery } from './agent'
-import { listAgents, listSkills } from './catalog'
+import { listAgents, listSkills, loadAgentDefinition } from './catalog'
 import { readTodos, writeTodos, readNote, writeNote } from './notes'
 import { listMarkdownFiles, readVaultFile } from './vault'
 import { createVaultWatcher } from './vault-watcher'
@@ -88,9 +88,15 @@ export function registerAgentIpc(window: BrowserWindow): void {
     trainingWatcher = null
   })
 
-  ipcMain.handle(IPC.agentSend, async (_event, prompt: unknown): Promise<SendResult> => {
+  ipcMain.handle(IPC.agentSend, async (_event, prompt: unknown, agentName: unknown): Promise<SendResult> => {
     if (typeof prompt !== 'string' || prompt.trim() === '') {
       return { status: 'error', error: 'Leerer Prompt.' }
+    }
+    // 3.x: optional ausgewählter Agent (Dashboard) -> System-Prompt + Modell laden.
+    let agentDef: { systemPrompt: string; model?: string } | undefined
+    if (typeof agentName === 'string' && agentName.trim() !== '') {
+      const def = loadAgentDefinition(app.getPath('home'), getCurrentCwd(), agentName)
+      if (def) agentDef = def
     }
     if (current) {
       return { status: 'busy' }
@@ -149,7 +155,8 @@ export function registerAgentIpc(window: BrowserWindow): void {
         cwd: currentCwd,
         permissionMode: currentMode,
         canUseTool,
-        disabledTools: [...disabledTools]
+        disabledTools: [...disabledTools],
+        agent: agentDef
       })
     } finally {
       // Etwaige noch offene Permission-Prompts dieser Session schließen (deny). Greift, falls die
