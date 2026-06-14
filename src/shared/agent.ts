@@ -201,7 +201,7 @@ export interface VaultApi {
   onChange: (callback: (change: VaultChange) => void) => () => void
 }
 
-// ---- Training (6.3) ---------------------------------------------------------
+// ---- Training (6.3/6.4) -----------------------------------------------------
 
 /** Ein einzelner Trainingslauf eines Spezialisten. */
 export interface TrainingRun {
@@ -219,10 +219,22 @@ export interface TrainingSpecialist {
   brain: string
 }
 
+/** Fortschritt eines laufenden Trainings — aus progress.json gelesen. */
+export interface TrainingProgress {
+  running: boolean
+  current: number
+  total: number
+  label: string
+  startedAtMs: number
+  avgRunMs: number
+}
+
 /** Training-API: Spezialisten aus ~/.claude/training/ lesen und live-Updates abonnieren. */
 export interface TrainingApi {
   list: () => Promise<TrainingSpecialist[]>
   onChange: (cb: () => void) => () => void
+  progress: (name: string) => Promise<TrainingProgress | null>
+  openFolder: (name: string) => Promise<void>
 }
 
 export interface ExposedApi {
@@ -268,5 +280,7 @@ export const IPC = {
   vaultOpenExternal: 'vault:open-external',
   vaultChanged: 'vault:changed',
   trainingList: 'training:list',
-  trainingChanged: 'training:changed'
+  trainingChanged: 'training:changed',
+  trainingProgress: 'training:progress',
+  trainingOpenFolder: 'training:openFolder'
 } as const

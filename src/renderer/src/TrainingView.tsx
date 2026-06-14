@@ -1,9 +1,9 @@
-// Training-Tab (Schritt 6.3): Echte Daten aus ~/.claude/training/ via IPC.
+// Training-Tab (Schritt 6.3/6.4): Echte Daten aus ~/.claude/training/ via IPC.
 // computeLevel, Sparkline, Gehirn-Viewer bleiben unverändert.
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import MarkdownIt from 'markdown-it'
 import { computeLevel } from './training/level'
-import type { TrainingSpecialist } from '../../shared/agent'
+import type { TrainingProgress, TrainingSpecialist } from '../../shared/agent'
 
 // markdown-it ohne Roh-HTML — kein XSS.
 const md = new MarkdownIt({ html: false, linkify: true })
@@ -115,11 +115,26 @@ function SpecialistCard({ specialist, active, onClick }: SpecialistCardProps): J
 
 interface DetailProps {
   specialist: TrainingSpecialist
+  trainingProgress: TrainingProgress | null
+  now: number
 }
 
-function SpecialistDetail({ specialist }: DetailProps): JSX.Element {
+function clamp(x: number, lo: number, hi: number): number {
+  return Math.max(lo, Math.min(hi, x))
+}
+
+function SpecialistDetail({ specialist, trainingProgress, now }: DetailProps): JSX.Element {
   const { level, rollingAvg, runs, progress } = computeLevel(specialist.scores)
   const brainHtml = specialist.brain ? md.render(specialist.brain) : ''
+
+  // Balken-Interpolation (grob) — nur während running.
+  let overallPercent = 0
+  if (trainingProgress?.running) {
+    const { current, total, startedAtMs, avgRunMs } = trainingProgress
+    const frac = avgRunMs > 0 ? clamp((now - startedAtMs) / avgRunMs, 0, 1) : 0
+    const overall = total > 0 ? clamp((current - 1 + frac) / total, 0, 1) : 0
+    overallPercent = overall * 100
+  }
 
   return (
     <div className="training__detail">
@@ -127,6 +142,25 @@ function SpecialistDetail({ specialist }: DetailProps): JSX.Element {
         {specialist.name}
         <span className="training__detail-domain"> · {specialist.domain}</span>
       </h2>
+
+      {/* Laufendes-Training-Banner */}
+      {trainingProgress?.running && (
+        <div className="training__progress" role="status">
+          <span className="training__progress-label">
+            ≈ Lauf {trainingProgress.current}/{trainingProgress.total} · {trainingProgress.label}
+          </span>
+          <div className="training__progress-track">
+            <div
+              className="training__progress-bar"
+              style={{ width: `${overallPercent.toFixed(1)}%` }}
+              role="progressbar"
+              aria-valuenow={Math.round(overallPercent)}
+              aria-valuemin={0}
+              aria-valuemax={100}
+            />
+          </div>
+        </div>
+      )}
 
       {/* Level + XP-Infos */}
       <div className="training__detail-meta">
@@ -158,6 +192,15 @@ function SpecialistDetail({ specialist }: DetailProps): JSX.Element {
         )}
       </div>
 
+      {/* Ergebnis-Ordner öffnen */}
+      <button
+        type="button"
+        className="training__open-folder"
+        onClick={() => void window.api.training.openFolder(specialist.name)}
+      >
+        📂 Ergebnis-Ordner öffnen
+      </button>
+
       {/* Gehirn-Viewer */}
       <h3 className="training__brain-title">Gehirn</h3>
       {specialist.brain ? (
@@ -178,12 +221,21 @@ function SpecialistDetail({ specialist }: DetailProps): JSX.Element {
 export function TrainingView(): JSX.Element {
   const [specialists, setSpecialists] = useState<TrainingSpecialist[]>([])
   const [selectedIndex, setSelectedIndex] = useState(0)
+  const [trainingProgress, setTrainingProgress] = useState<TrainingProgress | null>(null)
+  const [now, setNow] = useState<number>(() => Date.now())
+  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
+
+  // Fortschritt für aktuell gewählten Spezialisten laden.
+  const loadProgress = (name: string): void => {
+    void window.api.training.progress(name).then(setTrainingProgress)
+  }
 
   useEffect(() => {
     // Initiales Laden.
     void window.api.training.list().then((data) => {
       setSpecialists(data)
       setSelectedIndex(0)
+      if (data[0]) loadProgress(data[0].name)
     })
 
     // Live-Updates: bei Dateiänderungen in ~/.claude/training/ neu laden.
@@ -191,12 +243,44 @@ export function TrainingView(): JSX.Element {
       void window.api.training.list().then((data) => {
         setSpecialists(data)
         // Auswahl clampen, falls die Liste schrumpft (gelöschter Spezialist).
-        setSelectedIndex((i) => Math.min(i, Math.max(0, data.length - 1)))
+        setSelectedIndex((i) => {
+          const clamped = Math.min(i, Math.max(0, data.length - 1))
+          if (data[clamped]) loadProgress(data[clamped].name)
+          return clamped
+        })
       })
     })
 
     return unsubscribe
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  // Fortschritt bei Spezialist-Wechsel neu laden.
+  useEffect(() => {
+    const s = specialists[selectedIndex]
+    if (s) loadProgress(s.name)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedIndex, specialists])
+
+  // Tick-Interval: läuft nur während eines aktiven Trainings.
+  useEffect(() => {
+    if (trainingProgress?.running) {
+      intervalRef.current = setInterval(() => {
+        setNow(Date.now())
+      }, 250)
+    } else {
+      if (intervalRef.current !== null) {
+        clearInterval(intervalRef.current)
+        intervalRef.current = null
+      }
+    }
+    return () => {
+      if (intervalRef.current !== null) {
+        clearInterval(intervalRef.current)
+        intervalRef.current = null
+      }
+    }
+  }, [trainingProgress?.running])
 
   const selected = specialists[selectedIndex]
 
@@ -230,7 +314,13 @@ export function TrainingView(): JSX.Element {
       </nav>
 
       {/* Rechter Bereich: Detail */}
-      {selected && <SpecialistDetail specialist={selected} />}
+      {selected && (
+        <SpecialistDetail
+          specialist={selected}
+          trainingProgress={trainingProgress}
+          now={now}
+        />
+      )}
     </div>
   )
 }

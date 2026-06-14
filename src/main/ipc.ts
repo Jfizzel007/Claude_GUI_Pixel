@@ -22,8 +22,8 @@ import { listAgents, listSkills } from './catalog'
 import { readTodos, writeTodos, readNote, writeNote } from './notes'
 import { listMarkdownFiles, readVaultFile } from './vault'
 import { createVaultWatcher } from './vault-watcher'
-import { listTrainingSpecialists } from './training'
-import type { TodoItem, TrainingSpecialist, VaultChange } from '../shared/agent'
+import { listTrainingSpecialists, readProgress } from './training'
+import type { TodoItem, TrainingProgress, TrainingSpecialist, VaultChange } from '../shared/agent'
 
 // 1.1: genau eine aktive Query. `stopped` entkoppelt die UI-Reaktion von der (trägen)
 // SDK-Abwicklung: nach Stop werden gepufferte Events verworfen und der Slot sofort freigegeben.
@@ -322,6 +322,23 @@ export function registerAgentIpc(window: BrowserWindow): void {
   ipcMain.handle(IPC.trainingList, (): TrainingSpecialist[] =>
     listTrainingSpecialists(trainingDir)
   )
+
+  ipcMain.handle(IPC.trainingProgress, (_event, name: unknown): TrainingProgress | null => {
+    if (typeof name !== 'string') return null
+    const base = path.resolve(trainingDir)
+    const dir = path.resolve(path.join(trainingDir, path.basename(name)))
+    if (dir !== base && !dir.startsWith(base + path.sep)) return null
+    return readProgress(dir)
+  })
+
+  ipcMain.handle(IPC.trainingOpenFolder, (_event, name: unknown): void => {
+    if (typeof name !== 'string') return
+    const base = path.resolve(trainingDir)
+    const dir = path.resolve(path.join(trainingDir, path.basename(name)))
+    if (dir !== base && !dir.startsWith(base + path.sep)) return
+    if (!fs.existsSync(dir)) return
+    void shell.openPath(dir)
+  })
 
   // Training-Watcher: chokidar auf trainingDir, analog vault-watcher.
   // Startet nur, wenn der Ordner schon existiert — sonst kein Crash.

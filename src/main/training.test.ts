@@ -1,6 +1,6 @@
-// Tests für training.ts (Schritt 6.3) — parseStats, rein/testbar.
+// Tests für training.ts (Schritt 6.3/6.4) — parseStats + parseProgress, rein/testbar.
 import { describe, it, expect } from 'vitest'
-import { parseStats } from './training'
+import { parseStats, parseProgress } from './training'
 
 describe('parseStats', () => {
   it('parst gültiges JSON mit domain und scores', () => {
@@ -66,5 +66,78 @@ describe('parseStats', () => {
     expect(parseStats('null')).toEqual({ domain: '', scores: [] })
     expect(parseStats('"string"')).toEqual({ domain: '', scores: [] })
     expect(parseStats('42')).toEqual({ domain: '', scores: [] })
+  })
+})
+
+describe('parseProgress', () => {
+  const validJson = JSON.stringify({
+    running: true,
+    current: 2,
+    total: 5,
+    label: 'Iteration 2: Schattierung',
+    startedAtMs: 1718360000000,
+    avgRunMs: 90000
+  })
+
+  it('parst gültiges JSON korrekt', () => {
+    const result = parseProgress(validJson)
+    expect(result).not.toBeNull()
+    expect(result?.running).toBe(true)
+    expect(result?.current).toBe(2)
+    expect(result?.total).toBe(5)
+    expect(result?.label).toBe('Iteration 2: Schattierung')
+    expect(result?.startedAtMs).toBe(1718360000000)
+    expect(result?.avgRunMs).toBe(90000)
+  })
+
+  it('gibt null bei kaputtem JSON zurück', () => {
+    expect(parseProgress('{kaputt')).toBeNull()
+  })
+
+  it('gibt null bei leerem String zurück', () => {
+    expect(parseProgress('')).toBeNull()
+  })
+
+  it('gibt null bei Array zurück', () => {
+    expect(parseProgress('[]')).toBeNull()
+  })
+
+  it('gibt null bei String-Primitiv zurück', () => {
+    expect(parseProgress('"x"')).toBeNull()
+  })
+
+  it('gibt null bei null zurück', () => {
+    expect(parseProgress('null')).toBeNull()
+  })
+
+  it('gibt null bei Zahl zurück', () => {
+    expect(parseProgress('42')).toBeNull()
+  })
+
+  it('gibt null zurück wenn running fehlt', () => {
+    const json = JSON.stringify({ current: 1, total: 3, label: 'x', startedAtMs: 0, avgRunMs: 0 })
+    expect(parseProgress(json)).toBeNull()
+  })
+
+  it('gibt null zurück wenn running kein boolean ist', () => {
+    const json = JSON.stringify({ running: 'yes', current: 1, total: 3, label: 'x', startedAtMs: 0, avgRunMs: 0 })
+    expect(parseProgress(json)).toBeNull()
+  })
+
+  it('setzt nicht-numerische Zahlenfelder auf 0', () => {
+    const json = JSON.stringify({ running: false, current: 'a', total: null, label: 'x', startedAtMs: undefined, avgRunMs: NaN })
+    const result = parseProgress(json)
+    expect(result).not.toBeNull()
+    expect(result?.current).toBe(0)
+    expect(result?.total).toBe(0)
+    expect(result?.startedAtMs).toBe(0)
+    expect(result?.avgRunMs).toBe(0)
+  })
+
+  it('setzt fehlendes label auf leeren String', () => {
+    const json = JSON.stringify({ running: true, current: 1, total: 2, startedAtMs: 0, avgRunMs: 0 })
+    const result = parseProgress(json)
+    expect(result).not.toBeNull()
+    expect(result?.label).toBe('')
   })
 })

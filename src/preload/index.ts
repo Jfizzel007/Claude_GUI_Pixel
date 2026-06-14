@@ -12,6 +12,7 @@ import type {
   SendResult,
   TodoItem,
   ToolInfo,
+  TrainingProgress,
   TrainingSpecialist,
   VaultChange,
   VaultFile,
@@ -101,7 +102,11 @@ const api: ExposedApi = {
       return () => {
         ipcRenderer.removeListener(IPC.trainingChanged, listener)
       }
-    }
+    },
+    progress: (name: string): Promise<TrainingProgress | null> =>
+      ipcRenderer.invoke(IPC.trainingProgress, name),
+    openFolder: (name: string): Promise<void> =>
+      ipcRenderer.invoke(IPC.trainingOpenFolder, name)
   }
 }
 
