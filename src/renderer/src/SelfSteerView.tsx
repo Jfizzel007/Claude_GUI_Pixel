@@ -165,82 +165,96 @@ export function SelfSteerView(): JSX.Element {
         )}
       </div>
 
-      {message && <div className="selfsteer__msg">{message}</div>}
+      {/* Scrollbarer Inhalt (Meldung + Builder + Gate + Diff) */}
+      <div className="selfsteer__body">
+        {message && <div className="selfsteer__msg">{message}</div>}
 
-      {/* Builder-Transcript */}
-      {items.length > 0 && (
-        <div className="selfsteer__section">
-          <div className="selfsteer__section-title">Builder {phase === 'running' && '· arbeitet…'}</div>
-          <div className="selfsteer__log">
-            {items.map((it, i) =>
-              it.kind === 'tool' ? (
-                <div key={i} className="selfsteer__tool">
-                  {it.text}
-                </div>
-              ) : (
-                <div key={i} className="selfsteer__text">
-                  {it.text}
-                </div>
-              )
-            )}
+        {/* Builder-Transcript */}
+        {items.length > 0 && (
+          <div className="selfsteer__section">
+            <div className="selfsteer__section-title">Builder {phase === 'running' && '· arbeitet…'}</div>
+            <div className="selfsteer__log">
+              {items.map((it, i) =>
+                it.kind === 'tool' ? (
+                  <div key={i} className="selfsteer__tool">
+                    {it.text}
+                  </div>
+                ) : (
+                  <div key={i} className="selfsteer__text">
+                    {it.text}
+                  </div>
+                )
+              )}
+            </div>
           </div>
-        </div>
-      )}
+        )}
 
-      {/* Gate */}
-      {(phase === 'gating' || phase === 'gatefail' || gateOut) && (
-        <div className="selfsteer__section">
-          <div className="selfsteer__section-title">
-            Gate (verify + build){' '}
-            {phase === 'gating' && '· läuft…'}
-            {phase === 'gatefail' && <span className="selfsteer__fail">✖ fehlgeschlagen</span>}
-            {(phase === 'review' || phase === 'applied') && <span className="selfsteer__ok">✓ grün</span>}
+        {/* Gate */}
+        {(phase === 'gating' || phase === 'gatefail' || gateOut) && (
+          <div className="selfsteer__section">
+            <div className="selfsteer__section-title">
+              Gate (verify + build){' '}
+              {phase === 'gating' && '· läuft…'}
+              {phase === 'gatefail' && <span className="selfsteer__fail">✖ fehlgeschlagen</span>}
+              {(phase === 'review' || phase === 'applied') && <span className="selfsteer__ok">✓ grün</span>}
+            </div>
+            <pre ref={gateRef} className="selfsteer__gate">
+              {gateOut || '…'}
+            </pre>
           </div>
-          <pre ref={gateRef} className="selfsteer__gate">
-            {gateOut || '…'}
-          </pre>
-          {phase === 'gatefail' && (
-            <div className="selfsteer__actions">
+        )}
+
+        {/* Review: Diff */}
+        {phase === 'review' && (
+          <div className="selfsteer__section">
+            <div className="selfsteer__section-title">Änderungen (Diff) — deine Freigabe</div>
+            <DiffView diff={diff} />
+          </div>
+        )}
+
+        {/* Angewandt */}
+        {phase === 'applied' && (
+          <div className="selfsteer__section">
+            <div className="selfsteer__done">
+              ✓ Übernommen auf <strong>main</strong>
+              {pushed ? ' + gepusht' : ' (Push fehlgeschlagen — manuell pushen)'}. Für Main-Prozess-Änderungen
+              ist ein Neustart nötig (Renderer aktualisiert sich per HMR).
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Aktionsleiste — IMMER sichtbar (fixe Fußzeile, unabhängig von der Inhaltshöhe) */}
+      {(phase === 'review' || phase === 'gatefail' || phase === 'applied') && (
+        <div className="selfsteer__footer">
+          {phase === 'review' && (
+            <>
+              <button className="selfsteer__btn selfsteer__btn--primary" onClick={() => void apply()}>
+                ✓ Anwenden (→ main + push)
+              </button>
               <button className="selfsteer__btn" onClick={() => void discard()}>
                 Verwerfen
               </button>
-            </div>
+            </>
           )}
-        </div>
-      )}
-
-      {/* Review: Diff + Freigabe */}
-      {phase === 'review' && (
-        <div className="selfsteer__section">
-          <div className="selfsteer__section-title">Änderungen (Diff) — deine Freigabe</div>
-          <DiffView diff={diff} />
-          <div className="selfsteer__actions">
-            <button className="selfsteer__btn selfsteer__btn--primary" onClick={() => void apply()}>
-              ✓ Anwenden (→ main + push)
-            </button>
+          {phase === 'gatefail' && (
             <button className="selfsteer__btn" onClick={() => void discard()}>
               Verwerfen
             </button>
-          </div>
-        </div>
-      )}
-
-      {/* Angewandt */}
-      {phase === 'applied' && (
-        <div className="selfsteer__section">
-          <div className="selfsteer__done">
-            ✓ Übernommen auf <strong>main</strong>
-            {pushed ? ' + gepusht' : ' (Push fehlgeschlagen — manuell pushen)'}. Für Main-Prozess-Änderungen
-            ist ein Neustart nötig (Renderer aktualisiert sich per HMR).
-          </div>
-          <div className="selfsteer__actions">
-            <button className="selfsteer__btn selfsteer__btn--primary" onClick={() => void window.api.selfsteer.restart()}>
-              App neu starten
-            </button>
-            <button className="selfsteer__btn" onClick={reset}>
-              Fertig
-            </button>
-          </div>
+          )}
+          {phase === 'applied' && (
+            <>
+              <button
+                className="selfsteer__btn selfsteer__btn--primary"
+                onClick={() => void window.api.selfsteer.restart()}
+              >
+                App neu starten
+              </button>
+              <button className="selfsteer__btn" onClick={reset}>
+                Fertig
+              </button>
+            </>
+          )}
         </div>
       )}
     </div>
