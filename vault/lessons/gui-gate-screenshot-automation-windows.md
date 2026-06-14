@@ -47,6 +47,16 @@ Schirm. Ablauf, der live funktioniert hat:
   Fokus-Versuch `GetForegroundWindow()` == Ziel-Handle prüfen und **nur dann** tippen; sonst abbrechen
   und die Live-Interaktion dem User geben. Screenshots (CopyFromScreen) sind harmlos, aber zeigen dann
   das falsche Fenster — also auch hier am Bild prüfen, ob wirklich die App zu sehen ist.
+- **⭐ Foreground-Lock UMGEHEN — `PrintWindow(h, hdc, 2)` (PW_RENDERFULLCONTENT) (live 2026-06-14):**
+  Das oben als „schmerzhaft" markierte Problem (App auf Monitor 2 hinter Steam, `SetForegroundWindow`
+  scheitert, `CopyFromScreen` fängt das verdeckende Fenster) ist gelöst: **`PrintWindow` mit Flag `2`
+  rendert den Fensterinhalt direkt aus dem Fenster — auch verdeckt/im Hintergrund/auf Monitor 2**, ohne
+  Fokuswechsel. Funktioniert für Chromium/Electron NUR mit Flag 2 (ohne Flag = schwarz/leer). Das ist
+  jetzt der **bevorzugte Capture-Weg** (kein Foreground nötig, idempotent, stört den User nicht).
+  Nur wenn man KLICKEN muss, braucht es echten Vordergrund — dann der AttachThreadInput-Trick:
+  `GetWindowThreadProcessId(GetForegroundWindow())` + `AttachThreadInput(my,fg,true)` →
+  `ShowWindow(9)`+`BringWindowToTop`+`SetForegroundWindow` → detach; danach `GetForegroundWindow()==h`
+  prüfen (klappte hier, wo das simple SetForegroundWindow scheiterte), dann `SetCursorPos`+`mouse_event`.
 - **Fenster prozessgenau wählen:** `Get-Process electron | ? MainWindowHandle -ne 0` — ein Titel-Filter
   `*Claude GUI Pixel*` matcht sonst auch Browser-Tabs/VS-Code mit ähnlichem Titel (Fehlziel!).
 - Kandidat für ein eigenes Skill (`/shot` o. ä.), sobald es 2–3× wiederholt gebraucht wird —

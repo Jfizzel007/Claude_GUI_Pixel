@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { SpritePlayer } from './SpritePlayer'
 import { useCharacterState } from './sprite/useCharacterState'
+import { useSpeechBubble } from './sprite/useSpeechBubble'
 import { CHARACTER_STATES } from './sprite/types'
 import type { CharacterState, SpriteSheetData } from './sprite/types'
 import sheetUrl from './assets/character-1.png'
@@ -23,10 +24,21 @@ export function SpriteDebug(): JSX.Element {
   }, [tick])
 
   const shown = override ?? liveState
+  const bubble = useSpeechBubble(shown)
 
   return (
     <div className="sprite-debug">
-      <SpritePlayer sheetUrl={sheetUrl} data={testData as SpriteSheetData} state={shown} scale={1} />
+      <div className="mascot">
+        {bubble && (
+          <div
+            key={bubble.key}
+            className={`speech-bubble${bubble.out ? ' speech-bubble--out' : ''}`}
+          >
+            {bubble.text}
+          </div>
+        )}
+        <SpritePlayer sheetUrl={sheetUrl} data={testData as SpriteSheetData} state={shown} scale={2} />
+      </div>
       <div className="sprite-debug__controls">
         {CHARACTER_STATES.map((s) => (
           <button

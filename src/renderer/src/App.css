@@ -254,21 +254,102 @@ body {
   color: #fff;
 }
 
-/* ---------- Sprite-Debug-Leiste (Schritt 5.1): Charakter + Zustandsschalter ---------- */
+/* ---------- Charakter-Leiste (5.1 Player / 5.4 Sprechblasen): Mascot + Zustandsschalter ---------- */
 .sprite-debug {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 6px 10px;
+  /* linker Gutter trägt die überstehende Figur (steht oben in den Chat) */
+  padding: 6px 10px 6px 196px;
+  min-height: 78px;
   border-top: var(--ow) solid var(--outline);
   background: var(--panel2);
   flex-shrink: 0;
+  overflow: visible;
+}
+
+/* Mascot: unten in der Leiste verankert, ragt mit scale=2 (192px) nach OBEN in den Chat. */
+.mascot {
+  position: absolute;
+  left: 6px;
+  bottom: 2px;
+  z-index: 6; /* über der Szene/Transcript (z-index 0/1) */
+  pointer-events: none; /* überlagert den Chat optisch, fängt keine Klicks ab */
 }
 
 .sprite-player__canvas {
   image-rendering: pixelated;
-  flex: 0 0 auto;
   display: block;
+}
+
+/* Sprechblase (5.4): über dem Kopf, animiert ein/aus, kurz gedrosselt (kein Blasen-Sturm). */
+.speech-bubble {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  margin-bottom: 6px;
+  padding: 5px 9px;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  line-height: 1.2;
+  color: var(--text);
+  background: var(--panel);
+  border: var(--ow) solid var(--outline);
+  border-radius: 9px;
+  box-shadow: var(--shadow);
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateX(-50%);
+  transform-origin: bottom center;
+  animation: bubble-in 200ms ease-out;
+}
+
+/* Zipfel: Outline-Dreieck (hinten) + Füll-Dreieck (vorne) = umrandete Spitze nach unten. */
+.speech-bubble::before {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 6px solid transparent;
+  border-top-color: var(--outline);
+}
+.speech-bubble::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  margin-top: calc(-1 * var(--ow));
+  transform: translateX(-50%);
+  border: 5px solid transparent;
+  border-top-color: var(--panel);
+}
+
+.speech-bubble--out {
+  animation: bubble-out 240ms ease-in forwards;
+}
+
+@keyframes bubble-in {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(5px) scale(0.85);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0) scale(1);
+  }
+}
+
+@keyframes bubble-out {
+  from {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(-50%) translateY(5px) scale(0.9);
+  }
 }
 
 .sprite-debug__controls {
