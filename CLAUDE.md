@@ -118,7 +118,12 @@ Volle Kontextfenster verschlechtern die Qualität. Darum bewusst sauber halten:
 - Große Recherche/Exploration in **Subagenten** auslagern (eigener Kontext), nicht im Hauptkontext.
 
 ## Gedächtnis (Obsidian-Vault)
-- Entscheidungen → `vault/decisions/` · Lessons/Fixes → `vault/lessons/` · Referenzen → `vault/sources/`.
+- **Abruf = Memory-Store-Muster** (Skill `gehirn`): `vault/index.md` ZUERST lesen → dann gezielt
+  `python .claude/skills/gehirn/scripts/search_brain.py "<begriff>" [--area …]` bzw. `grep` →
+  nur 1–3 relevante Seiten öffnen. **Nie den ganzen Vault laden** (Kontext-Hygiene). Architektur:
+  `vault/decisions/gehirn-architektur.md`.
+- Entscheidungen → `vault/decisions/` · Lessons/Fixes → `vault/lessons/` · Referenzen → `vault/sources/`
+  · Bausteine/Agents → `vault/entities/` · Tagesnotizen → `vault/daily/` (via `/handover`).
 - **Lessons mit `area:` skopen** (`ui`/`engine`/`art`/`training`/`infra`/`general`); beim Arbeiten nur
   die zum Task passenden (`area`-relevanten) Lessons laden — nicht den ganzen Ordner.
 - `vault/index.md` aktuell halten (Slug + Einzeiler je Seite), mit `[[Wikilinks]]` querverlinken.

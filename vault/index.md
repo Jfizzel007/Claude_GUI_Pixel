@@ -44,11 +44,18 @@ Einstiegspunkt in den Vault. Hier die wichtigsten Seiten verlinken und aktuell h
 - [[lessons/pixellab-rest-szene-elemente]] — `area: art` · PixelLab **REST** (`pixflux`) direkt nutzen wenn MCP fehlt; Enum „detailed **shading**" (422-Body lesen); `no_background` macht nur Einzel-Objekte transparent (Vollszene opak) → Elemente einzeln + selbst komponieren (`tools/scenery/`, Key aus Env)
 
 ## Entities
-<!-- Kernbausteine, sobald sie existieren: chat-panel, event-mapper, sprite-player, training-tab … -->
+<!-- Kernbausteine; wachsen organisch (chat-panel, event-mapper, sprite-player … später) -->
+- [[entities/app-claude-gui-pixel]] — `area: general` · **die App selbst** (Tabs/Systeme/Konventionen) — Keim des zentralen Selbst-Gehirns
+- [[entities/aseprite-meister]] — `area: art` · Agent für Aseprite-MCP-Pixel-Art (Hand-Pixel-Ceiling)
+- [[entities/pixellab-meister]] — `area: art` · Agent für PixelLab (MCP + REST-Fallback)
 
 ## Concepts
 - [[concepts/agent-event-mapping]] — ein Eventstrom speist Chat, Charaktere, Status
 - [[concepts/xp-training-loop]] — Training/XP: Eval-Schleife, ehrliche Grenzen, Inflations-Schutz
+
+## Daily Notes
+<!-- Tagesnotizen unter daily/ (von /handover); Input-Schicht fürs /dream. Jüngste oben. -->
+- [[daily/2026-06-14]] — M5 fertig · PixelLab-Hintergrund · 3.x-Feintuning · Gehirn-Recherche + G1/G2
 
 ## Sources
 - [[sources/anthropic-cwc-talks]] — `area: engine` · **Anthropic CwC-Talks** (Memory Store=vault, Dreaming=/dream, Progressive Disclosure); bestätigt die Gehirn-Architektur, hat schon CLAUDE.md geprägt
