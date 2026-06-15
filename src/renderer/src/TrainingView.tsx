@@ -163,6 +163,9 @@ function TrainingsForm({ specialist, trainingProgress, now }: TrainingsFormProps
   const [runs, setRuns] = useState(5)
   const [judge, setJudge] = useState('streng-anker')
   const [inspiration, setInspiration] = useState<string[]>([])
+  const [width, setWidth] = useState(64)
+  const [height, setHeight] = useState(64)
+  const [notes, setNotes] = useState('')
   const [saved, setSaved] = useState(false)
   // 6.x: Backend-Runner — Start/Stop + Live-Log.
   const [queued, setQueued] = useState(false)
@@ -193,12 +196,18 @@ function TrainingsForm({ specialist, trainingProgress, now }: TrainingsFormProps
             setRuns(req.runs)
             setJudge(req.judge || 'streng-anker')
             setInspiration(req.inspiration)
+            setWidth(req.width ?? 64)
+            setHeight(req.height ?? 64)
+            setNotes(req.notes ?? '')
             setQueued(req.status === 'queued')
           } else {
             setReference('')
             setRuns(5)
             setJudge('streng-anker')
             setInspiration([])
+            setWidth(64)
+            setHeight(64)
+            setNotes('')
             setQueued(false)
           }
         }).catch(() => {/* ignorieren */})
@@ -242,7 +251,10 @@ function TrainingsForm({ specialist, trainingProgress, now }: TrainingsFormProps
       judge,
       inspiration,
       requestedAtMs: Date.now(),
-      status: 'queued'
+      status: 'queued',
+      width,
+      height,
+      notes: notes.trim() || undefined
     }
     try {
       const p = window.api.training.saveRequest?.(specialist.name, req)
@@ -383,6 +395,36 @@ function TrainingsForm({ specialist, trainingProgress, now }: TrainingsFormProps
           }}
         />
 
+        {/* Größe (px) — harte Vorgabe, vom System exakt erzwungen */}
+        <label className="training__form-label">Größe (px) — exakt erzwungen</label>
+        <div className="training__form-dim-row">
+          <input
+            className="training__form-input training__form-dim"
+            type="number"
+            min={16}
+            max={400}
+            value={width}
+            aria-label="Breite"
+            onChange={(e) => {
+              const v = parseInt(e.target.value, 10)
+              if (!isNaN(v)) setWidth(Math.max(16, Math.min(400, v)))
+            }}
+          />
+          <span className="training__form-dim-x">×</span>
+          <input
+            className="training__form-input training__form-dim"
+            type="number"
+            min={16}
+            max={400}
+            value={height}
+            aria-label="Höhe"
+            onChange={(e) => {
+              const v = parseInt(e.target.value, 10)
+              if (!isNaN(v)) setHeight(Math.max(16, Math.min(400, v)))
+            }}
+          />
+        </div>
+
         {/* Judge */}
         <label className="training__form-label" htmlFor={`judge-${specialist.name}`}>
           Bewertungs-Modus
@@ -396,6 +438,19 @@ function TrainingsForm({ specialist, trainingProgress, now }: TrainingsFormProps
           <option value="streng-anker">Streng (Anker-geeicht)</option>
           <option value="standard">Standard</option>
         </select>
+
+        {/* Hinweise (optional) — freie Analyse-Vorgaben an den Producer */}
+        <label className="training__form-label" htmlFor={`notes-${specialist.name}`}>
+          Hinweise (optional)
+        </label>
+        <textarea
+          id={`notes-${specialist.name}`}
+          className="training__form-textarea"
+          rows={2}
+          placeholder="z. B. Fokus aufs Gesicht · Cardigan-Muster beachten · dünne Outline · Rock hellblau"
+          value={notes}
+          onChange={(e) => setNotes(e.target.value)}
+        />
 
         {/* Inspiration */}
         <label className="training__form-label">

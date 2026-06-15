@@ -291,6 +291,9 @@ export interface TrainingRequest {
   inspiration: string[]
   requestedAtMs: number
   status: string
+  width?: number // optionale harte Größenvorgabe (px), vom Main exakt erzwungen
+  height?: number
+  notes?: string // freie Hinweise an die Analyse des Producers (Soft-Guidance)
 }
 
 /** Ergebnis von `training.start` (Backend-Runner, 6.x). */

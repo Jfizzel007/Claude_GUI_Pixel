@@ -249,6 +249,22 @@ describe('parseRequest', () => {
     expect(parseRequest('{kaputt')).toBeNull()
   })
 
+  it('liest width/height/notes (gültig)', () => {
+    const json = JSON.stringify({ reference: 'x', runs: 1, judge: 'streng-anker', inspiration: [], requestedAtMs: 0, status: 'queued', width: 96, height: 128, notes: 'Fokus aufs Gesicht' })
+    const r = parseRequest(json)
+    expect(r?.width).toBe(96)
+    expect(r?.height).toBe(128)
+    expect(r?.notes).toBe('Fokus aufs Gesicht')
+  })
+
+  it('width/height außerhalb 16..400 oder fehlend → undefined; notes fehlend → undefined', () => {
+    const json = JSON.stringify({ reference: 'x', runs: 1, judge: 'standard', inspiration: [], requestedAtMs: 0, status: 'queued', width: 9, height: 9999 })
+    const r = parseRequest(json)
+    expect(r?.width).toBeUndefined()
+    expect(r?.height).toBeUndefined()
+    expect(r?.notes).toBeUndefined()
+  })
+
   it('gibt null bei leerem String zurück', () => {
     expect(parseRequest('')).toBeNull()
   })

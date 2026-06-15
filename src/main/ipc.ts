@@ -48,7 +48,7 @@ import {
   appendBrain,
   setRequestStatus
 } from './training'
-import { generatePixflux, readPixelLabKey } from './pixellab'
+import { generatePixflux, readPixelLabKey, clampSize } from './pixellab'
 import type { TodoItem, TrainingProgress, TrainingRequest, TrainingSpecialist, VaultChange } from '../shared/agent'
 
 // 1.1: genau eine aktive Query. `stopped` entkoppelt die UI-Reaktion von der (trägen)
@@ -1083,6 +1083,13 @@ export function registerAgentIpc(window: BrowserWindow): void {
     const allowAll: CanUseTool = (_t, input) => Promise.resolve({ behavior: 'allow', updatedInput: input })
     const producer = loadAgentDefinition(app.getPath('home'), repo, name) // Specialist-Agent gleichen Namens
     const inspiration = req.inspiration.map((p) => `- ${fwd(p)}`).join('\n') || '(keine)'
+    // Harte Größenvorgabe (Main erzwingt sie exakt) + freie Hinweise an die Analyse des Producers.
+    const targetW = clampSize(req.width ?? 64)
+    const targetH = clampSize(req.height ?? 64)
+    const notesBlock =
+      req.notes && req.notes.trim()
+        ? `\nZUSÄTZLICHE HINWEISE des Nutzers (unbedingt beachten):\n${req.notes.trim()}\n`
+        : ''
     let completed = 0
 
     writeProgress(dir, { running: true, current: 0, total, label: `${name}: startet…`, startedAtMs, avgRunMs: 0 })
@@ -1099,9 +1106,12 @@ export function registerAgentIpc(window: BrowserWindow): void {
           'das System per REST). Sieh dir die ZIEL-REFERENZ per Vision an und entwirf einen präzisen pixflux-Prompt, ' +
           'der die Figur referenztreu trifft (Farben EXAKT benennen!).\n' +
           `ZIEL-REFERENZ (Read/Vision): ${fwd(req.reference)}\nSTIL-INSPIRATION:\n${inspiration}\n` +
-          `Dein Gehirn (optional lesen): ${fwd(dir)}/brain.md\n\n` +
+          `Dein Gehirn (optional lesen): ${fwd(dir)}/brain.md\n` +
+          `ZIELGRÖSSE: ${targetW}×${targetH} px (FIX vom Nutzer vorgegeben — die description so wählen, dass sie ` +
+          `bei dieser Auflösung funktioniert; die Größe selbst setzt das System).${notesBlock}\n` +
           'Gib AUSSCHLIESSLICH EINEN JSON-Block aus, sonst nichts:\n```json\n' +
-          '{"description":"<präziser pixflux-Prompt: Figur + EXAKTE Farben aus der Referenz + Stil>","width":64,"height":64,"no_background":true}\n```'
+          `{"description":"<präziser pixflux-Prompt: Figur + EXAKTE Farben aus der Referenz + Stil>","width":${targetW},"height":${targetH},"no_background":true}\n` +
+          '```'
         let pText = ''
         await runQuery(producerPrompt, {
           onEvent: (ev) => {
@@ -1118,6 +1128,8 @@ export function registerAgentIpc(window: BrowserWindow): void {
         })
         if (session.stopped) break
         const spec = parseSpec(pText)
+        spec.width = targetW // Größe hart erzwingen — unabhängig davon, was der Producer ausgibt
+        spec.height = targetH
 
         // ── PixelLab-REST im Main ──
         sendTraining({ kind: 'phase', phase: `Lauf ${i}/${total}: PixelLab generiert (${spec.width}×${spec.height})…` })

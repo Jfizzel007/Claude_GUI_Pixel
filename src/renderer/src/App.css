@@ -2004,6 +2004,32 @@ body {
   cursor: pointer;
 }
 
+/* 6.x: Größe-Vorgabe (B×H) + Hinweise */
+.training__form-dim-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.training__form-dim {
+  max-width: 64px;
+}
+.training__form-dim-x {
+  color: var(--muted);
+  font-family: var(--font-mono);
+}
+.training__form-textarea {
+  font-family: var(--font-ui);
+  font-size: 12px;
+  padding: 4px 8px;
+  background: var(--panel);
+  color: var(--text);
+  border: var(--ow) solid var(--outline);
+  border-radius: 6px;
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+}
+
 .training__form-inspiration-list {
   list-style: none;
   margin: 0;

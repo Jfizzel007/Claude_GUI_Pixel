@@ -99,7 +99,14 @@ export function parseRequest(json: string): TrainingRequest | null {
         ? obj['requestedAtMs']
         : 0
     const status = typeof obj['status'] === 'string' ? obj['status'] : 'queued'
-    return { reference, runs, judge, inspiration, requestedAtMs, status }
+    const dim = (key: string): number | undefined => {
+      const v = obj[key]
+      return typeof v === 'number' && Number.isFinite(v) && v >= 16 && v <= 400 ? Math.round(v) : undefined
+    }
+    const width = dim('width')
+    const height = dim('height')
+    const notes = typeof obj['notes'] === 'string' ? obj['notes'] : undefined
+    return { reference, runs, judge, inspiration, requestedAtMs, status, width, height, notes }
   } catch {
     return null
   }
