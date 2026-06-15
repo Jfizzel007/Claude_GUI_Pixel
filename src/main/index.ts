@@ -1,4 +1,4 @@
-import { app, shell, BrowserWindow } from 'electron'
+import { app, shell, BrowserWindow, session } from 'electron'
 import { join } from 'path'
 import { registerAgentIpc } from './ipc'
 import { registerTerminalIpc } from './terminal'
@@ -16,6 +16,25 @@ function enforceSubscriptionAuth(): void {
   } else {
     console.log('[auth] Kein ANTHROPIC_API_KEY gesetzt — Max-Abo wird genutzt.')
   }
+}
+
+// Letzte Verteidigungslinie hinter contextIsolation: strikte Content-Security-Policy für den Renderer
+// (der agenten-/vault-/tool-erzeugten Text + Markdown rendert). NUR im paketierten Build (file://) —
+// im Dev würde eine CSP den Vite-HMR (eval/inline/ws) brechen, daher bleibt der Dev-Renderer unangetastet
+// (Electrons Dev-Warnung ist erwartet). Beim Einführen des Packagings gegen die echte App verifizieren.
+function applyContentSecurityPolicy(): void {
+  if (!app.isPackaged) return
+  const csp =
+    "default-src 'self'; " +
+    "script-src 'self'; " +
+    "style-src 'self' 'unsafe-inline'; " + // React-Inline-Styles (z. B. XP-Balken-Breite)
+    "img-src 'self' data:; " +
+    "font-src 'self' data:; " +
+    "connect-src 'self'; " + // Renderer macht keine Netz-Calls (alles über IPC im Main)
+    "object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
+  session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
+    callback({ responseHeaders: { ...details.responseHeaders, 'Content-Security-Policy': [csp] } })
+  })
 }
 
 function createWindow(): BrowserWindow {
@@ -63,6 +82,7 @@ function createWindow(): BrowserWindow {
 
 void app.whenReady().then(() => {
   enforceSubscriptionAuth()
+  applyContentSecurityPolicy()
 
   const mainWindow = createWindow()
   registerAgentIpc(mainWindow)

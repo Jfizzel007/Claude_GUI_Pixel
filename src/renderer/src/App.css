@@ -4,6 +4,14 @@
   box-sizing: border-box;
 }
 
+/* Tastatur-Fokus sichtbar machen — die App ist durchgehend per Tastatur bedienbar (role=button +
+   Enter/Space-Handler), zeigte aber bisher nie, wo der Fokus steht. Nur bei Tastatur-Navigation
+   (:focus-visible, nicht bei Maus-Klick). Tokens → wechselt mit Theme/Dark/Light mit. */
+:focus-visible {
+  outline: var(--ow) solid var(--c-cyan);
+  outline-offset: 2px;
+}
+
 body {
   margin: 0;
   font-family: var(--font-ui);

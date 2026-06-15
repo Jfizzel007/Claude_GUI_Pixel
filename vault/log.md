@@ -2,6 +2,16 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-15 — Phase-1-Rest: CI + Node-Pin + CSP + Tastatur-Fokus ⚙️
+- **CI** (`.github/workflows/ci.yml`): `verify`+`build` auf **windows + ubuntu**, Node 20 (= Electron-31-
+  Linie gegen die „Node-24-lügt"-Falle), `npm ci --ignore-scripts` (node-pty-Nativebuild für JS/TS-Gate
+  unnötig + plattform-flaky). Validiert das GitHub-Backup + nimmt M7-Cross-Platform vorweg.
+- **`engines.node >=20`** + **`.nvmrc` 20** (permissiv — lokaler Node 24 bleibt nutzbar; CI fährt 20).
+- **CSP** (`index.ts` `onHeadersReceived`): strikt NUR im paketierten Build (Dev unangetastet, sonst
+  bräche Vite-HMR) — letzte Verteidigungslinie hinter contextIsolation. Beim Packaging verifizieren.
+- **`:focus-visible`** global in App.css (Tokens `--c-cyan`/`--ow`) → App ist jetzt sichtbar
+  tastaturbedienbar (vorher 0 Fokus-Stile). Gate grün (249 Tests + build).
+
 ## 2026-06-15 — Größter Hebel: Leitplanken hart + app-brain wahr 🛡️
 - **Audits ausgewertet** (Voll-Audit 6 Bereiche + Gehirn-Audit + Wissensarchiv) → konsolidiert in
   `Verbesserungen.md`. Kernmuster: **„versprochen ≠ erzwungen"**. Diesen Hebel umgesetzt:
