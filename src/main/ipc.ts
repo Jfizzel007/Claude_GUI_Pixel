@@ -49,6 +49,7 @@ import {
   setRequestStatus
 } from './training'
 import { generatePixflux, readPixelLabKey, clampSize } from './pixellab'
+import { createPixellabMcp, PIXELLAB_TOOL_IDS } from './pixellab-tools'
 import type { TodoItem, TrainingProgress, TrainingRequest, TrainingSpecialist, VaultChange } from '../shared/agent'
 
 // 1.1: genau eine aktive Query. `stopped` entkoppelt die UI-Reaktion von der (trägen)
@@ -167,6 +168,19 @@ export function registerAgentIpc(window: BrowserWindow): void {
       const def = loadAgentDefinition(app.getPath('home'), getCurrentCwd(), o.agentName)
       if (def) agentDef = def
     }
+    // Bild-Anhänge an den Prompt hängen (der Agent sieht sie per Read/Vision).
+    const attachments = Array.isArray(o.attachments)
+      ? o.attachments.filter((s): s is string => typeof s === 'string' && s.trim() !== '')
+      : []
+    const fullPrompt =
+      attachments.length > 0
+        ? `${prompt}\n\n[Angehängte Bilder — sieh sie dir mit dem Read-Tool an]:\n${attachments
+            .map((p) => `- ${p}`)
+            .join('\n')}`
+        : prompt
+    // In-process PixelLab-Tools für den Chat-Agent (Key bleibt im Main). repo = App-Repo mit .mcp.json.
+    const ssRepo = appRepoRoot()
+    const pixellabMcp = ssRepo ? { pixellab: createPixellabMcp(ssRepo) } : undefined
     if (current) {
       return { status: 'busy' }
     }
@@ -189,6 +203,12 @@ export function registerAgentIpc(window: BrowserWindow): void {
       new Promise<PermissionResult>((resolve) => {
         if (session.stopped || session.abort.signal.aborted) {
           resolve({ behavior: 'deny', message: 'Abgebrochen.' })
+          return
+        }
+        // In-process PixelLab-Tools auto-erlauben (kontrolliert, Key im Main) — kein Prompt-Spam bei
+        // mehreren rotate/animate-Aufrufen. Abschaltbar bliebe über disabledTools.
+        if (PIXELLAB_TOOL_IDS.includes(toolName)) {
+          resolve({ behavior: 'allow', updatedInput: input })
           return
         }
         const id = `perm_${++permissionSeq}`
@@ -218,7 +238,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
       })
 
     try {
-      await runQuery(prompt, {
+      await runQuery(fullPrompt, {
         onEvent,
         abortController: session.abort,
         cwd: currentCwd,
@@ -229,7 +249,8 @@ export function registerAgentIpc(window: BrowserWindow): void {
         model: typeof o.model === 'string' && o.model ? o.model : undefined,
         thinking: typeof o.thinking === 'boolean' ? o.thinking : undefined,
         effort: o.effort,
-        appBrainCore: readAppBrainCore()
+        appBrainCore: readAppBrainCore(),
+        mcpServers: pixellabMcp
       })
     } finally {
       // Etwaige noch offene Permission-Prompts dieser Session schließen (deny). Greift, falls die
@@ -251,6 +272,15 @@ export function registerAgentIpc(window: BrowserWindow): void {
     // UI sofort einfrieren: ein einziges aborted melden; weitere SDK-Events sind ab jetzt verworfen.
     sendEvent({ kind: 'aborted' })
     return true
+  })
+
+  // Chat-Bild-Anhänge: Datei-Dialog (Bilder), gibt die gewählten Pfade zurück.
+  ipcMain.handle(IPC.agentPickImages, async (): Promise<string[]> => {
+    const result = await dialog.showOpenDialog(window, {
+      properties: ['openFile', 'multiSelections'],
+      filters: [{ name: 'Bilder', extensions: ['png', 'jpg', 'jpeg', 'gif', 'bmp', 'webp'] }]
+    })
+    return result.canceled ? [] : result.filePaths
   })
 
   // 1.3: Ordner-Handlers.

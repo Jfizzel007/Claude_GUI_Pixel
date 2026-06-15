@@ -125,6 +125,8 @@ export interface RunQueryOptions {
   // G4: zentraler Selbst-Kern (app-brain/core.md), wird IMMER an den System-Prompt angehängt
   // (geschichtet VOR einem evtl. gewählten Agenten). Leer/undefined = nichts anhängen.
   appBrainCore?: string
+  // In-process-MCP-Server (z. B. pixellab-Tools), die der Agent aufrufen kann. Vom ipc.ts gebaut.
+  mcpServers?: Record<string, unknown>
 }
 
 // Lese-Tools laufen ohne Nachfrage (in allowedTools -> kein canUseTool-Aufruf). Aus dem zentralen
@@ -202,6 +204,7 @@ export async function runQuery(prompt: string, options: RunQueryOptions): Promis
             }
           : {}),
         ...(model ? { model } : {}),
+        ...(options.mcpServers ? { mcpServers: options.mcpServers as never } : {}),
         // thinking: true→adaptiv, false→aus, undefined→SDK-Default (nicht setzen).
         ...(options.thinking === true
           ? { thinking: { type: 'adaptive' as const } }

@@ -50,6 +50,7 @@ export interface SendOptions {
   model?: string
   thinking?: boolean
   effort?: RunEffort
+  attachments?: string[] // Bildpfade, die der Agent per Read/Vision ansehen kann
 }
 
 /** Schmale, getypte Oberfläche, die der Preload via contextBridge bereitstellt. */
@@ -57,6 +58,7 @@ export interface AgentApi {
   send: (prompt: string, opts?: SendOptions) => Promise<SendResult>
   stop: () => Promise<boolean>
   onEvent: (callback: (event: AgentEvent) => void) => () => void
+  pickImages: () => Promise<string[]> // Datei-Dialog für Chat-Bild-Anhänge
 }
 
 /** Ergebnis eines Ordner-Wahl-Dialogs bzw. -Wechsels. */
@@ -418,6 +420,7 @@ export const IPC = {
   agentSend: 'agent:send',
   agentStop: 'agent:stop',
   agentEvent: 'agent:event',
+  agentPickImages: 'agent:pickImages',
   folderGet: 'folder:get',
   folderChoose: 'folder:choose',
   folderSet: 'folder:set',

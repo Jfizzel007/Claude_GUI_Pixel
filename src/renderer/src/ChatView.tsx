@@ -49,6 +49,7 @@ export function ChatView({
 }): JSX.Element {
   const [items, setItems] = useState<TranscriptItem[]>([])
   const [input, setInput] = useState('')
+  const [attachments, setAttachments] = useState<string[]>([]) // Bild-Anhänge der nächsten Nachricht
   const [running, setRunning] = useState(false)
   const [cwd, setCwd] = useState('')
   const [busyHint, setBusyHint] = useState(false)
@@ -125,16 +126,28 @@ export function ChatView({
     if (el) el.scrollTop = el.scrollHeight
   }, [items])
 
+  function handlePickImages(): void {
+    try {
+      const p = window.api.agent.pickImages?.()
+      if (p) void p.then((files) => { if (files.length) setAttachments((prev) => [...prev, ...files]) }).catch(() => {})
+    } catch {/* ignorieren */}
+  }
+
   async function handleSend(): Promise<void> {
     const prompt = input.trim()
     if (!prompt || running) return
+    const atts = attachments
     setInput('')
+    setAttachments([])
     setRunning(true)
     const userId = freshId()
     const assistantId = freshId()
+    const userText = atts.length
+      ? `${prompt}\n📎 ${atts.map((a) => a.split(/[\\/]/).pop() ?? a).join(', ')}`
+      : prompt
     setItems((prev) => [
       ...prev,
-      { type: 'message', id: userId, role: 'user', text: prompt },
+      { type: 'message', id: userId, role: 'user', text: userText },
       { type: 'message', id: assistantId, role: 'assistant', text: '', state: 'streaming' }
     ])
     try {
@@ -144,7 +157,8 @@ export function ChatView({
         agentName: selectedAgent?.name,
         model,
         thinking,
-        effort
+        effort,
+        attachments: atts
       })
     } finally {
       setRunning(false)
@@ -375,7 +389,33 @@ export function ChatView({
         </div>
       )}
 
+      {/* Bild-Anhänge der nächsten Nachricht */}
+      {attachments.length > 0 && (
+        <div className="composer__attachments">
+          {attachments.map((a, i) => (
+            <span key={i} className="composer__chip" title={a}>
+              🖼 {a.split(/[\\/]/).pop() ?? a}
+              <button
+                className="composer__chip-x"
+                onClick={() => setAttachments((prev) => prev.filter((_, j) => j !== i))}
+                aria-label="Anhang entfernen"
+              >
+                ×
+              </button>
+            </span>
+          ))}
+        </div>
+      )}
+
       <div className="composer">
+        <button
+          className="composer__btn composer__btn--attach"
+          onClick={handlePickImages}
+          disabled={running}
+          title="Bild anhängen (der Agent sieht es; pixellab-meister kann daraus Richtungen/Animation machen)"
+        >
+          📎
+        </button>
         <textarea
           className="composer__input"
           value={input}

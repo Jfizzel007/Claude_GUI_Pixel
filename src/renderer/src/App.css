@@ -442,6 +442,43 @@ body {
   color: #fff;
 }
 
+.composer__btn--attach {
+  padding: 0 10px;
+  font-size: 16px;
+  align-self: stretch;
+}
+
+/* Bild-Anhang-Chips über dem Composer */
+.composer__attachments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px 8px 0;
+}
+.composer__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  padding: 2px 4px 2px 8px;
+  border-radius: 999px;
+  color: var(--text);
+  background: color-mix(in srgb, var(--c-cyan) 14%, var(--panel2));
+  border: var(--ow) solid var(--outline);
+}
+.composer__chip-x {
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1;
+  padding: 0 2px;
+}
+.composer__chip-x:hover {
+  color: var(--c-red);
+}
+
 /* Tool-Blöcke. */
 .tool {
   margin: 8px 0;

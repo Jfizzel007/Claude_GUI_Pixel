@@ -40,6 +40,7 @@ const api: ExposedApi = {
     send: (prompt: string, opts?: SendOptions): Promise<SendResult> =>
       ipcRenderer.invoke(IPC.agentSend, prompt, opts),
     stop: (): Promise<boolean> => ipcRenderer.invoke(IPC.agentStop),
+    pickImages: (): Promise<string[]> => ipcRenderer.invoke(IPC.agentPickImages),
     onEvent: (callback: (event: AgentEvent) => void): (() => void) => {
       const listener = (_event: IpcRendererEvent, payload: AgentEvent): void => callback(payload)
       ipcRenderer.on(IPC.agentEvent, listener)
