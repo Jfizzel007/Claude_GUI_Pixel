@@ -2,6 +2,29 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-15 — Daily-Driver-Meilenstein: P1–P4 komplett (7.8–7.13) + Phase-3-Plan 🎉
+- **7.8 Auto-Write-back ins Gehirn:** Self-Steering-/Trainings-Läufe schreiben kuratierbare Stubs nach
+  `vault/daily/` (pure `buildWritebackStub` + dünne `writeBrainStub`). Live: Discard-Lauf → Stub im Gehirn-Tab.
+  [[lessons/auto-writeback-gehirn]]
+- **7.9 Decision Cockpit-Daily-Driver:** Nordstern „GUI täglich nutzen wie VSCode". Kernbefund: Chat war
+  One-Shot ohne Gedächtnis. Priorität P1→P4 abgenickt. [[decisions/cockpit-daily-driver]]
+- **7.10 Multi-Turn + Persistenz:** SDK-`session_id` fangen → `resume`; `sessions.ts` (pfadsicher) speichert
+  Verlauf in `userData/sessions/`; Verlauf-Drawer. Live: 4711→+3=4714; Neustart→+5=1239 resumed.
+  [[lessons/chat-sessions-multiturn-persistenz]]
+- **7.11 Bash als Werkzeug** (default aus, permission-gated, Befehl im Prompt; Shell nur im prompted Chat,
+  nicht in bypass/autonom). Live: Agent fixte .env-Warnung selbst (chmod-No-Op erkannt → icacls → „schon
+  sicher"). [[lessons/bash-werkzeug-im-chat]]
+- **7.12 Diff-Ansicht** „Änderungen"-Panel (git status + `DiffView` + per-Datei-Rücknahme); `gitwork.ts`
+  (pure `parseStatus` + git-IO, Integrationstest mit echtem git). Live-Grenze: cwd nur per nativem Dialog
+  setzbar. [[lessons/diff-ansicht-chat-edits]]
+- **7.13 Packaging** electron-builder → portable + NSIS (~125 MB). Kernfix **`asar: false`** (SDK bündelt+
+  spawnt `claude.exe`, aus asar nicht startbar). Live: gepackte App startet + Chat OK. [[lessons/packaging-electron-builder]]
+- **Phase 3 geplant** (7.14–7.18): Loop-Logik extrahieren+testen · Zustandsautomat · echtes Rollback
+  (`merge --abort`+Pre-Merge-SHA) · Audit-Trail · `data-verify`+Playwright. Quelle `Verbesserungen.md`.
+- **Offen / nächster Schritt:** `/next` → **7.14** (Self-Steering-Loop-Logik extrahieren + testen). Polish-
+  Backlog: cwd per Pfad-Eingabe (macht 7.12-Panel live-testbar), App-Icon (Pixel-`.ico`). Alle Commits
+  gepusht (`…→0d40911`). Verify durchgehend grün (zuletzt 277).
+
 ## 2026-06-15 — Phase-1-Rest: CI + Node-Pin + CSP + Tastatur-Fokus ⚙️
 - **CI** (`.github/workflows/ci.yml`): `verify`+`build` auf **windows + ubuntu**, Node 20 (= Electron-31-
   Linie gegen die „Node-24-lügt"-Falle), `npm ci --ignore-scripts` (node-pty-Nativebuild für JS/TS-Gate
