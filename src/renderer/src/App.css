@@ -219,6 +219,74 @@ body {
 .msg__md em { font-style: italic; }
 .msg__md hr { border: none; border-top: var(--ow) solid var(--outline); margin: 0.8em 0; }
 
+/* 7.10: Verlauf-Drawer (gespeicherte Chat-Sessions) — Overlay links über der Szene. */
+.sessions {
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: 280px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  background: var(--panel2);
+  border-right: var(--ow) solid var(--outline);
+  box-shadow: 4px 0 16px rgba(0, 0, 0, 0.25);
+}
+.sessions__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: var(--ow) solid var(--outline);
+}
+.sessions__title { font-family: var(--font-pixel); font-size: 13px; color: var(--text); }
+.sessions__new {
+  font-size: 12px;
+  padding: 4px 8px;
+  cursor: pointer;
+  background: var(--c-cyan);
+  color: var(--bg);
+  border: none;
+  border-radius: var(--radius);
+}
+.sessions__new:disabled { opacity: 0.5; cursor: default; }
+.sessions__list { flex: 1; min-height: 0; overflow-y: auto; padding: 6px; }
+.sessions__empty { color: var(--muted); font-size: 12px; padding: 10px; }
+.sessions__item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.sessions__item:hover { background: var(--bg2); }
+.sessions__item--active { background: var(--bg2); outline: var(--ow) solid var(--c-cyan); }
+.sessions__item-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.sessions__item-title {
+  font-size: 13px;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sessions__item-date { font-size: 11px; color: var(--muted); }
+.sessions__item-del {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  line-height: 1;
+  font-size: 15px;
+  cursor: pointer;
+  background: transparent;
+  color: var(--muted);
+  border: none;
+  border-radius: var(--radius);
+}
+.sessions__item-del:hover { background: var(--outline); color: var(--text); }
+
 /* Permission-Modus-Switcher + Theme-Wähler im Header. */
 .app__mode {
   display: flex;

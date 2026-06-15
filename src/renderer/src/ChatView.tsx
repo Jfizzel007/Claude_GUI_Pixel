@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import type {
   AgentEvent,
   CatalogEntry,
+  ChatSession,
+  ChatSessionMeta,
   PermissionDecision,
   PermissionMode,
   PermissionRequest,
@@ -17,6 +19,19 @@ import type { TranscriptItem } from './transcript'
 // Chat-Markdown: Claude antwortet in Markdown -> rendern (wie GehirnView). html:false = kein Roh-HTML
 // (XSS-sicher); linkify + breaks für chat-typische URLs/Zeilenumbrüche. Links öffnen extern (s. Handler).
 const md = new MarkdownIt({ html: false, linkify: true, breaks: true })
+
+// 7.10: stabile lokale Session-id (Dateiname-tauglich, vom Main per Whitelist geprüft).
+function newSessionId(): string {
+  return `s-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`
+}
+
+// 7.10: kompaktes Datum für die Session-Liste (leer/ungültig → '').
+function formatDate(iso: string): string {
+  const d = new Date(iso)
+  return iso && !isNaN(d.getTime())
+    ? d.toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+    : ''
+}
 
 const MODES: PermissionMode[] = ['default', 'acceptEdits', 'plan', 'bypassPermissions']
 // 3.x: Modell-Auswahl (SDK-Modell-IDs) + Denk-/Intelligenz-Stufen (effort) fürs Dashboard.
@@ -74,6 +89,16 @@ export function ChatView({
   // 7.10: SDK-session_id des aktuellen Chats (für Multi-Turn-`resume`). Ref statt State → kein
   // Stale-Closure im einmal registrierten onEvent/handleSend, kein Re-Render beim Setzen.
   const sdkSessionRef = useRef<string>('')
+  // 7.10: Persistenz — Liste gespeicherter Sessions + aktive lokale Session-id (für Liste/Highlight)
+  // und ein Drawer-Toggle. Refs spiegeln, was der einmal registrierte onEvent-/Effekt-Closure beim
+  // Speichern braucht (Stale-Closure-Falle), plus der Verlauf selbst (itemsRef).
+  const [sessions, setSessions] = useState<ChatSessionMeta[]>([])
+  const [activeId, setActiveId] = useState<string>(newSessionId)
+  const [showSessions, setShowSessions] = useState(false)
+  const activeIdRef = useRef<string>(activeId)
+  const createdAtRef = useRef<string>('')
+  const titleRef = useRef<string>('')
+  const itemsRef = useRef<TranscriptItem[]>([])
 
   // Eindeutige id für Text-Bubbles. Außerhalb des setItems-Updaters aufrufen (der bleibt rein).
   function freshId(): string {
@@ -137,6 +162,91 @@ export function ChatView({
     if (el) el.scrollTop = el.scrollHeight
   }, [items])
 
+  // 7.10: Verlauf in einer Ref spiegeln — das Speichern (einmaliger Effekt) liest sie statt einer
+  // veralteten Closure. Vor dem Speicher-Effekt deklariert ⇒ beim Turn-Ende ist die Ref schon aktuell.
+  useEffect(() => {
+    itemsRef.current = items
+  }, [items])
+
+  // 7.10: gespeicherte Sessions beim Mount in die Liste laden.
+  useEffect(() => {
+    void refreshSessions()
+  }, [])
+
+  // 7.10: Am Turn-Ende (running -> false) die aktuelle Session persistieren (best-effort).
+  // saveCurrent liest ausschließlich Refs (kein Stale-Closure) — bewusst NUR bei `running`-Wechsel,
+  // deshalb nicht in den Deps (sonst Speichern bei jedem Render).
+  useEffect(() => {
+    if (!running && itemsRef.current.length > 0) void saveCurrent()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [running])
+
+  // ── 7.10: Session-Persistenz ───────────────────────────────────────────────
+  async function refreshSessions(): Promise<void> {
+    setSessions(await window.api.sessions.list())
+  }
+
+  // Aktuelle Session (Verlauf + sdk-id) speichern. Leerer Verlauf → nichts.
+  async function saveCurrent(): Promise<void> {
+    const items = itemsRef.current
+    if (!items.length) return
+    if (!createdAtRef.current) createdAtRef.current = new Date().toISOString()
+    const session: ChatSession = {
+      id: activeIdRef.current,
+      title: titleRef.current || 'Chat',
+      createdAt: createdAtRef.current,
+      updatedAt: new Date().toISOString(),
+      sdkSessionId: sdkSessionRef.current || undefined,
+      cwd,
+      items
+    }
+    await window.api.sessions.save(session)
+    await refreshSessions()
+  }
+
+  // Reset auf eine frische, leere Session (neue id, kein resume). `save` = vorigen Stand sichern.
+  function resetToNew(save: boolean): void {
+    if (save) void saveCurrent()
+    const id = newSessionId()
+    setActiveId(id)
+    activeIdRef.current = id
+    createdAtRef.current = ''
+    titleRef.current = ''
+    sdkSessionRef.current = ''
+    itemsRef.current = []
+    setItems([])
+    setPendingPrompts([])
+    setShowSessions(false)
+  }
+
+  // Gespeicherte Session öffnen: Verlauf laden + `resume` auf deren sdk-id → Fortsetzen.
+  async function openSession(id: string): Promise<void> {
+    if (running || id === activeIdRef.current) {
+      setShowSessions(false)
+      return
+    }
+    void saveCurrent() // den bisherigen Chat sichern, bevor wir wechseln
+    const s = await window.api.sessions.load(id)
+    if (!s) return
+    const loaded = s.items as TranscriptItem[]
+    setActiveId(s.id)
+    activeIdRef.current = s.id
+    createdAtRef.current = s.createdAt
+    titleRef.current = s.title
+    sdkSessionRef.current = s.sdkSessionId || ''
+    itemsRef.current = loaded
+    setItems(loaded)
+    setPendingPrompts([])
+    setShowSessions(false)
+  }
+
+  async function removeSession(id: string): Promise<void> {
+    await window.api.sessions.remove(id)
+    // War es der aktive Chat → frisch starten, OHNE den gelöschten Stand zurückzuschreiben.
+    if (id === activeIdRef.current) resetToNew(false)
+    await refreshSessions()
+  }
+
   function handlePickImages(): void {
     try {
       const p = window.api.agent.pickImages?.()
@@ -147,6 +257,9 @@ export function ChatView({
   async function handleSend(): Promise<void> {
     const prompt = input.trim()
     if (!prompt || running) return
+    // 7.10: erste Nachricht prägt Titel + Erstellzeit der Session (für Liste/Persistenz).
+    if (!titleRef.current) titleRef.current = prompt.slice(0, 60)
+    if (!createdAtRef.current) createdAtRef.current = new Date().toISOString()
     const atts = attachments
     setInput('')
     setAttachments([])
@@ -316,6 +429,17 @@ export function ChatView({
         </label>
         <button
           className="app__term-btn"
+          onClick={() => {
+            setShowSessions((value) => !value)
+            void refreshSessions()
+          }}
+          aria-pressed={showSessions}
+          title="Gespeicherte Chats (Verlauf) ein-/ausblenden"
+        >
+          {showSessions ? '🗂 Verlauf ▾' : '🗂 Verlauf ▸'}
+        </button>
+        <button
+          className="app__term-btn"
           onClick={() => setShowTerminal((value) => !value)}
           aria-pressed={showTerminal}
           title="Eingebettetes Terminal ein-/ausblenden"
@@ -328,6 +452,45 @@ export function ChatView({
         {/* Dezente Pixel-Hintergrundszene (2.4): unten verankert, hinter dem Verlauf, scrollt nicht mit.
             Deckkraft pro Theme über --scenery-op (tokens.css); rein dekorativ. */}
         <div className="scenery" aria-hidden="true" />
+
+        {/* 7.10: Verlauf-Drawer — gespeicherte Chats, „neuer Chat", Fortsetzen/Löschen. */}
+        {showSessions && (
+          <aside className="sessions">
+            <div className="sessions__head">
+              <span className="sessions__title">Chats</span>
+              <button className="sessions__new" onClick={() => resetToNew(true)} disabled={running} title="Neuen Chat starten">
+                ＋ Neuer Chat
+              </button>
+            </div>
+            <div className="sessions__list">
+              {sessions.length === 0 && <p className="sessions__empty">Noch keine gespeicherten Chats.</p>}
+              {sessions.map((s) => (
+                <div
+                  key={s.id}
+                  className={`sessions__item${s.id === activeId ? ' sessions__item--active' : ''}`}
+                  onClick={() => void openSession(s.id)}
+                  title={s.title}
+                >
+                  <div className="sessions__item-main">
+                    <span className="sessions__item-title">{s.title || 'Chat'}</span>
+                    <span className="sessions__item-date">{formatDate(s.updatedAt)}</span>
+                  </div>
+                  <button
+                    className="sessions__item-del"
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      void removeSession(s.id)
+                    }}
+                    title="Chat löschen"
+                    aria-label="Chat löschen"
+                  >
+                    ×
+                  </button>
+                </div>
+              ))}
+            </div>
+          </aside>
+        )}
         <div className="transcript" ref={transcriptRef}>
           {items.length === 0 && <p className="hint">Stelle Claude eine Frage…</p>}
           {items.map((item) =>
