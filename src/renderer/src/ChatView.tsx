@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import type {
   AgentEvent,
   CatalogEntry,
@@ -10,8 +10,13 @@ import type {
 import { ToolBlock } from './ToolBlock'
 import { TerminalPanel } from './Terminal'
 import { SpriteDebug } from './SpriteDebug'
+import MarkdownIt from 'markdown-it'
 import { appendText, finalize, finishTool, startTool } from './transcript'
 import type { TranscriptItem } from './transcript'
+
+// Chat-Markdown: Claude antwortet in Markdown -> rendern (wie GehirnView). html:false = kein Roh-HTML
+// (XSS-sicher); linkify + breaks für chat-typische URLs/Zeilenumbrüche. Links öffnen extern (s. Handler).
+const md = new MarkdownIt({ html: false, linkify: true, breaks: true })
 
 const MODES: PermissionMode[] = ['default', 'acceptEdits', 'plan', 'bypassPermissions']
 // 3.x: Modell-Auswahl (SDK-Modell-IDs) + Denk-/Intelligenz-Stufen (effort) fürs Dashboard.
@@ -201,6 +206,17 @@ export function ChatView({
     setPendingPrompts((prev) => prev.filter((request) => request.id !== id))
   }
 
+  // Links im gerenderten Markdown extern öffnen, statt im Renderer zu navigieren (wie GehirnView).
+  function handleMsgLinkClick(e: MouseEvent<HTMLDivElement>): void {
+    const a = (e.target as HTMLElement).closest('a')
+    if (!a) return
+    e.preventDefault()
+    const href = a.getAttribute('href') ?? ''
+    if (href.startsWith('http://') || href.startsWith('https://')) {
+      void window.api.vault.openExternal(href)
+    }
+  }
+
   const currentPrompt = pendingPrompts[0]
 
   return (
@@ -312,7 +328,16 @@ export function ChatView({
             ) : (
               <div key={item.id} className={`msg msg--${item.role}`}>
                 <span className="msg__role">{item.role === 'user' ? 'Du' : 'Claude'}</span>
-                <pre className="msg__text">{item.text || (item.state === 'streaming' ? '…' : '')}</pre>
+                {item.role === 'assistant' && item.text ? (
+                  <div
+                    className="msg__md"
+                    // eslint-disable-next-line react/no-danger
+                    dangerouslySetInnerHTML={{ __html: md.render(item.text) }}
+                    onClick={handleMsgLinkClick}
+                  />
+                ) : (
+                  <pre className="msg__text">{item.text || (item.state === 'streaming' ? '…' : '')}</pre>
+                )}
               </div>
             )
           )}

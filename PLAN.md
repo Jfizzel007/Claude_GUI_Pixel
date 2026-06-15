@@ -114,7 +114,9 @@ Ziel: die zwei offenen Lern-Schleifen schließen, die das System sonst still ver
 
 - [ ] 7.9 **Cockpit als Daily Driver — Vision schärfen** (ZUERST gemeinsam besprechen) — Nordstern: die
   GUI vollwertig täglich nutzen, so wie heute VSCode + Claude Code. Klären: Was fehlt der GUI noch zum
-  echten Daily Driver? (Kandidaten zum Besprechen, nicht abschließend: Shell/Bash-Frage — heute bewusst
+  echten Daily Driver? (Kandidaten zum Besprechen, nicht abschließend: **Chat-Verlauf-Persistenz** — alte
+  Sessions nach App-Neustart wieder öffnen (fehlt aktuell ganz, User-Befund 2026-06-15); **Chat-UX** —
+  Nachrichten-Bubbles/Rollen-Trennung/Scrim über der Szene (Markdown-Rendering schon erledigt); Shell/Bash-Frage — heute bewusst
   kein Bash im Chat-Agenten; Diff-Ansicht für Edits; mehrere/parallele Sessions; Hintergrund-Jobs ohne
   Chat-Blockade; Tempo/Latenz; Permission-Komfort; Stabilität/Packaging). *Gate:* Decision in
   `vault/decisions/` (priorisierte Lücken + Definition „was macht es zum Daily Driver"), vom User
