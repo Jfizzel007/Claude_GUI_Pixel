@@ -189,11 +189,42 @@ Ziel: die zwei offenen Lern-Schleifen schließen, die das System sonst still ver
   Packaging; Tempo: keine offensichtlichen Wins nötig. *Offen/Backlog:* App-Icon (Pixel-`.ico`), öffentliche
   Distribution (Login-State nötig). [[lessons/packaging-electron-builder]]
 
-> **Phase 3** (Autonomie-Fundament: ipc.ts-Loop-Logik in reine Funktionen + Tests, Self-Steering-
-> Zustandsautomat + echtes Rollback/`merge --abort` + Pre-Merge-SHA, Audit-Trail, agent-native
-> UI-Verifikation `data-verify`+Playwright) und **Phase 4** (Cockpit-Reife: Chat von Hintergrund-Jobs
-> entkoppeln, PixelLab-Export/Inpaint/Kosten, Packaging, Logging, UI-Politur) stehen ausformuliert in
-> **`Verbesserungen.md`**. Reihenfolge: erst Durchsetzung + Tests des Kerns + Rollback, DANN mehr Auto-Apply.
+### Phase 3 — Autonomie-Fundament (VOR mehr Auto-Apply)
+
+> **Leitsatz:** *Die Autonomie-Leiter nicht höher bauen als das Sicherheitsnetz trägt.* Quelle: `Verbesserungen.md`
+> (Big-Bets a/b/c + 4.2, Audit-Befunde #3/#4/#7/#8). Reihenfolge bewusst: erst getestete Loops + Zustandsautomat
+> + **Rollback**, DANN mehr Autonomie. Nötig fürs G5-End-Ziel [[decisions/self-steering-gui-endstate]].
+
+- [ ] 7.14 **Self-Steering-Loop-Logik extrahieren + testen** (Big-Bet a) — die Loop-/Orchestrierungslogik
+  steckt inline in [ipc.ts](src/main/ipc.ts) (`selfsteerStartLoop`/`-Agentic`: Schritt-Sequenz, Korrektur,
+  Abbruch-Übergänge) → in **reine, testbare** Funktionen ziehen (Muster wie `parsePlan`/`parseNextStep`, aber
+  die Loop-Steuerung selbst). *Gate:* Unit-Tests für die Loop-/Übergangslogik grün, Verhalten unverändert
+  (`npm run verify` grün). *Modell:* Opus (Architektur). **Wozu:** ungetestete Loops sind der Audit-Befund
+  „noch nicht autonomie-reif"; Tests sind Voraussetzung für alles Weitere.
+- [ ] 7.15 **Self-Steering-Zustandsautomat** (Big-Bet b, #7) — expliziter Automat (idle→running→gated→reviewed→
+  applying) statt `selfSteer`-Singleton + `current`-Slot ad hoc; **ungültige Übergänge ablehnen** (Race bei
+  überlappenden IPC-Aufrufen weg). *Gate:* reine Transitions-Tests (gültig/ungültig); überlappende Start-/
+  Apply-Calls werden sauber abgelehnt (Probe). *Modell:* Opus (Zustandsmaschine/Sicherheit). **Wozu:** heute
+  können überlappende Aufrufe den Zustand verklemmen/korrumpieren.
+- [ ] 7.16 **Echtes Rollback** (#3, #4 — riskantester Schritt) — (a) Merge-Fail → sofort `git merge --abort`
+  + Cleanup, Branch vor Merge gegen `main` aktualisieren (nie halb-gemergtes `main`); (b) **Pre-Merge-SHA**
+  im Verlauf speichern + „Rückgängig"-Knopf (Revert nach Apply), Push-Fehler differenzieren. *Gate:*
+  simulierter Merge-Konflikt lässt `main` sauber (Test/Probe); nach Apply ist „Rückgängig" auf den
+  Pre-Merge-SHA möglich. *Modell:* Opus (Git-Sicherheit). **Wozu:** ohne Rollback ist Auto-Apply+Push
+  unrückholbar — die gefährlichste Lücke.
+- [ ] 7.17 **Belastbarer Audit-Trail** (Big-Bet c, #8) — Verlauf-Eintrag um `mergeSha, pushed, stoppedReason,
+  perStep[], diffSnapshot` erweitern; in der UI **aufklappbar**. *Gate:* ein Lauf erzeugt einen vollständigen
+  Eintrag (SHA/pushed/Reason/Schritte/Diff), UI zeigt ihn aufklappbar. *Modell:* Opus (Daten-/Sicherheitsmodell),
+  Sonnet (UI). **Wozu:** Nachvollziehbarkeit ist Pflicht für unbeaufsichtigte Autonomie.
+- [ ] 7.18 **Agent-native UI-Verifikation** (`data-verify` + Playwright, 4.2 ⭐) — React-Komponenten
+  `data-verify`-Attribute geben (Tab-Zustand, Stream-Status, Self-Steer-Phase, Sessions, Diff-Panel) +
+  **Playwright-MCP** einbinden → Self-Steering/Tests öffnen den Renderer headless, lesen `data-verify`, prüfen
+  Invarianten (statt Screenshot-Scraping). *Gate:* ein Playwright-Lauf liest `data-verify` headless + prüft
+  eine Invariante (z. B. Self-Steer-Phase nach einem Schritt) grün. *Modell:* Opus (Test-Infrastruktur).
+  **Wozu:** macht die heute fragile UI-Live-Prüfung (Screenshot-Automation) robust + agent-first.
+
+> **Phase 4** (Cockpit-Reife: Chat von Hintergrund-Jobs entkoppeln, PixelLab-Export/Inpaint/Kosten, Logging,
+> UI-Politur) bleibt ausformuliert in **`Verbesserungen.md`** — nach Phase 3. (Packaging = 7.13 ✓ erledigt.)
 
 ## Meilenstein 8 — CachyOS-Umzug & Cross-Platform-Validierung ⏸️ AUF EIS
 
