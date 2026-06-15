@@ -1,0 +1,29 @@
+# Validiert das GitHub-Backup (vor dem geplanten Laptop-Wipe) und nimmt das M7-Cross-Platform-Risiko
+# vorweg: dasselbe Gate wie lokal, aber auf Node 20 (= Electron-31-Linie, gegen die „Node 24 lügt"-Falle)
+# UND auf ubuntu zusätzlich zu windows. `--ignore-scripts` überspringt den node-pty-Nativebuild
+# (electron-rebuild) — der wird für typecheck/lint/test/build NICHT gebraucht (nur zur Laufzeit fürs
+# Terminal) und ist plattformabhängig flaky. Verify+Build sind reines JS/TS.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  gate:
+    name: verify + build (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run verify
+      - run: npm run build
