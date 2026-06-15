@@ -2,6 +2,19 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-15 — Größter Hebel: Leitplanken hart + app-brain wahr 🛡️
+- **Audits ausgewertet** (Voll-Audit 6 Bereiche + Gehirn-Audit + Wissensarchiv) → konsolidiert in
+  `Verbesserungen.md`. Kernmuster: **„versprochen ≠ erzwungen"**. Diesen Hebel umgesetzt:
+- **Enforcement (Code, nicht Prompt):** MCP-Gating (`canUseTool` prüft `disabledTools` vor Auto-Allow;
+  PixelLab-Tools jetzt sichtbar+schaltbar in der Werkzeuge-Ansicht) · Apply: Secrets nie anwendbar
+  (`touchesSecrets` +Test), Schutzdateien beim manuellen Apply **bestätigungspflichtig** (`force`) ·
+  `READ_ONLY_DISABLED` als eine Quelle · `current=session` erst vor `try` (kein Busy-Verklemmen).
+- **app-brain nachgezogen** (war veraltet → selbstverstärkendes Risiko): architecture.md + capabilities.md
+  kennen jetzt selfsteer/Training-Backend/in-process-MCP. Toter Wikilink `[[self-steering-gui-endstate]]`
+  (3×) → Vault-Seite. Lektion: [[lessons/leitplanke-als-code-nicht-prompt]].
+- **Befund:** Audit-Subagenten widersprachen sich (Reviewer-„Bash"-Loch war Fehlbefund — `tools` lässt
+  nur die 7 Built-ins zu) → vor dem Fix am Code verifiziert. Gate grün (249 Tests + build), `fad9010`.
+
 ## 2026-06-15 — Chat-Anhänge + PixelLab-Tools im Chat (Figur ausproduzieren) 🎨
 - **Wunsch:** im Chat Bild anhängen + pixellab-meister bitten „4 Richtungen + animiert" (getrennt vom Training).
 - **Bild-Anhänge** im Composer (📎 → Datei-Dialog → Chips → `attachments`; ipc hängt Pfade an den Prompt,
