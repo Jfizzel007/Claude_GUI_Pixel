@@ -10,6 +10,7 @@ import {
   buildVaultGraph,
   writeVaultFile
 } from './vault'
+import { buildWritebackStub, writebackStubPath } from './brain'
 
 // resolveVaultPath tests — nur Pure-Logik, kein Dateisystem nötig.
 describe('resolveVaultPath', () => {
@@ -128,5 +129,39 @@ describe('writeVaultFile (G3b)', () => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cgp-write-'))
     expect(writeVaultFile(dir, '../escape.md', 'x').status).toBe('error')
     expect(writeVaultFile(dir, 'notes.txt', 'x').status).toBe('error')
+  })
+})
+
+// 7.8 (Auto-Write-back) — Integration über die Pure→IO-Grenze: die ECHTEN Builder (writebackStubPath +
+// buildWritebackStub) müssen mit dem ECHTEN writeVaultFile zusammenspielen. Beweist insbesondere, dass
+// writebackStubPath einen für resolveVaultPath GÜLTIGEN Pfad liefert (innerhalb Wurzel, endet auf .md) —
+// genau der Pfad, den der writeBrainStub-Hook in ipc.ts zur Laufzeit schreibt.
+describe('Auto-Write-back: Builder + writeVaultFile zusammen (7.8 Integration)', () => {
+  let dir = ''
+  afterEach(() => {
+    if (dir) fs.rmSync(dir, { recursive: true, force: true })
+    dir = ''
+  })
+
+  it('schreibt einen Self-Steering-Stub real nach vault/daily/ — Pfad gültig, Inhalt korrekt', () => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cgp-wb-'))
+    const when = '2026-06-15T14:30:00.000Z'
+    const rel = writebackStubPath('selfsteer', 'Füge Größe zum Senden-Button hinzu', when, 'abc123')
+    const content = buildWritebackStub({
+      kind: 'selfsteer',
+      title: 'Füge Größe zum Senden-Button hinzu',
+      when,
+      outcome: 'applied',
+      verdict: 'pass'
+    })
+
+    const res = writeVaultFile(dir, rel, content)
+    expect(res.status).toBe('ok') // writebackStubPath ⇒ gültiger .md-Pfad (sonst hätte resolveVaultPath abgelehnt)
+    expect(res.status === 'ok' && res.path).toBe('daily/2026-06-15-selfsteer-fuege-groesse-zum-senden-button-hinzu-abc123.md')
+
+    const onDisk = fs.readFileSync(path.join(dir, 'daily', path.basename(rel)), 'utf8')
+    expect(onDisk).toContain('area: general')
+    expect(onDisk).toContain('**Ausgang:** applied')
+    expect(onDisk).toContain('Auto-generiert')
   })
 })

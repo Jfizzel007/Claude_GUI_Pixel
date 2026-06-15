@@ -104,11 +104,21 @@ Ziel: die zwei offenen Lern-Schleifen schließen, die das System sonst still ver
   verify grün (254). **Live-Gate bestanden** (Screenshot-Automation): Frage nach Tool-Gating/Permission-Lessons
   → Agent zog die 4 korrekten Slugs **wortgleich** aus dem Index, ohne Gehirn-Tab. Commit `58fdb41`.
   [[lessons/index-first-dashboard-kontext]]
-- [ ] 7.8 **Auto-Write-back ins Gehirn** — nach jedem Self-Steering-/Trainings-Lauf automatisch einen
+- [x] 7.8 **Auto-Write-back ins Gehirn** — nach jedem Self-Steering-/Trainings-Lauf automatisch einen
   Lesson-/Daily-Stub in `vault/` schreiben (Outcome+Verdict+Score; `writeVaultFile` existiert, pfadsicher),
   vom `/dream` später kuratiert. *Gate:* ein Lauf erzeugt einen Vault-Eintrag, der live im Gehirn-Tab
   erscheint. **Wozu:** `selfsteer.ts` schreibt 0× ins Gehirn, `training.ts` nur ins Silo → der versprochene
-  Compound-Effekt ist nicht realisiert; Lernen geht verloren.
+  Compound-Effekt ist nicht realisiert; Lernen geht verloren. —
+  **ERLEDIGT 2026-06-15:** pure Builder `buildWritebackStub`/`writebackStubPath`/`slugify`
+  ([src/main/brain.ts](src/main/brain.ts), 5 Unit-Tests) + dünne IO `appVaultRoot`/`writeBrainStub`
+  (best-effort, try/catch, schreibt in den eigenen App-Vault `<repo>/vault/daily/`); 3 Hooks in
+  [ipc.ts](src/main/ipc.ts): Self-Steering applied + discarded/gatefail, Training **ein Stub pro Batch**
+  (nicht pro Lauf — Vault bleibt kuratierbar). *Gate:* `npm run verify` grün (**260**, +1 Integrationstest:
+  echte Builder → echtes `writeVaultFile` → gültiger `daily/…​.md`-Pfad + korrekter Inhalt). Probe
+  (fehlender/leerer Vault → Skip statt Crash) im Code (Früh-`return` + try/catch). **Hinweis:** voller
+  End-to-End-Live-Lauf (self-steer-apply = repo-mutierend / Training = PixelLab-Credits) bewusst
+  *nicht* erzwungen — Schreibpfad deterministisch bewiesen, Tab-Refresh ist bestehende Watcher-Logik (G3/4.2).
+  [[lessons/auto-writeback-gehirn]]
 
 ### Produktrichtung — Klärung (zuerst besprechen, dann Decision)
 

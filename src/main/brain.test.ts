@@ -1,5 +1,11 @@
 import { describe, it, expect } from 'vitest'
-import { composeBrainContext, INDEX_MAX_CHARS } from './brain'
+import {
+  buildWritebackStub,
+  composeBrainContext,
+  INDEX_MAX_CHARS,
+  slugify,
+  writebackStubPath
+} from './brain'
 
 // composeBrainContext ist rein (keine IO) -> ohne Electron/FS testbar.
 // Schwerpunkt 7.7: der Projekt-Index landet WIRKLICH im Kontext (Mechanismus statt Hoffnung),
@@ -35,5 +41,66 @@ describe('composeBrainContext (7.7 Index-First)', () => {
     const out = composeBrainContext('K', huge)
     expect(out).toContain('gekürzt')
     expect(out.length).toBeLessThan(huge.length)
+  })
+})
+
+// 7.8 (Auto-Write-back): pure Builder — Self-Steering-/Trainings-Läufe hinterlassen einen
+// kuratierbaren Stub. Schwerpunkt: korrekte Fakten, leere Felder weglassen, robuster Slug/Pfad.
+describe('buildWritebackStub / slugify / writebackStubPath (7.8 Auto-Write-back)', () => {
+  it('Self-Steering-Stub: Frontmatter, Auto-Hinweis, Ausgang + Reviewer, Datum (kein Score)', () => {
+    const out = buildWritebackStub({
+      kind: 'selfsteer',
+      title: 'Füge Tooltip zum Senden-Button hinzu',
+      when: '2026-06-15T14:30:00.000Z',
+      outcome: 'applied',
+      verdict: 'pass'
+    })
+    expect(out).toContain('area: general')
+    expect(out).toContain('tags: [auto-writeback, selfsteer]')
+    expect(out).toContain('Auto-generiert')
+    expect(out).toContain('Self-Steering-Lauf: Füge Tooltip zum Senden-Button hinzu')
+    expect(out).toContain('**Ausgang:** applied')
+    expect(out).toContain('**Reviewer:** pass')
+    expect(out).toContain('**Datum:** 2026-06-15')
+    expect(out).not.toContain('**Score:**')
+  })
+
+  it('Training-Stub: area=training, Score + Befund', () => {
+    const out = buildWritebackStub({
+      kind: 'training',
+      title: 'aseprite-meister (Pixel-Art / PixelLab)',
+      when: '2026-06-15T00:00:00.000Z',
+      score: 82,
+      note: 'Silhouette gut, Palette leicht daneben'
+    })
+    expect(out).toContain('area: training')
+    expect(out).toContain('Trainings-Lauf: aseprite-meister')
+    expect(out).toContain('**Score:** 82')
+    expect(out).toContain('**Befund:** Silhouette gut, Palette leicht daneben')
+    expect(out).not.toContain('**Ausgang:**')
+  })
+
+  it('lässt leere Felder weg (kein Reviewer/Befund ohne Wert)', () => {
+    const out = buildWritebackStub({
+      kind: 'selfsteer',
+      title: 'X',
+      when: '2026-06-15',
+      outcome: 'discarded'
+    })
+    expect(out).toContain('**Ausgang:** discarded')
+    expect(out).not.toContain('**Reviewer:**')
+    expect(out).not.toContain('**Befund:**')
+  })
+
+  it('slugify übersetzt Umlaute, säubert Junk, hat Fallback + Längenkappung', () => {
+    expect(slugify('Füge Größe hinzu!')).toBe('fuege-groesse-hinzu')
+    expect(slugify('   ***   ')).toBe('eintrag')
+    expect(slugify('a'.repeat(80)).length).toBeLessThanOrEqual(48)
+  })
+
+  it('writebackStubPath: daily/<datum>-<kind>-<slug>-<stamp>.md', () => {
+    expect(writebackStubPath('training', 'Mein Lauf', '2026-06-15T10:00:00Z', 'abc123')).toBe(
+      'daily/2026-06-15-training-mein-lauf-abc123.md'
+    )
   })
 })

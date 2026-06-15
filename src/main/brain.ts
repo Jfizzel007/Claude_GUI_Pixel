@@ -36,3 +36,73 @@ export function composeBrainContext(core: string, vaultIndex: string, vaultRoot 
 
   return parts.join('\n\n---\n\n')
 }
+
+// ── 7.8: Auto-Write-back ins Gehirn ──────────────────────────────────────────
+// Self-Steering- und Trainings-Läufe hinterlassen automatisch einen kuratierbaren Stub im Projekt-Gehirn
+// (vault/daily/). PURE (Inhalt + Dateiname) — die IO (Wurzel finden, schreiben) lebt in ipc.ts. Haltung:
+// „Stub, nicht Wahrheit" — klar als auto-generiert markiert; das Einordnen/Verdichten macht `/dream`.
+
+export type WritebackKind = 'selfsteer' | 'training'
+
+export interface WritebackStub {
+  kind: WritebackKind
+  /** Kurzer Titel (Task bzw. Trainings-Spezialist) — fließt in Überschrift + Dateinamen-Slug. */
+  title: string
+  /** ISO-Zeitstempel (z. B. new Date().toISOString()); nur das Datum landet in Text + Dateiname. */
+  when: string
+  /** Self-Steering: Ausgang des Laufs. */
+  outcome?: 'applied' | 'gatefail' | 'discarded'
+  /** Self-Steering: Reviewer-Urteil (advisory). */
+  verdict?: 'pass' | 'fail' | 'unknown'
+  /** Training: Judge-Score 0–100. */
+  score?: number
+  /** Optionaler Befund/Notiz (Judge-Finding o. Ä.). */
+  note?: string
+  /** area:-Frontmatter; Default richtet sich nach `kind`. */
+  area?: string
+}
+
+/** Titel → dateinamenfreundlicher Slug (a–z0–9 + Bindestriche; Umlaute übersetzt). Leer → „eintrag". */
+export function slugify(title: string, max = 48): string {
+  const s = title
+    .toLowerCase()
+    .replace(/ä/g, 'ae')
+    .replace(/ö/g, 'oe')
+    .replace(/ü/g, 'ue')
+    .replace(/ß/g, 'ss')
+    .normalize('NFKD')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+  return s.slice(0, max).replace(/-+$/g, '') || 'eintrag'
+}
+
+/** Relativer Vault-Pfad des Stubs: `daily/<YYYY-MM-DD>-<kind>-<slug>-<stamp>.md` (Stamp ⇒ kein Clobber). */
+export function writebackStubPath(kind: WritebackKind, title: string, when: string, stamp: string): string {
+  return `daily/${when.slice(0, 10)}-${kind}-${slugify(title)}-${stamp}.md`
+}
+
+/** Baut den Markdown-Stub (Frontmatter + Auto-Hinweis + Fakten). PURE — leere Felder werden weggelassen. */
+export function buildWritebackStub(s: WritebackStub): string {
+  const date = s.when.slice(0, 10)
+  const area = s.area ?? (s.kind === 'training' ? 'training' : 'general')
+  const heading = s.kind === 'selfsteer' ? 'Self-Steering-Lauf' : 'Trainings-Lauf'
+  const lines = [
+    '---',
+    `area: ${area}`,
+    `tags: [auto-writeback, ${s.kind}]`,
+    '---',
+    '',
+    `# ${heading}: ${s.title}`,
+    '',
+    '> ⚙️ Auto-generiert (7.8 Write-back). **Stub, nicht kuratiert** — vom `/dream` einordnen, verdichten',
+    '> oder löschen. Belegt, DASS der Lauf stattfand; das WARUM/die Lehre ergänzt die Kuratierung.',
+    '',
+    `- **Datum:** ${date}`
+  ]
+  if (s.outcome) lines.push(`- **Ausgang:** ${s.outcome}`)
+  if (s.verdict) lines.push(`- **Reviewer:** ${s.verdict}`)
+  if (typeof s.score === 'number') lines.push(`- **Score:** ${s.score}`)
+  if (s.note && s.note.trim()) lines.push(`- **Befund:** ${s.note.trim()}`)
+  lines.push('', 'Verknüpft: [[index]]', '')
+  return lines.join('\n')
+}

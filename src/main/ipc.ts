@@ -4,7 +4,8 @@ import chokidar from 'chokidar'
 import { app, dialog, ipcMain, shell } from 'electron'
 import type { BrowserWindow } from 'electron'
 import { BUILTIN_TOOLS, IPC } from '../shared/agent'
-import { composeBrainContext } from './brain'
+import { buildWritebackStub, composeBrainContext, writebackStubPath } from './brain'
+import type { WritebackStub } from './brain'
 import type {
   AgentEvent,
   ApplyResultMsg,
@@ -107,6 +108,40 @@ function readVaultIndex(): { content: string; root: string } {
 function readBrainContext(): string {
   const { content, root } = readVaultIndex()
   return composeBrainContext(readAppBrainCore(), content, root)
+}
+
+// 7.8 (Auto-Write-back): Wurzel des EIGENEN App-Vault (<repo>/vault). Wie readVaultIndex, aber unabhängig
+// von index.md (wir wollen auch schreiben können, wenn der Index gerade fehlt). '' = kein Vault gefunden.
+function appVaultRoot(): string {
+  const candidates = [
+    path.join(app.getAppPath(), 'vault'),
+    path.join(__dirname, '..', '..', 'vault'),
+    path.join(process.cwd(), 'vault')
+  ]
+  for (const root of candidates) {
+    try {
+      if (fs.existsSync(root)) return root
+    } catch {
+      // nächster Kandidat
+    }
+  }
+  return ''
+}
+
+// 7.8: Schreibt einen kuratierbaren Stub (Self-Steering-/Trainings-Lauf) nach vault/daily/. Best-effort +
+// vollständig fehlerrobust: ein fehlender Vault oder Schreibfehler darf den aufrufenden Lauf NIE stören
+// (alles in try/catch, Rückgabe void). Datums-/lauf-gestempelter Dateiname → kein Clobber. writeVaultFile
+// ist pfadsicher (innerhalb Wurzel + .md). Erscheint live im Gehirn-Tab, wenn der App-Vault offen ist.
+function writeBrainStub(s: Omit<WritebackStub, 'when'>): void {
+  try {
+    const root = appVaultRoot()
+    if (!root) return
+    const when = new Date().toISOString()
+    const stamp = Date.now().toString(36)
+    writeVaultFile(root, writebackStubPath(s.kind, s.title, when, stamp), buildWritebackStub({ ...s, when }))
+  } catch {
+    // Write-back ist optional — Fehler hier bleiben ohne Wirkung auf den Lauf.
+  }
 }
 
 // G5: Wurzel des EIGENEN App-Repos (für Self-Steering). Kandidaten wie oben; muss package.json + .git haben.
@@ -1063,6 +1098,8 @@ export function registerAgentIpc(window: BrowserWindow): void {
       steps: ss.steps,
       ts: Date.now()
     })
+    // 7.8: kuratierbaren Stub ins Projekt-Gehirn (best-effort; stört den Apply nicht).
+    writeBrainStub({ kind: 'selfsteer', title: ss.task, outcome: 'applied', verdict: ss.verdict })
     selfSteer = null
     return { status: 'applied', pushed: res.pushed }
   })
@@ -1077,6 +1114,13 @@ export function registerAgentIpc(window: BrowserWindow): void {
         verdict: ss.verdict,
         steps: ss.steps,
         ts: Date.now()
+      })
+      // 7.8: auch verworfene/gescheiterte Läufe hinterlassen eine Spur (Lerngrundlage fürs /dream).
+      writeBrainStub({
+        kind: 'selfsteer',
+        title: ss.task,
+        outcome: ss.gateOk === false ? 'gatefail' : 'discarded',
+        verdict: ss.verdict
       })
       selfSteer = null
     }
@@ -1188,6 +1232,10 @@ export function registerAgentIpc(window: BrowserWindow): void {
         ? `\nZUSÄTZLICHE HINWEISE des Nutzers (unbedingt beachten):\n${req.notes.trim()}\n`
         : ''
     let completed = 0
+    // 7.8: letzter Lauf des Batches → fließt in EINEN Stub am Batch-Ende (nicht pro Lauf — der Vault
+    // bleibt kuratierbar; die Lauf-Details liegen weiter in progress.json/brain.md).
+    let lastScore = 0
+    let lastFinding = ''
 
     writeProgress(dir, { running: true, current: 0, total, label: `${name}: startet…`, startedAtMs, avgRunMs: 0 })
     // current=session als LETZTE Aktion vor try → ein Wurf in der Vorbereitung (writeProgress/Parsing)
@@ -1272,6 +1320,8 @@ export function registerAgentIpc(window: BrowserWindow): void {
 
         const score = parseScore(jText) ?? 50
         const finding = jText.replace(/SCORE:.*$/is, '').replace(/\s+/g, ' ').trim().slice(0, 180)
+        lastScore = score
+        lastFinding = finding
         appendRun(dir, domain, {
           task: `PixelLab-Lauf ${spec.width}×${spec.height}`,
           score,
@@ -1296,6 +1346,15 @@ export function registerAgentIpc(window: BrowserWindow): void {
       avgRunMs: completed > 0 ? Math.round((Date.now() - startedAtMs) / completed) : 0
     })
     if (completed > 0) setRequestStatus(dir, 'done')
+    // 7.8: EIN Stub pro Trainings-Batch ins Projekt-Gehirn (best-effort). Nur wenn mind. ein Lauf lief.
+    if (completed > 0) {
+      writeBrainStub({
+        kind: 'training',
+        title: `${name} (${domain})`,
+        score: lastScore,
+        note: `${completed}/${total} Läufe · letzter Befund: ${lastFinding}`
+      })
+    }
     sendTraining({ kind: 'phase', phase: completed >= total ? 'fertig' : 'gestoppt' })
     return { status: session.stopped ? 'stopped' : 'done', completed }
   })

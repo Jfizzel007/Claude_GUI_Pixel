@@ -50,6 +50,7 @@ Einstiegspunkt in den Vault. Hier die wichtigsten Seiten verlinken und aktuell h
 - [[lessons/in-process-mcp-chat-faehigkeiten]] — `area: engine` · Dem Chat-Agent Fähigkeiten geben via **in-process-MCP** (`createSdkMcpServer`/`tool`, zod) statt Bash: Handler im Main (Key bleibt da), `mcp__*` auto-allow im `canUseTool`; Chat-**Anhänge** als Pfad-Referenz (Agent liest per Vision); PixelLab-Input = rohes base64 (kein `data:`-Prefix)
 - [[lessons/index-first-dashboard-kontext]] — `area: engine` · **7.7 Index-First**: `composeBrainContext` (pure, src/main/brain.ts) hängt `vault/index.md` + Vault-Wurzel an die Dashboard-Anfrage (nur dort); live bestätigt — Agent zog 4 korrekte Slugs aus dem Index
 - [[lessons/chat-markdown-rendering]] — `area: ui` · Chat rendert jetzt **Markdown** (markdown-it, `html:false`, Links extern) statt rohem `<pre>`; nur Assistenten-Nachrichten; **Gotcha:** Dev-HMR übernahm die Änderung nicht → `Ctrl+R`-Reload für UI-Live-Check nötig
+- [[lessons/auto-writeback-gehirn]] — `area: engine` · **7.8 Auto-Write-back**: Self-Steering-/Trainings-Läufe schreiben einen kuratierbaren Stub nach `vault/daily/` (pure `buildWritebackStub`/`writebackStubPath`/`slugify` + dünne `writeBrainStub`, best-effort, eigener App-Vault); Training **1 Stub/Batch**; **Gotcha:** Main-Änderung braucht App-**Neustart** (HMR rebuildet Main nicht)
 
 ## Entities
 <!-- Kernbausteine; wachsen organisch (chat-panel, event-mapper, sprite-player … später) -->
