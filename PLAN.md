@@ -124,17 +124,32 @@ Ziel: die zwei offenen Lern-Schleifen schließen, die das System sonst still ver
 
 ### Produktrichtung — Klärung (zuerst besprechen, dann Decision)
 
-- [ ] 7.9 **Cockpit als Daily Driver — Vision schärfen** (ZUERST gemeinsam besprechen) — Nordstern: die
-  GUI vollwertig täglich nutzen, so wie heute VSCode + Claude Code. Klären: Was fehlt der GUI noch zum
-  echten Daily Driver? (Kandidaten zum Besprechen, nicht abschließend: **Chat-Verlauf-Persistenz** — alte
-  Sessions nach App-Neustart wieder öffnen (fehlt aktuell ganz, User-Befund 2026-06-15); **Chat-UX** —
-  Nachrichten-Bubbles/Rollen-Trennung/Scrim über der Szene (Markdown-Rendering schon erledigt); Shell/Bash-Frage — heute bewusst
-  kein Bash im Chat-Agenten; Diff-Ansicht für Edits; mehrere/parallele Sessions; Hintergrund-Jobs ohne
-  Chat-Blockade; Tempo/Latenz; Permission-Komfort; Stabilität/Packaging). *Gate:* Decision in
-  `vault/decisions/` (priorisierte Lücken + Definition „was macht es zum Daily Driver"), vom User
-  abgenickt — **re-priorisiert Phase 3/4**. *Modell:* Opus (Produktrichtung). **Wozu:** Der ganze
-  M7-Selbst-Verbesserungs-Aufbau lohnt nur, wenn das Cockpit wirklich genutzt wird — Nutzung ist die
-  Voraussetzung, die den Compound-Effekt erzeugt (Treibstoff für 7.8 + Training).
+- [x] 7.9 **Cockpit als Daily Driver — Vision schärfen** (ZUERST gemeinsam besprechen) — Nordstern: die
+  GUI vollwertig täglich nutzen, so wie heute VSCode + Claude Code. *Gate:* Decision in `vault/decisions/`
+  (priorisierte Lücken + Definition „was macht es zum Daily Driver"), vom User abgenickt. — **ERLEDIGT
+  2026-06-15:** [[decisions/cockpit-daily-driver]] (am Code geerdet). **Kernbefund:** Chat hat heute KEIN
+  Gedächtnis (One-Shot pro Nachricht, kein `resume`); Multi-Turn + „alte Chats wieder öffnen" = dieselbe
+  Mechanik (SDK `session_id` → `resume` + Verlauf auf Platte). **User-abgenickte Priorität:** P1 Multi-Turn+
+  Persistenz → P2 Bash (mit Gating, „ja") → P3 Diff-Ansicht → P4 Tempo/Packaging; Phase 3 (Autonomie) folgt
+  nach P1–P3. Konkretisiert in 7.10–7.13.
+
+### Daily-Driver-Umsetzung (aus 7.9-Decision, re-priorisiert VOR Phase 3/4)
+
+- [ ] 7.10 **P1 — Multi-Turn + Session-Persistenz** (Fundament) — `session_id` aus dem SDK-Init-Event fangen
+  → beim Senden `resume: sessionId` mitgeben (Multi-Turn); Verlauf + Session-Index pfadsicher auf Platte
+  (Muster wie `notes.ts`/`vault.ts`: pure + dünne IO + Test); UI: Session-Liste, „neuer Chat", „fortsetzen".
+  *Gate:* Folgefrage nutzt nachweislich den Kontext der vorigen Antwort; App-Neustart → alte Session wieder
+  öffnen + weiterschreiben. *Probe:* leerer/fehlender Store → kein Crash. *Modell:* Opus (engine+ui, IPC/Sicherheit).
+  **Wozu:** ohne Gedächtnis kein Daily Driver — und kein Treibstoff für 7.8/Training. [[decisions/cockpit-daily-driver]]
+- [ ] 7.11 **P2 — Bash für den Chat-Agenten** (mit Permission-Gating) — `Bash` in `BUILTIN_TOOLS`, abgesichert
+  über den vorhandenen `canUseTool`-Flow + Werkzeuge-Schalter (`disabledTools`); Default im `default`-Modus
+  bestätigungspflichtig. *Gate:* Agent führt nach Freigabe `npm run verify`/git aus; deaktiviert → wirklich
+  gesperrt (Probe). *Modell:* Opus (Sicherheit/Permissions). **Wozu:** volle Coding-Power wie Claude Code.
+- [ ] 7.12 **P3 — Diff-Ansicht für Chat-Edits** — Änderungen des Agenten sehen/reviewen/zurücknehmen
+  (baut auf der Self-Steering-Diff-Logik auf), im Pixel-Stil. *Gate:* eine Chat-Edit-Session zeigt einen
+  lesbaren Diff + Rücknahme. *Modell:* Sonnet (UI), Opus bei Diff-Edge-Cases.
+- [ ] 7.13 **P4 — Tempo, Stabilität & Packaging** — Latenz/Robustheit + `electron-builder`
+  (Windows portable/NSIS). *Gate:* installierbare App startet + Kern-Flows laufen. *Modell:* Sonnet, Opus bei Build-Fails.
 
 > **Phase 3** (Autonomie-Fundament: ipc.ts-Loop-Logik in reine Funktionen + Tests, Self-Steering-
 > Zustandsautomat + echtes Rollback/`merge --abort` + Pre-Merge-SHA, Audit-Trail, agent-native
