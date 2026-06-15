@@ -152,7 +152,8 @@ const api: ExposedApi = {
     gate: (): Promise<GateResult> => ipcRenderer.invoke(IPC.selfsteerGate),
     review: (): Promise<ReviewResult> => ipcRenderer.invoke(IPC.selfsteerReview),
     diff: (): Promise<string> => ipcRenderer.invoke(IPC.selfsteerDiff),
-    apply: (auto?: boolean): Promise<ApplyResultMsg> => ipcRenderer.invoke(IPC.selfsteerApply, auto),
+    apply: (auto?: boolean, force?: boolean): Promise<ApplyResultMsg> =>
+      ipcRenderer.invoke(IPC.selfsteerApply, auto, force),
     discard: (): Promise<void> => ipcRenderer.invoke(IPC.selfsteerDiscard),
     restart: (): Promise<void> => ipcRenderer.invoke(IPC.selfsteerRestart),
     history: (): Promise<SelfSteerHistoryEntry[]> => ipcRenderer.invoke(IPC.selfsteerHistory),

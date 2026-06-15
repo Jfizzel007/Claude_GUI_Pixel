@@ -11,6 +11,7 @@ import {
   readHistory,
   appendHistory,
   touchesProtectedPaths,
+  touchesSecrets,
   parsePlan,
   parseNextStep
 } from './selfsteer'
@@ -117,6 +118,30 @@ describe('touchesProtectedPaths (G5.3)', () => {
   })
   it('ähnlicher, aber nicht geschützter Name → false', () => {
     expect(touchesProtectedPaths(diffFor('src/renderer/src/ipc-helper.ts'))).toBe(false)
+  })
+})
+
+describe('touchesSecrets (Apply-Leitplanke)', () => {
+  const diffFor = (...files: string[]): string =>
+    files
+      .map((f) => `diff --git a/${f} b/${f}\nindex 111..222 100644\n--- a/${f}\n+++ b/${f}\n@@ -1 +1 @@\n+x\n`)
+      .join('')
+
+  it('nur Secrets (.env*/.mcp.json) → true', () => {
+    expect(touchesSecrets(diffFor('.env'))).toBe(true)
+    expect(touchesSecrets(diffFor('src/x/.env.local'))).toBe(true)
+    expect(touchesSecrets(diffFor('.mcp.json'))).toBe(true)
+  })
+  it('App-/Build-Code ist KEIN Secret → false (Secrets sind enger als Schutzpfade)', () => {
+    expect(touchesSecrets(diffFor('src/main/ipc.ts'))).toBe(false)
+    expect(touchesSecrets(diffFor('package.json'))).toBe(false)
+    expect(touchesSecrets(diffFor('tsconfig.web.json'))).toBe(false)
+  })
+  it('gemischter Diff mit EINER Secret-Datei → true', () => {
+    expect(touchesSecrets(diffFor('src/main/agent.ts', '.env'))).toBe(true)
+  })
+  it('leerer Diff → false', () => {
+    expect(touchesSecrets('')).toBe(false)
   })
 })
 

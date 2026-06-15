@@ -94,6 +94,24 @@ export function touchesProtectedPaths(diff: string): boolean {
   return false
 }
 
+/** Ein Pfad ist eine Secret-Datei (`.env*` oder `.mcp.json`) — diese werden NIE angewandt. */
+function isSecretPath(p: string): boolean {
+  const f = p.trim().replace(/^['"]|['"]$/g, '')
+  return f.includes('.env') || /(^|\/)\.mcp\.json$/.test(f)
+}
+
+/**
+ * Berührt der Diff eine Secret-Datei? Schmaler als `touchesProtectedPaths` (nur `.env*`/`.mcp.json`):
+ * Secrets dürfen weder automatisch noch per manueller Bestätigung angewandt werden. Rein/testbar.
+ */
+export function touchesSecrets(diff: string): boolean {
+  for (const line of diff.split('\n')) {
+    const m = /^diff --git a\/(.+) b\/(.+)$/.exec(line)
+    if (m && (isSecretPath(m[1]) || isSecretPath(m[2]))) return true
+  }
+  return false
+}
+
 /**
  * G5.4: Planner-Ausgabe → Schrittliste. Nimmt nummerierte (`1.`/`1)`/`1:`) oder aufgezählte (`-`/`*`/`•`)
  * Zeilen, trimmt, verwirft Leeres, kappt auf `max` (Hard-Cap gegen Ausreißer). Rein/testbar.

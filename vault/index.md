@@ -17,6 +17,7 @@ Einstiegspunkt in den Vault. Hier die wichtigsten Seiten verlinken und aktuell h
 - [[decisions/charakter-assets-nach-training]] — Charakter-1-Figur (5.3) + Sprechblasen (5.4) zurückgestellt; Platzhalter bleibt, echte Figur nach M6 via trainiertem Aseprite-Agent (6.3)
 - [[decisions/training-xp-konzept]] — XP/Training festgezogen: Score = objektiv + Judge (Doer≠Judge); Level = rollendes Fenster (kann sinken); Gehirn in ~/.claude/training/; Inflations-Schutz
 - [[decisions/gehirn-architektur]] — **Gehirn-Plan**: zweischichtig (zentrales Selbst-Gehirn + Projekt-Gehirn), Markdown+Wikilinks, **Retrieval statt Voll-Dump**, selbst-pflegend; Vorbild llm_wiki + ECC + Video; Roadmap G1–G5 (Self-Steering = Finale)
+- [[decisions/self-steering-gui-endstate]] — **End-Vision**: sich selbst verbessernde GUI; Zielzustand (Gehirn wirkt, Self-Steering vertrauenswürdig, Leitplanken erzwungen, Rollback, CI); „Autonomie-Leiter nicht höher als das Sicherheitsnetz"
 
 ## Lessons Learned
 <!-- entstehen ab der ersten Arbeitssession; mit area: ui|engine|art|training|infra|general -->

@@ -49,7 +49,7 @@ import {
   setRequestStatus
 } from './training'
 import { generatePixflux, readPixelLabKey, clampSize } from './pixellab'
-import { createPixellabMcp, PIXELLAB_TOOL_IDS } from './pixellab-tools'
+import { createPixellabMcp, PIXELLAB_TOOL_IDS, PIXELLAB_TOOL_CATALOG } from './pixellab-tools'
 import type { TodoItem, TrainingProgress, TrainingRequest, TrainingSpecialist, VaultChange } from '../shared/agent'
 
 // 1.1: genau eine aktive Query. `stopped` entkoppelt die UI-Reaktion von der (trägen)
@@ -126,6 +126,11 @@ let currentMode: PermissionMode = 'default'
 // runQuery-Start gelesen (Änderungen gelten ab der nächsten Anfrage). buildToolOptions entfernt sie
 // aus tools/allowedTools -> in jedem Permission-Modus wirklich gesperrt.
 const disabledTools = new Set<string>()
+// Read-only-Rollen (Planner/Reviewer/Decider/Judge) in Self-Steering/Training: EINE Quelle der Wahrheit
+// statt je Handler duplizierter Listen (so wird beim Hinzufügen eines mutierenden Tools keine vergessen).
+// `Bash` ist heute ohnehin nicht in `tools` (buildToolOptions kennt nur BUILTIN_TOOLS) — hier explizit
+// als Absicht + Zukunftssicherung, falls Bash je in den Katalog kommt.
+const READ_ONLY_DISABLED: readonly string[] = ['Write', 'Edit', 'Bash']
 // Offene Permission-Anfragen: id -> Auflöser. Wird vom Renderer (permission:respond) gesetzt oder
 // beim Abbruch auf deny aufgelöst -> ein Tool-Prompt bleibt nie hängen (stop-abort-Lesson).
 const pendingPermissions = new Map<string, (decision: PermissionDecision) => void>()
@@ -179,8 +184,14 @@ export function registerAgentIpc(window: BrowserWindow): void {
             .join('\n')}`
         : prompt
     // In-process PixelLab-Tools für den Chat-Agent (Key bleibt im Main). repo = App-Repo mit .mcp.json.
+    // Nur einhängen, wenn ein Key da ist UND nicht alle pixellab-Tools deaktiviert sind → kein Overhead
+    // und „deaktiviert = gar nicht erst angeboten" (das Gating greift zusätzlich in canUseTool).
     const ssRepo = appRepoRoot()
-    const pixellabMcp = ssRepo ? { pixellab: await createPixellabMcp(ssRepo) } : undefined
+    const pixellabEnabled = PIXELLAB_TOOL_IDS.some((id) => !disabledTools.has(id))
+    const pixellabMcp =
+      ssRepo && pixellabEnabled && readPixelLabKey(ssRepo)
+        ? { pixellab: await createPixellabMcp(ssRepo) }
+        : undefined
     if (current) {
       return { status: 'busy' }
     }
@@ -206,9 +217,14 @@ export function registerAgentIpc(window: BrowserWindow): void {
           return
         }
         // In-process PixelLab-Tools auto-erlauben (kontrolliert, Key im Main) — kein Prompt-Spam bei
-        // mehreren rotate/animate-Aufrufen. Abschaltbar bliebe über disabledTools.
+        // mehreren rotate/animate-Aufrufen. ABER: deaktivierte (Werkzeuge-Ansicht) wirklich sperren —
+        // MCP-Tools laufen NICHT durch buildToolOptions, deshalb hier gegen disabledTools prüfen.
         if (PIXELLAB_TOOL_IDS.includes(toolName)) {
-          resolve({ behavior: 'allow', updatedInput: input })
+          if (disabledTools.has(toolName)) {
+            resolve({ behavior: 'deny', message: 'Werkzeug ist deaktiviert (Werkzeuge-Ansicht).' })
+          } else {
+            resolve({ behavior: 'allow', updatedInput: input })
+          }
           return
         }
         const id = `perm_${++permissionSeq}`
@@ -333,20 +349,29 @@ export function registerAgentIpc(window: BrowserWindow): void {
   })
 
   // 3.1: Werkzeuge-Ansicht — Katalog mit aktuellem An/Aus-Zustand lesen und einzelne Tools schalten.
-  ipcMain.handle(IPC.toolsList, (): ToolInfo[] =>
-    BUILTIN_TOOLS.map((tool) => ({
+  ipcMain.handle(IPC.toolsList, (): ToolInfo[] => [
+    ...BUILTIN_TOOLS.map((tool) => ({
       id: tool.id,
       label: tool.label,
       description: tool.description,
-      kind: 'builtin',
+      kind: 'builtin' as const,
+      enabled: !disabledTools.has(tool.id)
+    })),
+    // In-process-MCP (pixellab): jetzt echt schaltbar — canUseTool prüft disabledTools vor Auto-Allow.
+    ...PIXELLAB_TOOL_CATALOG.map((tool) => ({
+      id: tool.id,
+      label: tool.label,
+      description: tool.description,
+      kind: 'mcp' as const,
       enabled: !disabledTools.has(tool.id)
     }))
-  )
+  ])
 
   ipcMain.handle(IPC.toolsSetEnabled, (_event, id: unknown, enabled: unknown): void => {
     // Nur bekannte Tool-IDs akzeptieren (kein Schreiben beliebiger Strings in die Sperrliste).
     if (typeof id !== 'string' || typeof enabled !== 'boolean') return
-    if (!BUILTIN_TOOLS.some((tool) => tool.id === id)) return
+    const known = BUILTIN_TOOLS.some((tool) => tool.id === id) || PIXELLAB_TOOL_IDS.includes(id)
+    if (!known) return
     if (enabled) disabledTools.delete(id)
     else disabledTools.add(id)
   })
@@ -473,10 +498,6 @@ export function registerAgentIpc(window: BrowserWindow): void {
     }
     selfSteer = { repo, dir: wt.dir, branch: wt.branch, task }
 
-    const session: Session = { abort: new AbortController(), stopped: false }
-    current = session
-    sendSelfSteer({ kind: 'phase', phase: 'running' })
-
     const builder = loadAgentDefinition(app.getPath('home'), repo, 'builder')
     const preamble =
       'Du arbeitest im SELF-STEERING-Modus an deinem EIGENEN Code (Git-Worktree, cwd). Mach NUR die ' +
@@ -487,6 +508,10 @@ export function registerAgentIpc(window: BrowserWindow): void {
 
     // Permissiv: im isolierten Worktree ohne Prompts arbeiten (bypassPermissions ruft canUseTool nicht).
     const allowAll: CanUseTool = (_t, input) => Promise.resolve({ behavior: 'allow', updatedInput: input })
+    // current=session als LETZTE Aktion vor try → Vorbereitung kann den Slot nicht verklemmen.
+    const session: Session = { abort: new AbortController(), stopped: false }
+    current = session
+    sendSelfSteer({ kind: 'phase', phase: 'running' })
     try {
       await runQuery(preamble, {
         onEvent: (event) => {
@@ -542,10 +567,10 @@ export function registerAgentIpc(window: BrowserWindow): void {
           sendSelfSteer({ kind: 'agent', event })
         },
         abortController: session.abort,
-        cwd: repo, // Planner liest das LIVE-Repo — read-only (Write/Edit/Bash gesperrt)
+        cwd: repo, // Planner liest das LIVE-Repo — read-only (eine Quelle: READ_ONLY_DISABLED)
         permissionMode: 'bypassPermissions',
         canUseTool: allowAllTool,
-        disabledTools: ['Write', 'Edit', 'Bash'],
+        disabledTools: READ_ONLY_DISABLED,
         agent: planner ?? undefined,
         appBrainCore: readAppBrainCore()
       })
@@ -581,7 +606,6 @@ export function registerAgentIpc(window: BrowserWindow): void {
       selfSteer = { repo, dir: wt.dir, branch: wt.branch, task: goal, steps: 0 }
 
       const session: Session = { abort: new AbortController(), stopped: false }
-      current = session
       const builder = loadAgentDefinition(app.getPath('home'), repo, 'builder')
       const reviewer = loadAgentDefinition(app.getPath('home'), repo, 'reviewer')
       const total = steps.length
@@ -596,6 +620,8 @@ export function registerAgentIpc(window: BrowserWindow): void {
         verdict?: 'pass' | 'fail' | 'unknown'
       ): void => sendSelfSteer({ kind: 'step', index, total, title: steps[index - 1], phase, verdict })
 
+      // current=session als LETZTE Aktion vor try → Vorbereitung kann den Slot nicht verklemmen.
+      current = session
       try {
         for (let i = 0; i < total; i++) {
           if (session.stopped) {
@@ -671,7 +697,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
             cwd: wt.dir,
             permissionMode: 'bypassPermissions',
             canUseTool: allowAllTool,
-            disabledTools: ['Write', 'Edit'],
+            disabledTools: READ_ONLY_DISABLED,
             agent: reviewer ?? undefined,
             appBrainCore: readAppBrainCore()
           })
@@ -725,8 +751,8 @@ export function registerAgentIpc(window: BrowserWindow): void {
     }
     selfSteer = { repo, dir: wt.dir, branch: wt.branch, task: goal, steps: 0 }
 
+    // session früh deklarieren (runReviewer-Closure nutzt es); current=session aber erst vor try setzen.
     const session: Session = { abort: new AbortController(), stopped: false }
-    current = session
     const builder = loadAgentDefinition(app.getPath('home'), repo, 'builder')
     const reviewer = loadAgentDefinition(app.getPath('home'), repo, 'reviewer')
     const decider = loadAgentDefinition(app.getPath('home'), repo, 'decider')
@@ -757,7 +783,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
           cwd: wt.dir,
           permissionMode: 'bypassPermissions',
           canUseTool: allowAllTool,
-          disabledTools: ['Write', 'Edit'],
+          disabledTools: READ_ONLY_DISABLED,
           agent: reviewer ?? undefined,
           appBrainCore: core
         }
@@ -765,6 +791,8 @@ export function registerAgentIpc(window: BrowserWindow): void {
       return selfsteer.parseVerdict(rtext)
     }
 
+    // current=session als LETZTE Aktion vor try → Vorbereitung kann den Slot nicht verklemmen.
+    current = session
     try {
       for (let iter = 0; iter < MAX_STEPS; iter++) {
         if (session.stopped) {
@@ -796,7 +824,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
           cwd: wt.dir,
           permissionMode: 'bypassPermissions',
           canUseTool: allowAllTool,
-          disabledTools: ['Write', 'Edit', 'Bash'], // Decider entscheidet nur, ändert nichts
+          disabledTools: READ_ONLY_DISABLED, // Decider entscheidet nur, ändert nichts
           agent: decider ?? undefined,
           appBrainCore: core
         })
@@ -953,7 +981,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
         cwd: ss.dir,
         permissionMode: 'bypassPermissions',
         canUseTool: allowAll,
-        disabledTools: ['Write', 'Edit'], // Reviewer ist read-only (catalog erzwingt tools: nicht)
+        disabledTools: READ_ONLY_DISABLED, // Reviewer ist read-only (catalog erzwingt tools: nicht)
         agent: reviewer ?? undefined,
         appBrainCore: readAppBrainCore()
       })
@@ -970,14 +998,27 @@ export function registerAgentIpc(window: BrowserWindow): void {
     selfSteer ? selfsteer.getDiff(selfSteer.repo, selfSteer.branch) : ''
   )
 
-  ipcMain.handle(IPC.selfsteerApply, (_event, auto: unknown): ApplyResultMsg => {
+  ipcMain.handle(IPC.selfsteerApply, (_event, auto: unknown, force: unknown): ApplyResultMsg => {
     if (!selfSteer) return { status: 'error', message: 'Kein aktiver Lauf.' }
     const ss = selfSteer
-    // G5.3: Auto-Anwenden nur bei Reviewer-PASS und ohne Schutzpfade (Main erzwingt es, nicht nur die UI).
+    const diff = selfsteer.getDiff(ss.repo, ss.branch)
+    // Secrets (.env*/.mcp.json) werden NIE angewandt — weder automatisch noch manuell, nicht erzwingbar.
+    if (selfsteer.touchesSecrets(diff)) {
+      return { status: 'blocked', reason: 'Diff berührt Secrets (.env*/.mcp.json) — niemals anwendbar.' }
+    }
     if (auto === true) {
+      // G5.3: Auto-Anwenden nur bei Reviewer-PASS und ohne Schutzpfade (Main erzwingt es, nicht nur die UI).
       if (ss.verdict !== 'pass') return { status: 'blocked', reason: 'Reviewer nicht PASS' }
-      if (selfsteer.touchesProtectedPaths(selfsteer.getDiff(ss.repo, ss.branch))) {
-        return { status: 'blocked', reason: 'berührt Schutzpfade (Self-Steering/Build/Secrets)' }
+      if (selfsteer.touchesProtectedPaths(diff)) {
+        return { status: 'blocked', reason: 'berührt Schutzpfade (Self-Steering/Build)' }
+      }
+    } else if (force !== true && selfsteer.touchesProtectedPaths(diff)) {
+      // Manueller Apply: Schutzdateien (eigene Leitplanken/Build) nur mit ausdrücklicher Bestätigung —
+      // damit die App ihre eigenen Leitplanken nicht versehentlich per Klick überschreibt.
+      return {
+        status: 'blocked',
+        forceable: true,
+        reason: 'Diese Änderung berührt Schutzdateien (Self-Steering/Build) — bitte bewusst bestätigen.'
       }
     }
     const res = selfsteer.applyChange(
@@ -1108,11 +1149,10 @@ export function registerAgentIpc(window: BrowserWindow): void {
     const total = Math.max(1, Math.min(20, req.runs || 1))
     const startedAtMs = Date.now()
     const domain = 'Pixel-Art / PixelLab'
-    const session: Session = { abort: new AbortController(), stopped: false }
-    current = session
     const allowAll: CanUseTool = (_t, input) => Promise.resolve({ behavior: 'allow', updatedInput: input })
     const producer = loadAgentDefinition(app.getPath('home'), repo, name) // Specialist-Agent gleichen Namens
-    const inspiration = req.inspiration.map((p) => `- ${fwd(p)}`).join('\n') || '(keine)'
+    const inspiration =
+      (Array.isArray(req.inspiration) ? req.inspiration : []).map((p) => `- ${fwd(p)}`).join('\n') || '(keine)'
     // Harte Größenvorgabe (Main erzwingt sie exakt) + freie Hinweise an die Analyse des Producers.
     const targetW = clampSize(req.width ?? 64)
     const targetH = clampSize(req.height ?? 64)
@@ -1123,6 +1163,10 @@ export function registerAgentIpc(window: BrowserWindow): void {
     let completed = 0
 
     writeProgress(dir, { running: true, current: 0, total, label: `${name}: startet…`, startedAtMs, avgRunMs: 0 })
+    // current=session als LETZTE Aktion vor try → ein Wurf in der Vorbereitung (writeProgress/Parsing)
+    // kann den einzigen Session-Slot nicht dauerhaft auf „busy" verklemmen (das finally gibt ihn frei).
+    const session: Session = { abort: new AbortController(), stopped: false }
+    current = session
     try {
       for (let i = 1; i <= total; i++) {
         if (session.stopped) break
@@ -1195,7 +1239,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
           cwd: repo,
           permissionMode: 'bypassPermissions',
           canUseTool: allowAll,
-          disabledTools: ['Write', 'Edit'] // kein agent → neutraler Judge
+          disabledTools: READ_ONLY_DISABLED // kein agent → neutraler Judge
         })
         if (session.stopped) break
 

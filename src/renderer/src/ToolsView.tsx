@@ -5,8 +5,8 @@ import type { ToolInfo } from '../../shared/agent'
  * Werkzeuge-Tab (Schritt 3.1): An/Aus-Schalter für die eingebauten Tools. Deaktivierte Tools werden
  * im Hauptprozess aus `tools`/`allowedTools` entfernt -> das SDK gibt sie dem Modell gar nicht, also
  * in JEDEM Permission-Modus wirklich gesperrt. Änderungen gelten ab der nächsten Anfrage (die Liste
- * wird bei `runQuery`-Start gelesen). MCP/Skills folgen, sobald sie in die Agent-Session eingebunden
- * sind — bewusst keine wirkungslosen Schein-Schalter.
+ * wird bei `runQuery`-Start gelesen). Auch die in-process-MCP-Tools (PixelLab) sind echt schaltbar:
+ * `canUseTool` prüft `disabledTools` vor dem Auto-Allow — keine wirkungslosen Schein-Schalter.
  */
 export function ToolsView(): JSX.Element {
   const [tools, setTools] = useState<ToolInfo[]>([])
@@ -23,6 +23,29 @@ export function ToolsView(): JSX.Element {
   }
 
   const builtin = tools.filter((tool) => tool.kind === 'builtin')
+  const mcp = tools.filter((tool) => tool.kind === 'mcp')
+
+  function renderTool(tool: ToolInfo): JSX.Element {
+    return (
+      <li key={tool.id} className={`tools__row${tool.enabled ? '' : ' tools__row--off'}`}>
+        <div className="tools__info">
+          <span className="tools__name">{tool.label}</span>
+          <span className="tools__desc">{tool.description}</span>
+        </div>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={tool.enabled}
+          className={`tools__switch${tool.enabled ? ' tools__switch--on' : ''}`}
+          onClick={() => toggle(tool)}
+          title={tool.enabled ? 'Aktiv — klicken zum Deaktivieren' : 'Deaktiviert — klicken zum Aktivieren'}
+        >
+          <span className="tools__switch-knob" aria-hidden="true" />
+          <span className="tools__switch-text">{tool.enabled ? 'An' : 'Aus'}</span>
+        </button>
+      </li>
+    )
+  }
 
   return (
     <div className="tools">
@@ -36,40 +59,21 @@ export function ToolsView(): JSX.Element {
 
       <section className="tools__section">
         <h3 className="tools__section-title">Eingebaute Tools</h3>
-        <ul className="tools__list">
-          {builtin.map((tool) => (
-            <li key={tool.id} className={`tools__row${tool.enabled ? '' : ' tools__row--off'}`}>
-              <div className="tools__info">
-                <span className="tools__name">{tool.label}</span>
-                <span className="tools__desc">{tool.description}</span>
-              </div>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={tool.enabled}
-                className={`tools__switch${tool.enabled ? ' tools__switch--on' : ''}`}
-                onClick={() => toggle(tool)}
-                title={tool.enabled ? 'Aktiv — klicken zum Deaktivieren' : 'Deaktiviert — klicken zum Aktivieren'}
-              >
-                <span className="tools__switch-knob" aria-hidden="true" />
-                <span className="tools__switch-text">{tool.enabled ? 'An' : 'Aus'}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
+        <ul className="tools__list">{builtin.map(renderTool)}</ul>
       </section>
 
-      <section className="tools__section tools__section--soon">
-        <h3 className="tools__section-title">MCP-Server</h3>
-        <p className="tools__empty">
-          Noch keine MCP-Server in der Agent-Session eingebunden — die Schalter erscheinen hier,
-          sobald MCP verdrahtet ist.
-        </p>
+      <section className="tools__section">
+        <h3 className="tools__section-title">MCP-Werkzeuge (PixelLab)</h3>
+        {mcp.length === 0 ? (
+          <p className="tools__empty">Keine MCP-Werkzeuge verfügbar.</p>
+        ) : (
+          <ul className="tools__list">{mcp.map(renderTool)}</ul>
+        )}
       </section>
 
       <section className="tools__section tools__section--soon">
         <h3 className="tools__section-title">Skills</h3>
-        <p className="tools__empty">Skills-Übersicht kommt in Schritt 3.2.</p>
+        <p className="tools__empty">Skills werden im Agents/Skills-Tab verwaltet.</p>
       </section>
     </div>
   )

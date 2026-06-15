@@ -378,9 +378,9 @@ export function SelfSteerView(): JSX.Element {
     }
   }
 
-  async function apply(auto = false): Promise<void> {
+  async function apply(auto = false, force = false): Promise<void> {
     if (auto) setAutoApplying(true)
-    const r = await window.api.selfsteer.apply(auto)
+    const r = await window.api.selfsteer.apply(auto, force)
     if (auto) setAutoApplying(false)
     if (r.status === 'applied') {
       setPushed(r.pushed)
@@ -390,8 +390,13 @@ export function SelfSteerView(): JSX.Element {
       void loadHistory()
       if (auto) startCountdown() // Countdown-Neustart (abbrechbar)
     } else if (r.status === 'blocked') {
-      // Auto-Anwenden verweigert → in der manuellen review-Phase bleiben + Grund zeigen.
-      setMessage('Auto-Anwenden übersprungen — ' + r.reason + '. Bitte manuell prüfen.')
+      if (!auto && r.forceable) {
+        // Manueller Apply berührt Schutzdateien → bewusst bestätigen, dann erzwingen.
+        if (window.confirm(r.reason + '\n\nTrotzdem anwenden?')) void apply(false, true)
+      } else {
+        // Auto-Anwenden verweigert (oder Secrets) → in der review-Phase bleiben + Grund zeigen.
+        setMessage('Anwenden übersprungen — ' + r.reason + (auto ? ' Bitte manuell prüfen.' : ''))
+      }
     } else {
       setMessage('Anwenden fehlgeschlagen: ' + r.message)
     }

@@ -22,6 +22,17 @@ export const PIXELLAB_TOOL_IDS = [
   'mcp__pixellab__animate'
 ]
 
+/**
+ * Anzeige-Katalog der in-process-MCP-Tools für die Werkzeuge-Ansicht (3.1). IDs = PIXELLAB_TOOL_IDS.
+ * Jetzt echt schaltbar: `canUseTool` (ipc.ts) prüft `disabledTools` VOR dem Auto-Allow — „deaktiviert
+ * = wirklich gesperrt" gilt damit auch für die einzigen kostenpflichtigen Tools. Kosten in der Beschreibung.
+ */
+export const PIXELLAB_TOOL_CATALOG: { id: string; label: string; description: string }[] = [
+  { id: 'mcp__pixellab__generate', label: 'PixelLab: Sprite erzeugen', description: 'Pixel-Art aus Text erzeugen (PixelLab, kostenpflichtig ~$0,01).' },
+  { id: 'mcp__pixellab__rotate', label: 'PixelLab: drehen', description: 'Sprite in andere Blickrichtung drehen (~$0,01).' },
+  { id: 'mcp__pixellab__animate', label: 'PixelLab: animieren', description: 'Sprite animieren (4 Frames/Aufruf, ~$0,03).' }
+]
+
 type ToolText = { content: Array<{ type: 'text'; text: string }> }
 const txt = (s: string): ToolText => ({ content: [{ type: 'text', text: s }] })
 
