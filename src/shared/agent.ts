@@ -441,7 +441,21 @@ export interface SelfSteerHistoryEntry {
   auto?: boolean // G5.3: automatisch angewandt (Reviewer PASS, keine Schutzpfade)
   steps?: number // G5.4: Anzahl Schritte (Mehrschritt-Loop); fehlt = Einzellauf
   ts: number
+  // 7.16 Rollback: Merge-Commit + Stand davor (nur bei 'applied') → „Rückgängig" möglich.
+  mergeSha?: string
+  preMergeSha?: string
+  reverted?: boolean // 7.16: dieser Apply wurde per Revert rückgängig gemacht
 }
+
+/** Ergebnis von `selfsteer.undo` (7.16): den jüngsten Apply per `git revert` zurücknehmen. */
+export type UndoResult =
+  | { status: 'reverted'; pushed: boolean }
+  | { status: 'none' } // kein rückgängig machbarer Apply im Verlauf
+  | { status: 'stale' } // es gibt neuere Commits → nur der jüngste Apply ist sicher rückgängig
+  | { status: 'dirty' } // Live-Ordner hat uncommittete Änderungen
+  | { status: 'busy' } // ein Lauf/Vorgang ist aktiv
+  | { status: 'norepo' }
+  | { status: 'error'; message: string }
 
 /** Self-Steering-API (G5.1): die App ändert ihren eigenen Code isoliert + mit Freigabe. */
 export interface SelfSteerApi {
@@ -454,6 +468,7 @@ export interface SelfSteerApi {
   diff: () => Promise<string> // unified diff main..branch
   apply: (auto?: boolean, force?: boolean) => Promise<ApplyResultMsg> // merge → main + push (auto: G5.3-Guards; force: Schutzpfad-Bestätigung beim manuellen Apply)
   discard: () => Promise<void> // Worktree + Branch verwerfen (main makellos)
+  undo: () => Promise<UndoResult> // 7.16: den jüngsten Apply per git revert zurücknehmen
   restart: () => Promise<void> // app.relaunch()
   history: () => Promise<SelfSteerHistoryEntry[]> // G5.2: Verlauf der Selbst-Änderungen
   onEvent: (cb: (e: SelfSteerEvent) => void) => () => void
@@ -534,6 +549,7 @@ export const IPC = {
   selfsteerDiff: 'selfsteer:diff',
   selfsteerApply: 'selfsteer:apply',
   selfsteerDiscard: 'selfsteer:discard',
+  selfsteerUndo: 'selfsteer:undo',
   selfsteerRestart: 'selfsteer:restart',
   selfsteerHistory: 'selfsteer:history',
   selfsteerEvent: 'selfsteer:event'

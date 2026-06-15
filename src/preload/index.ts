@@ -29,6 +29,7 @@ import type {
   TrainingRequest,
   TrainingSpecialist,
   TrainingStartResult,
+  UndoResult,
   VaultChange,
   VaultFile,
   VaultGraphData,
@@ -170,6 +171,7 @@ const api: ExposedApi = {
     apply: (auto?: boolean, force?: boolean): Promise<ApplyResultMsg> =>
       ipcRenderer.invoke(IPC.selfsteerApply, auto, force),
     discard: (): Promise<void> => ipcRenderer.invoke(IPC.selfsteerDiscard),
+    undo: (): Promise<UndoResult> => ipcRenderer.invoke(IPC.selfsteerUndo),
     restart: (): Promise<void> => ipcRenderer.invoke(IPC.selfsteerRestart),
     history: (): Promise<SelfSteerHistoryEntry[]> => ipcRenderer.invoke(IPC.selfsteerHistory),
     onEvent: (callback: (e: SelfSteerEvent) => void): (() => void) => {

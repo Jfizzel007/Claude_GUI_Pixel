@@ -227,12 +227,24 @@ Ziel: die zwei offenen Lern-Schleifen schließen, die das System sonst still ver
   Deadlock [runQuery/git-Wrapper werfen nicht], keine Reentrancy-Lücke [begin→selfSteer synchron], `current` vor
   `begin`/Review-Clobbern geprüft, Apply-Leitplanken vor `beginApply`, Merge-Fail→awaiting, Stop-Pfade konsistent).
   [[lessons/selfsteer-zustandsautomat]]
-- [ ] 7.16 **Echtes Rollback** (#3, #4 — riskantester Schritt) — (a) Merge-Fail → sofort `git merge --abort`
+- [x] 7.16 **Echtes Rollback** (#3, #4 — riskantester Schritt) — (a) Merge-Fail → sofort `git merge --abort`
   + Cleanup, Branch vor Merge gegen `main` aktualisieren (nie halb-gemergtes `main`); (b) **Pre-Merge-SHA**
   im Verlauf speichern + „Rückgängig"-Knopf (Revert nach Apply), Push-Fehler differenzieren. *Gate:*
   simulierter Merge-Konflikt lässt `main` sauber (Test/Probe); nach Apply ist „Rückgängig" auf den
   Pre-Merge-SHA möglich. *Modell:* Opus (Git-Sicherheit). **Wozu:** ohne Rollback ist Auto-Apply+Push
-  unrückholbar — die gefährlichste Lücke.
+  unrückholbar — die gefährlichste Lücke. —
+  **ERLEDIGT 2026-06-15:** (a) `applyChange` ([selfsteer.ts](src/main/selfsteer.ts)) gehärtet: `preMergeSha`
+  vor jeder Mutation; Branch ZUERST im isolierten Worktree gegen `main` aktualisieren (Konflikt taucht dort
+  auf, nicht auf `main`); jeder Merge-Fehler → sofort `git merge --abort` → `main` bleibt makellos; Worktree
+  erst NACH Erfolg entfernt. (b) `mergeSha`/`preMergeSha` im Verlauf; neuer `selfsteerUndo`-IPC → `revertMerge`
+  (`git revert -m 1 --no-edit` + Push, KEIN Force-Push, Audit-Spur); reiner Guard `canRevert` (nur jüngster
+  Apply = Spitze von `main`, nicht schon zurückgenommen) + `markReverted`; UI „↩ Rückgängig"-Button am
+  jüngsten Apply + „rückgängig"-Marker. *Gate:* `npm run verify` grün (**308**, +8: reine `canRevert`/
+  `markReverted` + **2 Temp-Git-Integrationstests** — Happy-Round-Trip [merged→SHAs→main trägt Änderung→Revert
+  stellt zurück] und **Merge-Konflikt lässt `main` MAKELLOS** [HEAD==preMerge, clean, Inhalt unverändert]).
+  **Adversarialer Reviewer: VERDICT PASS** — alle Git-Sicherheitsgarantien per echten Proben bestätigt
+  (`merge --abort`/`revert --abort` decken alle Fehlerpfade, `-m 1` korrekt, `canRevert` schützt vor
+  Nicht-Tip-Revert, Undo nur idle+!current, Wiring vollständig). [[lessons/echtes-rollback-merge-abort-revert]]
 - [ ] 7.17 **Belastbarer Audit-Trail** (Big-Bet c, #8) — Verlauf-Eintrag um `mergeSha, pushed, stoppedReason,
   perStep[], diffSnapshot` erweitern; in der UI **aufklappbar**. *Gate:* ein Lauf erzeugt einen vollständigen
   Eintrag (SHA/pushed/Reason/Schritte/Diff), UI zeigt ihn aufklappbar. *Modell:* Opus (Daten-/Sicherheitsmodell),

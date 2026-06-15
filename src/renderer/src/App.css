@@ -2651,6 +2651,22 @@ body {
   color: var(--c-cyan);
   flex-shrink: 0;
 }
+/* 7.16: „Rückgängig" je Verlauf-Zeile (nur am jüngsten Apply sichtbar) */
+.selfsteer__hist-undo {
+  font-family: var(--font-ui);
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 8px;
+  cursor: pointer;
+  flex-shrink: 0;
+  color: var(--text);
+  background: var(--panel);
+  border: var(--ow) solid var(--outline);
+  border-radius: var(--radius);
+}
+.selfsteer__hist-undo:hover {
+  background: var(--panel2);
+}
 /* G5.3: Auto-Anwenden Banner + Busy-Indikator */
 .selfsteer__autobanner {
   display: inline-block;

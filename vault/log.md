@@ -2,6 +2,15 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-15 — Phase 3: 7.16 Echtes Rollback (Git-Sicherheit, riskantester Schritt)
+- **7.16 (#3/#4):** `applyChange` gehärtet — Branch vor Merge im Worktree gegen `main` aktualisieren,
+  jeder Merge-Fehler → sofort `git merge --abort` (main NIE halb-gemergt); `preMergeSha`/`mergeSha`
+  zurückgeben. **Rollback:** `selfsteerUndo` → `revertMerge` (`git revert -m 1` + Push, kein Force),
+  reiner Guard `canRevert` (nur jüngster Apply = Spitze von main) + `markReverted`; UI „↩ Rückgängig"-
+  Button. Gate grün (**308**, +8 inkl. 2 Temp-Git-Integrationstests: Happy-Round-Trip + Konflikt→main
+  makellos). Reviewer **VERDICT PASS** (Garantien per echten Git-Proben bestätigt).
+  [[lessons/echtes-rollback-merge-abort-revert]]
+
 ## 2026-06-15 — Phase 3: 7.15 Self-Steering-Zustandsautomat
 - **7.15 (Big-Bet b, #7):** Reiner Reducer `steerTransition` (Phasen `idle|running|awaiting|applying`) in
   [selfsteer.ts](../src/main/selfsteer.ts) + Modul-State/`steerDispatch` in [ipc.ts](../src/main/ipc.ts),

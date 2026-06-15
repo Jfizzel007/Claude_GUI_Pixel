@@ -366,19 +366,77 @@ export interface ApplyResult {
   merged: boolean
   pushed: boolean
   err: string
+  mergeSha?: string // 7.16: Commit des Apply-Merges auf main (für „Rückgängig")
+  preMergeSha?: string // 7.16: main-Stand DIREKT vor dem Merge
 }
 
 /**
  * Übernimmt den Branch nach `main` (im Live-Repo), pusht (Backup) und räumt Worktree + Branch auf.
- * Reihenfolge: merge → push → worktree remove → branch -d (Worktree muss vor branch -d weg sein).
+ *
+ * 7.16 Härtung: (1) Pre-Merge-SHA von `main` festhalten; (2) den Branch ZUERST im isolierten Worktree
+ * gegen den aktuellen `main` aktualisieren — so tauchen Konflikte DORT auf, nicht auf `main`; (3) jeden
+ * Merge-Fehler sofort mit `git merge --abort` zurücknehmen, damit `main` NIE halb-gemergt zurückbleibt.
+ * Erst nach erfolgreichem Merge: push → worktree remove → branch -d. Gibt `mergeSha`/`preMergeSha` zurück.
  */
 export function applyChange(repo: string, branch: string, dir: string, msg: string): ApplyResult {
+  const preMergeSha = git(repo, ['rev-parse', 'HEAD']).out.trim()
+  // (2) Branch im Worktree gegen main aktualisieren. Konflikt → Worktree-Merge abbrechen, main unberührt.
+  const upd = git(dir, ['merge', '--no-edit', 'main'])
+  if (!upd.ok) {
+    git(dir, ['merge', '--abort'])
+    return {
+      merged: false,
+      pushed: false,
+      err: 'Branch nicht gegen main aktualisierbar (Konflikt): ' + (upd.err || upd.out),
+      preMergeSha
+    }
+  }
+  // (3) Merge nach main. Bei Fehler sofort abbrechen → main bleibt makellos auf preMergeSha.
   const m = git(repo, ['merge', '--no-ff', branch, '-m', msg])
-  if (!m.ok) return { merged: false, pushed: false, err: m.err || m.out }
+  if (!m.ok) {
+    git(repo, ['merge', '--abort'])
+    return { merged: false, pushed: false, err: m.err || m.out, preMergeSha }
+  }
+  const mergeSha = git(repo, ['rev-parse', 'HEAD']).out.trim()
   const p = git(repo, ['push'])
   removeWorktreeDir(repo, dir)
   git(repo, ['branch', '-d', branch])
-  return { merged: true, pushed: p.ok, err: p.ok ? '' : p.err }
+  return { merged: true, pushed: p.ok, err: p.ok ? '' : p.err, mergeSha, preMergeSha }
+}
+
+/**
+ * 7.16: Einen Apply-Merge per `git revert -m 1 --no-edit <mergeSha>` zurücknehmen (kein Force-Push —
+ * hinterlässt eine Audit-Spur, danach normaler Push). Vorbedingungen (Repo sauber, Merge = Spitze von
+ * main) prüft der Aufrufer via `canRevert`. Konflikt → `git revert --abort` (main unberührt).
+ */
+export function revertMerge(repo: string, mergeSha: string): { ok: boolean; pushed: boolean; err: string } {
+  const r = git(repo, ['revert', '-m', '1', '--no-edit', mergeSha])
+  if (!r.ok) {
+    git(repo, ['revert', '--abort'])
+    return { ok: false, pushed: false, err: r.err || r.out }
+  }
+  const p = git(repo, ['push'])
+  return { ok: true, pushed: p.ok, err: p.ok ? '' : p.err }
+}
+
+/**
+ * 7.16: Ist dieser Verlauf-Eintrag SICHER rückgängig machbar? Nur ein angewandter, noch nicht
+ * zurückgenommener Merge, dessen Commit aktuell die Spitze von `main` ist (kein neuerer Commit darüber →
+ * konfliktfreier Revert). Rein/testbar.
+ */
+export function canRevert(entry: SelfSteerHistoryEntry, repoHead: string): boolean {
+  return entry.outcome === 'applied' && !entry.reverted && !!entry.mergeSha && entry.mergeSha === repoHead
+}
+
+/** 7.16: einen Verlauf-Eintrag (identifiziert per `ts`) als rückgängig gemacht markieren. Fehler → ignoriert. */
+export function markReverted(file: string, ts: number): void {
+  const list = readHistory(file).map((e) => (e.ts === ts ? { ...e, reverted: true } : e))
+  try {
+    fs.mkdirSync(path.dirname(file), { recursive: true })
+    fs.writeFileSync(file, JSON.stringify(list, null, 2), 'utf8')
+  } catch {
+    // nicht-kritisch
+  }
 }
 
 /** Verwirft den Lauf: Worktree + Branch löschen. `main` bleibt unberührt (voller Rollback). */

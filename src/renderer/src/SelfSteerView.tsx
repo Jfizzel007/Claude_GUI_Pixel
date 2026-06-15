@@ -410,6 +410,32 @@ export function SelfSteerView(): JSX.Element {
     void loadHistory()
   }
 
+  // 7.16: den jüngsten Apply rückgängig machen (Revert-Commit auf main + Push). Ändert main → bewusst bestätigen.
+  async function undo(): Promise<void> {
+    if (!window.confirm('Diesen Apply rückgängig machen? Das erzeugt einen Revert-Commit auf main (+ Push).')) return
+    const r = await window.api.selfsteer.undo()
+    if (r.status === 'reverted') {
+      setMessage(
+        '↩ Rückgängig gemacht — Revert-Commit' +
+          (r.pushed ? ' + gepusht' : ' (Push fehlgeschlagen — manuell pushen)') +
+          '. Für Main-Prozess-Änderungen die App neu starten.'
+      )
+      void loadHistory()
+    } else if (r.status === 'stale') {
+      setMessage('Rückgängig nicht möglich — über dem Apply liegen neuere Commits. Nur die jüngste Änderung ist sicher rückgängig.')
+    } else if (r.status === 'dirty') {
+      setMessage('Rückgängig nicht möglich — der Live-Ordner hat uncommittete Änderungen (erst committen/stashen).')
+    } else if (r.status === 'busy') {
+      setMessage('Rückgängig nicht möglich — es läuft gerade ein Vorgang.')
+    } else if (r.status === 'none') {
+      setMessage('Kein rückgängig machbarer Apply im Verlauf.')
+    } else if (r.status === 'norepo') {
+      setMessage('App-Repo (mit .git) nicht gefunden.')
+    } else {
+      setMessage('Rückgängig fehlgeschlagen: ' + r.message)
+    }
+  }
+
   function reset(): void {
     cancelCountdown()
     setTask('')
@@ -427,6 +453,9 @@ export function SelfSteerView(): JSX.Element {
     setAutoApplying(false)
     setPhase('idle')
   }
+
+  // 7.16: Index des jüngsten rückgängig-machbaren Apply (Verlauf ist neueste-zuerst → erster Treffer).
+  const undoableIdx = history.findIndex((h) => h.outcome === 'applied' && !!h.mergeSha && !h.reverted)
 
   return (
     <div className="selfsteer">
@@ -713,6 +742,20 @@ export function SelfSteerView(): JSX.Element {
                     </span>
                   )}
                   <span className="selfsteer__hist-time">{new Date(h.ts).toLocaleString('de-DE')}</span>
+                  {/* 7.16: nur der jüngste, nicht zurückgenommene Apply ist sicher rückgängig (Tip von main). */}
+                  {h.reverted ? (
+                    <span className="selfsteer__hist-auto" title="rückgängig gemacht">rückgängig</span>
+                  ) : (
+                    i === undoableIdx && (
+                      <button
+                        className="selfsteer__hist-undo"
+                        onClick={() => void undo()}
+                        title="Diesen Apply per Revert-Commit rückgängig machen"
+                      >
+                        ↩ Rückgängig
+                      </button>
+                    )
+                  )}
                 </li>
               ))}
             </ul>

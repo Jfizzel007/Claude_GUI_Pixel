@@ -29,6 +29,7 @@ import type {
   ToolInfo,
   TrainingEvent,
   TrainingStartResult,
+  UndoResult,
   VaultFile,
   VaultGraphData,
   VaultReadResult,
@@ -1173,7 +1174,9 @@ export function registerAgentIpc(window: BrowserWindow): void {
       verdict: ss.verdict,
       auto: auto === true,
       steps: ss.steps,
-      ts: Date.now()
+      ts: Date.now(),
+      mergeSha: res.mergeSha, // 7.16: für „Rückgängig"
+      preMergeSha: res.preMergeSha
     })
     // 7.8: kuratierbaren Stub ins Projekt-Gehirn (best-effort; stört den Apply nicht).
     writeBrainStub({ kind: 'selfsteer', title: ss.task, outcome: 'applied', verdict: ss.verdict })
@@ -1204,6 +1207,23 @@ export function registerAgentIpc(window: BrowserWindow): void {
       selfSteer = null
       steerDispatch({ type: 'reset' }) // awaiting → idle
     }
+  })
+
+  // 7.16: den jüngsten Apply rückgängig machen (git revert -m 1 → push). Nur wenn nichts läuft, das Repo
+  // sauber ist und der Merge die Spitze von main ist (sonst nicht konfliktfrei → abgelehnt).
+  ipcMain.handle(IPC.selfsteerUndo, (): UndoResult => {
+    if (current || steerPhase !== 'idle') return { status: 'busy' } // kein Revert während eines Laufs
+    const repo = appRepoRoot()
+    if (!repo) return { status: 'norepo' }
+    const hist = selfsteer.readHistory(selfSteerHistoryFile)
+    const entry = hist.find((h) => h.outcome === 'applied' && !h.reverted && !!h.mergeSha)
+    if (!entry || !entry.mergeSha) return { status: 'none' }
+    if (!selfsteer.canRevert(entry, selfsteer.revParseHead(repo))) return { status: 'stale' }
+    if (!selfsteer.isClean(repo)) return { status: 'dirty' }
+    const r = selfsteer.revertMerge(repo, entry.mergeSha)
+    if (!r.ok) return { status: 'error', message: r.err }
+    selfsteer.markReverted(selfSteerHistoryFile, entry.ts)
+    return { status: 'reverted', pushed: r.pushed }
   })
 
   ipcMain.handle(IPC.selfsteerHistory, (): SelfSteerHistoryEntry[] =>

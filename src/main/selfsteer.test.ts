@@ -19,9 +19,14 @@ import {
   classifyAttempt,
   formatDoneList,
   finalizeLoop,
-  steerTransition
+  steerTransition,
+  applyChange,
+  revertMerge,
+  canRevert,
+  markReverted
 } from './selfsteer'
 import type { SteerPhase } from './selfsteer'
+import type { SelfSteerHistoryEntry } from '../shared/agent'
 
 describe('slugify', () => {
   it('macht kebab-case, ersetzt Umlaute', () => {
@@ -350,6 +355,120 @@ describe('steerTransition (7.15 — Zustandsautomat)', () => {
     expect(step({ type: 'settle', hasPending: true })).toBe('awaiting')
     expect(step({ type: 'beginApply' })).toBe('applying')
     expect(step({ type: 'finishApply', ok: true })).toBe('idle')
+  })
+})
+
+describe('canRevert (7.16 — rein)', () => {
+  const base: SelfSteerHistoryEntry = { task: 't', outcome: 'applied', ts: 1, mergeSha: 'abc123' }
+  it('angewandt + Merge = Spitze von main → true', () => {
+    expect(canRevert(base, 'abc123')).toBe(true)
+  })
+  it('schon zurückgenommen → false', () => {
+    expect(canRevert({ ...base, reverted: true }, 'abc123')).toBe(false)
+  })
+  it('kein mergeSha → false', () => {
+    expect(canRevert({ ...base, mergeSha: undefined }, 'abc123')).toBe(false)
+  })
+  it('nicht angewandt (discarded/gatefail) → false', () => {
+    expect(canRevert({ ...base, outcome: 'discarded' }, 'abc123')).toBe(false)
+  })
+  it('Merge ist NICHT die Spitze (neuere Commits) → false', () => {
+    expect(canRevert(base, 'deadbeef')).toBe(false)
+  })
+})
+
+describe('markReverted (7.16)', () => {
+  let file = ''
+  afterEach(() => {
+    if (file) fs.rmSync(path.dirname(file), { recursive: true, force: true })
+    file = ''
+  })
+  it('markiert genau den Eintrag per ts, lässt andere unberührt', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cgp-rev-'))
+    file = path.join(dir, 'h.json')
+    appendHistory(file, { task: 'A', outcome: 'applied', ts: 10, mergeSha: 'a' })
+    appendHistory(file, { task: 'B', outcome: 'applied', ts: 20, mergeSha: 'b' })
+    markReverted(file, 20)
+    const list = readHistory(file)
+    expect(list.find((e) => e.ts === 20)?.reverted).toBe(true)
+    expect(list.find((e) => e.ts === 10)?.reverted).toBeUndefined()
+  })
+})
+
+// Integration mit echtem Temp-Git: Apply (Merge-Härtung + SHAs) und Revert.
+describe('applyChange + revertMerge (7.16 — Temp-Git)', () => {
+  let repo = ''
+  let wt = ''
+  function g(dir: string, args: string[]): void {
+    const r = spawnSync('git', ['-C', dir, ...args], { encoding: 'utf8' })
+    if (r.status !== 0) throw new Error('git ' + args.join(' ') + ': ' + r.stderr)
+  }
+  function head(dir: string): string {
+    return spawnSync('git', ['-C', dir, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).stdout.trim()
+  }
+  function read(dir: string, f: string): string {
+    return fs.readFileSync(path.join(dir, f), 'utf8').replace(/\r\n/g, '\n')
+  }
+  afterEach(() => {
+    for (const d of [wt, repo]) if (d) fs.rmSync(d, { recursive: true, force: true })
+    repo = wt = ''
+  })
+
+  function initRepo(content: string): void {
+    repo = fs.mkdtempSync(path.join(os.tmpdir(), 'cgp-apply-'))
+    g(repo, ['init'])
+    g(repo, ['config', 'user.email', 't@e.st'])
+    g(repo, ['config', 'user.name', 'Test'])
+    fs.writeFileSync(path.join(repo, 'f.txt'), content)
+    g(repo, ['add', '-A'])
+    g(repo, ['commit', '-m', 'init'])
+    g(repo, ['branch', '-M', 'main'])
+  }
+  function addWorktree(branchContent: string): void {
+    wt = fs.mkdtempSync(path.join(os.tmpdir(), 'cgp-apply-wt-'))
+    fs.rmSync(wt, { recursive: true, force: true }) // git worktree add legt den Ordner selbst an
+    g(repo, ['worktree', 'add', wt, '-b', 'sb'])
+    fs.writeFileSync(path.join(wt, 'f.txt'), branchContent)
+    g(wt, ['add', '-A'])
+    g(wt, ['commit', '-m', 'branch-change'])
+  }
+
+  it('Happy Path: merged, SHAs gesetzt, main bekommt die Änderung — danach revert macht sie rückgängig', () => {
+    initRepo('v1\n')
+    addWorktree('v2\n')
+    const preMerge = head(repo)
+    const res = applyChange(repo, 'sb', wt, 'apply v2')
+    expect(res.merged).toBe(true)
+    expect(res.preMergeSha).toBe(preMerge)
+    expect(res.mergeSha).toBeTruthy()
+    expect(res.mergeSha).toBe(head(repo)) // Merge-Commit ist die neue Spitze
+    expect(read(repo, 'f.txt')).toBe('v2\n') // main trägt die Änderung
+    expect(isClean(repo)).toBe(true)
+    wt = '' // applyChange hat den Worktree bereits entfernt
+
+    // Revert → main-Inhalt zurück auf v1, Repo bleibt sauber
+    const rev = revertMerge(repo, res.mergeSha as string)
+    expect(rev.ok).toBe(true)
+    expect(read(repo, 'f.txt')).toBe('v1\n')
+    expect(isClean(repo)).toBe(true)
+  })
+
+  it('Merge-Konflikt (main ist seit dem Worktree gewandert) lässt main MAKELLOS', () => {
+    initRepo('line1\n')
+    addWorktree('BRANCH\n') // sb ändert die Zeile
+    // main bewegt sich konfliktträchtig weiter:
+    fs.writeFileSync(path.join(repo, 'f.txt'), 'MAIN\n')
+    g(repo, ['add', '-A'])
+    g(repo, ['commit', '-m', 'main-change'])
+    const preMerge = head(repo)
+
+    const res = applyChange(repo, 'sb', wt, 'apply branch')
+    expect(res.merged).toBe(false)
+    expect(res.preMergeSha).toBe(preMerge)
+    // main unberührt: HEAD unverändert, sauber, Inhalt = MAIN
+    expect(head(repo)).toBe(preMerge)
+    expect(isClean(repo)).toBe(true)
+    expect(read(repo, 'f.txt')).toBe('MAIN\n')
   })
 })
 
