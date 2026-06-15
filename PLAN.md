@@ -7,7 +7,7 @@
 
 **Stufe 1 = „erster Abend":** Desktop-App startet auf Windows, Claude-Chat läuft über das Max-Abo,
 Tool-Aufrufe erscheinen als grafische Blöcke, Arbeitsordner wählbar, Permission-Modus umschaltbar.
-Ohne Charakter, ohne Pixel-Design — Funktion vor Stil. (CachyOS-Validierung später: Meilenstein 7.)
+Ohne Charakter, ohne Pixel-Design — Funktion vor Stil. (CachyOS-Validierung später: Meilenstein 8.)
 
 ## Meilenstein 0 — Fundament (Windows, ab sofort)
 
@@ -56,15 +56,70 @@ Ohne Charakter, ohne Pixel-Design — Funktion vor Stil. (CachyOS-Validierung sp
 - [x] 6.3 Trainings-Loop v1 (Beispiel Aseprite): Lauf → Eval (objektive Metrik + strenger Judge) → Lesson ins Gehirn → XP-Update — *Gate:* ein kompletter Lauf erzeugt Score, Gehirn-Eintrag und XP; **Probe:** absichtlich schlechtes Ergebnis → Score sinkt, kein Level-Up — *Modell:* Opus → **erledigt:** Spezialist `aseprite-meister`, 6 Läufe via Aseprite-MCP, strenger Judge-Subagent (Doer≠Judge: Münze 87 … Probe „Stern" 15). App liest die echten `~/.claude/training/`-Daten **live** und sank in der Probe sichtbar **L3 → L2**. Speicher: `~/.claude/{agents,training,skills}/`. [[vault/lessons/aseprite-add-frame-kopiert-cel]] · [[vault/lessons/training-loop-v1-aseprite-meister]]
 - [x] 6.4 Trainings-Loop v2 (referenz-getrieben) + GUI-Steuerung + Tool-Recherche/-Ausbau — *Gate:* App zeigt Training live (Status-Pille + Lauf x/N + Balken + Konfig-Formular → `request.json`), Judge ehrlich geeicht, Tools/Server laufen, verify+build grün — *Modell:* Opus → **erledigt:** TRACING/Clean-Redraw-Methodik; strenger **Anker-geeichter** Judge; **4 selbstgebaute Tools** (`posterize_clean`/`shade_ramp`/`silhouette_clean`/`sel_out`); **diivi-MCP-Server** (`run_lua_script` + Animations-/QA-Tools) lokal eingerichtet; GUI-Trainings-Steuerung. **Erkenntnis:** Char-1 plateaut ~56–69 (Agent-Ceiling für komplexes Anime-Gesicht @96px über 5 Ansätze); Selbst-Judge inflationiert (74 vs unabhängig 56 → Doer≠Judge bestätigt). Echte Pro-Figur → PixelLab/Mensch. [[vault/lessons/aseprite-agent-ceiling-und-methodik]]
 
-## Meilenstein 7 — CachyOS-Umzug & Cross-Platform-Validierung ⏸️ AUF EIS
+## Meilenstein 7 — Selbst-Verbesserung & Härtung (aus `Verbesserungen.md`)
+
+> Aus den Multi-Agenten-Audits (6 Code-Bereiche + Gehirn) + dem Wissensarchiv `Prompt_Master/knowledge`
+> konsolidiert in **`Verbesserungen.md`** (4-Phasen-Roadmap). Kernmuster, das alle Phasen adressieren:
+> **„versprochen ≠ erzwungen"** — Leitplanken existierten als Prompt-Text/Doku statt als erzwungener,
+> getesteter Code. Leitsatz: *die Autonomie-Leiter nicht höher bauen als das Sicherheitsnetz trägt.*
+
+### Phase 1 — Leitplanken hart + Fundament (ERLEDIGT 2026-06-15)
+Billigste Hoch-Impact-Fixes zuerst (chirurgisch, auf sauberer Architektur). Commits `fad9010` ·
+`15fc503` · `dae533c` · `3dfa9e4`; Gate je grün (249 Tests + build).
+
+- [x] 7.1 **MCP-Gating + Sichtbarkeit** — `canUseTool` prüft `disabledTools` VOR dem Auto-Allow; die
+  kostenpflichtigen PixelLab-Tools sind jetzt in der Werkzeuge-Ansicht sichtbar + echt schaltbar (MCP
+  nur einhängen wenn Key da + nicht alle deaktiviert). **Wozu:** „deaktiviert = wirklich gesperrt" galt
+  ausgerechnet für die einzigen Geld-kostenden Tools NICHT → Budget-/Kontroll-Lücke geschlossen.
+- [x] 7.2 **Apply gehärtet** — Secrets (`.env*`/`.mcp.json`) werden NIE angewandt (`touchesSecrets`, +Test);
+  Schutzdateien (Self-Steering/Build) beim manuellen Apply **bestätigungspflichtig** (`force`). **Wozu:**
+  bisher prüfte nur der seltene Auto-Apply-Pfad — manuelles Apply + Loops konnten eigene Leitplanken/
+  Secrets still überschreiben.
+- [x] 7.3 **read-only-Rollen konsolidiert** (`READ_ONLY_DISABLED`, eine Quelle) für Planner/Reviewer/
+  Decider/Judge. **Wozu:** duplizierte Listen → beim Hinzufügen eines mutierenden Tools wird keine mehr
+  vergessen; Bash explizit ausgeschlossen. Befund: der „Reviewer-Bash"-Audit war FALSCH (`tools` lässt
+  nur die 7 Built-ins zu) → am Code verifiziert statt ein Nicht-Problem zu „fixen".
+- [x] 7.4 **Session-Verklemmung behoben** — `current=session` erst direkt vor `try` (trainingStart hatte
+  echtes Wurf-Risiko via `writeProgress`/Parsing). **Wozu:** ein Wurf in der Vorbereitung konnte den
+  einzigen Session-Slot dauerhaft auf „busy" verklemmen (App bis Neustart tot).
+- [x] 7.5 **app-brain wahr gezogen** — `architecture.md` + `capabilities.md` kennen jetzt selfsteer.ts,
+  Training-Backend, in-process-MCP (Stand 2026-06-15); toter Wikilink `[[self-steering-gui-endstate]]`
+  (3×) → Vault-Seite. **Wozu:** das Selbst-Gehirn war veraltet → selbstverstärkendes Risiko (stale Karte
+  → falsche Selbst-Änderung). Lektion: [[vault/lessons/leitplanke-als-code-nicht-prompt]].
+- [x] 7.6 **Infra/Härtung** — CI (`.github/workflows/ci.yml`: verify+build auf windows + ubuntu, Node 20,
+  `npm ci --ignore-scripts`); `engines.node >=20` + `.nvmrc`; **CSP** (prod-strikt via `onHeadersReceived`,
+  Dev unangetastet); globaler **`:focus-visible`** (Tokens). **Wozu:** Backup-Beweis vor dem Laptop-Wipe +
+  Cross-Platform-Frühwarnung; „Node-24-lügt-gegen-Electron-20" entschärft; letzte XSS-Verteidigungslinie;
+  App erstmals sichtbar tastaturbedienbar (vorher 0 Fokus-Stile).
+
+### Phase 2 — Gehirn ehrlich machen (GEPLANT, nächster Block)
+Ziel: die zwei offenen Lern-Schleifen schließen, die das System sonst still verfallen lassen.
+
+- [ ] 7.7 **Index-First erzwingen** — `vault/index.md` (gekürzt) zusätzlich zu `core.md` an jede Dashboard-
+  Anfrage hängen (oder `search_brain` als in-process-MCP-Tool). *Gate:* eine Wissensfrage zieht
+  nachweislich den Index/relevante Seiten heran, ohne dass der Mensch es anstößt. **Wozu:** heute geht nur
+  `core.md` real an den Agenten, NICHT der Index — „Index zuerst" ist Hoffnung statt Mechanismus.
+- [ ] 7.8 **Auto-Write-back ins Gehirn** — nach jedem Self-Steering-/Trainings-Lauf automatisch einen
+  Lesson-/Daily-Stub in `vault/` schreiben (Outcome+Verdict+Score; `writeVaultFile` existiert, pfadsicher),
+  vom `/dream` später kuratiert. *Gate:* ein Lauf erzeugt einen Vault-Eintrag, der live im Gehirn-Tab
+  erscheint. **Wozu:** `selfsteer.ts` schreibt 0× ins Gehirn, `training.ts` nur ins Silo → der versprochene
+  Compound-Effekt ist nicht realisiert; Lernen geht verloren.
+
+> **Phase 3** (Autonomie-Fundament: ipc.ts-Loop-Logik in reine Funktionen + Tests, Self-Steering-
+> Zustandsautomat + echtes Rollback/`merge --abort` + Pre-Merge-SHA, Audit-Trail, agent-native
+> UI-Verifikation `data-verify`+Playwright) und **Phase 4** (Cockpit-Reife: Chat von Hintergrund-Jobs
+> entkoppeln, PixelLab-Export/Inpaint/Kosten, Packaging, Logging, UI-Politur) stehen ausformuliert in
+> **`Verbesserungen.md`**. Reihenfolge: erst Durchsetzung + Tests des Kerns + Rollback, DANN mehr Auto-Apply.
+
+## Meilenstein 8 — CachyOS-Umzug & Cross-Platform-Validierung ⏸️ AUF EIS
 
 > **AUF EIS GELEGT (User-Entscheid 2026-06-14):** Windows läuft rund → CachyOS/Cross-Platform wird
 > vorerst **komplett ausgeklammert** (nicht aktiv verfolgt). Jederzeit wieder aufnehmbar; die
 > OS-Weiche in `platform.ts` bleibt vorbereitet. Die folgenden Schritte ruhen bis dahin.
 
-- [ ] 7.1 Setup auf CachyOS: Repo klonen, Node LTS + Git (pacman), Claude CLI + Max-Abo-Login, `npm install` (+ node-pty-Rebuild) — *Gate:* `npm run verify` grün auf Linux — *Modell:* Sonnet
-- [ ] 7.2 Alle Stufe-1-Gates (1.1–1.5) auf CachyOS erneut durchlaufen: Shell = bash, Pfade, Auth, Terminal — *Gate:* alle grün ohne Code-Fork; jede nötige Abweichung landet in `platform.ts` + als Lesson (`area: infra`) — *Modell:* Opus bei Fails, sonst Sonnet
-- [ ] 7.3 Optisches Abnahme-Pärchen: gleiche Session auf beiden OS, Screenshots vergleichen (Fonts/Rendering) — *Gate:* keine sichtbaren Layout-Brüche — *Modell:* Opus (Vision)
+- [ ] 8.1 Setup auf CachyOS: Repo klonen, Node LTS + Git (pacman), Claude CLI + Max-Abo-Login, `npm install` (+ node-pty-Rebuild) — *Gate:* `npm run verify` grün auf Linux — *Modell:* Sonnet
+- [ ] 8.2 Alle Stufe-1-Gates (1.1–1.5) auf CachyOS erneut durchlaufen: Shell = bash, Pfade, Auth, Terminal — *Gate:* alle grün ohne Code-Fork; jede nötige Abweichung landet in `platform.ts` + als Lesson (`area: infra`) — *Modell:* Opus bei Fails, sonst Sonnet
+- [ ] 8.3 Optisches Abnahme-Pärchen: gleiche Session auf beiden OS, Screenshots vergleichen (Fonts/Rendering) — *Gate:* keine sichtbaren Layout-Brüche — *Modell:* Opus (Vision)
 
 ## Backlog (nach MVP)
 
@@ -81,7 +136,7 @@ Ohne Charakter, ohne Pixel-Design — Funktion vor Stil. (CachyOS-Validierung sp
 
 ## Offene Fragen
 
-- Auth-Detail: SDK-Session über Max-Abo-Login — Gate 1.1 verifiziert Windows, Gate 7.2 Linux
+- Auth-Detail: SDK-Session über Max-Abo-Login — Gate 1.1 verifiziert Windows, Gate 8.2 Linux
   (Fallback: CLI-Wrapper `claude -p --output-format stream-json`, gleiche Eventdaten).
 - node-pty + Electron auf Windows: falls `electron-rebuild` zickt → Lesson (`area: infra`) und
   ggf. prebuilt-Alternative dokumentieren.
