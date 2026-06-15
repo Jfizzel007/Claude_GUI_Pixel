@@ -162,7 +162,7 @@ function appRepoRoot(): string | null {
   return null
 }
 
-// G5: aktiver Self-Steering-Lauf (ein Worktree zur Zeit). null = keiner.
+// G5: aktiver Self-Steering-Lauf (ein Worktree zur Zeit). null = keiner. Hält die Lauf-DATEN.
 let selfSteer: {
   repo: string
   dir: string
@@ -172,6 +172,18 @@ let selfSteer: {
   gateOk?: boolean // G5.2: letztes Gate-Ergebnis (für Verlauf-Outcome 'gatefail')
   steps?: number // G5.4: Anzahl Schritte, wenn dieser Lauf ein Mehrschritt-Loop war
 } | null = null
+
+// 7.15: expliziter Zustandsautomat des Self-Steering-LEBENSZYKLUS — getrennt von den Lauf-Daten oben.
+// Verhindert überlappende Start-/Apply-Aufrufe (ungültige Übergänge werden abgelehnt).
+// Invariante: selfSteer != null  ⟺  steerPhase != 'idle'.
+let steerPhase: selfsteer.SteerPhase = 'idle'
+/** Übergang anwenden; false = ungültig im aktuellen Zustand (Aufrufer lehnt die Operation ab). */
+function steerDispatch(ev: selfsteer.SteerEvent): boolean {
+  const next = selfsteer.steerTransition(steerPhase, ev)
+  if (next === null) return false
+  steerPhase = next
+  return true
+}
 
 // 4.1: Vault-Wurzel — wird persistent in userData/vault-path.txt gespeichert.
 let currentVault = ''
@@ -589,11 +601,14 @@ export function registerAgentIpc(window: BrowserWindow): void {
     if (!selfsteer.isClean(repo)) {
       return { status: 'dirty', message: 'Der Live-Ordner hat uncommittete Änderungen — erst committen/stashen.' }
     }
+    // 7.15: nur aus idle starten — ein wartender Lauf (awaiting) darf nicht überschrieben werden (Worktree-Leak).
+    if (!steerDispatch({ type: 'begin' })) return { status: 'busy' }
     const id = Date.now().toString(36).slice(-6)
     let wt: { dir: string; branch: string }
     try {
       wt = selfsteer.prepareWorktree(repo, task, id)
     } catch (e) {
+      steerDispatch({ type: 'reset' })
       return { status: 'error', message: e instanceof Error ? e.message : String(e) }
     }
     selfSteer = { repo, dir: wt.dir, branch: wt.branch, task }
@@ -633,9 +648,12 @@ export function registerAgentIpc(window: BrowserWindow): void {
     if (session.stopped) {
       selfsteer.discard(repo, wt.dir, wt.branch)
       selfSteer = null
+      steerDispatch({ type: 'reset' })
       return { status: 'aborted' }
     }
     const changed = selfsteer.commitWorktree(wt.dir, `self-steer: ${task.slice(0, 72)}`)
+    // Worktree bleibt in beiden Fällen bestehen (auch bei nochange) → awaiting (Freigabe/Verwerfen).
+    steerDispatch({ type: 'settle', hasPending: true })
     sendSelfSteer({ kind: 'phase', phase: changed ? 'committed' : 'nochange' })
     return { status: changed ? 'committed' : 'nochange' }
   })
@@ -693,12 +711,15 @@ export function registerAgentIpc(window: BrowserWindow): void {
       }
       const steps = selfsteer.normalizeLoopSteps(rawSteps, 5)
       if (steps.length === 0) return { status: 'error', reason: 'Keine gültigen Schritte.' }
+      // 7.15: nur aus idle starten — wartenden Lauf nicht überschreiben.
+      if (!steerDispatch({ type: 'begin' })) return { status: 'busy' }
 
       const id = Date.now().toString(36).slice(-6)
       let wt: { dir: string; branch: string }
       try {
         wt = selfsteer.prepareWorktree(repo, goal, id)
       } catch (e) {
+        steerDispatch({ type: 'reset' })
         return { status: 'error', reason: e instanceof Error ? e.message : String(e) }
       }
       selfSteer = { repo, dir: wt.dir, branch: wt.branch, task: goal, steps: 0 }
@@ -823,6 +844,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
       } else {
         sendSelfSteer({ kind: 'phase', phase: 'committed' })
       }
+      steerDispatch({ type: 'settle', hasPending: !fin.discard }) // running → awaiting (Änderungen) bzw. idle
       return fin.result
     }
   )
@@ -836,11 +858,14 @@ export function registerAgentIpc(window: BrowserWindow): void {
     if (!selfsteer.isClean(repo)) {
       return { status: 'dirty', reason: 'Der Live-Ordner hat uncommittete Änderungen — erst committen/stashen.' }
     }
+    // 7.15: nur aus idle starten — wartenden Lauf nicht überschreiben.
+    if (!steerDispatch({ type: 'begin' })) return { status: 'busy' }
     const id = Date.now().toString(36).slice(-6)
     let wt: { dir: string; branch: string }
     try {
       wt = selfsteer.prepareWorktree(repo, goal, id)
     } catch (e) {
+      steerDispatch({ type: 'reset' })
       return { status: 'error', reason: e instanceof Error ? e.message : String(e) }
     }
     selfSteer = { repo, dir: wt.dir, branch: wt.branch, task: goal, steps: 0 }
@@ -1037,23 +1062,31 @@ export function registerAgentIpc(window: BrowserWindow): void {
     } else {
       sendSelfSteer({ kind: 'phase', phase: 'committed' })
     }
+    steerDispatch({ type: 'settle', hasPending: !fin.discard }) // running → awaiting (Änderungen) bzw. idle
     return fin.result
   })
 
   ipcMain.handle(IPC.selfsteerGate, async (): Promise<GateResult> => {
-    if (!selfSteer) return { ok: false }
-    const res = await selfsteer.runGate(selfSteer.dir, (text) => sendSelfSteer({ kind: 'gate', text }))
-    if (selfSteer) selfSteer.gateOk = res.ok // für Verlauf-Outcome (gatefail vs. discarded)
-    return res
+    // 7.15: Gate ist ein Sub-Schritt — nur aus awaiting; awaiting→running sperrt parallelen Apply/Review.
+    if (!selfSteer || !steerDispatch({ type: 'subBegin' })) return { ok: false }
+    try {
+      const res = await selfsteer.runGate(selfSteer.dir, (text) => sendSelfSteer({ kind: 'gate', text }))
+      if (selfSteer) selfSteer.gateOk = res.ok // für Verlauf-Outcome (gatefail vs. discarded)
+      return res
+    } finally {
+      steerDispatch({ type: 'settle', hasPending: true }) // running → awaiting (Lauf bleibt zur Entscheidung)
+    }
   })
 
   // G5.2: Reviewer-Agent (Doer≠Judge) — eigener read-only-Lauf prüft den Diff VOR der Freigabe.
   ipcMain.handle(IPC.selfsteerReview, async (): Promise<ReviewResult> => {
-    if (!selfSteer) return { verdict: 'unknown' }
-    if (current) return { verdict: 'unknown' }
+    // current zuerst prüfen (sonst würde current=session unten eine laufende Chat-Session überschreiben).
+    if (!selfSteer || current) return { verdict: 'unknown' }
     const ss = selfSteer
     const diff = selfsteer.getDiff(ss.repo, ss.branch)
     if (diff.trim() === '') return { verdict: 'unknown' }
+    // 7.15: Review ist ein Sub-Schritt — nur aus awaiting; awaiting→running sperrt parallelen Apply/Gate.
+    if (!steerDispatch({ type: 'subBegin' })) return { verdict: 'unknown' }
     sendSelfSteer({ kind: 'phase', phase: 'reviewing' })
     const reviewer = loadAgentDefinition(app.getPath('home'), ss.repo, 'reviewer')
     const prompt =
@@ -1087,6 +1120,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
     } finally {
       session.abort.abort()
       if (current === session) current = null
+      steerDispatch({ type: 'settle', hasPending: true }) // running → awaiting (Lauf bleibt zur Entscheidung)
     }
     const verdict = selfsteer.parseVerdict(text)
     if (selfSteer) selfSteer.verdict = verdict
@@ -1098,7 +1132,8 @@ export function registerAgentIpc(window: BrowserWindow): void {
   )
 
   ipcMain.handle(IPC.selfsteerApply, (_event, auto: unknown, force: unknown): ApplyResultMsg => {
-    if (!selfSteer) return { status: 'error', message: 'Kein aktiver Lauf.' }
+    // 7.15: nur im Zustand awaiting anwendbar — nicht während ein Lauf/Sub-Schritt (running) läuft.
+    if (!selfSteer || steerPhase !== 'awaiting') return { status: 'error', message: 'Kein aktiver Lauf.' }
     const ss = selfSteer
     const diff = selfsteer.getDiff(ss.repo, ss.branch)
     // Secrets (.env*/.mcp.json) werden NIE angewandt — weder automatisch noch manuell, nicht erzwingbar.
@@ -1120,13 +1155,18 @@ export function registerAgentIpc(window: BrowserWindow): void {
         reason: 'Diese Änderung berührt Schutzdateien (Self-Steering/Build) — bitte bewusst bestätigen.'
       }
     }
+    // Alle Leitplanken-Checks bestanden → jetzt erst in den applying-Zustand wechseln.
+    steerDispatch({ type: 'beginApply' }) // awaiting → applying (oben als awaiting verifiziert)
     const res = selfsteer.applyChange(
       ss.repo,
       ss.branch,
       ss.dir,
       `self-steer: ${ss.task.slice(0, 72)}`
     )
-    if (!res.merged) return { status: 'error', message: res.err }
+    if (!res.merged) {
+      steerDispatch({ type: 'finishApply', ok: false }) // Merge fehlgeschlagen → zurück zu awaiting, Lauf bleibt
+      return { status: 'error', message: res.err }
+    }
     selfsteer.appendHistory(selfSteerHistoryFile, {
       task: ss.task,
       outcome: 'applied',
@@ -1138,11 +1178,13 @@ export function registerAgentIpc(window: BrowserWindow): void {
     // 7.8: kuratierbaren Stub ins Projekt-Gehirn (best-effort; stört den Apply nicht).
     writeBrainStub({ kind: 'selfsteer', title: ss.task, outcome: 'applied', verdict: ss.verdict })
     selfSteer = null
+    steerDispatch({ type: 'finishApply', ok: true }) // applying → idle
     return { status: 'applied', pushed: res.pushed }
   })
 
   ipcMain.handle(IPC.selfsteerDiscard, (): void => {
-    if (selfSteer) {
+    // 7.15: nur einen wartenden Lauf (awaiting) verwerfen — während running räumt der Loop selbst auf.
+    if (selfSteer && steerPhase === 'awaiting') {
       const ss = selfSteer
       selfsteer.discard(ss.repo, ss.dir, ss.branch)
       selfsteer.appendHistory(selfSteerHistoryFile, {
@@ -1160,6 +1202,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
         verdict: ss.verdict
       })
       selfSteer = null
+      steerDispatch({ type: 'reset' }) // awaiting → idle
     }
   })
 

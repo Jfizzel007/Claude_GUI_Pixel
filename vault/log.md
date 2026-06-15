@@ -2,6 +2,14 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-15 — Phase 3: 7.15 Self-Steering-Zustandsautomat
+- **7.15 (Big-Bet b, #7):** Reiner Reducer `steerTransition` (Phasen `idle|running|awaiting|applying`) in
+  [selfsteer.ts](../src/main/selfsteer.ts) + Modul-State/`steerDispatch` in [ipc.ts](../src/main/ipc.ts),
+  verdrahtet in allen 7 Self-Steering-Handlern. **Geschlossener Bug:** zweiter Start während `awaiting`
+  überschrieb `selfSteer` → Worktree-Leak; Apply mitten im Lauf. Jetzt überlappende Start-/Apply-Calls
+  sauber abgelehnt. Gate grün (**300**, +7 Transitions-Tests). Reviewer **VERDICT PASS** (Invariante,
+  kein Deadlock/Reentrancy, Leitplanken intakt). [[lessons/selfsteer-zustandsautomat]]
+
 ## 2026-06-15 — Phase 3 Start: 7.14 Self-Steering-Loop-Logik extrahiert + getestet
 - **7.14 (Big-Bet a):** Die inline-Loop-/Übergangslogik aus [ipc.ts](../src/main/ipc.ts) (`selfsteerStartLoop`
   + `selfsteerStartAgentic`) in **5 reine, testbare** Funktionen in [selfsteer.ts](../src/main/selfsteer.ts)

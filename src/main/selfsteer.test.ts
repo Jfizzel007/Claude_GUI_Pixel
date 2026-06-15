@@ -18,8 +18,10 @@ import {
   decideFixedStep,
   classifyAttempt,
   formatDoneList,
-  finalizeLoop
+  finalizeLoop,
+  steerTransition
 } from './selfsteer'
+import type { SteerPhase } from './selfsteer'
 
 describe('slugify', () => {
   it('macht kebab-case, ersetzt Umlaute', () => {
@@ -287,6 +289,67 @@ describe('finalizeLoop (7.14)', () => {
       discard: false,
       result: { status: 'stopped', stoppedAt: 3, reason: 'Schritt 3: Gate rot.', completed: 2 }
     })
+  })
+})
+
+describe('steerTransition (7.15 — Zustandsautomat)', () => {
+  const phases: SteerPhase[] = ['idle', 'running', 'awaiting', 'applying']
+
+  it('begin: nur aus idle → running, sonst null (überlappender Start abgelehnt)', () => {
+    expect(steerTransition('idle', { type: 'begin' })).toBe('running')
+    expect(steerTransition('running', { type: 'begin' })).toBeNull()
+    expect(steerTransition('awaiting', { type: 'begin' })).toBeNull() // wartender Lauf nicht überschreiben
+    expect(steerTransition('applying', { type: 'begin' })).toBeNull()
+  })
+
+  it('subBegin: nur aus awaiting → running (Gate/Review), sonst null', () => {
+    expect(steerTransition('awaiting', { type: 'subBegin' })).toBe('running')
+    expect(steerTransition('idle', { type: 'subBegin' })).toBeNull()
+    expect(steerTransition('running', { type: 'subBegin' })).toBeNull()
+    expect(steerTransition('applying', { type: 'subBegin' })).toBeNull()
+  })
+
+  it('settle: aus running → awaiting (Änderungen) bzw. idle (nichts), sonst null', () => {
+    expect(steerTransition('running', { type: 'settle', hasPending: true })).toBe('awaiting')
+    expect(steerTransition('running', { type: 'settle', hasPending: false })).toBe('idle')
+    expect(steerTransition('idle', { type: 'settle', hasPending: true })).toBeNull()
+    expect(steerTransition('awaiting', { type: 'settle', hasPending: true })).toBeNull()
+    expect(steerTransition('applying', { type: 'settle', hasPending: true })).toBeNull()
+  })
+
+  it('beginApply: nur aus awaiting → applying, sonst null (Apply während Lauf abgelehnt)', () => {
+    expect(steerTransition('awaiting', { type: 'beginApply' })).toBe('applying')
+    expect(steerTransition('idle', { type: 'beginApply' })).toBeNull()
+    expect(steerTransition('running', { type: 'beginApply' })).toBeNull() // kein Apply mitten im Lauf
+    expect(steerTransition('applying', { type: 'beginApply' })).toBeNull() // kein Doppel-Apply
+  })
+
+  it('finishApply: aus applying → idle (ok) bzw. awaiting (Merge-Fail), sonst null', () => {
+    expect(steerTransition('applying', { type: 'finishApply', ok: true })).toBe('idle')
+    expect(steerTransition('applying', { type: 'finishApply', ok: false })).toBe('awaiting')
+    expect(steerTransition('awaiting', { type: 'finishApply', ok: true })).toBeNull()
+  })
+
+  it('reset: immer → idle (Discard/Abbruch/Cleanup)', () => {
+    for (const p of phases) expect(steerTransition(p, { type: 'reset' })).toBe('idle')
+  })
+
+  it('voller Lebenszyklus: start → awaiting → gate → review → apply → idle', () => {
+    let p: SteerPhase = 'idle'
+    const step = (ev: Parameters<typeof steerTransition>[1]): SteerPhase => {
+      const next = steerTransition(p, ev)
+      expect(next).not.toBeNull()
+      p = next as SteerPhase
+      return p
+    }
+    expect(step({ type: 'begin' })).toBe('running')
+    expect(step({ type: 'settle', hasPending: true })).toBe('awaiting')
+    expect(step({ type: 'subBegin' })).toBe('running') // Gate
+    expect(step({ type: 'settle', hasPending: true })).toBe('awaiting')
+    expect(step({ type: 'subBegin' })).toBe('running') // Review
+    expect(step({ type: 'settle', hasPending: true })).toBe('awaiting')
+    expect(step({ type: 'beginApply' })).toBe('applying')
+    expect(step({ type: 'finishApply', ok: true })).toBe('idle')
   })
 })
 

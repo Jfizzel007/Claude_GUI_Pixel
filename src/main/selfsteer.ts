@@ -222,6 +222,53 @@ export function finalizeLoop(p: {
   }
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// 7.15: Expliziter Zustandsautomat des Self-Steering-Lebenszyklus. Ersetzt das ad-hoc
+// „selfSteer != null"-Muster durch klare Phasen + ABGELEHNTE ungültige Übergänge — so kann
+// ein überlappender Start einen wartenden Lauf nicht überschreiben (Worktree-Leak) und ein
+// Apply nicht mitten in einen laufenden Schritt grätschen. Rein/testbar; ipc.ts hält den
+// aktuellen Zustand und treibt die Seiteneffekte (Worktree/git/Events).
+// Hinweis: die manuellen Sub-Schritte Gate/Review sind im Zustand `awaiting` frei + wiederholbar
+// (kein lineares gated→reviewed) — sie gehen awaiting→running→awaiting und ändern den Lauf nicht.
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Phasen eines Self-Steering-Laufs. `idle` = kein Lauf; `running` = Lauf oder Sub-Schritt (Gate/Review)
+ * aktiv; `awaiting` = Worktree liegt vor und wartet auf Freigabe/Verwerfen; `applying` = Merge läuft.
+ * Invariante in ipc.ts: `selfSteer != null  ⟺  phase != 'idle'`.
+ */
+export type SteerPhase = 'idle' | 'running' | 'awaiting' | 'applying'
+
+export type SteerEvent =
+  | { type: 'begin' } // neuen Lauf starten (nur aus idle)
+  | { type: 'subBegin' } // Gate/Review-Sub-Schritt starten (nur aus awaiting)
+  | { type: 'settle'; hasPending: boolean } // Lauf/Sub-Schritt fertig: Änderungen (→awaiting) oder nichts/Abbruch (→idle)
+  | { type: 'beginApply' } // Freigabe beginnt (nur aus awaiting)
+  | { type: 'finishApply'; ok: boolean } // Merge ok (→idle) oder fehlgeschlagen (→awaiting, Lauf bleibt anwendbar)
+  | { type: 'reset' } // Verwerfen/Abbruch/Cleanup → idle (immer erlaubt)
+
+/**
+ * Reiner Übergang des Zustandsautomaten. Gibt den Folgezustand zurück — oder `null`, wenn der Übergang
+ * im aktuellen Zustand UNGÜLTIG ist (z. B. `begin`/`beginApply` außerhalb der erlaubten Phase =
+ * überlappender Start/Apply → vom Aufrufer abzulehnen). Rein/testbar.
+ */
+export function steerTransition(phase: SteerPhase, ev: SteerEvent): SteerPhase | null {
+  switch (ev.type) {
+    case 'begin':
+      return phase === 'idle' ? 'running' : null
+    case 'subBegin':
+      return phase === 'awaiting' ? 'running' : null
+    case 'settle':
+      return phase === 'running' ? (ev.hasPending ? 'awaiting' : 'idle') : null
+    case 'beginApply':
+      return phase === 'awaiting' ? 'applying' : null
+    case 'finishApply':
+      return phase === 'applying' ? (ev.ok ? 'idle' : 'awaiting') : null
+    case 'reset':
+      return 'idle'
+  }
+}
+
 /** G5.5: Netto-Diff eines Schritts über evtl. Korrektur-Commits hinweg (`ref..HEAD`), für den Reviewer. */
 export function getDiffSince(dir: string, ref: string): string {
   return git(dir, ['diff', ref, 'HEAD']).out

@@ -210,11 +210,23 @@ Ziel: die zwei offenen Lern-Schleifen schließen, die das System sonst still ver
   PASS** — alle 7 Verhaltens-Kriterien (Event-Reihenfolge/-Bedingungen, Übergänge, `reason`-Strings,
   `selfSteer.gateOk/.verdict`-Zeitpunkte, `finalizeLoop`-Defaults, entfernte `continue`, Stale-`verdict`)
   als deckungsgleich nachgewiesen → reines verhaltenserhaltendes Refactoring. [[lessons/selfsteer-loop-logik-extrahiert]]
-- [ ] 7.15 **Self-Steering-Zustandsautomat** (Big-Bet b, #7) — expliziter Automat (idle→running→gated→reviewed→
+- [x] 7.15 **Self-Steering-Zustandsautomat** (Big-Bet b, #7) — expliziter Automat (idle→running→gated→reviewed→
   applying) statt `selfSteer`-Singleton + `current`-Slot ad hoc; **ungültige Übergänge ablehnen** (Race bei
   überlappenden IPC-Aufrufen weg). *Gate:* reine Transitions-Tests (gültig/ungültig); überlappende Start-/
   Apply-Calls werden sauber abgelehnt (Probe). *Modell:* Opus (Zustandsmaschine/Sicherheit). **Wozu:** heute
-  können überlappende Aufrufe den Zustand verklemmen/korrumpieren.
+  können überlappende Aufrufe den Zustand verklemmen/korrumpieren. —
+  **ERLEDIGT 2026-06-15:** reiner Reducer `steerTransition(phase, event)` in [selfsteer.ts](src/main/selfsteer.ts)
+  mit Phasen `idle|running|awaiting|applying` + Events `begin/subBegin/settle/beginApply/finishApply/reset`
+  (gated/reviewed bewusst in `awaiting` zusammengefasst — frei wiederholbare Sub-Schritte, kein linearer Zwang).
+  Modul-State `steerPhase` + `steerDispatch` in [ipc.ts](src/main/ipc.ts), verdrahtet in allen 7 Handlern;
+  Invariante `selfSteer != null ⟺ phase != idle`. **Geschlossener Bug:** ein zweiter Start während ein Lauf auf
+  Entscheidung wartet (`awaiting`) überschrieb bisher `selfSteer` → Worktree-Leak; ebenso Apply mitten im Lauf.
+  Jetzt: `begin` nur aus idle, `beginApply` nur aus awaiting → überlappend = sauber abgelehnt (`busy`/„Kein
+  aktiver Lauf"). *Gate:* `npm run verify` grün (**300**, +7 Transitions-Tests inkl. Lebenszyklus + alle ungültigen
+  Übergänge). **Adversarialer Reviewer: VERDICT PASS** (8 Kriterien: Invariante an allen set/null-Stellen, kein
+  Deadlock [runQuery/git-Wrapper werfen nicht], keine Reentrancy-Lücke [begin→selfSteer synchron], `current` vor
+  `begin`/Review-Clobbern geprüft, Apply-Leitplanken vor `beginApply`, Merge-Fail→awaiting, Stop-Pfade konsistent).
+  [[lessons/selfsteer-zustandsautomat]]
 - [ ] 7.16 **Echtes Rollback** (#3, #4 — riskantester Schritt) — (a) Merge-Fail → sofort `git merge --abort`
   + Cleanup, Branch vor Merge gegen `main` aktualisieren (nie halb-gemergtes `main`); (b) **Pre-Merge-SHA**
   im Verlauf speichern + „Rückgängig"-Knopf (Revert nach Apply), Push-Fehler differenzieren. *Gate:*
