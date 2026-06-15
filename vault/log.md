@@ -2,6 +2,14 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-15 — Phase 3: 7.17 Belastbarer Audit-Trail
+- **7.17 (#8):** `SelfSteerHistoryEntry` + `pushed/stoppedReason/perStep[]/diffSnapshot` (+ `SelfSteerStepRecord`).
+  Beide Loops akkumulieren `perStep` (Titel/passed-failed/verdict/attempts) + `stoppedReason` auf `selfSteer`;
+  apply/discard schreiben Audit-Felder (Diff via reiner `clampSnapshot` gekappt, discard liest VOR Worktree-
+  Entfernen). UI: Verlauf-Zeilen aufklappbar (Ende-Grund · SHA+gepusht · Schritte · Diff), Altdaten crashfrei.
+  Gate grün (**311**, +3). Reviewer **VERDICT PASS** (kein Off-by-one, rein additiv). *Backlog:* completed===0
+  ohne Eintrag (vorbestehend). [[lessons/audit-trail-perstep-aufklappbar]]
+
 ## 2026-06-15 — Phase 3: 7.16 Echtes Rollback (Git-Sicherheit, riskantester Schritt)
 - **7.16 (#3/#4):** `applyChange` gehärtet — Branch vor Merge im Worktree gegen `main` aktualisieren,
   jeder Merge-Fehler → sofort `git merge --abort` (main NIE halb-gemergt); `preMergeSha`/`mergeSha`

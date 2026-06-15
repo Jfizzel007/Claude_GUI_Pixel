@@ -2651,6 +2651,36 @@ body {
   color: var(--c-cyan);
   flex-shrink: 0;
 }
+/* 7.17: aufklappbarer Audit-Trail je Verlauf-Eintrag */
+.selfsteer__hist-caret {
+  width: 12px;
+  flex-shrink: 0;
+  color: var(--text-dim);
+  font-size: 10px;
+}
+.selfsteer__hist-detail {
+  margin: 2px 0 8px 18px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text);
+  background: var(--panel2);
+  border: var(--ow) solid var(--outline);
+  border-radius: var(--radius);
+}
+.selfsteer__hist-detail code {
+  font-family: var(--font-mono, monospace);
+  font-size: 11px;
+}
+.selfsteer__hist-steps {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
 /* 7.16: „Rückgängig" je Verlauf-Zeile (nur am jüngsten Apply sichtbar) */
 .selfsteer__hist-undo {
   font-family: var(--font-ui);

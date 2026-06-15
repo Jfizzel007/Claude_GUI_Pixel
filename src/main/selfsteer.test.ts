@@ -23,7 +23,8 @@ import {
   applyChange,
   revertMerge,
   canRevert,
-  markReverted
+  markReverted,
+  clampSnapshot
 } from './selfsteer'
 import type { SteerPhase } from './selfsteer'
 import type { SelfSteerHistoryEntry } from '../shared/agent'
@@ -355,6 +356,51 @@ describe('steerTransition (7.15 — Zustandsautomat)', () => {
     expect(step({ type: 'settle', hasPending: true })).toBe('awaiting')
     expect(step({ type: 'beginApply' })).toBe('applying')
     expect(step({ type: 'finishApply', ok: true })).toBe('idle')
+  })
+})
+
+describe('clampSnapshot (7.17 — rein)', () => {
+  it('kurzer Diff bleibt unverändert', () => {
+    expect(clampSnapshot('abc', 100)).toBe('abc')
+  })
+  it('langer Diff wird gekürzt + Hinweis angehängt', () => {
+    const out = clampSnapshot('x'.repeat(50), 10)
+    expect(out.startsWith('x'.repeat(10))).toBe(true)
+    expect(out).toContain('[gekürzt: 40 weitere Zeichen]')
+  })
+})
+
+describe('Audit-Trail-Felder überleben die Persistenz (7.17)', () => {
+  let file = ''
+  afterEach(() => {
+    if (file) fs.rmSync(path.dirname(file), { recursive: true, force: true })
+    file = ''
+  })
+  it('appendHistory/readHistory round-trippt perStep/diffSnapshot/pushed/stoppedReason', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cgp-audit-'))
+    file = path.join(dir, 'h.json')
+    appendHistory(file, {
+      task: 'Ziel X',
+      outcome: 'applied',
+      ts: 1,
+      mergeSha: 'abc',
+      preMergeSha: 'def',
+      pushed: true,
+      stoppedReason: 'fertig',
+      perStep: [
+        { title: 'A', outcome: 'passed', verdict: 'pass' },
+        { title: 'B', outcome: 'failed', verdict: 'fail', attempts: 2 }
+      ],
+      diffSnapshot: 'diff --git a/f b/f\n+x'
+    })
+    const e = readHistory(file)[0]
+    expect(e.pushed).toBe(true)
+    expect(e.stoppedReason).toBe('fertig')
+    expect(e.perStep).toEqual([
+      { title: 'A', outcome: 'passed', verdict: 'pass' },
+      { title: 'B', outcome: 'failed', verdict: 'fail', attempts: 2 }
+    ])
+    expect(e.diffSnapshot).toContain('+x')
   })
 })
 

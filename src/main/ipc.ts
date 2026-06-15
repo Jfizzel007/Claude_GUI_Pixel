@@ -24,6 +24,7 @@ import type {
   SelfSteerEvent,
   SelfSteerHistoryEntry,
   SelfSteerStartResult,
+  SelfSteerStepRecord,
   SendOptions,
   SendResult,
   ToolInfo,
@@ -172,6 +173,8 @@ let selfSteer: {
   verdict?: 'pass' | 'fail' | 'unknown' // G5.2: Reviewer-Urteil (advisory)
   gateOk?: boolean // G5.2: letztes Gate-Ergebnis (für Verlauf-Outcome 'gatefail')
   steps?: number // G5.4: Anzahl Schritte, wenn dieser Lauf ein Mehrschritt-Loop war
+  perStep?: SelfSteerStepRecord[] // 7.17 Audit: Schritt-für-Schritt-Ergebnis (Mehrschritt-Loop)
+  stoppedReason?: string // 7.17 Audit: warum der Lauf endete
 } | null = null
 
 // 7.15: expliziter Zustandsautomat des Self-Steering-LEBENSZYKLUS — getrennt von den Lauf-Daten oben.
@@ -733,6 +736,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
       let lastGoodRef = selfsteer.revParseHead(wt.dir) // = main-Stand auf dem Branch
       let stoppedAt: number | undefined
       let reason: string | undefined
+      const perStep: SelfSteerStepRecord[] = [] // 7.17 Audit
 
       const stepEv = (
         index: number,
@@ -820,11 +824,13 @@ export function registerAgentIpc(window: BrowserWindow): void {
           const outcome = selfsteer.decideFixedStep(stepNo, { changed, gateOk, verdict })
           if (outcome.phase === 'failed') {
             stepEv(stepNo, 'failed', verdict)
+            perStep.push({ title: step, outcome: 'failed', verdict })
             stoppedAt = stepNo
             reason = outcome.reason
             break
           }
           stepEv(stepNo, 'passed', verdict)
+          perStep.push({ title: step, outcome: 'passed', verdict })
           lastGoodRef = selfsteer.revParseHead(wt.dir)
           completed = stepNo
         }
@@ -835,7 +841,11 @@ export function registerAgentIpc(window: BrowserWindow): void {
 
       // Branch auf die verifizierten Schritte zurücksetzen (fehlgeschlagener/abgebrochener Commit + Reste raus).
       selfsteer.resetHard(wt.dir, lastGoodRef)
-      if (selfSteer) selfSteer.steps = completed
+      if (selfSteer) {
+        selfSteer.steps = completed
+        selfSteer.perStep = perStep // 7.17 Audit
+        selfSteer.stoppedReason = reason
+      }
 
       const fin = selfsteer.finalizeLoop({ completed, stoppedAt, reason, emptyReason: 'Kein Schritt bestanden.' })
       if (fin.discard) {
@@ -882,6 +892,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
     let completed = 0
     let lastGoodRef = selfsteer.revParseHead(wt.dir)
     const doneTitles: string[] = []
+    const perStep: SelfSteerStepRecord[] = [] // 7.17 Audit
     let decided = 0
     let stoppedAt: number | undefined
     let reason: string | undefined
@@ -969,8 +980,10 @@ export function registerAgentIpc(window: BrowserWindow): void {
         let ok = false
         let verdict: 'pass' | 'fail' | 'unknown' | undefined
         let failInfo = ''
+        let attemptsUsed = 0 // 7.17 Audit: Anzahl Builder-Versuche (inkl. Korrektur)
 
         for (let attempt = 1; attempt <= MAX_CORRECTIONS + 1 && !session.stopped; attempt++) {
+          attemptsUsed = attempt
           // ── Builder (Erstversuch oder Korrektur) ──
           emit('building', undefined, attempt)
           const builderPrompt =
@@ -1039,12 +1052,14 @@ export function registerAgentIpc(window: BrowserWindow): void {
         }
         if (ok) {
           emit('passed', verdict)
+          perStep.push({ title: step, outcome: 'passed', verdict, attempts: attemptsUsed })
           doneTitles.push(step)
           lastGoodRef = selfsteer.revParseHead(wt.dir)
           completed += 1
         } else {
           // Schritt nach Korrektur nicht bestanden → verwerfen; Decider entscheidet weiter.
           emit('failed', verdict)
+          perStep.push({ title: step, outcome: 'failed', verdict, attempts: attemptsUsed })
           selfsteer.resetHard(wt.dir, lastGoodRef)
         }
       }
@@ -1054,7 +1069,11 @@ export function registerAgentIpc(window: BrowserWindow): void {
     }
 
     selfsteer.resetHard(wt.dir, lastGoodRef) // Sicherheitsnetz: Branch = nur verifizierte Schritte
-    if (selfSteer) selfSteer.steps = completed
+    if (selfSteer) {
+      selfSteer.steps = completed
+      selfSteer.perStep = perStep // 7.17 Audit
+      selfSteer.stoppedReason = reason
+    }
 
     const fin = selfsteer.finalizeLoop({ completed, stoppedAt, reason, emptyReason: 'Kein Schritt verifiziert.' })
     if (fin.discard) {
@@ -1176,7 +1195,11 @@ export function registerAgentIpc(window: BrowserWindow): void {
       steps: ss.steps,
       ts: Date.now(),
       mergeSha: res.mergeSha, // 7.16: für „Rückgängig"
-      preMergeSha: res.preMergeSha
+      preMergeSha: res.preMergeSha,
+      pushed: res.pushed, // 7.17 Audit
+      stoppedReason: ss.stoppedReason,
+      perStep: ss.perStep,
+      diffSnapshot: selfsteer.clampSnapshot(diff)
     })
     // 7.8: kuratierbaren Stub ins Projekt-Gehirn (best-effort; stört den Apply nicht).
     writeBrainStub({ kind: 'selfsteer', title: ss.task, outcome: 'applied', verdict: ss.verdict })
@@ -1189,13 +1212,17 @@ export function registerAgentIpc(window: BrowserWindow): void {
     // 7.15: nur einen wartenden Lauf (awaiting) verwerfen — während running räumt der Loop selbst auf.
     if (selfSteer && steerPhase === 'awaiting') {
       const ss = selfSteer
+      const diff = selfsteer.getDiff(ss.repo, ss.branch) // 7.17 Audit: VOR dem Verwerfen (Worktree geht weg)
       selfsteer.discard(ss.repo, ss.dir, ss.branch)
       selfsteer.appendHistory(selfSteerHistoryFile, {
         task: ss.task,
         outcome: ss.gateOk === false ? 'gatefail' : 'discarded',
         verdict: ss.verdict,
         steps: ss.steps,
-        ts: Date.now()
+        ts: Date.now(),
+        stoppedReason: ss.stoppedReason, // 7.17 Audit
+        perStep: ss.perStep,
+        diffSnapshot: selfsteer.clampSnapshot(diff)
       })
       // 7.8: auch verworfene/gescheiterte Läufe hinterlassen eine Spur (Lerngrundlage fürs /dream).
       writeBrainStub({

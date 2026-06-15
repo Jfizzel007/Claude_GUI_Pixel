@@ -245,10 +245,21 @@ Ziel: die zwei offenen Lern-Schleifen schließen, die das System sonst still ver
   **Adversarialer Reviewer: VERDICT PASS** — alle Git-Sicherheitsgarantien per echten Proben bestätigt
   (`merge --abort`/`revert --abort` decken alle Fehlerpfade, `-m 1` korrekt, `canRevert` schützt vor
   Nicht-Tip-Revert, Undo nur idle+!current, Wiring vollständig). [[lessons/echtes-rollback-merge-abort-revert]]
-- [ ] 7.17 **Belastbarer Audit-Trail** (Big-Bet c, #8) — Verlauf-Eintrag um `mergeSha, pushed, stoppedReason,
+- [x] 7.17 **Belastbarer Audit-Trail** (Big-Bet c, #8) — Verlauf-Eintrag um `mergeSha, pushed, stoppedReason,
   perStep[], diffSnapshot` erweitern; in der UI **aufklappbar**. *Gate:* ein Lauf erzeugt einen vollständigen
   Eintrag (SHA/pushed/Reason/Schritte/Diff), UI zeigt ihn aufklappbar. *Modell:* Opus (Daten-/Sicherheitsmodell),
-  Sonnet (UI). **Wozu:** Nachvollziehbarkeit ist Pflicht für unbeaufsichtigte Autonomie.
+  Sonnet (UI). **Wozu:** Nachvollziehbarkeit ist Pflicht für unbeaufsichtigte Autonomie. —
+  **ERLEDIGT 2026-06-15:** `SelfSteerHistoryEntry` um `pushed/stoppedReason/perStep[]/diffSnapshot` erweitert
+  (+ Typ `SelfSteerStepRecord`); `mergeSha/preMergeSha` kamen aus 7.16. Beide Loops akkumulieren `perStep`
+  (Titel · passed/failed · verdict · attempts beim autonomen Loop) + `stoppedReason` auf `selfSteer`; apply
+  schreibt zusätzlich `pushed` + `diffSnapshot` (gekappt via reiner `clampSnapshot`), discard liest den Diff
+  VOR dem Worktree-Entfernen. UI: Verlauf-Zeilen **aufklappbar** (Caret) → Ende-Grund, Merge-SHA + gepusht +
+  Pre-SHA, Schritt-Liste, Diff (`DiffView`); alte Einträge ohne Felder bleiben crashfrei. *Gate:* `npm run
+  verify` grün (**311**, +3: `clampSnapshot` + Audit-Felder-Persistenz-Round-Trip). **Adversarialer Reviewer:
+  VERDICT PASS** (perStep deckungsgleich mit Schritt-Ausgängen, kein Off-by-one, Abbrüche zählen nicht,
+  rein additiv, UI verträgt Altdaten, Persistenz gekappt). *Backlog (vorbestehend, außer Scope):* ein
+  Mehrschritt-Lauf mit `completed===0` wird ohne Verlauf-Eintrag weggeräumt — späterer Schritt.
+  [[lessons/audit-trail-perstep-aufklappbar]]
 - [ ] 7.18 **Agent-native UI-Verifikation** (`data-verify` + Playwright, 4.2 ⭐) — React-Komponenten
   `data-verify`-Attribute geben (Tab-Zustand, Stream-Status, Self-Steer-Phase, Sessions, Diff-Panel) +
   **Playwright-MCP** einbinden → Self-Steering/Tests öffnen den Renderer headless, lesen `data-verify`, prüfen

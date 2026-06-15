@@ -433,6 +433,14 @@ export interface ReviewResult {
   verdict: 'pass' | 'fail' | 'unknown'
 }
 
+/** 7.17 Audit: Ergebnis eines einzelnen Loop-Schritts (für den aufklappbaren Verlauf). */
+export interface SelfSteerStepRecord {
+  title: string
+  outcome: 'passed' | 'failed'
+  verdict?: 'pass' | 'fail' | 'unknown'
+  attempts?: number // Korrektur-Versuche (autonomer Loop); fehlt/1 = ohne Korrektur
+}
+
 /** Ein Eintrag im Self-Steering-Verlauf (G5.2). In userData persistiert (nicht im Repo → dirtyt nichts). */
 export interface SelfSteerHistoryEntry {
   task: string
@@ -445,6 +453,11 @@ export interface SelfSteerHistoryEntry {
   mergeSha?: string
   preMergeSha?: string
   reverted?: boolean // 7.16: dieser Apply wurde per Revert rückgängig gemacht
+  // 7.17 Audit-Trail (aufklappbar in der UI):
+  pushed?: boolean // nach dem Merge erfolgreich gepusht? (nur 'applied')
+  stoppedReason?: string // warum der Lauf endete (z. B. „Schritt 3: Gate rot.")
+  perStep?: SelfSteerStepRecord[] // Schritt-für-Schritt-Ergebnis (Mehrschritt-Loop)
+  diffSnapshot?: string // angewandter/verworfener Diff (gekürzt)
 }
 
 /** Ergebnis von `selfsteer.undo` (7.16): den jüngsten Apply per `git revert` zurücknehmen. */

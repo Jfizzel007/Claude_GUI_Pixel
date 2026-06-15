@@ -79,6 +79,7 @@ export function SelfSteerView(): JSX.Element {
   const [message, setMessage] = useState('')
   const [pushed, setPushed] = useState(false)
   const [history, setHistory] = useState<SelfSteerHistoryEntry[]>([])
+  const [expanded, setExpanded] = useState<number | null>(null) // 7.17: aufgeklappter Verlauf-Eintrag
   // G5.4: Mehrschritt-Loop (Ziel → Plan → Schritte).
   const [mode, setMode] = useState<'single' | 'loop'>(() =>
     localStorage.getItem('cgp-selfsteer-mode') === 'loop' ? 'loop' : 'single'
@@ -729,35 +730,90 @@ export function SelfSteerView(): JSX.Element {
           <div className="selfsteer__section">
             <div className="selfsteer__section-title">Verlauf</div>
             <ul className="selfsteer__hist">
-              {history.map((h, i) => (
-                <li key={i} className="selfsteer__hist-row">
-                  <span className={OUTCOME[h.outcome].cls} title={OUTCOME[h.outcome].label}>
-                    {OUTCOME[h.outcome].icon}
-                  </span>
-                  <span className="selfsteer__hist-task">{h.task}</span>
-                  {h.auto && <span className="selfsteer__hist-auto" title="automatisch angewandt">auto</span>}
-                  {h.verdict && h.verdict !== 'unknown' && (
-                    <span className={VERDICT_BADGE[h.verdict].cls}>
-                      {h.verdict === 'pass' ? 'PASS' : 'FAIL'}
-                    </span>
-                  )}
-                  <span className="selfsteer__hist-time">{new Date(h.ts).toLocaleString('de-DE')}</span>
-                  {/* 7.16: nur der jüngste, nicht zurückgenommene Apply ist sicher rückgängig (Tip von main). */}
-                  {h.reverted ? (
-                    <span className="selfsteer__hist-auto" title="rückgängig gemacht">rückgängig</span>
-                  ) : (
-                    i === undoableIdx && (
-                      <button
-                        className="selfsteer__hist-undo"
-                        onClick={() => void undo()}
-                        title="Diesen Apply per Revert-Commit rückgängig machen"
-                      >
-                        ↩ Rückgängig
-                      </button>
-                    )
-                  )}
-                </li>
-              ))}
+              {history.map((h, i) => {
+                // 7.17: aufklappbarer Audit-Trail, sobald Detail-Daten vorliegen.
+                const hasDetail = !!(
+                  h.stoppedReason ||
+                  h.mergeSha ||
+                  h.diffSnapshot ||
+                  (h.perStep && h.perStep.length)
+                )
+                const open = expanded === i
+                return (
+                  <li key={i} className="selfsteer__hist-item">
+                    <div
+                      className="selfsteer__hist-row"
+                      onClick={() => hasDetail && setExpanded(open ? null : i)}
+                      style={hasDetail ? { cursor: 'pointer' } : undefined}
+                    >
+                      <span className="selfsteer__hist-caret" aria-hidden="true">
+                        {hasDetail ? (open ? '▾' : '▸') : ''}
+                      </span>
+                      <span className={OUTCOME[h.outcome].cls} title={OUTCOME[h.outcome].label}>
+                        {OUTCOME[h.outcome].icon}
+                      </span>
+                      <span className="selfsteer__hist-task">{h.task}</span>
+                      {h.auto && <span className="selfsteer__hist-auto" title="automatisch angewandt">auto</span>}
+                      {h.verdict && h.verdict !== 'unknown' && (
+                        <span className={VERDICT_BADGE[h.verdict].cls}>
+                          {h.verdict === 'pass' ? 'PASS' : 'FAIL'}
+                        </span>
+                      )}
+                      <span className="selfsteer__hist-time">{new Date(h.ts).toLocaleString('de-DE')}</span>
+                      {/* 7.16: nur der jüngste, nicht zurückgenommene Apply ist sicher rückgängig (Tip von main). */}
+                      {h.reverted ? (
+                        <span className="selfsteer__hist-auto" title="rückgängig gemacht">rückgängig</span>
+                      ) : (
+                        i === undoableIdx && (
+                          <button
+                            className="selfsteer__hist-undo"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              void undo()
+                            }}
+                            title="Diesen Apply per Revert-Commit rückgängig machen"
+                          >
+                            ↩ Rückgängig
+                          </button>
+                        )
+                      )}
+                    </div>
+                    {open && hasDetail && (
+                      <div className="selfsteer__hist-detail">
+                        {h.stoppedReason && (
+                          <div>
+                            <strong>Ende:</strong> {h.stoppedReason}
+                          </div>
+                        )}
+                        {h.mergeSha && (
+                          <div>
+                            <strong>Merge:</strong> <code>{h.mergeSha.slice(0, 9)}</code> ·{' '}
+                            {h.pushed ? 'gepusht' : 'nicht gepusht'}
+                            {h.preMergeSha && (
+                              <>
+                                {' '}
+                                · davor <code>{h.preMergeSha.slice(0, 9)}</code>
+                              </>
+                            )}
+                          </div>
+                        )}
+                        {h.perStep && h.perStep.length > 0 && (
+                          <ol className="selfsteer__hist-steps">
+                            {h.perStep.map((s, j) => (
+                              <li key={j} className={s.outcome === 'passed' ? 'selfsteer__ok' : 'selfsteer__fail'}>
+                                {s.outcome === 'passed' ? '✓' : '✖'} {s.title}
+                                {s.verdict && s.verdict !== 'unknown' && ` · ${s.verdict.toUpperCase()}`}
+                                {s.attempts && s.attempts > 1 ? ` · ${s.attempts} Versuche` : ''}
+                              </li>
+                            ))}
+                          </ol>
+                        )}
+                        {h.diffSnapshot && <DiffView diff={h.diffSnapshot} />}
+                      </div>
+                    )}
+                  </li>
+                )
+              })}
             </ul>
           </div>
         )}

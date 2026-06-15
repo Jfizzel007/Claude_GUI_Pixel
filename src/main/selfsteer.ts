@@ -428,6 +428,15 @@ export function canRevert(entry: SelfSteerHistoryEntry, repoHead: string): boole
   return entry.outcome === 'applied' && !entry.reverted && !!entry.mergeSha && entry.mergeSha === repoHead
 }
 
+/**
+ * 7.17 Audit: einen Diff für die Verlauf-Persistenz kürzen (history.json bleibt handhabbar). Hängt bei
+ * Kürzung einen Hinweis an. Rein/testbar.
+ */
+export function clampSnapshot(diff: string, max = 20000): string {
+  if (diff.length <= max) return diff
+  return diff.slice(0, max) + `\n… [gekürzt: ${diff.length - max} weitere Zeichen]`
+}
+
 /** 7.16: einen Verlauf-Eintrag (identifiziert per `ts`) als rückgängig gemacht markieren. Fehler → ignoriert. */
 export function markReverted(file: string, ts: number): void {
   const list = readHistory(file).map((e) => (e.ts === ts ? { ...e, reverted: true } : e))
