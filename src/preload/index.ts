@@ -4,6 +4,8 @@ import { IPC } from '../shared/agent'
 import type {
   AgentEvent,
   CatalogEntry,
+  ChatSession,
+  ChatSessionMeta,
   ChooseFolderResult,
   ExposedApi,
   PermissionDecision,
@@ -48,6 +50,12 @@ const api: ExposedApi = {
         ipcRenderer.removeListener(IPC.agentEvent, listener)
       }
     }
+  },
+  sessions: {
+    list: (): Promise<ChatSessionMeta[]> => ipcRenderer.invoke(IPC.sessionsList),
+    load: (id: string): Promise<ChatSession | null> => ipcRenderer.invoke(IPC.sessionsLoad, id),
+    save: (session: ChatSession): Promise<void> => ipcRenderer.invoke(IPC.sessionsSave, session),
+    remove: (id: string): Promise<void> => ipcRenderer.invoke(IPC.sessionsRemove, id)
   },
   folder: {
     get: (): Promise<string> => ipcRenderer.invoke(IPC.folderGet),

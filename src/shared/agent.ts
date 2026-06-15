@@ -23,6 +23,9 @@ export type AgentEvent =
   | { kind: 'tool_use'; tool: ToolUse }
   // `content` ist bereits zu lesbarem Text reduziert (quellen-neutral, UI bleibt simpel).
   | { kind: 'tool_result'; toolUseId: string; content: string; isError: boolean }
+  // 7.10: SDK-`session_id` des laufenden Streams (für Multi-Turn-`resume` + Persistenz). Früh im
+  // Stream emittiert (jede SDK-Nachricht trägt sie), damit der Renderer auch bei Abbruch resumen kann.
+  | { kind: 'session'; sessionId: string }
   | { kind: 'done' }
   | { kind: 'error'; message: string }
   | { kind: 'aborted' }
@@ -51,6 +54,9 @@ export interface SendOptions {
   thinking?: boolean
   effort?: RunEffort
   attachments?: string[] // Bildpfade, die der Agent per Read/Vision ansehen kann
+  // 7.10: SDK-`session_id` einer fortzusetzenden Unterhaltung. Gesetzt ab der 2. Nachricht eines Chats
+  // (oder beim Öffnen einer gespeicherten Session) → Multi-Turn-Kontext via `query({ resume })`.
+  resumeSessionId?: string
 }
 
 /** Schmale, getypte Oberfläche, die der Preload via contextBridge bereitstellt. */
@@ -59,6 +65,32 @@ export interface AgentApi {
   stop: () => Promise<boolean>
   onEvent: (callback: (event: AgentEvent) => void) => () => void
   pickImages: () => Promise<string[]> // Datei-Dialog für Chat-Bild-Anhänge
+}
+
+/**
+ * 7.10 — Persistierte Chat-Session. Kopf-Daten (Liste) + Verlauf. `id` ist eine STABILE lokale id
+ * (Renderer erzeugt sie bei „neuer Chat"); `sdkSessionId` = letzte SDK-`session_id` für `resume`
+ * (Multi-Turn + Fortsetzen nach App-Neustart). `items` = serialisierter Verlauf des Renderers
+ * (`TranscriptItem[]`), vom Hauptprozess als OPAKES JSON behandelt (kein Renderer-Typ-Import im Main).
+ */
+export interface ChatSessionMeta {
+  id: string
+  title: string
+  createdAt: string // ISO
+  updatedAt: string // ISO
+  sdkSessionId?: string
+  cwd?: string // Arbeitsordner zum Zeitpunkt der Session (informativ)
+}
+export interface ChatSession extends ChatSessionMeta {
+  items: unknown[]
+}
+
+/** Session-Persistenz (7.10): auflisten, laden, speichern, löschen. */
+export interface SessionsApi {
+  list: () => Promise<ChatSessionMeta[]>
+  load: (id: string) => Promise<ChatSession | null>
+  save: (session: ChatSession) => Promise<void>
+  remove: (id: string) => Promise<void>
 }
 
 /** Ergebnis eines Ordner-Wahl-Dialogs bzw. -Wechsels. */
@@ -406,6 +438,7 @@ export interface SelfSteerApi {
 
 export interface ExposedApi {
   agent: AgentApi
+  sessions: SessionsApi
   folder: FolderApi
   permission: PermissionApi
   tools: ToolsApi
@@ -423,6 +456,10 @@ export const IPC = {
   agentStop: 'agent:stop',
   agentEvent: 'agent:event',
   agentPickImages: 'agent:pickImages',
+  sessionsList: 'sessions:list',
+  sessionsLoad: 'sessions:load',
+  sessionsSave: 'sessions:save',
+  sessionsRemove: 'sessions:remove',
   folderGet: 'folder:get',
   folderChoose: 'folder:choose',
   folderSet: 'folder:set',

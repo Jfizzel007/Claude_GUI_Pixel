@@ -127,6 +127,9 @@ export interface RunQueryOptions {
   appBrainCore?: string
   // In-process-MCP-Server (z. B. pixellab-Tools), die der Agent aufrufen kann. Vom ipc.ts gebaut.
   mcpServers?: Record<string, unknown>
+  // 7.10: SDK-`session_id` einer fortzusetzenden Unterhaltung (Multi-Turn). Lädt CLI-seitig den
+  // bisherigen Verlauf (`~/.claude/projects/…/<id>.jsonl`). Undefined = neue Unterhaltung.
+  resume?: string
 }
 
 // Lese-Tools laufen ohne Nachfrage (in allowedTools -> kein canUseTool-Aufruf). Aus dem zentralen
@@ -204,6 +207,7 @@ export async function runQuery(prompt: string, options: RunQueryOptions): Promis
             }
           : {}),
         ...(model ? { model } : {}),
+        ...(options.resume ? { resume: options.resume } : {}),
         ...(options.mcpServers ? { mcpServers: options.mcpServers as never } : {}),
         // thinking: true→adaptiv, false→aus, undefined→SDK-Default (nicht setzen).
         ...(options.thinking === true
@@ -214,7 +218,17 @@ export async function runQuery(prompt: string, options: RunQueryOptions): Promis
         ...(options.effort ? { effort: options.effort } : {})
       }
     })
+    // 7.10: erste gesehene `session_id` an den Renderer melden (für Multi-Turn-`resume` + Persistenz).
+    // Jede SDK-Nachricht trägt sie; früh emittiert, damit Resume auch nach Abbruch möglich ist.
+    let seenSession = ''
     for await (const message of response) {
+      if (isObject(message)) {
+        const sid = message['session_id']
+        if (typeof sid === 'string' && sid && sid !== seenSession) {
+          seenSession = sid
+          onEvent({ kind: 'session', sessionId: sid })
+        }
+      }
       for (const event of mapSdkMessage(message)) onEvent(event)
     }
     onEvent({ kind: 'done' })

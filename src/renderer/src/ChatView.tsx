@@ -71,6 +71,9 @@ export function ChatView({
   const [showTerminal, setShowTerminal] = useState(false)
   const transcriptRef = useRef<HTMLDivElement>(null)
   const idRef = useRef(0)
+  // 7.10: SDK-session_id des aktuellen Chats (für Multi-Turn-`resume`). Ref statt State → kein
+  // Stale-Closure im einmal registrierten onEvent/handleSend, kein Re-Render beim Setzen.
+  const sdkSessionRef = useRef<string>('')
 
   // Eindeutige id für Text-Bubbles. Außerhalb des setItems-Updaters aufrufen (der bleibt rein).
   function freshId(): string {
@@ -107,6 +110,9 @@ export function ChatView({
         setItems((prev) => startTool(prev, event.tool))
       } else if (event.kind === 'tool_result') {
         setItems((prev) => finishTool(prev, event.toolUseId, event.content, event.isError))
+      } else if (event.kind === 'session') {
+        // 7.10: SDK-session_id merken → die nächste Nachricht setzt den Chat fort (Multi-Turn).
+        sdkSessionRef.current = event.sessionId
       } else if (event.kind === 'done') {
         setRunning(false)
         setItems((prev) => finalize(prev, 'done'))
@@ -163,7 +169,9 @@ export function ChatView({
         model,
         thinking,
         effort,
-        attachments: atts
+        attachments: atts,
+        // 7.10: ab der 2. Nachricht die laufende SDK-Session fortsetzen (Multi-Turn-Kontext).
+        resumeSessionId: sdkSessionRef.current || undefined
       })
     } finally {
       setRunning(false)

@@ -10,6 +10,8 @@ import type {
   AgentEvent,
   ApplyResultMsg,
   CatalogEntry,
+  ChatSession,
+  ChatSessionMeta,
   ChooseFolderResult,
   GateResult,
   LoopResult,
@@ -36,6 +38,7 @@ import { runQuery } from './agent'
 import { listAgents, listSkills, loadAgentDefinition } from './catalog'
 import { readTodos, writeTodos, readNote, writeNote } from './notes'
 import { buildVaultGraph, listMarkdownFiles, readVaultFile, writeVaultFile } from './vault'
+import { listSessions, loadSession, saveSession, deleteSession } from './sessions'
 import * as selfsteer from './selfsteer'
 import { createVaultWatcher } from './vault-watcher'
 import {
@@ -328,7 +331,10 @@ export function registerAgentIpc(window: BrowserWindow): void {
         thinking: typeof o.thinking === 'boolean' ? o.thinking : undefined,
         effort: o.effort,
         appBrainCore: readBrainContext(),
-        mcpServers: pixellabMcp
+        mcpServers: pixellabMcp,
+        // 7.10: Multi-Turn — fortzusetzende SDK-Session (ab der 2. Nachricht / beim Öffnen einer
+        // gespeicherten Session). Leerer/fehlender Wert = neue Unterhaltung.
+        resume: typeof o.resumeSessionId === 'string' && o.resumeSessionId ? o.resumeSessionId : undefined
       })
     } finally {
       // Etwaige noch offene Permission-Prompts dieser Session schließen (deny). Greift, falls die
@@ -472,6 +478,19 @@ export function registerAgentIpc(window: BrowserWindow): void {
   ipcMain.handle(IPC.notesWriteNote, (_event, content: unknown): void => {
     if (typeof content !== 'string') return
     writeNote(notizPath, content)
+  })
+
+  // 7.10: Chat-Session-Persistenz — eine JSON-Datei je Session in userData/sessions/, überlebt Neustarts.
+  // sessions.ts validiert defensiv (id-Whitelist gegen Traversal, Shape-Check) — der Renderer-Payload
+  // wird nie ungeprüft geschrieben.
+  const sessionsDir = path.join(userDataDir, 'sessions')
+  ipcMain.handle(IPC.sessionsList, (): ChatSessionMeta[] => listSessions(sessionsDir))
+  ipcMain.handle(IPC.sessionsLoad, (_event, id: unknown): ChatSession | null => loadSession(sessionsDir, id))
+  ipcMain.handle(IPC.sessionsSave, (_event, session: unknown): void => {
+    saveSession(sessionsDir, session)
+  })
+  ipcMain.handle(IPC.sessionsRemove, (_event, id: unknown): void => {
+    deleteSession(sessionsDir, id)
   })
 
   // 4.1: Vault-Handlers.
