@@ -151,7 +151,10 @@ export const BUILTIN_TOOLS: ToolCatalogEntry[] = [
   { id: 'WebFetch', label: 'Webseite abrufen', description: 'Eine URL abrufen und lesen.', readOnly: true },
   { id: 'WebSearch', label: 'Web-Suche', description: 'Im Web nach Informationen suchen.', readOnly: true },
   { id: 'Write', label: 'Datei schreiben', description: 'Datei neu anlegen oder überschreiben.', readOnly: false },
-  { id: 'Edit', label: 'Datei bearbeiten', description: 'Gezielte Änderungen in einer bestehenden Datei.', readOnly: false }
+  { id: 'Edit', label: 'Datei bearbeiten', description: 'Gezielte Änderungen in einer bestehenden Datei.', readOnly: false },
+  // 7.11: Bash = volle Shell (git/npm/Skripte) — „alles wie in VSCode". Mächtigster Schalter (kann auch
+  // schreiben/löschen). Standardmäßig AUS (ipc.ts seedet disabledTools) und permission-gated; nur im Chat.
+  { id: 'Bash', label: 'Terminal / Befehle', description: 'Shell-Befehle ausführen (git, npm, Skripte). Sehr mächtig — nur mit Bestätigung; standardmäßig aus.', readOnly: false }
 ]
 
 /** Ein schaltbares Werkzeug mit aktuellem An/Aus-Zustand (der Hauptprozess ist die Quelle der Wahrheit). */

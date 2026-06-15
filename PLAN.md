@@ -149,10 +149,20 @@ Ziel: die zwei offenen Lern-Schleifen schließen, die das System sonst still ver
   Multi-Turn — „merke 4711" → Folgefrage „+3" → **4714** ohne Tool-Aufruf; Persistenz — nach **App-Neustart**
   Session in der Liste, Klick lädt den Verlauf neu, „+5" → **1239** (1234+5) = SDK-Session über Neustart resumed.
   [[lessons/chat-sessions-multiturn-persistenz]] · [[decisions/cockpit-daily-driver]]
-- [ ] 7.11 **P2 — Bash für den Chat-Agenten** (mit Permission-Gating) — `Bash` in `BUILTIN_TOOLS`, abgesichert
+- [x] 7.11 **P2 — Bash für den Chat-Agenten** (mit Permission-Gating) — `Bash` in `BUILTIN_TOOLS`, abgesichert
   über den vorhandenen `canUseTool`-Flow + Werkzeuge-Schalter (`disabledTools`); Default im `default`-Modus
   bestätigungspflichtig. *Gate:* Agent führt nach Freigabe `npm run verify`/git aus; deaktiviert → wirklich
-  gesperrt (Probe). *Modell:* Opus (Sicherheit/Permissions). **Wozu:** volle Coding-Power wie Claude Code.
+  gesperrt (Probe). *Modell:* Opus (Sicherheit/Permissions). **Wozu:** volle Coding-Power wie Claude Code. —
+  **ERLEDIGT 2026-06-15:** `Bash` als schaltbares Werkzeug (Werkzeuge-Ansicht, auto aus `BUILTIN_TOOLS`),
+  **standardmäßig AUS** (`disabledTools`-Seed = opt-in); permission-gated (nicht in `allowedTools`), der
+  Prompt **zeigt den Befehl** (`promptTarget`). **Schärfer als nur Toggle:** Shell NUR im (prompted) Chat —
+  autonome/bypass-Kontexte bleiben shell-frei (`BUILDER_DISABLED` für Self-Steering-Builder, Producer →
+  `READ_ONLY_DISABLED`). Character: Bash → `tool`-Animation. `npm run verify` grün (**271**; Tool-Katalog-Tests
+  nachgezogen). **Live-Gate bestanden** (Screenshot-Automation): Toggle aus→an; Agent führte nach Freigabe
+  `ls`/`stat`/`chmod`/`icacls` aus (Prompt zeigte jeden Befehl). **Selbst-Fix-Probe (.env-Warnung):** Agent
+  erkannte `chmod`=No-Op auf NTFS, prüfte per `icacls` die echte ACL (`PC\user:(R,W)` = schon owner-only)
+  und schloss korrekt „schon sicher, Warnung ist git-bash-POSIX-Artefakt" — **kein Fake-Erfolg**.
+  [[lessons/bash-werkzeug-im-chat]]
 - [ ] 7.12 **P3 — Diff-Ansicht für Chat-Edits** — Änderungen des Agenten sehen/reviewen/zurücknehmen
   (baut auf der Self-Steering-Diff-Logik auf), im Pixel-Stil. *Gate:* eine Chat-Edit-Session zeigt einen
   lesbaren Diff + Rücknahme. *Modell:* Sonnet (UI), Opus bei Diff-Edge-Cases.

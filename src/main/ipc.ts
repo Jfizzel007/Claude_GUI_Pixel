@@ -190,12 +190,16 @@ let currentMode: PermissionMode = 'default'
 // 3.1: in der Werkzeuge-Ansicht deaktivierte Tool-IDs. Quelle der Wahrheit; wird bei jedem
 // runQuery-Start gelesen (Änderungen gelten ab der nächsten Anfrage). buildToolOptions entfernt sie
 // aus tools/allowedTools -> in jedem Permission-Modus wirklich gesperrt.
-const disabledTools = new Set<string>()
+// 7.11: `Bash` startet bewusst DEAKTIVIERT (mächtigstes Werkzeug — opt-in über die Werkzeuge-Ansicht).
+const disabledTools = new Set<string>(['Bash'])
 // Read-only-Rollen (Planner/Reviewer/Decider/Judge) in Self-Steering/Training: EINE Quelle der Wahrheit
 // statt je Handler duplizierter Listen (so wird beim Hinzufügen eines mutierenden Tools keine vergessen).
-// `Bash` ist heute ohnehin nicht in `tools` (buildToolOptions kennt nur BUILTIN_TOOLS) — hier explizit
-// als Absicht + Zukunftssicherung, falls Bash je in den Katalog kommt.
+// Enthält `Bash` → diese Rollen bekommen nie Shell.
 const READ_ONLY_DISABLED: readonly string[] = ['Write', 'Edit', 'Bash']
+// 7.11: Self-Steering-Builder dürfen Write/Edit im Worktree, aber KEIN Bash — sie laufen unter
+// bypassPermissions+allowAll (ohne Nachfrage), und unbeaufsichtigtes Shell ist nicht sandboxed
+// (rm/Netzwerk wären nicht worktree-begrenzt). Shell gibt es nur im permission-gated Chat.
+const BUILDER_DISABLED: readonly string[] = ['Bash']
 // Offene Permission-Anfragen: id -> Auflöser. Wird vom Renderer (permission:respond) gesetzt oder
 // beim Abbruch auf deny aufgelöst -> ein Tool-Prompt bleibt nie hängen (stop-abort-Lesson).
 const pendingPermissions = new Map<string, (decision: PermissionDecision) => void>()
@@ -602,7 +606,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
         cwd: wt.dir,
         permissionMode: 'bypassPermissions',
         canUseTool: allowAll,
-        disabledTools: [],
+        disabledTools: BUILDER_DISABLED, // 7.11: Builder darf Write/Edit (Worktree), aber kein Shell (läuft unprompted)
         agent: builder ?? undefined,
         appBrainCore: readAppBrainCore()
       })
@@ -729,7 +733,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
             cwd: wt.dir,
             permissionMode: 'bypassPermissions',
             canUseTool: allowAllTool,
-            disabledTools: [],
+            disabledTools: BUILDER_DISABLED, // 7.11: Builder darf Write/Edit (Worktree), aber kein Shell (läuft unprompted)
             agent: builder ?? undefined,
             appBrainCore: readAppBrainCore()
           })
@@ -952,7 +956,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
             cwd: wt.dir,
             permissionMode: 'bypassPermissions',
             canUseTool: allowAllTool,
-            disabledTools: [],
+            disabledTools: BUILDER_DISABLED, // 7.11: Builder darf Write/Edit (Worktree), aber kein Shell (läuft unprompted)
             agent: builder ?? undefined,
             appBrainCore: core
           })
@@ -1291,7 +1295,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
           cwd: repo,
           permissionMode: 'bypassPermissions',
           canUseTool: allowAll,
-          disabledTools: ['Write', 'Edit'],
+          disabledTools: READ_ONLY_DISABLED, // 7.11: Producer entwirft nur eine Spec (kein Write/Edit/Shell)
           agent: producer ?? undefined
         })
         if (session.stopped) break

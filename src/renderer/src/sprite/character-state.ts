@@ -9,7 +9,11 @@ import type { CharacterState } from './types'
 
 // Tool-Klassen aus dem zentralen Katalog ableiten (eine Quelle der Wahrheit mit dem Permission-Code).
 const READ_TOOLS = new Set(BUILTIN_TOOLS.filter((t) => t.readOnly).map((t) => t.id))
-const WRITE_TOOLS = new Set(BUILTIN_TOOLS.filter((t) => !t.readOnly).map((t) => t.id))
+// `Bash` ist readOnly:false, schreibt aber keine Datei → NICHT als write zählen, sondern auf 'tool' fallen
+// (s. toolState-Doc: „alles andere (Bash/MCP/…) -> tool"). Sonst zeigt der Charakter die Schreib-Animation.
+const WRITE_TOOLS = new Set(
+  BUILTIN_TOOLS.filter((t) => !t.readOnly && t.id !== 'Bash').map((t) => t.id)
+)
 
 /** Tool-Name -> Zustand: Lese-Tools -> read, Schreib-Tools -> write, alles andere (Bash/MCP/…) -> tool. */
 function toolState(name: string): CharacterState {

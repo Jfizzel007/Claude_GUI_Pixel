@@ -135,7 +135,7 @@ describe('buildToolOptions: Permission-Modus -> SDK-Optionen', () => {
     const o = buildToolOptions('default')
     expect(o.permissionMode).toBe('default')
     expect(o.allowedTools).toEqual(READ_ONLY)
-    expect(o.tools).toEqual([...READ_ONLY, 'Write', 'Edit'])
+    expect(o.tools).toEqual([...READ_ONLY, 'Write', 'Edit', 'Bash'])
     expect(o.allowDangerouslySkipPermissions).toBeUndefined()
   })
 
@@ -189,7 +189,7 @@ describe('buildToolOptions: deaktivierte Tools (Werkzeuge-Schalter 3.1)', () => 
   it('mehrere deaktivierte Tools werden alle entfernt', () => {
     const o = buildToolOptions('default', ['Read', 'WebSearch', 'Edit'])
     for (const id of ['Read', 'WebSearch', 'Edit']) expect(o.tools).not.toContain(id)
-    expect(o.tools).toEqual(['Glob', 'Grep', 'WebFetch', 'Write'])
+    expect(o.tools).toEqual(['Glob', 'Grep', 'WebFetch', 'Write', 'Bash'])
     expect(o.allowedTools).toEqual(['Glob', 'Grep', 'WebFetch'])
   })
 

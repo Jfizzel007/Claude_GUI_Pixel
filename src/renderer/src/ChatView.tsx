@@ -638,8 +638,12 @@ export function ChatView({
   )
 }
 
-/** Kurzfassung des Ziels für den Permission-Prompt (Write/Edit tragen `file_path`). */
+/** Kurzfassung des Ziels für den Permission-Prompt (Write/Edit tragen `file_path`, Bash `command`). */
 function promptTarget(request: PermissionRequest): string {
   const filePath = request.input['file_path']
-  return typeof filePath === 'string' ? filePath : ''
+  if (typeof filePath === 'string') return filePath
+  // 7.11: Bash → den auszuführenden Befehl zeigen (gekürzt), damit man vor dem Erlauben sieht, was läuft.
+  const command = request.input['command']
+  if (typeof command === 'string') return command.length > 300 ? `${command.slice(0, 300)}…` : command
+  return ''
 }
