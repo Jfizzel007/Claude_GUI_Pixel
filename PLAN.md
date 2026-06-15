@@ -135,12 +135,20 @@ Ziel: die zwei offenen Lern-Schleifen schließen, die das System sonst still ver
 
 ### Daily-Driver-Umsetzung (aus 7.9-Decision, re-priorisiert VOR Phase 3/4)
 
-- [ ] 7.10 **P1 — Multi-Turn + Session-Persistenz** (Fundament) — `session_id` aus dem SDK-Init-Event fangen
+- [x] 7.10 **P1 — Multi-Turn + Session-Persistenz** (Fundament) — `session_id` aus dem SDK-Init-Event fangen
   → beim Senden `resume: sessionId` mitgeben (Multi-Turn); Verlauf + Session-Index pfadsicher auf Platte
   (Muster wie `notes.ts`/`vault.ts`: pure + dünne IO + Test); UI: Session-Liste, „neuer Chat", „fortsetzen".
   *Gate:* Folgefrage nutzt nachweislich den Kontext der vorigen Antwort; App-Neustart → alte Session wieder
   öffnen + weiterschreiben. *Probe:* leerer/fehlender Store → kein Crash. *Modell:* Opus (engine+ui, IPC/Sicherheit).
-  **Wozu:** ohne Gedächtnis kein Daily Driver — und kein Treibstoff für 7.8/Training. [[decisions/cockpit-daily-driver]]
+  **Wozu:** ohne Gedächtnis kein Daily Driver — und kein Treibstoff für 7.8/Training. —
+  **ERLEDIGT 2026-06-15** (2 Commits `d416072`+`6a46e68`): runQuery fängt `session_id` (neues `session`-Event),
+  Renderer reicht `resumeSessionId` mit → `query({resume})`; `src/main/sessions.ts` (pure + dünne IO, pfadsicher
+  via id-Whitelist, 11 Tests) speichert `{id,title,createdAt,updatedAt,sdkSessionId,items}` als JSON in
+  `userData/sessions/`; UI: Verlauf-Drawer (Liste/neu/öffnen/löschen), speichert am Turn-Ende, lädt Verlauf +
+  setzt resume beim Öffnen. `npm run verify` grün (**271**, +12). **Live-Gate bestanden** (Screenshot-Automation):
+  Multi-Turn — „merke 4711" → Folgefrage „+3" → **4714** ohne Tool-Aufruf; Persistenz — nach **App-Neustart**
+  Session in der Liste, Klick lädt den Verlauf neu, „+5" → **1239** (1234+5) = SDK-Session über Neustart resumed.
+  [[lessons/chat-sessions-multiturn-persistenz]] · [[decisions/cockpit-daily-driver]]
 - [ ] 7.11 **P2 — Bash für den Chat-Agenten** (mit Permission-Gating) — `Bash` in `BUILTIN_TOOLS`, abgesichert
   über den vorhandenen `canUseTool`-Flow + Werkzeuge-Schalter (`disabledTools`); Default im `default`-Modus
   bestätigungspflichtig. *Gate:* Agent führt nach Freigabe `npm run verify`/git aus; deaktiviert → wirklich
