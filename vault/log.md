@@ -2,6 +2,17 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-15 — Chat-Anhänge + PixelLab-Tools im Chat (Figur ausproduzieren) 🎨
+- **Wunsch:** im Chat Bild anhängen + pixellab-meister bitten „4 Richtungen + animiert" (getrennt vom Training).
+- **Bild-Anhänge** im Composer (📎 → Datei-Dialog → Chips → `attachments`; ipc hängt Pfade an den Prompt,
+  Agent sieht sie per Read/Vision). **In-process-MCP `pixellab`** (`createSdkMcpServer`/`tool`, zod):
+  generate/rotate/animate — Handler im Main rufen PixelLab-REST, **Key bleibt im Main, kein Agent-Bash**;
+  `mcp__pixellab__*` auto-allow. Output → `pixellab-out/` (gitignored). Lektion:
+  [[lessons/in-process-mcp-chat-faehigkeiten]].
+- **REST live verifiziert:** `rotate` süd→ost liefert dieselbe Figur gedreht (konsistent, per Vision geprüft),
+  `animate` 4 Frames; Input = rohes base64 (kein `data:`-Prefix → sonst HTTP 500). +6 Tests (245 grün), `3cd2bd8`.
+- **Offen:** Happy-Path im Chat (user-getrieben).
+
 ## 2026-06-15 — Training-Backend-Runner (Training läuft echt aus der GUI) 🏋️
 - Befund: „starte Training" im Chat ging nicht — der eingebaute `runQuery`-Agent hat **bewusst kein Bash/
   Task/PixelLab** → konnte den Loop nicht fahren (stoppte ehrlich statt zu faken). Auftrag wurde korrekt
