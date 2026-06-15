@@ -459,7 +459,7 @@ export function SelfSteerView(): JSX.Element {
   const undoableIdx = history.findIndex((h) => h.outcome === 'applied' && !!h.mergeSha && !h.reverted)
 
   return (
-    <div className="selfsteer">
+    <div className="selfsteer" data-verify="selfsteer" data-verify-phase={phase}>
       <header className="selfsteer__head">
         <div className="selfsteer__headrow">
           <h2 className="selfsteer__title">🔧 Self-Steering</h2>

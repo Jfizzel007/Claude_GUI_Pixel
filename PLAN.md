@@ -260,12 +260,27 @@ Ziel: die zwei offenen Lern-Schleifen schließen, die das System sonst still ver
   rein additiv, UI verträgt Altdaten, Persistenz gekappt). *Backlog (vorbestehend, außer Scope):* ein
   Mehrschritt-Lauf mit `completed===0` wird ohne Verlauf-Eintrag weggeräumt — späterer Schritt.
   [[lessons/audit-trail-perstep-aufklappbar]]
-- [ ] 7.18 **Agent-native UI-Verifikation** (`data-verify` + Playwright, 4.2 ⭐) — React-Komponenten
+- [x] 7.18 **Agent-native UI-Verifikation** (`data-verify` + Playwright, 4.2 ⭐) — React-Komponenten
   `data-verify`-Attribute geben (Tab-Zustand, Stream-Status, Self-Steer-Phase, Sessions, Diff-Panel) +
   **Playwright-MCP** einbinden → Self-Steering/Tests öffnen den Renderer headless, lesen `data-verify`, prüfen
   Invarianten (statt Screenshot-Scraping). *Gate:* ein Playwright-Lauf liest `data-verify` headless + prüft
   eine Invariante (z. B. Self-Steer-Phase nach einem Schritt) grün. *Modell:* Opus (Test-Infrastruktur).
-  **Wozu:** macht die heute fragile UI-Live-Prüfung (Screenshot-Automation) robust + agent-first.
+  **Wozu:** macht die heute fragile UI-Live-Prüfung (Screenshot-Automation) robust + agent-first. —
+  **ERLEDIGT 2026-06-16:** `data-verify`-Attribute an den Schlüsselstellen — `main` (`data-verify-tab`),
+  `chat` (`-streaming`/`-sessions`/`-changes`), `selfsteer` (`-phase`, = 7.15-Automat), Sidebar-Tabs
+  (`tab-<id>`). `scripts/ui-verify.mjs` startet die **echte gebaute App** via Playwright `_electron`
+  (echtes `window.api`/IPC, KEIN Mock), liest `data-verify` headless und prüft 4 Invarianten; eigener
+  `--user-data-dir` (echte Sessions/Verlauf unberührt), `ELECTRON_RUN_AS_NODE` nur fürs Kind entfernt.
+  `playwright-core` als devDep (kein Browser-Download — `_electron` nutzt die Projekt-Electron); Skript
+  `test:ui` (= build + verify), **bewusst NICHT in `verify`/CI** (braucht Display). *Gate:* `node
+  scripts/ui-verify.mjs` grün (4 Invarianten: Boot-Tab dashboard · Chat nicht-streaming · Klick→Tab
+  selfsteer · Self-Steer-Phase idle); `npm run verify` weiter grün (311). **Adversarialer Reviewer: VERDICT
+  PASS** — Ehrlichkeit empirisch bewiesen (vertippter Selektor/fehlendes Attribut → Exit 1, kein Falsch-Grün),
+  echte App, userData-Isolierung greift, Pipeline unberührt. [[lessons/agent-native-ui-verify-playwright]]
+
+> **Phase 3 KOMPLETT (7.14–7.18, 2026-06-15/16):** Autonomie-Fundament steht — getestete Loop-Logik,
+> Zustandsautomat, echtes Rollback, Audit-Trail, agent-native UI-Verifikation. Das Sicherheitsnetz trägt
+> nun mehr Autonomie (G5-Endziel [[decisions/self-steering-gui-endstate]]).
 
 > **Phase 4** (Cockpit-Reife: Chat von Hintergrund-Jobs entkoppeln, PixelLab-Export/Inpaint/Kosten, Logging,
 > UI-Politur) bleibt ausformuliert in **`Verbesserungen.md`** — nach Phase 3. (Packaging = 7.13 ✓ erledigt.)

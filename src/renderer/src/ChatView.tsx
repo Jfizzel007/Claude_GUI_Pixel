@@ -389,7 +389,14 @@ export function ChatView({
   const currentPrompt = pendingPrompts[0]
 
   return (
-    <div className="chatview" style={{ display: hidden ? 'none' : 'flex' }}>
+    <div
+      className="chatview"
+      style={{ display: hidden ? 'none' : 'flex' }}
+      data-verify="chat"
+      data-verify-streaming={running}
+      data-verify-sessions={showSessions}
+      data-verify-changes={showDiff}
+    >
       <header className="chatview__topbar">
         <div className="app__folder">
           <span className="app__folder-path" title={cwd}>

@@ -2,6 +2,17 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-16 — Phase 3 KOMPLETT: 7.18 Agent-native UI-Verifikation 🎉
+- **7.18 (4.2 ⭐):** `data-verify`-Attribute (Tab/Stream/Self-Steer-Phase/Sessions/Diff-Panel + Sidebar-Tabs)
+  + `scripts/ui-verify.mjs` — startet die ECHTE gebaute App via Playwright `_electron` (echtes window.api,
+  kein Mock), liest `data-verify` headless, prüft 4 Invarianten. `playwright-core` devDep (kein Browser-
+  Download), `test:ui`-Skript (NICHT in verify/CI). Ersetzt das fragile Screenshot-Scraping. Gate: ui-verify
+  4/4 grün + verify 311 grün. Reviewer **VERDICT PASS** (Ehrlichkeit empirisch: vertippter Selektor → Exit 1).
+  [[lessons/agent-native-ui-verify-playwright]]
+- **Phase 3 (Autonomie-Fundament) abgeschlossen** (7.14–7.18): testbare Loop-Logik · Zustandsautomat ·
+  echtes Rollback · Audit-Trail · agent-native UI-Verifikation. Nächster Block: Phase 4 (Cockpit-Reife) bzw.
+  G5-Self-Steering-Endausbau.
+
 ## 2026-06-15 — Phase 3: 7.17 Belastbarer Audit-Trail
 - **7.17 (#8):** `SelfSteerHistoryEntry` + `pushed/stoppedReason/perStep[]/diffSnapshot` (+ `SelfSteerStepRecord`).
   Beide Loops akkumulieren `perStep` (Titel/passed-failed/verdict/attempts) + `stoppedReason` auf `selfSteer`;

@@ -48,7 +48,8 @@ function App(): JSX.Element {
         dark={dark}
         onToggleDark={() => setDark((value) => !value)}
       />
-      <main className="main">
+      {/* 7.18: data-verify macht den UI-Zustand maschinenlesbar (Playwright statt Screenshot-Scraping). */}
+      <main className="main" data-verify="main" data-verify-tab={activeTab}>
         <ChatView
           hidden={activeTab !== 'dashboard'}
           selectedAgent={selectedAgent}

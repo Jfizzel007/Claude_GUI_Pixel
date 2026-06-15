@@ -74,6 +74,7 @@ export function Sidebar({
             className={`sidebar__item${tab.id === activeTab ? ' sidebar__item--active' : ''}`}
             onClick={() => onSelectTab(tab.id)}
             title={tab.label}
+            data-verify={`tab-${tab.id}`}
           >
             <span className="sidebar__icon">{tab.icon}</span>
             <span className="sidebar__label">{tab.label}</span>
