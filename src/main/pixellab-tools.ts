@@ -1,8 +1,8 @@
 // In-process-MCP „pixellab" für den Chat-Agenten (z. B. pixellab-meister): generate/rotate/animate.
 // Der Agent ENTSCHEIDET (sieht das Bild per Vision, ruft die Tools); die REST-Calls + der Key bleiben
 // im Main-Prozess (kein Agent-Bash, kein externer MCP nötig). Erzeugte Sprites → <repo>/pixellab-out/run-*/
-import { createSdkMcpServer, tool } from '@anthropic-ai/claude-agent-sdk'
-import { z } from 'zod'
+// SDK + zod sind ESM-only → NICHT statisch importieren (ERR_REQUIRE_ESM im CJS-Main, build trügt).
+// Dynamischer import() in der async-Factory; die Typen bleiben dabei erhalten.
 import * as fs from 'fs'
 import * as path from 'path'
 import {
@@ -28,8 +28,11 @@ const txt = (s: string): ToolText => ({ content: [{ type: 'text', text: s }] })
 /**
  * Baut den in-process-MCP-Server. `repo` = App-Repo (für `.mcp.json`-Key). Alle Tools eines Sends
  * speichern in denselben Lauf-Ordner, damit Richtungen/Frames einer Anfrage zusammenliegen.
+ * Async, weil SDK + zod dynamisch importiert werden (ESM-only).
  */
-export function createPixellabMcp(repo: string): ReturnType<typeof createSdkMcpServer> {
+export async function createPixellabMcp(repo: string): Promise<unknown> {
+  const { createSdkMcpServer, tool } = await import('@anthropic-ai/claude-agent-sdk')
+  const { z } = await import('zod')
   const outDir = path.join(repo, 'pixellab-out', `run-${Date.now().toString(36)}`)
   const ensure = (): void => {
     fs.mkdirSync(outDir, { recursive: true })

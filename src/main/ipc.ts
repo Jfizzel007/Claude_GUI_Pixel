@@ -180,7 +180,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
         : prompt
     // In-process PixelLab-Tools für den Chat-Agent (Key bleibt im Main). repo = App-Repo mit .mcp.json.
     const ssRepo = appRepoRoot()
-    const pixellabMcp = ssRepo ? { pixellab: createPixellabMcp(ssRepo) } : undefined
+    const pixellabMcp = ssRepo ? { pixellab: await createPixellabMcp(ssRepo) } : undefined
     if (current) {
       return { status: 'busy' }
     }
