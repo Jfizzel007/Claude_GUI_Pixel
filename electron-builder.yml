@@ -1,0 +1,25 @@
+# 7.13: Packaging. Bewusst minimal — keine `files`-Override, damit electron-builder die Defaults nutzt
+# (out/ + Produktions-node_modules + package.json + app-brain/ + vault/; devDeps werden automatisch ausgelassen).
+# `asar: false` (KRITISCH): das Agent-SDK bündelt seine `claude.exe` und SPAWNT sie; aus einem asar-Archiv
+# lässt sich keine Binary starten (existsSync sagt „da", spawn scheitert — der Electron-Redirect greift beim
+# Spawn nicht). Ohne asar liegt alles entpackt auf Platte → claude.exe UND node-pty starten zuverlässig.
+# Das gebündelte claude.exe macht die App unabhängig von einer global installierten CLI; nur der
+# Max-Abo-Login (in ~/.claude) muss auf dem Rechner vorhanden sein.
+appId: com.jfizzel007.claude-gui-pixel
+productName: Claude GUI Pixel
+directories:
+  output: dist
+asar: false
+win:
+  target:
+    - target: portable
+      arch: [x64]
+    - target: nsis
+      arch: [x64]
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  artifactName: ${productName}-${version}-setup.${ext}
+portable:
+  artifactName: ${productName}-${version}-portable.${ext}

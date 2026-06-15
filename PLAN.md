@@ -177,8 +177,17 @@ Ziel: die zwei offenen Lern-Schleifen schließen, die das System sonst still ver
   Chat-cwd auf ein Git-Repo zu setzen geht nur über den nativen Ordner-Dialog (auf dem Multimonitor nicht
   automatisierbar); die Diff/Rücknahme-Logik deckt der Integrationstest ab. *Folge-Idee:* cwd per Pfad-Eingabe
   setzbar machen (Ordner-Tab) — bessere UX + live-testbar. [[lessons/diff-ansicht-chat-edits]]
-- [ ] 7.13 **P4 — Tempo, Stabilität & Packaging** — Latenz/Robustheit + `electron-builder`
-  (Windows portable/NSIS). *Gate:* installierbare App startet + Kern-Flows laufen. *Modell:* Sonnet, Opus bei Build-Fails.
+- [x] 7.13 **P4 — Tempo, Stabilität & Packaging** — Latenz/Robustheit + `electron-builder`
+  (Windows portable/NSIS). *Gate:* installierbare App startet + Kern-Flows laufen. *Modell:* Sonnet, Opus bei Build-Fails. —
+  **ERLEDIGT 2026-06-15:** `electron-builder` + `electron-builder.yml` + Skripte (`dist`, `dist:dir`); Windows
+  **portable + NSIS** (je ~125 MB) erzeugt. **Build-Fix (Opus-Triage):** das Agent-SDK bündelt seine `claude.exe`
+  und SPAWNT sie — aus einem asar-Archiv nicht startbar (`existsSync` ok, `spawn` scheitert) → **`asar: false`**
+  (alles entpackt auf Platte, claude.exe + node-pty starten zuverlässig). node-pty wird von electron-builder
+  für die Ziel-Electron rebuilt. **Gate bestanden (live, Screenshot-Automation):** gepackte `Claude GUI Pixel.exe`
+  startet, volle UI (inkl. 7.10–7.12), Chat-Flow live OK („Hallo! Die Zahl ist 99."), d. h. gebündeltes SDK +
+  claude.exe + Max-Abo-Login funktionieren im Package. `npm run verify` grün (277). Stabilität = robustes
+  Packaging; Tempo: keine offensichtlichen Wins nötig. *Offen/Backlog:* App-Icon (Pixel-`.ico`), öffentliche
+  Distribution (Login-State nötig). [[lessons/packaging-electron-builder]]
 
 > **Phase 3** (Autonomie-Fundament: ipc.ts-Loop-Logik in reine Funktionen + Tests, Self-Steering-
 > Zustandsautomat + echtes Rollback/`merge --abort` + Pre-Merge-SHA, Audit-Trail, agent-native

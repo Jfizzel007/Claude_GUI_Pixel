@@ -20,6 +20,8 @@
     "lint": "eslint . --ext .ts,.tsx,.cts,.mts",
     "test": "vitest run",
     "verify": "npm run typecheck && npm run lint && npm run test",
+    "dist": "npm run build && electron-builder",
+    "dist:dir": "npm run build && electron-builder --dir",
     "postinstall": "patch-package && electron-rebuild -f -w node-pty"
   },
   "dependencies": {
@@ -42,6 +44,7 @@
     "@typescript-eslint/parser": "^7.16.0",
     "@vitejs/plugin-react": "^4.3.1",
     "electron": "^31.3.0",
+    "electron-builder": "^26.15.3",
     "electron-vite": "^2.3.0",
     "eslint": "^8.57.0",
     "eslint-plugin-react": "^7.34.3",
