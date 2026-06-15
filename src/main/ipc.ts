@@ -4,6 +4,7 @@ import chokidar from 'chokidar'
 import { app, dialog, ipcMain, shell } from 'electron'
 import type { BrowserWindow } from 'electron'
 import { BUILTIN_TOOLS, IPC } from '../shared/agent'
+import { composeBrainContext } from './brain'
 import type {
   AgentEvent,
   ApplyResultMsg,
@@ -80,6 +81,32 @@ function readAppBrainCore(): string {
     }
   }
   return ''
+}
+
+// 7.7 (Index-First): Projekt-Gehirn-Index (vault/index.md) der GUI. Wie core.md best-effort über
+// Kandidatenpfade gelesen. Liefert Inhalt + Wurzel (Ordner der gefundenen index.md), damit der Agent
+// Seiten gezielt per Read öffnen kann. Leer wenn nicht gefunden.
+function readVaultIndex(): { content: string; root: string } {
+  const candidates = [
+    path.join(app.getAppPath(), 'vault'),
+    path.join(__dirname, '..', '..', 'vault'),
+    path.join(process.cwd(), 'vault')
+  ]
+  for (const root of candidates) {
+    try {
+      return { content: fs.readFileSync(path.join(root, 'index.md'), 'utf8'), root }
+    } catch {
+      // nächster Kandidat
+    }
+  }
+  return { content: '', root: '' }
+}
+
+// 7.7: Gehirn-Kontext einer Dashboard-Anfrage = Selbst-Kern (immer) + Projekt-Index („Karte zuerst").
+// Macht „Index zuerst" zum Mechanismus statt zur Prompt-Hoffnung (vorher ging nur core.md an den Agenten).
+function readBrainContext(): string {
+  const { content, root } = readVaultIndex()
+  return composeBrainContext(readAppBrainCore(), content, root)
 }
 
 // G5: Wurzel des EIGENEN App-Repos (für Self-Steering). Kandidaten wie oben; muss package.json + .git haben.
@@ -265,7 +292,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
         model: typeof o.model === 'string' && o.model ? o.model : undefined,
         thinking: typeof o.thinking === 'boolean' ? o.thinking : undefined,
         effort: o.effort,
-        appBrainCore: readAppBrainCore(),
+        appBrainCore: readBrainContext(),
         mcpServers: pixellabMcp
       })
     } finally {
