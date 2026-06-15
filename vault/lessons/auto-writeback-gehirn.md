@@ -32,11 +32,16 @@ tags: [self-steering, training, vault, write-back, compound-effekt, pure-io, gat
   Integrationstest** ([vault.test.ts](src/main/vault.test.ts)), der die **echten** Builder mit dem **echten**
   `writeVaultFile` über die Pure→IO-Grenze führt → beweist, dass `writebackStubPath` einen für
   `resolveVaultPath` **gültigen** `.md`-Pfad liefert und der Stub korrekt auf Platte landet.
-- **Proportionalität (bewusst):** Voller End-to-End-Live-Lauf **nicht erzwungen** — ein self-steer-**apply**
-  ist repo-mutierend, ein Training kostet PixelLab-Credits + Minuten. Für drei best-effort-1-Zeiler, deren
-  Schreibpfad deterministisch bewiesen ist, unverhältnismäßig. Die dünne Electron-IO (`appVaultRoot`/
-  `writeBrainStub`) folgt demselben **untested-thin-IO-Muster** wie das bereits gelieferte `readVaultIndex`/
-  `readBrainContext`/`appRepoRoot`; das Tab-Refresh auf neue `vault/*.md` ist bestehende Watcher-Logik (4.2/G3).
+- **Live-Gate bestanden** (Screenshot-Automation, 2026-06-15): App mit neuem Code neu gestartet →
+  Self-Steering-**Einzelschritt** mit Probe-Aufgabe → Builder legte Datei an + committete (Worktree),
+  Gate grün, Reviewer PASS → **Verwerfen** geklickt → der `selfsteerDiscard`-Hook schrieb
+  `daily/2026-06-15-selfsteer-…-<stamp>.md` mit **Ausgang: discarded** + **Reviewer: pass**; die Datei
+  erschien **live im Gehirn-Tab** (Datei-Baum auto-refresht + gerendert) **ohne Reload**. main blieb
+  unberührt (kein Leak), Worktree+Branch wurden vom Discard sauber entfernt; der Probe-Stub danach gelöscht.
+  Bewusst **Discard statt Apply** (kein Repo-Eingriff, keine Credits) — der Training-Hook ist gleichartig.
+- **Proportionalität:** Die dünne Electron-IO (`appVaultRoot`/`writeBrainStub`) folgt demselben
+  **thin-IO-Muster** wie `readVaultIndex`/`readBrainContext`/`appRepoRoot`; das Tab-Refresh auf neue
+  `vault/*.md` ist bestehende Watcher-Logik (4.2/G3) — deshalb genügte ein einziger Live-Pfad als Beleg.
 - **⚠️ electron-vite Dev hat den Main-Prozess nach der `ipc.ts`-Änderung NICHT hot-rebuilt** (`out/`-Bundle
   blieb auf dem alten Stand; laufender Prozess von vor dem Edit). → Engine-Änderungen werden in der laufenden
   Instanz erst nach **App-Neustart** aktiv (Renderer-`Ctrl+R` genügt hier **nicht** — das ist Main-Code).

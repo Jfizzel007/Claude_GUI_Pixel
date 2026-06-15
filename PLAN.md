@@ -115,9 +115,11 @@ Ziel: die zwei offenen Lern-Schleifen schließen, die das System sonst still ver
   [ipc.ts](src/main/ipc.ts): Self-Steering applied + discarded/gatefail, Training **ein Stub pro Batch**
   (nicht pro Lauf — Vault bleibt kuratierbar). *Gate:* `npm run verify` grün (**260**, +1 Integrationstest:
   echte Builder → echtes `writeVaultFile` → gültiger `daily/…​.md`-Pfad + korrekter Inhalt). Probe
-  (fehlender/leerer Vault → Skip statt Crash) im Code (Früh-`return` + try/catch). **Hinweis:** voller
-  End-to-End-Live-Lauf (self-steer-apply = repo-mutierend / Training = PixelLab-Credits) bewusst
-  *nicht* erzwungen — Schreibpfad deterministisch bewiesen, Tab-Refresh ist bestehende Watcher-Logik (G3/4.2).
+  (fehlender/leerer Vault → Skip statt Crash) im Code (Früh-`return` + try/catch). **Live-Gate bestanden**
+  (Screenshot-Automation): Self-Steering-Einzelschritt → Builder legte Probe-Datei an, Gate grün/Reviewer
+  PASS → **Verwerfen** → Stub `daily/…-selfsteer-…md` (Ausgang: discarded, Reviewer: pass) erschien **live
+  im Gehirn-Tab ohne Reload**; main unberührt (`81b935c`), Worktree+Branch sauber entfernt, Probe-Stub danach
+  gelöscht. (Discard statt Apply gewählt — kein Repo-Eingriff, keine Credits; Training-Hook gleichartig.)
   [[lessons/auto-writeback-gehirn]]
 
 ### Produktrichtung — Klärung (zuerst besprechen, dann Decision)
