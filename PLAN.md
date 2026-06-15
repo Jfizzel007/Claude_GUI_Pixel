@@ -195,12 +195,21 @@ Ziel: die zwei offenen Lern-Schleifen schließen, die das System sonst still ver
 > (Big-Bets a/b/c + 4.2, Audit-Befunde #3/#4/#7/#8). Reihenfolge bewusst: erst getestete Loops + Zustandsautomat
 > + **Rollback**, DANN mehr Autonomie. Nötig fürs G5-End-Ziel [[decisions/self-steering-gui-endstate]].
 
-- [ ] 7.14 **Self-Steering-Loop-Logik extrahieren + testen** (Big-Bet a) — die Loop-/Orchestrierungslogik
+- [x] 7.14 **Self-Steering-Loop-Logik extrahieren + testen** (Big-Bet a) — die Loop-/Orchestrierungslogik
   steckt inline in [ipc.ts](src/main/ipc.ts) (`selfsteerStartLoop`/`-Agentic`: Schritt-Sequenz, Korrektur,
   Abbruch-Übergänge) → in **reine, testbare** Funktionen ziehen (Muster wie `parsePlan`/`parseNextStep`, aber
   die Loop-Steuerung selbst). *Gate:* Unit-Tests für die Loop-/Übergangslogik grün, Verhalten unverändert
   (`npm run verify` grün). *Modell:* Opus (Architektur). **Wozu:** ungetestete Loops sind der Audit-Befund
-  „noch nicht autonomie-reif"; Tests sind Voraussetzung für alles Weitere.
+  „noch nicht autonomie-reif"; Tests sind Voraussetzung für alles Weitere. —
+  **ERLEDIGT 2026-06-15:** 5 reine Funktionen in [selfsteer.ts](src/main/selfsteer.ts) —
+  `normalizeLoopSteps` (Schritt-Normalisierung), `decideFixedStep` (Schritt-Übergang sequentieller Loop),
+  `classifyAttempt` (ok/retry/stop im Korrektur-Loop), `formatDoneList`, `finalizeLoop` (discard/done/stopped
+  + `LoopResult`). Beide IPC-Loops (`selfsteerStartLoop` + `selfsteerStartAgentic`) verdrahtet — Seiteneffekte
+  (runQuery/git/Events) bleiben im Handler, die **Entscheidungen** kommen aus den reinen Funktionen.
+  *Gate:* `npm run verify` grün (**293**, +16 Unit-Tests). **Adversarialer Reviewer (frischer Blick): VERDICT
+  PASS** — alle 7 Verhaltens-Kriterien (Event-Reihenfolge/-Bedingungen, Übergänge, `reason`-Strings,
+  `selfSteer.gateOk/.verdict`-Zeitpunkte, `finalizeLoop`-Defaults, entfernte `continue`, Stale-`verdict`)
+  als deckungsgleich nachgewiesen → reines verhaltenserhaltendes Refactoring. [[lessons/selfsteer-loop-logik-extrahiert]]
 - [ ] 7.15 **Self-Steering-Zustandsautomat** (Big-Bet b, #7) — expliziter Automat (idle→running→gated→reviewed→
   applying) statt `selfSteer`-Singleton + `current`-Slot ad hoc; **ungültige Übergänge ablehnen** (Race bei
   überlappenden IPC-Aufrufen weg). *Gate:* reine Transitions-Tests (gültig/ungültig); überlappende Start-/

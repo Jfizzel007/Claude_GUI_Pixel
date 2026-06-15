@@ -13,7 +13,12 @@ import {
   touchesProtectedPaths,
   touchesSecrets,
   parsePlan,
-  parseNextStep
+  parseNextStep,
+  normalizeLoopSteps,
+  decideFixedStep,
+  classifyAttempt,
+  formatDoneList,
+  finalizeLoop
 } from './selfsteer'
 
 describe('slugify', () => {
@@ -183,6 +188,105 @@ describe('parseNextStep (G5.5)', () => {
   it('leer → done (sicherer Abbruch)', () => {
     expect(parseNextStep('')).toEqual({ done: true })
     expect(parseNextStep('   \n  ')).toEqual({ done: true })
+  })
+})
+
+describe('normalizeLoopSteps (7.14)', () => {
+  it('filtert Leeres/Nicht-Strings, kappt auf max', () => {
+    expect(normalizeLoopSteps(['A', '  ', 'B', 42, null, 'C'])).toEqual(['A', 'B', 'C'])
+    expect(normalizeLoopSteps(['1', '2', '3', '4', '5', '6'], 5).length).toBe(5)
+    expect(normalizeLoopSteps(['1', '2', '3'], 2)).toEqual(['1', '2'])
+  })
+  it('kein Array → []', () => {
+    expect(normalizeLoopSteps(undefined)).toEqual([])
+    expect(normalizeLoopSteps('abc')).toEqual([])
+    expect(normalizeLoopSteps(null)).toEqual([])
+  })
+})
+
+describe('decideFixedStep (7.14 — sequentieller Loop)', () => {
+  it('keine Änderung → failed (Reihenfolge: zuerst)', () => {
+    expect(decideFixedStep(2, { changed: false })).toEqual({
+      phase: 'failed',
+      reason: 'Schritt 2: Builder hat nichts geändert.'
+    })
+  })
+  it('Gate rot → failed', () => {
+    expect(decideFixedStep(3, { changed: true, gateOk: false })).toEqual({
+      phase: 'failed',
+      reason: 'Schritt 3: Gate rot.'
+    })
+  })
+  it('Reviewer FAIL/UNKNOWN → failed mit Verdict im Text', () => {
+    expect(decideFixedStep(1, { changed: true, gateOk: true, verdict: 'fail' })).toEqual({
+      phase: 'failed',
+      reason: 'Schritt 1: Reviewer FAIL.'
+    })
+    expect(decideFixedStep(1, { changed: true, gateOk: true, verdict: 'unknown' })).toEqual({
+      phase: 'failed',
+      reason: 'Schritt 1: Reviewer UNKNOWN.'
+    })
+    // verdict noch nicht gesetzt (sollte nicht vorkommen, aber total) → UNKNOWN
+    expect(decideFixedStep(1, { changed: true, gateOk: true })).toEqual({
+      phase: 'failed',
+      reason: 'Schritt 1: Reviewer UNKNOWN.'
+    })
+  })
+  it('alles grün → passed (kein reason)', () => {
+    expect(decideFixedStep(4, { changed: true, gateOk: true, verdict: 'pass' })).toEqual({ phase: 'passed' })
+  })
+})
+
+describe('classifyAttempt (7.14 — autonomer Korrektur-Loop)', () => {
+  it('keine Änderung → stop (nicht weiter korrigieren)', () => {
+    expect(classifyAttempt({ changed: false })).toBe('stop')
+  })
+  it('Gate rot → retry', () => {
+    expect(classifyAttempt({ changed: true, gateOk: false })).toBe('retry')
+  })
+  it('Reviewer ≠ PASS → retry', () => {
+    expect(classifyAttempt({ changed: true, gateOk: true, verdict: 'fail' })).toBe('retry')
+    expect(classifyAttempt({ changed: true, gateOk: true, verdict: 'unknown' })).toBe('retry')
+  })
+  it('alles grün → ok', () => {
+    expect(classifyAttempt({ changed: true, gateOk: true, verdict: 'pass' })).toBe('ok')
+  })
+})
+
+describe('formatDoneList (7.14)', () => {
+  it('leer → (noch nichts)', () => {
+    expect(formatDoneList([])).toBe('(noch nichts)')
+  })
+  it('nummeriert ab 1', () => {
+    expect(formatDoneList(['Tu A', 'Tu B'])).toBe('1. Tu A\n2. Tu B')
+  })
+})
+
+describe('finalizeLoop (7.14)', () => {
+  const empty = 'Kein Schritt bestanden.'
+  it('completed 0 → discard + stopped mit emptyReason als Default', () => {
+    expect(finalizeLoop({ completed: 0, emptyReason: empty })).toEqual({
+      discard: true,
+      result: { status: 'stopped', stoppedAt: undefined, reason: empty, completed: 0 }
+    })
+  })
+  it('completed 0 mit eigenem reason → dieser bleibt erhalten', () => {
+    expect(finalizeLoop({ completed: 0, stoppedAt: 2, reason: 'Abgebrochen.', emptyReason: empty })).toEqual({
+      discard: true,
+      result: { status: 'stopped', stoppedAt: 2, reason: 'Abgebrochen.', completed: 0 }
+    })
+  })
+  it('completed > 0 ohne stoppedAt → done', () => {
+    expect(finalizeLoop({ completed: 3, emptyReason: empty })).toEqual({
+      discard: false,
+      result: { status: 'done', stoppedAt: undefined, reason: undefined, completed: 3 }
+    })
+  })
+  it('completed > 0 mit stoppedAt → stopped (Teilfortschritt anwendbar)', () => {
+    expect(finalizeLoop({ completed: 2, stoppedAt: 3, reason: 'Schritt 3: Gate rot.', emptyReason: empty })).toEqual({
+      discard: false,
+      result: { status: 'stopped', stoppedAt: 3, reason: 'Schritt 3: Gate rot.', completed: 2 }
+    })
   })
 })
 

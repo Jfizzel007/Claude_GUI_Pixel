@@ -2,6 +2,15 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-15 — Phase 3 Start: 7.14 Self-Steering-Loop-Logik extrahiert + getestet
+- **7.14 (Big-Bet a):** Die inline-Loop-/Übergangslogik aus [ipc.ts](../src/main/ipc.ts) (`selfsteerStartLoop`
+  + `selfsteerStartAgentic`) in **5 reine, testbare** Funktionen in [selfsteer.ts](../src/main/selfsteer.ts)
+  gezogen: `normalizeLoopSteps`, `decideFixedStep`, `classifyAttempt`, `formatDoneList`, `finalizeLoop`.
+  Seiteneffekte (runQuery/git/Events) bleiben im Handler; nur die **Entscheidungen** sind jetzt rein.
+  Gate grün (**293**, +16 Tests). Adversarialer Reviewer (frischer Blick): **VERDICT PASS** — verhaltens-
+  erhaltend (7 Kriterien geprüft). Voraussetzung für 7.15 (Zustandsautomat) + 7.16 (Rollback).
+  [[lessons/selfsteer-loop-logik-extrahiert]]
+
 ## 2026-06-15 — Daily-Driver-Meilenstein: P1–P4 komplett (7.8–7.13) + Phase-3-Plan 🎉
 - **7.8 Auto-Write-back ins Gehirn:** Self-Steering-/Trainings-Läufe schreiben kuratierbare Stubs nach
   `vault/daily/` (pure `buildWritebackStub` + dünne `writeBrainStub`). Live: Discard-Lauf → Stub im Gehirn-Tab.

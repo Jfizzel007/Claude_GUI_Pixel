@@ -8,7 +8,7 @@ import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
 import { linkNodeModules, unlinkNodeModules } from './platform'
-import type { SelfSteerHistoryEntry } from '../shared/agent'
+import type { LoopResult, SelfSteerHistoryEntry } from '../shared/agent'
 
 /** Branch-/Ordner-Slug aus einer Aufgabenbeschreibung (Umlaute → ascii, Rest → kebab). */
 export function slugify(s: string): string {
@@ -139,6 +139,87 @@ export function parseNextStep(text: string): { done: boolean; step?: string } {
   if (fromList.length > 0) return { done: false, step: fromList[0] }
   const firstLine = lines.find((l) => l.length > 0)
   return firstLine ? { done: false, step: firstLine } : { done: true }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 7.14: Loop-/Übergangslogik der Self-Steering-Loops als reine, testbare Funktionen.
+// Die IPC-Handler treiben weiterhin die Seiteneffekte (runQuery/git/Events) und fragen
+// hier nur die Entscheidungen ab — kein Verhaltenswechsel, nur Logik aus ipc.ts gezogen.
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * G5.4: Roh-Schritte (aus IPC) zu einer sauberen Schrittliste normalisieren: nur nicht-leere
+ * Strings, auf `max` gekappt. Kein Array → []. Rein/testbar.
+ */
+export function normalizeLoopSteps(raw: unknown, max = 5): string[] {
+  return (Array.isArray(raw) ? raw : [])
+    .filter((s): s is string => typeof s === 'string' && s.trim() !== '')
+    .slice(0, max)
+}
+
+/** Ergebnis der Auswertung eines Loop-Schritts: bestanden oder mit Begründung gescheitert. */
+export interface StepOutcome {
+  phase: 'passed' | 'failed'
+  reason?: string
+}
+
+/** Die in einem Schritt gesammelten Phasenergebnisse (jeweils erst gesetzt, wenn die Phase lief). */
+export interface StepResults {
+  changed: boolean
+  gateOk?: boolean
+  verdict?: 'pass' | 'fail' | 'unknown'
+}
+
+/**
+ * G5.4 (sequentieller Loop): Schritt-Übergang. Reihenfolge der Abbruchgründe wie im imperativen Loop:
+ * keine Änderung → Gate rot → Reviewer ≠ PASS → sonst bestanden. Rein/testbar.
+ */
+export function decideFixedStep(stepNo: number, r: StepResults): StepOutcome {
+  if (!r.changed) return { phase: 'failed', reason: `Schritt ${stepNo}: Builder hat nichts geändert.` }
+  if (!r.gateOk) return { phase: 'failed', reason: `Schritt ${stepNo}: Gate rot.` }
+  if (r.verdict !== 'pass')
+    return { phase: 'failed', reason: `Schritt ${stepNo}: Reviewer ${(r.verdict ?? 'unknown').toUpperCase()}.` }
+  return { phase: 'passed' }
+}
+
+/**
+ * G5.5 (autonomer Loop): Was nach einem Builder-Versuch tun? `ok` = bestanden, `retry` = Korrektur
+ * versuchen (Gate rot / Reviewer ≠ PASS), `stop` = nicht weiter korrigieren (Builder hat nichts geändert).
+ * Rein/testbar.
+ */
+export function classifyAttempt(r: StepResults): 'ok' | 'retry' | 'stop' {
+  if (!r.changed) return 'stop'
+  if (!r.gateOk) return 'retry'
+  if (r.verdict !== 'pass') return 'retry'
+  return 'ok'
+}
+
+/** G5.5: erledigte Schritt-Titel als nummerierte Liste für den Decider-Prompt; leer → „(noch nichts)". */
+export function formatDoneList(titles: string[]): string {
+  return titles.length ? titles.map((t, i) => `${i + 1}. ${t}`).join('\n') : '(noch nichts)'
+}
+
+/**
+ * Loop-Abschluss: aus den Zählern das `LoopResult` + die Aufräum-Entscheidung ableiten. `completed === 0`
+ * → nichts Verifiziertes (`discard: true`, Status 'stopped' mit `emptyReason` als Default). Sonst 'done'
+ * bzw. 'stopped' (wenn der Loop unterwegs hielt). Rein/testbar.
+ */
+export function finalizeLoop(p: {
+  completed: number
+  stoppedAt?: number
+  reason?: string
+  emptyReason: string
+}): { discard: boolean; result: LoopResult } {
+  if (p.completed === 0) {
+    return {
+      discard: true,
+      result: { status: 'stopped', stoppedAt: p.stoppedAt, reason: p.reason ?? p.emptyReason, completed: 0 }
+    }
+  }
+  return {
+    discard: false,
+    result: { status: p.stoppedAt ? 'stopped' : 'done', stoppedAt: p.stoppedAt, reason: p.reason, completed: p.completed }
+  }
 }
 
 /** G5.5: Netto-Diff eines Schritts über evtl. Korrektur-Commits hinweg (`ref..HEAD`), für den Reviewer. */
