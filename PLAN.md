@@ -282,8 +282,118 @@ Ziel: die zwei offenen Lern-Schleifen schließen, die das System sonst still ver
 > Zustandsautomat, echtes Rollback, Audit-Trail, agent-native UI-Verifikation. Das Sicherheitsnetz trägt
 > nun mehr Autonomie (G5-Endziel [[decisions/self-steering-gui-endstate]]).
 
-> **Phase 4** (Cockpit-Reife: Chat von Hintergrund-Jobs entkoppeln, PixelLab-Export/Inpaint/Kosten, Logging,
-> UI-Politur) bleibt ausformuliert in **`Verbesserungen.md`** — nach Phase 3. (Packaging = 7.13 ✓ erledigt.)
+### Phase 4 — Cockpit-Reife & universelles Gehirn (GEPLANT, nach Phase 3)
+
+> **Leitgedanke (Opus, 2026-06-16, vom User abgenickt):** Phase 1–3 haben aus der GUI ein *sicheres,
+> selbst-umbaubares* Cockpit gemacht — aber nur für sich selbst und mit dem eigenen Gehirn. Phase 4 macht
+> daraus ein **universelles Werkzeug**: es versteht *jedes* Projekt, auf das du es richtest, verbessert es
+> sicher und wird dabei dauerhaft klüger. Der Moat gegenüber generischen Agent-Desktops (Hermes/OpenClaw …)
+> sind **drei Dinge, die die nicht haben**: ein *kompoundierendes Gedächtnis*, *sicherer Selbstumbau* und
+> eine *affektive Pixel-Identität*. Jeder Block unten zieht an genau einem davon. Reihenfolge bewusst: erst
+> das Gehirn universell machen (Fundament), dann den Selbstumbau darauf öffnen, dann Charakter + Politur.
+> Disziplin wie in Phase 3: jeder Schritt mit Gate **+ Probe abseits Happy Path**, Doer≠Judge-Review, Commit,
+> Vault-Eintrag. Quelle Politur-Cluster: `Verbesserungen.md` (Phase-4-Backlog) + Folge-Ideen aus 7.12.
+
+#### Block A — Universelles Gehirn (Fundament + größter Moat)
+
+- [ ] 7.19 **Pro-Projekt-Gehirn beim Ordnerwechsel laden** (Fundament) — Wird ein Ordner gewählt (cwd),
+  erkennt die App dessen **eigenes Gehirn** und speist es als „Karte zuerst" ein: `vault/index.md` (falls da)
+  + `PLAN.md` des Ordners — **zusätzlich** zum immer-geladenen Selbst-Kern (`app-brain/core.md`).
+  `readVaultIndex`/`composeBrainContext` ([brain.ts](src/main/brain.ts)/[ipc.ts](src/main/ipc.ts)) suchen den
+  Index künftig **zuerst im cwd**, dann Fallback GUI-Repo; Index-First-Disziplin bleibt (nur Index, Seiten
+  on-demand). *Gate:* Fremd-Ordner mit `vault/` wählen → eine Wissensfrage zieht **dessen** Slugs (nicht die
+  der GUI), am eigenen GUI-Ordner weiter das GUI-Gehirn (verifizierbar via `data-verify`/zitierte Slugs).
+  *Probe:* Ordner **ohne** `vault/` → kein Crash, nur CLAUDE.md (SDK) + Selbst-Kern. *Modell:* Opus
+  (Kontext-Architektur). **Wozu:** heute lädt nur die CLAUDE.md des Ordners automatisch (SDK-Default) — `PLAN.md`
+  + Obsidian-Gehirn des Fremd-Projekts nicht. Größte Lücke zum „Daily Driver über *alle* Projekte".
+- [ ] 7.20 **Projektübergreifendes Gehirn** (kompoundierendes Lernen) — Zweischichtig: eine **globale**
+  Lessons-/Decision-Schicht (im Selbst-Gehirn `app-brain/`, projektunabhängig) zusätzlich zur pro-Projekt-Schicht
+  (`vault/`). Eine Lesson aus Projekt A („node-pty unter Windows …") wird in Projekt B abrufbar.
+  Retrieval-Muster wie `search_brain` (Index-First, area-skopiert), nicht Voll-Dump. *Gate:* eine in Projekt A
+  geschriebene globale Lesson taucht bei einer passenden Frage in Projekt B im Kontext auf. *Probe:* sehr viele
+  Lessons → Retrieval bleibt fokussiert (kein Kontext-Überlauf, Kappung greift). *Modell:* Opus (Wissensmodell).
+  **Wozu:** das einzige Feature, das die App mit *jedem* Projekt klüger macht — ein kompoundierendes
+  Ingenieurs-Gehirn statt Wegwerf-Kontext. **Kein Konkurrent hat das.**
+- [ ] 7.21 **Memory-gestützter Reviewer** — der adversariale Reviewer (G5.2) lädt VOR dem Urteil die
+  `area`-passenden Lessons (via Retrieval aus 7.20) und prüft den Diff *gegen vergangene Fehler*. *Gate:* ein
+  Diff, der eine dokumentierte Lesson verletzt (z. B. hartkodierte Farbe trotz Token-Regel), wird vom Reviewer
+  als FAIL mit Verweis auf die Lesson erkannt. *Probe:* keine passende Lesson → Reviewer arbeitet normal weiter
+  (kein Hängen, kein Falsch-FAIL). *Modell:* Opus (Sicherheit/Qualität). **Wozu:** „nie zweimal denselben
+  Fehler" wird **erzwungener Mechanismus** statt Hoffnung — Wissen wirkt aktiv beim Prüfen.
+- [ ] 7.22 **Auto-Lesson am Session-Ende + Lernen aus Self-Steering-Fails** — (a) am Ende eines Chats schlägt
+  die App 0–2 Lesson-/Decision-Kandidaten aus dem Verlauf vor (annehmen/editieren/verwerfen); (b) bei 2× Gate-/
+  Reviewer-Fail in einem Self-Steering-Schritt automatisch einen Lesson-Stub über das **Fehlermuster** schreiben
+  (schließt zugleich das 7.17-Audit-Loch bei `completed===0` — gescheiterte Läufe hinterlassen eine Spur).
+  *Gate:* eine Session erzeugt einen annehmbaren Kandidaten; ein doppelt gescheiterter Lauf hinterlässt einen
+  Fehler-Stub im Gehirn-Tab. *Probe:* triviale Session ohne Erkenntnis → kein aufgedrängter Kandidat.
+  *Modell:* Opus. **Wozu:** „merken" wird ein Klick statt Disziplin; das System lernt aus eigenem Scheitern.
+
+#### Block B — Universeller, sicherer Selbstumbau (der Moat von Phase 3 einlösen)
+
+- [ ] 7.23 **Self-Steering auf Fremd-Projekte** (die Killer-Kombi) — Worktree + Gate + Reviewer + Rollback +
+  Audit (7.14–7.17) auf das **gewählte Projekt** generalisieren (dessen Gehirn ist via 7.19 geladen). Das Gate
+  je Projekt aus dessen `package.json`/Config ableiten (nicht hart `npm run verify`); Schutzpfade/Secrets-Guards
+  bleiben. *Gate:* an einem zweiten Repo einen kleinen Schritt durchlaufen lassen → Worktree-Lauf, Gate, Diff,
+  Apply/Discard, Rollback — `main` des Fremd-Repos bleibt sauber. *Probe:* Projekt ohne Test-/Build-Skript →
+  klarer Hinweis statt Crash (Gate „nicht definiert"). *Modell:* Opus (Architektur/Git-Sicherheit). **Wozu:**
+  „das Cockpit verbessert *jedes* Projekt sicher, auf das du es richtest" — hier zahlt sich die ganze Phase 3 aus.
+- [ ] 7.24 **Eval-Suite für die GUI selbst** (Selbstschutz beim Selbstumbau) — eine wachsende Sammlung „die App
+  muss X können"-Checks auf der 7.18-Basis (`data-verify` + headless Playwright), die **jeder Self-Steering-Lauf
+  grün halten muss** (zusätzlich zu verify+build). *Gate:* die Eval-Suite läuft als Teil des Self-Steering-Gates;
+  ein Lauf, der eine UI-Invariante bricht, wird abgelehnt. *Probe:* absichtlich gebrochene Invariante → Lauf
+  rot, `main` unberührt. *Modell:* Opus (Test-Infrastruktur). **Wozu:** Unterschied zwischen „kann sich ändern"
+  und „ändert sich *sicher*" — die App bewacht ihre eigene Qualität, während sie sich umbaut.
+- [ ] 7.25 **Vorschlags-Modus (advisory) + geplante Läufe** — (a) der Decider als **Berater**: liest
+  PLAN/Gehirn/git-Status und schlägt *dir* den nächsten Schritt vor (keine autonome Ausführung); (b) optional
+  ein autonomer Lauf per `/schedule` (Nachtlauf) — verantwortbar, *weil* Rollback + Audit (7.16/7.17) da sind.
+  *Gate:* „Was als Nächstes?" liefert einen konkreten, am Projekt geerdeten Vorschlag ohne etwas zu ändern;
+  ein geplanter Lauf erzeugt morgens einen prüfbaren Audit-Trail. *Probe:* Ziel erreicht → Berater sagt „fertig"
+  statt etwas zu erfinden. *Modell:* Opus. **Wozu:** senkt die Vertrauensschwelle (Mensch entscheidet), nutzt
+  aber die ganze Maschinerie; Autonomie *opt-in*, nicht aufgedrängt.
+
+#### Block C — Charakter als echte Intelligenz (der Look IST der Moat)
+
+- [ ] 7.26 **Companion mit Gedächtnis + Stimmung** — die Figur surft im Leerlauf relevante Erinnerungen an
+  („Letztes Mal hier hat dich der node-pty-Build gebissen") und spiegelt Stimmung aus dem Session-Verlauf
+  (Erfolgssträhne → fröhlich, wiederholte Fails → besorgt). Quelle: Retrieval (7.20) + Self-Steering-/Session-
+  Historie. *Gate:* nach mehreren Fails wechselt die Figur in einen besorgten Zustand + zeigt einen passenden
+  Erinnerungs-Hinweis; bei Erfolg fröhlich. *Probe:* keine relevante Erinnerung → neutrale Idle-Animation, kein
+  erfundener Hinweis. *Modell:* Opus (Zustand + Vision). **Wozu:** Ambient Intelligence mit Persönlichkeit —
+  unkopierbar ohne deinen Stil; macht die App unverwechselbar *deine*.
+- [ ] 7.27 **Session-Recap + Subagenten-Crew (Charakter 2)** — (a) „Erzähl, was du gemacht hast": die Figur
+  fasst die Session in Klartext zusammen (liest Audit-Trail/Transcript); (b) Charakter 2 visualisiert parallele
+  Subagenten als kleine Truppe (Backlog-Idee). *Gate:* nach einer Multi-Tool-Session liefert der Recap eine
+  korrekte Klartext-Zusammenfassung; parallele Agents erscheinen als eigene Figuren. *Probe:* leere Session →
+  „nichts passiert", kein Halluzinieren. *Modell:* Sonnet (UI), Opus bei Recap-Qualität. **Wozu:** Nachvollzieh-
+  barkeit menschlich statt Log-Wühlen; die Crew macht Parallelität *sichtbar*.
+
+#### Block D — Daily-Driver-Politur (Pflicht, kein Moat — aus `Verbesserungen.md` + 7.12-Folge-Ideen)
+
+- [ ] 7.28 **cwd per Pfad-Eingabe + Projekt-Switcher** — Arbeitsordner per Tippen/Einfügen setzen (nicht nur
+  nativer Dialog) + Zuletzt-Benutzt/Pin-Liste; Wechsel lädt automatisch das Pro-Projekt-Gehirn (7.19). *Gate:*
+  Pfad eintippen → cwd gesetzt, Gehirn geladen, im Dashboard arbeitsbereit; live-testbar (löst die 7.12-Live-
+  Grenze). *Probe:* ungültiger Pfad → klare Meldung, kein Crash. *Modell:* Sonnet. **Wozu:** schnelles Wechseln
+  zwischen Projekten = Kern des Daily Drivers; macht zudem Self-Steering auf Fremd-Repos (7.23) live prüfbar.
+- [ ] 7.29 **Chat von Hintergrund-Jobs entkoppeln** — lange Läufe (Self-Steering/Training) blockieren den Chat
+  nicht mehr; mehrere Vorgänge nebeneinander mit Status. Der `current`-Singleton (heute *ein* Slot) wird zu einer
+  kleinen Job-Verwaltung. *Gate:* ein Self-Steering-Lauf läuft, während du im Chat weiterarbeitest — beide sauber
+  getrennt. *Probe:* zwei Läufe, die dieselbe Ressource wollen (Worktree) → sauber serialisiert/abgelehnt (baut
+  auf dem 7.15-Zustandsautomaten auf). *Modell:* Opus (Nebenläufigkeit/Sicherheit). **Wozu:** echtes Multitasking
+  statt „App ist busy" — größter spürbarer Daily-Driver-Gewinn.
+- [ ] 7.30 **Kosten/Token-Transparenz + PixelLab-Reife** — Token-Verbrauch je Session sichtbar + PixelLab-Credits
+  (Endpoint vorhanden) + Export/Inpaint im Chat. *Gate:* eine Session zeigt verbrauchte Tokens; PixelLab-Balance
+  + ein Export/Inpaint-Flow funktionieren. *Probe:* kein PixelLab-Key → Funktionen sauber ausgegraut, kein Crash.
+  *Modell:* Sonnet, Opus bei API-Edge-Cases. **Wozu:** Kostenkontrolle (Geld-kostende Tools) + die Pixel-Art-
+  Pipeline rund.
+- [ ] 7.31 **Logging + UI-Politur** — strukturiertes Logging (Main/Renderer, rotierend) für Diagnose + letzte
+  UI-Schliffe (Leerzustände, Tastatur, Ladeindikatoren). *Gate:* ein reproduzierter Fehler ist im Log
+  nachvollziehbar; UI-Durchlauf ohne sichtbare Brüche (`data-verify`-Eval grün). *Probe:* Log läuft nicht voll
+  (Rotation greift). *Modell:* Sonnet. **Wozu:** Reife für den Dauerbetrieb; Diagnose ohne Rätselraten.
+
+> **Empfohlene Kern-Kette (macht es einzigartig):** 7.19 → 7.20 → 7.23 → 7.24/7.21. Ergebnis: *„Ein Cockpit,
+> das jedes deiner Projekte versteht, sicher verbessert und dabei dauerhaft klüger wird — mit einer Figur, die
+> sich erinnert."* Politur (Block D) parallel/dazwischen nach Bedarf. Danach: G5-Self-Steering-Endausbau bzw.
+> öffentliche Version (Backlog). [[decisions/self-steering-gui-endstate]]
 
 ## Meilenstein 8 — CachyOS-Umzug & Cross-Platform-Validierung ⏸️ AUF EIS
 

@@ -18,6 +18,7 @@ Einstiegspunkt in den Vault. Hier die wichtigsten Seiten verlinken und aktuell h
 - [[decisions/training-xp-konzept]] — XP/Training festgezogen: Score = objektiv + Judge (Doer≠Judge); Level = rollendes Fenster (kann sinken); Gehirn in ~/.claude/training/; Inflations-Schutz
 - [[decisions/gehirn-architektur]] — **Gehirn-Plan**: zweischichtig (zentrales Selbst-Gehirn + Projekt-Gehirn), Markdown+Wikilinks, **Retrieval statt Voll-Dump**, selbst-pflegend; Vorbild llm_wiki + ECC + Video; Roadmap G1–G5 (Self-Steering = Finale)
 - [[decisions/self-steering-gui-endstate]] — **End-Vision**: sich selbst verbessernde GUI; Zielzustand (Gehirn wirkt, Self-Steering vertrauenswürdig, Leitplanken erzwungen, Rollback, CI); „Autonomie-Leiter nicht höher als das Sicherheitsnetz"
+- [[decisions/phase4-cockpit-reife-universelles-gehirn]] — **Phase 4 Produktrichtung** (abgenickt): universelles Werkzeug — versteht/verbessert JEDES Projekt sicher + wird projektübergreifend klüger; Moat = kompoundierendes Gedächtnis + sicherer Selbstumbau + affektive Identität; Kern-Kette 7.19→7.20→7.23→7.24/7.21 (Detail: PLAN.md Phase 4)
 - [[decisions/cockpit-daily-driver]] — **7.9 Produktrichtung** (User-abgenickt): Nordstern „GUI täglich nutzen wie VSCode+Claude Code"; Kernbefund Chat = One-Shot ohne Gedächtnis; Priorität **P1 Multi-Turn+Persistenz → P2 Bash(mit Gating) → P3 Diff → P4 Packaging**, Phase 3 danach; konkretisiert in PLAN 7.10–7.13
 
 ## Lessons Learned
