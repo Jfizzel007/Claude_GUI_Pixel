@@ -163,9 +163,20 @@ Ziel: die zwei offenen Lern-Schleifen schließen, die das System sonst still ver
   erkannte `chmod`=No-Op auf NTFS, prüfte per `icacls` die echte ACL (`PC\user:(R,W)` = schon owner-only)
   und schloss korrekt „schon sicher, Warnung ist git-bash-POSIX-Artefakt" — **kein Fake-Erfolg**.
   [[lessons/bash-werkzeug-im-chat]]
-- [ ] 7.12 **P3 — Diff-Ansicht für Chat-Edits** — Änderungen des Agenten sehen/reviewen/zurücknehmen
+- [x] 7.12 **P3 — Diff-Ansicht für Chat-Edits** — Änderungen des Agenten sehen/reviewen/zurücknehmen
   (baut auf der Self-Steering-Diff-Logik auf), im Pixel-Stil. *Gate:* eine Chat-Edit-Session zeigt einen
-  lesbaren Diff + Rücknahme. *Modell:* Sonnet (UI), Opus bei Diff-Edge-Cases.
+  lesbaren Diff + Rücknahme. *Modell:* Sonnet (UI), Opus bei Diff-Edge-Cases. —
+  **ERLEDIGT 2026-06-15:** „Änderungen"-Panel (Topbar-Toggle) für den Arbeitsordner — Datei-Liste (git status,
+  Status-Badges) + Diff der gewählten Datei (wiederverwendete `DiffView`) + **per-Datei zurücknehmen** mit
+  Bestätigung. Engine `src/main/gitwork.ts` (working-tree-fokussiert, NICHT Worktree wie selfsteer): pure
+  `parseStatus` + dünne git-IO (`isGitRepo`/`changedFiles`/`fileDiff`/`discardFile`); Rücknahme = `git checkout
+  HEAD -- <datei>` (modified/deleted) bzw. pfadgeprüftes Löschen (untracked). IPC/preload `window.api.git`.
+  `npm run verify` grün (**277**, +6: `parseStatus` + **Integration mit echtem Temp-git**: modify→Liste→Diff→
+  Rücknahme→zurückgesetzt, untracked→löschen, `../`-Schutz). **Live:** Panel-Shell bestätigt (Toggle, Header,
+  „Kein Git-Repo"-Zustand auf Home-cwd). Der „mit-Änderungen"-Pfad durchs Panel **nicht** live getrieben — den
+  Chat-cwd auf ein Git-Repo zu setzen geht nur über den nativen Ordner-Dialog (auf dem Multimonitor nicht
+  automatisierbar); die Diff/Rücknahme-Logik deckt der Integrationstest ab. *Folge-Idee:* cwd per Pfad-Eingabe
+  setzbar machen (Ordner-Tab) — bessere UX + live-testbar. [[lessons/diff-ansicht-chat-edits]]
 - [ ] 7.13 **P4 — Tempo, Stabilität & Packaging** — Latenz/Robustheit + `electron-builder`
   (Windows portable/NSIS). *Gate:* installierbare App startet + Kern-Flows laufen. *Modell:* Sonnet, Opus bei Build-Fails.
 

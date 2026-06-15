@@ -13,6 +13,7 @@ import type {
   ChatSession,
   ChatSessionMeta,
   ChooseFolderResult,
+  GitChangesResult,
   GateResult,
   LoopResult,
   PermissionDecision,
@@ -39,6 +40,7 @@ import { listAgents, listSkills, loadAgentDefinition } from './catalog'
 import { readTodos, writeTodos, readNote, writeNote } from './notes'
 import { buildVaultGraph, listMarkdownFiles, readVaultFile, writeVaultFile } from './vault'
 import { listSessions, loadSession, saveSession, deleteSession } from './sessions'
+import { isGitRepo, changedFiles, fileDiff, discardFile } from './gitwork'
 import * as selfsteer from './selfsteer'
 import { createVaultWatcher } from './vault-watcher'
 import {
@@ -496,6 +498,19 @@ export function registerAgentIpc(window: BrowserWindow): void {
   ipcMain.handle(IPC.sessionsRemove, (_event, id: unknown): void => {
     deleteSession(sessionsDir, id)
   })
+
+  // 7.12: Diff-Ansicht der Chat-Edits — git-Status/Diff/per-Datei-Rücknahme im aktuellen Arbeitsordner.
+  // gitwork ist working-tree-fokussiert (nicht Worktree wie selfsteer); Rücknahme ist pro Datei + im UI
+  // bestätigungspflichtig (destruktiv: setzt auf den letzten Commit zurück bzw. löscht neue Dateien).
+  ipcMain.handle(IPC.gitChanges, (): GitChangesResult =>
+    isGitRepo(currentCwd) ? { isRepo: true, files: changedFiles(currentCwd) } : { isRepo: false, files: [] }
+  )
+  ipcMain.handle(IPC.gitFileDiff, (_event, relPath: unknown): string =>
+    typeof relPath === 'string' ? fileDiff(currentCwd, relPath) : ''
+  )
+  ipcMain.handle(IPC.gitDiscard, (_event, relPath: unknown): { ok: boolean; err: string } =>
+    typeof relPath === 'string' ? discardFile(currentCwd, relPath) : { ok: false, err: 'Kein Pfad.' }
+  )
 
   // 4.1: Vault-Handlers.
   const vaultPathFile = path.join(userDataDir, 'vault-path.txt')

@@ -287,6 +287,108 @@ body {
 }
 .sessions__item-del:hover { background: var(--outline); color: var(--text); }
 
+/* 7.12: Diff-Panel (Chat-Edits sehen/zurücknehmen) — Vollflächen-Overlay über der Szene. */
+.diffpanel {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+}
+.diffpanel__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: var(--ow) solid var(--outline);
+  background: var(--panel2);
+}
+.diffpanel__title {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-pixel);
+  font-size: 12px;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.diffpanel__btn {
+  flex: none;
+  padding: 3px 9px;
+  cursor: pointer;
+  background: var(--panel);
+  color: var(--text);
+  border: var(--ow) solid var(--outline);
+  border-radius: var(--radius);
+}
+.diffpanel__btn:hover { background: var(--bg2); }
+.diffpanel__empty { color: var(--muted); font-size: 13px; padding: 16px; }
+.diffpanel__body { flex: 1; min-height: 0; display: flex; }
+.diffpanel__files {
+  flex: none;
+  width: 280px;
+  overflow-y: auto;
+  border-right: var(--ow) solid var(--outline);
+  padding: 6px;
+}
+.diffpanel__file {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.diffpanel__file:hover { background: var(--panel2); }
+.diffpanel__file--active { background: var(--panel2); outline: var(--ow) solid var(--c-cyan); }
+.diffpanel__badge {
+  flex: none;
+  width: 16px;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 12px;
+}
+.diffpanel__badge--modified { color: var(--c-yellow, #d8a000); }
+.diffpanel__badge--added,
+.diffpanel__badge--untracked { color: var(--c-green, #3fb950); }
+.diffpanel__badge--deleted { color: var(--c-red, #e5534b); }
+.diffpanel__badge--renamed { color: var(--c-cyan); }
+.diffpanel__path {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.diffpanel__discard {
+  flex: none;
+  cursor: pointer;
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  font-size: 14px;
+  padding: 2px 6px;
+  border-radius: var(--radius);
+}
+.diffpanel__discard:hover { background: var(--outline); color: var(--text); }
+.diffpanel__diff { flex: 1; min-width: 0; overflow: auto; padding: 8px 12px; }
+.diffpanel__confirm {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-top: var(--ow) solid var(--outline);
+  background: var(--panel2);
+  font-size: 13px;
+  color: var(--text);
+}
+.diffpanel__confirm-text { flex: 1; }
+
 /* Permission-Modus-Switcher + Theme-Wähler im Header. */
 .app__mode {
   display: flex;

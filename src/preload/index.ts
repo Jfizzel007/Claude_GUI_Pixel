@@ -8,6 +8,7 @@ import type {
   ChatSessionMeta,
   ChooseFolderResult,
   ExposedApi,
+  GitChangesResult,
   PermissionDecision,
   PermissionMode,
   ApplyResultMsg,
@@ -56,6 +57,12 @@ const api: ExposedApi = {
     load: (id: string): Promise<ChatSession | null> => ipcRenderer.invoke(IPC.sessionsLoad, id),
     save: (session: ChatSession): Promise<void> => ipcRenderer.invoke(IPC.sessionsSave, session),
     remove: (id: string): Promise<void> => ipcRenderer.invoke(IPC.sessionsRemove, id)
+  },
+  git: {
+    changes: (): Promise<GitChangesResult> => ipcRenderer.invoke(IPC.gitChanges),
+    fileDiff: (relPath: string): Promise<string> => ipcRenderer.invoke(IPC.gitFileDiff, relPath),
+    discard: (relPath: string): Promise<{ ok: boolean; err: string }> =>
+      ipcRenderer.invoke(IPC.gitDiscard, relPath)
   },
   folder: {
     get: (): Promise<string> => ipcRenderer.invoke(IPC.folderGet),

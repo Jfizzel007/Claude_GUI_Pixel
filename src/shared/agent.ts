@@ -93,6 +93,26 @@ export interface SessionsApi {
   remove: (id: string) => Promise<void>
 }
 
+/** 7.12 — eine geänderte Datei im Arbeitsordner (aus `git status`). */
+export interface ChangedFile {
+  path: string // relativ zum Arbeitsordner (POSIX-Trennzeichen)
+  status: 'modified' | 'added' | 'deleted' | 'untracked' | 'renamed'
+  staged: boolean
+}
+export interface GitChangesResult {
+  isRepo: boolean
+  files: ChangedFile[]
+}
+/**
+ * 7.12 — Diff-Ansicht der Chat-Edits: die Änderungen im Arbeitsordner (`currentCwd`) sehen und PRO DATEI
+ * zurücknehmen. Wie die Source-Control-Ansicht in VSCode, auf den vom Chat-Agenten editierten Ordner.
+ */
+export interface GitApi {
+  changes: () => Promise<GitChangesResult>
+  fileDiff: (relPath: string) => Promise<string>
+  discard: (relPath: string) => Promise<{ ok: boolean; err: string }>
+}
+
 /** Ergebnis eines Ordner-Wahl-Dialogs bzw. -Wechsels. */
 export type ChooseFolderResult =
   | { status: 'changed'; cwd: string } // neuer Ordner gesetzt
@@ -442,6 +462,7 @@ export interface SelfSteerApi {
 export interface ExposedApi {
   agent: AgentApi
   sessions: SessionsApi
+  git: GitApi
   folder: FolderApi
   permission: PermissionApi
   tools: ToolsApi
@@ -463,6 +484,9 @@ export const IPC = {
   sessionsLoad: 'sessions:load',
   sessionsSave: 'sessions:save',
   sessionsRemove: 'sessions:remove',
+  gitChanges: 'git:changes',
+  gitFileDiff: 'git:file-diff',
+  gitDiscard: 'git:discard',
   folderGet: 'folder:get',
   folderChoose: 'folder:choose',
   folderSet: 'folder:set',

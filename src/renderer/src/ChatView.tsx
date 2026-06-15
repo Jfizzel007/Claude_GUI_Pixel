@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import type {
   AgentEvent,
   CatalogEntry,
+  ChangedFile,
   ChatSession,
   ChatSessionMeta,
   PermissionDecision,
@@ -10,6 +11,7 @@ import type {
   RunEffort
 } from '../../shared/agent'
 import { ToolBlock } from './ToolBlock'
+import { DiffView } from './DiffView'
 import { TerminalPanel } from './Terminal'
 import { SpriteDebug } from './SpriteDebug'
 import MarkdownIt from 'markdown-it'
@@ -31,6 +33,11 @@ function formatDate(iso: string): string {
   return iso && !isNaN(d.getTime())
     ? d.toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
     : ''
+}
+
+// 7.12: Kurz-Badge je git-Status (M=modified, A=added/neu, D=deleted, U=untracked, R=renamed).
+function statusBadge(status: ChangedFile['status']): string {
+  return { modified: 'M', added: 'A', deleted: 'D', untracked: 'U', renamed: 'R' }[status]
 }
 
 const MODES: PermissionMode[] = ['default', 'acceptEdits', 'plan', 'bypassPermissions']
@@ -99,6 +106,13 @@ export function ChatView({
   const createdAtRef = useRef<string>('')
   const titleRef = useRef<string>('')
   const itemsRef = useRef<TranscriptItem[]>([])
+  // 7.12: Diff-Panel — Änderungen im Arbeitsordner sehen + pro Datei zurücknehmen (wie VSCode Source-Control).
+  const [showDiff, setShowDiff] = useState(false)
+  const [gitRepo, setGitRepo] = useState(true)
+  const [changes, setChanges] = useState<ChangedFile[]>([])
+  const [diffPath, setDiffPath] = useState('') // aktuell ausgewählte Datei
+  const [diffText, setDiffText] = useState('')
+  const [confirmDiscard, setConfirmDiscard] = useState('') // relPath, dessen Rücknahme bestätigt werden soll
 
   // Eindeutige id für Text-Bubbles. Außerhalb des setItems-Updaters aufrufen (der bleibt rein).
   function freshId(): string {
@@ -245,6 +259,40 @@ export function ChatView({
     // War es der aktive Chat → frisch starten, OHNE den gelöschten Stand zurückzuschreiben.
     if (id === activeIdRef.current) resetToNew(false)
     await refreshSessions()
+  }
+
+  // ── 7.12: Diff-Panel (Chat-Edits sehen/zurücknehmen) ───────────────────────
+  async function refreshChanges(): Promise<void> {
+    const res = await window.api.git.changes()
+    setGitRepo(res.isRepo)
+    setChanges(res.files)
+    // Ausgewählte Datei nicht mehr geändert? → Diff leeren.
+    if (diffPath && !res.files.some((f) => f.path === diffPath)) {
+      setDiffPath('')
+      setDiffText('')
+    }
+  }
+
+  function toggleDiff(): void {
+    const next = !showDiff
+    setShowDiff(next)
+    if (next) void refreshChanges()
+  }
+
+  async function selectDiffFile(p: string): Promise<void> {
+    setDiffPath(p)
+    setDiffText(await window.api.git.fileDiff(p))
+  }
+
+  async function doDiscard(p: string): Promise<void> {
+    setConfirmDiscard('')
+    const res = await window.api.git.discard(p)
+    if (!res.ok) return // Fehler: nichts kaputt, Liste bleibt
+    if (diffPath === p) {
+      setDiffPath('')
+      setDiffText('')
+    }
+    await refreshChanges()
   }
 
   function handlePickImages(): void {
@@ -440,6 +488,14 @@ export function ChatView({
         </button>
         <button
           className="app__term-btn"
+          onClick={toggleDiff}
+          aria-pressed={showDiff}
+          title="Änderungen im Arbeitsordner (Diff) ansehen / zurücknehmen"
+        >
+          {showDiff ? '± Änderungen ▾' : '± Änderungen ▸'}
+        </button>
+        <button
+          className="app__term-btn"
           onClick={() => setShowTerminal((value) => !value)}
           aria-pressed={showTerminal}
           title="Eingebettetes Terminal ein-/ausblenden"
@@ -491,6 +547,78 @@ export function ChatView({
             </div>
           </aside>
         )}
+        {/* 7.12: Diff-Panel — Änderungen im Arbeitsordner sehen + pro Datei zurücknehmen. */}
+        {showDiff && (
+          <div className="diffpanel">
+            <div className="diffpanel__head">
+              <span className="diffpanel__title" title={cwd}>± Änderungen — {cwd || '…'}</span>
+              <button className="diffpanel__btn" onClick={() => void refreshChanges()} title="Aktualisieren">
+                ⟳
+              </button>
+              <button className="diffpanel__btn" onClick={() => setShowDiff(false)} title="Schließen">
+                ✕
+              </button>
+            </div>
+            {!gitRepo ? (
+              <p className="diffpanel__empty">
+                Kein Git-Repo im Arbeitsordner — Diff/Rücknahme gibt es nur in einem Git-Projekt. Wähle oben
+                einen Ordner mit Git.
+              </p>
+            ) : changes.length === 0 ? (
+              <p className="diffpanel__empty">Keine Änderungen im Arbeitsordner.</p>
+            ) : (
+              <div className="diffpanel__body">
+                <div className="diffpanel__files">
+                  {changes.map((f) => (
+                    <div
+                      key={f.path}
+                      className={`diffpanel__file${f.path === diffPath ? ' diffpanel__file--active' : ''}`}
+                      onClick={() => void selectDiffFile(f.path)}
+                      title={f.path}
+                    >
+                      <span className={`diffpanel__badge diffpanel__badge--${f.status}`}>
+                        {statusBadge(f.status)}
+                      </span>
+                      <span className="diffpanel__path">{f.path}</span>
+                      <button
+                        className="diffpanel__discard"
+                        title="Diese Datei zurücknehmen (auf letzten Commit)"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          setConfirmDiscard(f.path)
+                        }}
+                      >
+                        ↩
+                      </button>
+                    </div>
+                  ))}
+                </div>
+                <div className="diffpanel__diff">
+                  {diffPath ? (
+                    <DiffView diff={diffText} />
+                  ) : (
+                    <p className="diffpanel__empty">Eine Datei wählen, um den Diff zu sehen.</p>
+                  )}
+                </div>
+              </div>
+            )}
+            {confirmDiscard && (
+              <div className="diffpanel__confirm">
+                <span className="diffpanel__confirm-text">
+                  <code>{confirmDiscard}</code> auf den letzten Commit zurücksetzen? Die Änderungen werden
+                  verworfen.
+                </span>
+                <button className="warn__btn warn__btn--danger" onClick={() => void doDiscard(confirmDiscard)}>
+                  Zurücknehmen
+                </button>
+                <button className="warn__btn" onClick={() => setConfirmDiscard('')}>
+                  Abbrechen
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
         <div className="transcript" ref={transcriptRef}>
           {items.length === 0 && <p className="hint">Stelle Claude eine Frage…</p>}
           {items.map((item) =>
