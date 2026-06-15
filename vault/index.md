@@ -48,6 +48,7 @@ Einstiegspunkt in den Vault. Hier die wichtigsten Seiten verlinken und aktuell h
 - [[lessons/leitplanke-als-code-nicht-prompt]] — `area: engine` · **„versprochen ≠ erzwungen"** schließen: Leitplanke als getesteter Code (MCP-Gating in `canUseTool`, `touchesSecrets`/Schutzpfade beim Apply, `current=session` vor `try`); widersprüchliche Audit-Befunde am Code verifizieren (Reviewer-„Bash"-Loch war Fehlbefund — `tools` lässt nur 7 Built-ins)
 - [[lessons/ci-workflow-scope-push]] — `area: infra` · `.github/workflows/*`-Push braucht **`workflow`-Token-Scope** (PAT) — sonst GitHub-Server-Reject; Workaround: Datei per GitHub-Web-Commit anlegen, dann lokal `git pull --ff-only`
 - [[lessons/in-process-mcp-chat-faehigkeiten]] — `area: engine` · Dem Chat-Agent Fähigkeiten geben via **in-process-MCP** (`createSdkMcpServer`/`tool`, zod) statt Bash: Handler im Main (Key bleibt da), `mcp__*` auto-allow im `canUseTool`; Chat-**Anhänge** als Pfad-Referenz (Agent liest per Vision); PixelLab-Input = rohes base64 (kein `data:`-Prefix)
+- [[lessons/index-first-dashboard-kontext]] — `area: engine` · **7.7 Index-First**: `composeBrainContext` (pure, src/main/brain.ts) hängt `vault/index.md` + Vault-Wurzel an die Dashboard-Anfrage (nur dort); live bestätigt — Agent zog 4 korrekte Slugs aus dem Index
 
 ## Entities
 <!-- Kernbausteine; wachsen organisch (chat-panel, event-mapper, sprite-player … später) -->

@@ -95,15 +95,32 @@ Billigste Hoch-Impact-Fixes zuerst (chirurgisch, auf sauberer Architektur). Comm
 ### Phase 2 — Gehirn ehrlich machen (GEPLANT, nächster Block)
 Ziel: die zwei offenen Lern-Schleifen schließen, die das System sonst still verfallen lassen.
 
-- [ ] 7.7 **Index-First erzwingen** — `vault/index.md` (gekürzt) zusätzlich zu `core.md` an jede Dashboard-
+- [x] 7.7 **Index-First erzwingen** — `vault/index.md` (gekürzt) zusätzlich zu `core.md` an jede Dashboard-
   Anfrage hängen (oder `search_brain` als in-process-MCP-Tool). *Gate:* eine Wissensfrage zieht
   nachweislich den Index/relevante Seiten heran, ohne dass der Mensch es anstößt. **Wozu:** heute geht nur
-  `core.md` real an den Agenten, NICHT der Index — „Index zuerst" ist Hoffnung statt Mechanismus.
+  `core.md` real an den Agenten, NICHT der Index — „Index zuerst" ist Hoffnung statt Mechanismus. —
+  **ERLEDIGT 2026-06-15:** pure `composeBrainContext` ([src/main/brain.ts](src/main/brain.ts), 5 Tests) +
+  dünne IO `readVaultIndex`/`readBrainContext`; chirurgisch nur an der Dashboard-Stelle ([ipc.ts](src/main/ipc.ts)).
+  verify grün (254). **Live-Gate bestanden** (Screenshot-Automation): Frage nach Tool-Gating/Permission-Lessons
+  → Agent zog die 4 korrekten Slugs **wortgleich** aus dem Index, ohne Gehirn-Tab. Commit `58fdb41`.
+  [[lessons/index-first-dashboard-kontext]]
 - [ ] 7.8 **Auto-Write-back ins Gehirn** — nach jedem Self-Steering-/Trainings-Lauf automatisch einen
   Lesson-/Daily-Stub in `vault/` schreiben (Outcome+Verdict+Score; `writeVaultFile` existiert, pfadsicher),
   vom `/dream` später kuratiert. *Gate:* ein Lauf erzeugt einen Vault-Eintrag, der live im Gehirn-Tab
   erscheint. **Wozu:** `selfsteer.ts` schreibt 0× ins Gehirn, `training.ts` nur ins Silo → der versprochene
   Compound-Effekt ist nicht realisiert; Lernen geht verloren.
+
+### Produktrichtung — Klärung (zuerst besprechen, dann Decision)
+
+- [ ] 7.9 **Cockpit als Daily Driver — Vision schärfen** (ZUERST gemeinsam besprechen) — Nordstern: die
+  GUI vollwertig täglich nutzen, so wie heute VSCode + Claude Code. Klären: Was fehlt der GUI noch zum
+  echten Daily Driver? (Kandidaten zum Besprechen, nicht abschließend: Shell/Bash-Frage — heute bewusst
+  kein Bash im Chat-Agenten; Diff-Ansicht für Edits; mehrere/parallele Sessions; Hintergrund-Jobs ohne
+  Chat-Blockade; Tempo/Latenz; Permission-Komfort; Stabilität/Packaging). *Gate:* Decision in
+  `vault/decisions/` (priorisierte Lücken + Definition „was macht es zum Daily Driver"), vom User
+  abgenickt — **re-priorisiert Phase 3/4**. *Modell:* Opus (Produktrichtung). **Wozu:** Der ganze
+  M7-Selbst-Verbesserungs-Aufbau lohnt nur, wenn das Cockpit wirklich genutzt wird — Nutzung ist die
+  Voraussetzung, die den Compound-Effekt erzeugt (Treibstoff für 7.8 + Training).
 
 > **Phase 3** (Autonomie-Fundament: ipc.ts-Loop-Logik in reine Funktionen + Tests, Self-Steering-
 > Zustandsautomat + echtes Rollback/`merge --abort` + Pre-Merge-SHA, Audit-Trail, agent-native
