@@ -2,6 +2,14 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-16 — Phase 4 Start: 7.19 Pro-Projekt-Gehirn beim Ordnerwechsel
+- **7.19 (Fundament Block A):** Der Projekt-Index folgt jetzt dem cwd. Reine `resolveProjectBrain(cwd,home,exists)`
+  ([brain.ts](../src/main/brain.ts)): cwd-eigenes `vault/index.md` zuerst (+ `PLAN.md`-Pointer), sonst bei
+  cwd===home das GUI-Heimat-Gehirn, sonst keiner (nur Selbst-Kern + CLAUDE.md via SDK). `composeBrainContext`
+  +`planPath`-Pointer (Index-First: nur Pfad). Dünne IO `readProjectBrain` in [ipc.ts](../src/main/ipc.ts),
+  nur Chat-Send betroffen. Gate grün (**316**, +5). Reviewer **VERDICT PASS** (Selbst-Kern immer da, alte
+  „immer GUI-Vault"-Logik weg, Probe bestanden). [[lessons/pro-projekt-gehirn-cwd]]
+
 ## 2026-06-16 — Phase 3 KOMPLETT: 7.18 Agent-native UI-Verifikation 🎉
 - **7.18 (4.2 ⭐):** `data-verify`-Attribute (Tab/Stream/Self-Steer-Phase/Sessions/Diff-Panel + Sidebar-Tabs)
   + `scripts/ui-verify.mjs` — startet die ECHTE gebaute App via Playwright `_electron` (echtes window.api,

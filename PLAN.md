@@ -296,7 +296,7 @@ Ziel: die zwei offenen Lern-Schleifen schließen, die das System sonst still ver
 
 #### Block A — Universelles Gehirn (Fundament + größter Moat)
 
-- [ ] 7.19 **Pro-Projekt-Gehirn beim Ordnerwechsel laden** (Fundament) — Wird ein Ordner gewählt (cwd),
+- [x] 7.19 **Pro-Projekt-Gehirn beim Ordnerwechsel laden** (Fundament) — Wird ein Ordner gewählt (cwd),
   erkennt die App dessen **eigenes Gehirn** und speist es als „Karte zuerst" ein: `vault/index.md` (falls da)
   + `PLAN.md` des Ordners — **zusätzlich** zum immer-geladenen Selbst-Kern (`app-brain/core.md`).
   `readVaultIndex`/`composeBrainContext` ([brain.ts](src/main/brain.ts)/[ipc.ts](src/main/ipc.ts)) suchen den
@@ -305,7 +305,17 @@ Ziel: die zwei offenen Lern-Schleifen schließen, die das System sonst still ver
   der GUI), am eigenen GUI-Ordner weiter das GUI-Gehirn (verifizierbar via `data-verify`/zitierte Slugs).
   *Probe:* Ordner **ohne** `vault/` → kein Crash, nur CLAUDE.md (SDK) + Selbst-Kern. *Modell:* Opus
   (Kontext-Architektur). **Wozu:** heute lädt nur die CLAUDE.md des Ordners automatisch (SDK-Default) — `PLAN.md`
-  + Obsidian-Gehirn des Fremd-Projekts nicht. Größte Lücke zum „Daily Driver über *alle* Projekte".
+  + Obsidian-Gehirn des Fremd-Projekts nicht. Größte Lücke zum „Daily Driver über *alle* Projekte". —
+  **ERLEDIGT 2026-06-16:** reine `resolveProjectBrain(cwd, home, exists)` ([brain.ts](src/main/brain.ts)) wählt
+  das Projekt-Gehirn: (1) `<cwd>/vault/index.md` → dieses + `<cwd>/PLAN.md`-Pointer; (2) cwd === home (kein
+  Ordner gewählt) → GUI-Heimat-Gehirn; (3) gewählter Fremd-Ordner ohne Vault → keiner (nur Selbst-Kern +
+  CLAUDE.md via SDK). `composeBrainContext` um `planPath`-Pointer erweitert (Index-First: nur Pfad, nicht der
+  PLAN-Inhalt). Dünne IO `readProjectBrain` + umgebautes `readBrainContext` in [ipc.ts](src/main/ipc.ts) (nur
+  der Chat-Send-Pfad betroffen). *Gate:* `npm run verify` grün (**316**, +5: PLAN-Pointer an/aus + alle 3
+  `resolveProjectBrain`-Zweige). **Adversarialer Reviewer: VERDICT PASS** — Selbst-Kern bleibt IMMER injiziert,
+  alte „immer GUI-Vault"-Logik greift nachweislich nicht mehr (Probe bestanden), TOCTOU sauber abgefangen,
+  chirurgisch. *Live-Grenze:* der „Fremd-Ordner mit Vault → zieht dessen Slugs"-Chat-Lauf nicht live getrieben
+  (braucht Login + Chat-Query); die cwd-Entscheidung ist voll unit-getestet + Wiring reviewt. [[lessons/pro-projekt-gehirn-cwd]]
 - [ ] 7.20 **Projektübergreifendes Gehirn** (kompoundierendes Lernen) — Zweischichtig: eine **globale**
   Lessons-/Decision-Schicht (im Selbst-Gehirn `app-brain/`, projektunabhängig) zusätzlich zur pro-Projekt-Schicht
   (`vault/`). Eine Lesson aus Projekt A („node-pty unter Windows …") wird in Projekt B abrufbar.

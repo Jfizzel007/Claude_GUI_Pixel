@@ -1,7 +1,9 @@
 // 7.7 (Index-First erzwingen): Stellt den Gehirn-Kontext einer Dashboard-Anfrage zusammen —
 // Selbst-Kern (app-brain/core.md, immer) + Projekt-Index (vault/index.md, gekürzt) als „Karte
 // zuerst" (Memory-Store-Muster: erst der Index, dann gezielt 1–3 Seiten öffnen, nie alles laden).
-// PURE Funktion (keine IO, kein Electron) -> ohne SDK/FS testbar; die Datei-Zugriffe leben in ipc.ts.
+// 7.19: Der Projekt-Index ist jetzt der des GEWÄHLTEN Ordners (cwd), nicht mehr fix der GUI-eigene.
+// PURE (kein FS/Electron; `path` nur für Pfad-Mathematik) -> ohne SDK/FS testbar; FS-Zugriffe leben in ipc.ts.
+import { join } from 'path'
 
 /** Kappung gegen einen wuchernden Index (Bloat-Schutz); der kuratierte Index liegt heute klar darunter. */
 export const INDEX_MAX_CHARS = 12000
@@ -11,8 +13,10 @@ export const INDEX_MAX_CHARS = 12000
  * - Beide leer -> '' ; nur einer vorhanden -> nur dieser (kein leerer Block, kein loser Trenner).
  * - `vaultRoot` (optional) = absolute Wurzel der gefundenen index.md, damit der Agent eine Seite gezielt
  *   per Read öffnen kann (der Index selbst nutzt nur `[[slug]]`-Verweise ohne Pfad).
+ * - `planPath` (optional, 7.19) = Pfad zur `PLAN.md` des Projekts → Pointer, den der Agent bei Bedarf liest
+ *   (Index-First-Disziplin: Karte/Pointer statt die ganze Datei einspeisen).
  */
-export function composeBrainContext(core: string, vaultIndex: string, vaultRoot = ''): string {
+export function composeBrainContext(core: string, vaultIndex: string, vaultRoot = '', planPath = ''): string {
   const parts: string[] = []
 
   const trimmedCore = core.trim()
@@ -27,14 +31,42 @@ export function composeBrainContext(core: string, vaultIndex: string, vaultRoot 
     const rootHint = vaultRoot
       ? ` Vault-Wurzel: \`${vaultRoot}\` — eine Seite gezielt per Read öffnen, z. B. \`${vaultRoot}/lessons/<slug>.md\`.`
       : ''
+    const planHint = planPath ? ` Projekt-PLAN: \`${planPath}\` — bei Bedarf per Read öffnen.` : ''
     parts.push(
       `## Projekt-Gehirn — Index zuerst\n` +
         `KARTE des Projekt-Gehirns (vault/). Bei Wissensfragen ZUERST hier schauen, dann nur die ` +
-        `1–3 relevanten Seiten öffnen (Read) — nie alles laden.${rootHint}\n\n${capped}`
+        `1–3 relevanten Seiten öffnen (Read) — nie alles laden.${rootHint}${planHint}\n\n${capped}`
     )
   }
 
   return parts.join('\n\n---\n\n')
+}
+
+/** 7.19: Welches Projekt-Gehirn für ein cwd? `exists` wird injiziert → rein/testbar (kein FS in brain.ts). */
+export interface ProjectBrainChoice {
+  vaultDir: string // Wurzel des cwd-eigenen Vaults ('' = keiner im cwd)
+  planPath: string // PLAN.md des cwd ('' = keine)
+  useGuiFallback: boolean // true → Aufrufer nutzt das GUI-eigene Gehirn (Heimatbasis, nur ohne Ordnerwahl)
+}
+
+/**
+ * Entscheidet das Projekt-Gehirn für den aktuellen Arbeitsordner. Reihenfolge:
+ * 1. `<cwd>/vault/index.md` vorhanden → dieses (+ `<cwd>/PLAN.md` als Pointer, falls da).
+ * 2. sonst, wenn `cwd === home` (kein Ordner gewählt = Default) → GUI-eigenes Gehirn als Heimatbasis.
+ * 3. sonst (gewählter Fremd-Ordner OHNE Vault) → keiner (nur Selbst-Kern + CLAUDE.md via SDK).
+ * Rein/testbar — `exists(absPath) -> boolean` wird injiziert.
+ */
+export function resolveProjectBrain(
+  cwd: string,
+  home: string,
+  exists: (absPath: string) => boolean
+): ProjectBrainChoice {
+  const vaultDir = join(cwd, 'vault')
+  if (exists(join(vaultDir, 'index.md'))) {
+    const planPath = join(cwd, 'PLAN.md')
+    return { vaultDir, planPath: exists(planPath) ? planPath : '', useGuiFallback: false }
+  }
+  return { vaultDir: '', planPath: '', useGuiFallback: cwd === home }
 }
 
 // ── 7.8: Auto-Write-back ins Gehirn ──────────────────────────────────────────

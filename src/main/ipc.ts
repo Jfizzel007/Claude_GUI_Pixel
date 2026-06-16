@@ -4,7 +4,7 @@ import chokidar from 'chokidar'
 import { app, dialog, ipcMain, shell } from 'electron'
 import type { BrowserWindow } from 'electron'
 import { BUILTIN_TOOLS, IPC } from '../shared/agent'
-import { buildWritebackStub, composeBrainContext, writebackStubPath } from './brain'
+import { buildWritebackStub, composeBrainContext, resolveProjectBrain, writebackStubPath } from './brain'
 import type { WritebackStub } from './brain'
 import type {
   AgentEvent,
@@ -110,11 +110,38 @@ function readVaultIndex(): { content: string; root: string } {
   return { content: '', root: '' }
 }
 
-// 7.7: Gehirn-Kontext einer Dashboard-Anfrage = Selbst-Kern (immer) + Projekt-Index („Karte zuerst").
-// Macht „Index zuerst" zum Mechanismus statt zur Prompt-Hoffnung (vorher ging nur core.md an den Agenten).
+// 7.19: Projekt-Index des GEWÄHLTEN Ordners (cwd) — cwd-eigenes Gehirn zuerst, sonst (nur ohne Ordnerwahl)
+// das GUI-eigene als Heimatbasis, sonst keiner. Liefert Inhalt + Wurzel + PLAN-Pointer. FS-IO, dünn.
+function readProjectBrain(): { content: string; root: string; planPath: string } {
+  const exists = (p: string): boolean => {
+    try {
+      fs.accessSync(p)
+      return true
+    } catch {
+      return false
+    }
+  }
+  const choice = resolveProjectBrain(getCurrentCwd(), app.getPath('home'), exists)
+  if (choice.vaultDir) {
+    try {
+      const content = fs.readFileSync(path.join(choice.vaultDir, 'index.md'), 'utf8')
+      return { content, root: choice.vaultDir, planPath: choice.planPath }
+    } catch {
+      // index.md verschwand zwischen Prüfung und Lesen → wie ohne Vault behandeln.
+    }
+  }
+  if (choice.useGuiFallback) {
+    const gui = readVaultIndex() // GUI-eigenes Gehirn als Heimatbasis (kein Ordner gewählt)
+    return { content: gui.content, root: gui.root, planPath: '' }
+  }
+  return { content: '', root: '', planPath: '' }
+}
+
+// 7.7/7.19: Gehirn-Kontext einer Dashboard-Anfrage = Selbst-Kern (immer) + Projekt-Index des cwd („Karte
+// zuerst"). Macht „Index zuerst" zum Mechanismus statt zur Prompt-Hoffnung — und projekt-bezogen (7.19).
 function readBrainContext(): string {
-  const { content, root } = readVaultIndex()
-  return composeBrainContext(readAppBrainCore(), content, root)
+  const { content, root, planPath } = readProjectBrain()
+  return composeBrainContext(readAppBrainCore(), content, root, planPath)
 }
 
 // 7.8 (Auto-Write-back): Wurzel des EIGENEN App-Vault (<repo>/vault). Wie readVaultIndex, aber unabhängig

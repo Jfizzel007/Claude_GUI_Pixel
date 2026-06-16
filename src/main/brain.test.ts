@@ -1,8 +1,10 @@
 import { describe, it, expect } from 'vitest'
+import { join } from 'path'
 import {
   buildWritebackStub,
   composeBrainContext,
   INDEX_MAX_CHARS,
+  resolveProjectBrain,
   slugify,
   writebackStubPath
 } from './brain'
@@ -41,6 +43,40 @@ describe('composeBrainContext (7.7 Index-First)', () => {
     const out = composeBrainContext('K', huge)
     expect(out).toContain('gekürzt')
     expect(out.length).toBeLessThan(huge.length)
+  })
+
+  it('7.19: PLAN-Pointer erscheint nur, wenn planPath gesetzt ist', () => {
+    const withPlan = composeBrainContext('K', '- [[a]] — x', '/v', '/proj/PLAN.md')
+    expect(withPlan).toContain('Projekt-PLAN: `/proj/PLAN.md`')
+    const without = composeBrainContext('K', '- [[a]] — x', '/v')
+    expect(without).not.toContain('Projekt-PLAN')
+  })
+})
+
+describe('resolveProjectBrain (7.19 — cwd-eigenes Gehirn zuerst)', () => {
+  const home = join('C:', 'Users', 'me')
+  const proj = join('D:', 'code', 'projektX')
+
+  it('cwd mit vault/index.md + PLAN.md → dessen Vault + PLAN-Pointer, kein Fallback', () => {
+    const present = new Set([join(proj, 'vault', 'index.md'), join(proj, 'PLAN.md')])
+    const r = resolveProjectBrain(proj, home, (p) => present.has(p))
+    expect(r).toEqual({ vaultDir: join(proj, 'vault'), planPath: join(proj, 'PLAN.md'), useGuiFallback: false })
+  })
+
+  it('cwd mit Vault aber ohne PLAN.md → Vault, planPath leer', () => {
+    const present = new Set([join(proj, 'vault', 'index.md')])
+    const r = resolveProjectBrain(proj, home, (p) => present.has(p))
+    expect(r).toEqual({ vaultDir: join(proj, 'vault'), planPath: '', useGuiFallback: false })
+  })
+
+  it('kein Ordner gewählt (cwd === home), kein Vault → GUI-Heimat-Fallback', () => {
+    const r = resolveProjectBrain(home, home, () => false)
+    expect(r).toEqual({ vaultDir: '', planPath: '', useGuiFallback: true })
+  })
+
+  it('gewählter Fremd-Ordner OHNE Vault → kein Projekt-Index (Probe: nur Selbst-Kern)', () => {
+    const r = resolveProjectBrain(proj, home, () => false)
+    expect(r).toEqual({ vaultDir: '', planPath: '', useGuiFallback: false })
   })
 })
 
