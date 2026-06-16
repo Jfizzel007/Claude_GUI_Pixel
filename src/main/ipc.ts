@@ -4,18 +4,16 @@ import chokidar from 'chokidar'
 import { app, dialog, ipcMain, shell } from 'electron'
 import type { BrowserWindow } from 'electron'
 import { BUILTIN_TOOLS, IPC } from '../shared/agent'
-import type { BrainLayer } from './brain'
 import {
   buildFailNote,
   buildLessonDoc,
   buildWritebackStub,
-  composeBrainContext,
   globalLessonRelPath,
   parseLessonCandidates,
-  resolveProjectBrain,
   writebackStubPath
 } from './brain'
 import type { WritebackStub } from './brain'
+import * as brainfs from './brain-fs'
 import type {
   AdviseResult,
   AgentEvent,
@@ -89,140 +87,32 @@ let current: Session | null = null
 // 1.3: Arbeitsordner — Startwert ist der Home-Ordner des Benutzers.
 let currentCwd = app.getPath('home')
 
-// G4: zentraler Selbst-Kern (app-brain/core.md) der GUI. Best-effort gelesen (mehrere Kandidaten-Pfade,
-// dev vs. paketiert), leer wenn nicht gefunden. Wird IMMER an Dashboard-Anfragen angehängt.
+// 7.25b/2: Basis-Kandidaten, in denen das GUI sein `app-brain/` + `vault/` sucht (dev: Repo-Wurzel via
+// getAppPath/__dirname; paketiert/Fallback: process.cwd()). Die eigentlichen FS-Reader leben electron-frei
+// in brain-fs.ts (dieselbe Wahrheit fürs Headless-CLI); diese Wrapper reichen nur Electron-Pfade hinein.
+function brainRoots(): string[] {
+  return [app.getAppPath(), path.join(__dirname, '..', '..'), process.cwd()]
+}
+
+// G4: zentraler Selbst-Kern (app-brain/core.md). IMMER an Dashboard-Anfragen angehängt.
 function readAppBrainCore(): string {
-  const candidates = [
-    path.join(app.getAppPath(), 'app-brain', 'core.md'),
-    path.join(__dirname, '..', '..', 'app-brain', 'core.md'),
-    path.join(process.cwd(), 'app-brain', 'core.md')
-  ]
-  for (const c of candidates) {
-    try {
-      return fs.readFileSync(c, 'utf8')
-    } catch {
-      // nächster Kandidat
-    }
-  }
-  return ''
+  return brainfs.readAppBrainCore(brainRoots())
 }
 
-// 7.7 (Index-First): Projekt-Gehirn-Index (vault/index.md) der GUI. Wie core.md best-effort über
-// Kandidatenpfade gelesen. Liefert Inhalt + Wurzel (Ordner der gefundenen index.md), damit der Agent
-// Seiten gezielt per Read öffnen kann. Leer wenn nicht gefunden.
-function readVaultIndex(): { content: string; root: string } {
-  const candidates = [
-    path.join(app.getAppPath(), 'vault'),
-    path.join(__dirname, '..', '..', 'vault'),
-    path.join(process.cwd(), 'vault')
-  ]
-  for (const root of candidates) {
-    try {
-      return { content: fs.readFileSync(path.join(root, 'index.md'), 'utf8'), root }
-    } catch {
-      // nächster Kandidat
-    }
-  }
-  return { content: '', root: '' }
-}
-
-// 7.19: Projekt-Index des GEWÄHLTEN Ordners (cwd) — cwd-eigenes Gehirn zuerst, sonst (nur ohne Ordnerwahl)
-// das GUI-eigene als Heimatbasis, sonst keiner. Liefert Inhalt + Wurzel + PLAN-Pointer. FS-IO, dünn.
-function readProjectBrain(cwd: string = getCurrentCwd()): { content: string; root: string; planPath: string } {
-  const exists = (p: string): boolean => {
-    try {
-      fs.accessSync(p)
-      return true
-    } catch {
-      return false
-    }
-  }
-  const choice = resolveProjectBrain(cwd, app.getPath('home'), exists)
-  if (choice.vaultDir) {
-    try {
-      const content = fs.readFileSync(path.join(choice.vaultDir, 'index.md'), 'utf8')
-      return { content, root: choice.vaultDir, planPath: choice.planPath }
-    } catch {
-      // index.md verschwand zwischen Prüfung und Lesen → wie ohne Vault behandeln.
-    }
-  }
-  if (choice.useGuiFallback) {
-    const gui = readVaultIndex() // GUI-eigenes Gehirn als Heimatbasis (kein Ordner gewählt)
-    return { content: gui.content, root: gui.root, planPath: '' }
-  }
-  return { content: '', root: '', planPath: '' }
-}
-
-// 7.20: globaler (projektübergreifender) Gehirn-Index = app-brain/lessons/index.md — wie core.md best-effort
-// über die App-Repo-Kandidaten gelesen, also IMMER verfügbar (unabhängig vom cwd). Leer wenn nicht vorhanden.
-function readGlobalBrainIndex(): { content: string; root: string } {
-  const candidates = [
-    path.join(app.getAppPath(), 'app-brain', 'lessons'),
-    path.join(__dirname, '..', '..', 'app-brain', 'lessons'),
-    path.join(process.cwd(), 'app-brain', 'lessons')
-  ]
-  for (const root of candidates) {
-    try {
-      return { content: fs.readFileSync(path.join(root, 'index.md'), 'utf8'), root }
-    } catch {
-      // nächster Kandidat
-    }
-  }
-  return { content: '', root: '' }
-}
-
-// 7.22: Schreibziel für globale Lessons (`merke_global`) = app-brain/lessons des GUI-Repos. Erster
-// existierender Kandidat (gleiche Logik wie readGlobalBrainIndex), sonst null → Tool wird nicht eingehängt.
+// 7.22: Schreibziel für globale Lessons (`merke_global`) = app-brain/lessons; null → Tool nicht eingehängt.
 function appBrainLessonsDir(): string | null {
-  const candidates = [
-    path.join(app.getAppPath(), 'app-brain', 'lessons'),
-    path.join(__dirname, '..', '..', 'app-brain', 'lessons'),
-    path.join(process.cwd(), 'app-brain', 'lessons')
-  ]
-  for (const c of candidates) {
-    try {
-      if (fs.existsSync(c)) return c
-    } catch {
-      // nächster Kandidat
-    }
-  }
-  return null
+  return brainfs.appBrainLessonsDir(brainRoots())
 }
 
-// 7.7/7.19/7.20: Gehirn-Kontext einer Dashboard-Anfrage = Selbst-Kern (immer) + Schichten „Index zuerst":
-// (1) GLOBAL (projektübergreifend, app-brain/lessons — immer) + (2) PROJEKT (cwd-eigenes Gehirn, 7.19).
-// Macht „Index zuerst" zum Mechanismus statt zur Prompt-Hoffnung — projektübergreifend UND projektbezogen.
-// 7.21: `cwd` parametrisiert → der Self-Steering-Reviewer kann den Gehirn-Kontext des WORKTREES bekommen
-// (Lessons-Karten), damit er den Diff gegen vergangene Fehler prüft. Default = Dashboard-cwd.
+// 7.7/7.19/7.20/7.21: Gehirn-Kontext = Selbst-Kern (immer) + GLOBAL + PROJEKT (cwd-eigenes Gehirn).
+// `cwd` parametrisiert → der Self-Steering-Reviewer bekommt den Kontext des WORKTREES (Diff gegen Fehler).
 function readBrainContext(cwd: string = getCurrentCwd()): string {
-  const layers: BrainLayer[] = []
-  const global = readGlobalBrainIndex()
-  if (global.content.trim()) {
-    layers.push({ title: 'Globales Gehirn (projektübergreifend)', index: global.content, root: global.root })
-  }
-  const pb = readProjectBrain(cwd)
-  if (pb.content.trim()) {
-    layers.push({ title: 'Projekt-Gehirn', index: pb.content, root: pb.root, planPath: pb.planPath })
-  }
-  return composeBrainContext(readAppBrainCore(), layers)
+  return brainfs.readBrainContext(cwd, app.getPath('home'), brainRoots())
 }
 
-// 7.8 (Auto-Write-back): Wurzel des EIGENEN App-Vault (<repo>/vault). Wie readVaultIndex, aber unabhängig
-// von index.md (wir wollen auch schreiben können, wenn der Index gerade fehlt). '' = kein Vault gefunden.
+// 7.8 (Auto-Write-back): Wurzel des EIGENEN App-Vault (<repo>/vault), unabhängig von index.md. '' = keiner.
 function appVaultRoot(): string {
-  const candidates = [
-    path.join(app.getAppPath(), 'vault'),
-    path.join(__dirname, '..', '..', 'vault'),
-    path.join(process.cwd(), 'vault')
-  ]
-  for (const root of candidates) {
-    try {
-      if (fs.existsSync(root)) return root
-    } catch {
-      // nächster Kandidat
-    }
-  }
-  return ''
+  return brainfs.appVaultRoot(brainRoots())
 }
 
 // 7.8: Schreibt einen kuratierbaren Stub (Self-Steering-/Trainings-Lauf) nach vault/daily/. Best-effort +
@@ -241,17 +131,9 @@ function writeBrainStub(s: Omit<WritebackStub, 'when'>): void {
   }
 }
 
-// G5: Wurzel des EIGENEN App-Repos (für Self-Steering). Kandidaten wie oben; muss package.json + .git haben.
+// G5: Wurzel des EIGENEN App-Repos (für Self-Steering); muss package.json + .git haben. '' → null.
 function appRepoRoot(): string | null {
-  const candidates = [app.getAppPath(), path.join(__dirname, '..', '..'), process.cwd()]
-  for (const c of candidates) {
-    try {
-      if (fs.existsSync(path.join(c, 'package.json')) && fs.existsSync(path.join(c, '.git'))) return c
-    } catch {
-      // nächster Kandidat
-    }
-  }
-  return null
+  return brainfs.appRepoRoot(brainRoots())
 }
 
 // 7.23: Ziel-Repo eines Self-Steering-Laufs = das Git-Repo des GEWÄHLTEN Ordners (cwd); liegt der cwd in
