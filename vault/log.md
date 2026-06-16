@@ -2,6 +2,14 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-16 — Phase 4 Block B: 7.24 Eval-Suite für die GUI (Selbstschutz)
+- **7.24:** die 7.18-UI-Eval als **opt-in Gate-Schritt** — `deriveGateSteps` hängt nach `build` ein
+  `gate:eval`-Skript an (falls vorhanden); GUI: `gate:eval` = `node scripts/ui-verify.mjs`. Fremd-Projekte ohne
+  überspringen. Eval-Suite 4→**10 Invarianten**. Ein Self-Steering-Lauf, der eine UI-Invariante bricht, wird
+  jetzt abgelehnt (ui-verify exit 1 → Gate rot → main unberührt). Gate grün (**348**) · test:ui/gate:eval 10/10.
+  Reviewer **VERDICT PASS** (Live-Probe: Fake-Tab → rot; opt-in, nach build, isoliert, kein Regress).
+  [[lessons/eval-suite-als-gate-schritt]]
+
 ## 2026-06-16 — Phase 4 Block B: 7.23 Self-Steering auf Fremd-Projekte (Killer-Kombi)
 - **7.23:** Self-Steering generalisiert vom GUI-Repo auf **jedes gewählte Projekt** (`targetRepo()` = Git-Toplevel
   des cwd, sonst GUI-Fallback; in `selfSteer.repo` eingefroren). **Basis-Branch** nicht mehr hart `main`

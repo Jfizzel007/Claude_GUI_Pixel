@@ -578,6 +578,15 @@ describe('deriveGateSteps (7.23 — Gate aus package.json)', () => {
   it('verify + build → beide Schritte', () => {
     expect(deriveGateSteps('{"scripts":{"verify":"x","build":"y"}}')).toEqual([['run', 'verify'], ['run', 'build']])
   })
+  it('7.24: gate:eval kommt NACH build (Eval-Suite läuft auf dem Build)', () => {
+    expect(deriveGateSteps('{"scripts":{"verify":"x","build":"y","gate:eval":"z"}}')).toEqual([
+      ['run', 'verify'],
+      ['run', 'build'],
+      ['run', 'gate:eval']
+    ])
+    // gate:eval allein (ohne verify/build) ist auch erlaubt
+    expect(deriveGateSteps('{"scripts":{"gate:eval":"z"}}')).toEqual([['run', 'gate:eval']])
+  })
   it('nur verify / nur build', () => {
     expect(deriveGateSteps('{"scripts":{"verify":"x"}}')).toEqual([['run', 'verify']])
     expect(deriveGateSteps('{"scripts":{"build":"y"}}')).toEqual([['run', 'build']])

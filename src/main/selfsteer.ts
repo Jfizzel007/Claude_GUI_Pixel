@@ -307,9 +307,10 @@ export function currentBranch(repo: string): string {
 }
 
 /**
- * 7.23: Gate-Schritte aus dem `package.json` des Ziel-Projekts ableiten — `verify` (falls vorhanden),
- * dann `build` (falls vorhanden). Kein Skript → []. So funktioniert das Gate auch für Fremd-Projekte
- * (statt hart `npm run verify`/`build`). Rein/testbar.
+ * 7.23/7.24: Gate-Schritte aus dem `package.json` des Ziel-Projekts ableiten — `verify` (falls vorhanden),
+ * dann `build` (falls vorhanden), dann **`gate:eval`** (falls vorhanden, 7.24: zusätzliche Eval-Suite, z. B.
+ * headless-UI-Checks, die NACH dem Build laufen). Kein Skript → []. So funktioniert das Gate auch für
+ * Fremd-Projekte (statt hart `npm run verify`/`build`); jedes Projekt kann per `gate:eval` Extra-Checks opt-in. Rein/testbar.
  */
 export function deriveGateSteps(pkgJsonText: string): string[][] {
   let scripts: Record<string, unknown> = {}
@@ -319,9 +320,11 @@ export function deriveGateSteps(pkgJsonText: string): string[][] {
   } catch {
     return []
   }
+  const has = (name: string): boolean => typeof scripts[name] === 'string' && (scripts[name] as string).trim() !== ''
   const steps: string[][] = []
-  if (typeof scripts.verify === 'string' && scripts.verify.trim()) steps.push(['run', 'verify'])
-  if (typeof scripts.build === 'string' && scripts.build.trim()) steps.push(['run', 'build'])
+  if (has('verify')) steps.push(['run', 'verify'])
+  if (has('build')) steps.push(['run', 'build'])
+  if (has('gate:eval')) steps.push(['run', 'gate:eval']) // 7.24: läuft NACH build (braucht out/)
   return steps
 }
 

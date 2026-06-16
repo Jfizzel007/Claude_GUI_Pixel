@@ -434,12 +434,21 @@ Ziel: die zwei offenen Lern-Schleifen schließen, die das System sonst still ver
   end-to-end gegen echtes Git/npm getestet; Abnahme an `c:\tmp\selfsteer-sandbox` nach App-Neustart.
   *Mini-Backlog:* Fremd-Repo im detached-HEAD-Zustand → unklare Fehlermeldung (Basis bleibt aber sauber).
   [[lessons/self-steering-fremd-projekte]]
-- [ ] 7.24 **Eval-Suite für die GUI selbst** (Selbstschutz beim Selbstumbau) — eine wachsende Sammlung „die App
+- [x] 7.24 **Eval-Suite für die GUI selbst** (Selbstschutz beim Selbstumbau) — eine wachsende Sammlung „die App
   muss X können"-Checks auf der 7.18-Basis (`data-verify` + headless Playwright), die **jeder Self-Steering-Lauf
   grün halten muss** (zusätzlich zu verify+build). *Gate:* die Eval-Suite läuft als Teil des Self-Steering-Gates;
   ein Lauf, der eine UI-Invariante bricht, wird abgelehnt. *Probe:* absichtlich gebrochene Invariante → Lauf
   rot, `main` unberührt. *Modell:* Opus (Test-Infrastruktur). **Wozu:** Unterschied zwischen „kann sich ändern"
-  und „ändert sich *sicher*" — die App bewacht ihre eigene Qualität, während sie sich umbaut.
+  und „ändert sich *sicher*" — die App bewacht ihre eigene Qualität, während sie sich umbaut. —
+  **ERLEDIGT 2026-06-16:** als **opt-in Gate-Schritt** verdrahtet — `deriveGateSteps` (7.23) hängt nach `build`
+  ein `gate:eval`-Skript an (falls im Projekt vorhanden); die GUI definiert `gate:eval` = `node scripts/ui-verify.mjs`
+  (kein Doppel-Build — der Gate-Build erzeugt `out/`). Fremd-Projekte ohne `gate:eval` überspringen ihn. Eval-Suite
+  von 4 auf **10 Invarianten** gewachsen (Ziel-Repo-Badge, Shell-Navigation aller Haupt-Tabs, Chat nach Nav).
+  Kette bei Bruch: ui-verify exit 1 → `gate:eval` exit≠0 → `runGate {ok:false}` → Gate rot → Schritt nicht
+  angewandt → `main` unberührt. *Gate:* `npm run verify` grün (**348**, +`deriveGateSteps`-gate:eval-Test) ·
+  `npm run test:ui`/`gate:eval` grün (10/10). **Adversarialer Reviewer: VERDICT PASS** — inkl. **Live-Probe**
+  (eingeschleuster Fake-Tab → Lauf rot, exit 1 = Ehrlichkeit bewiesen); opt-in korrekt, Reihenfolge nach build,
+  isolierte Electron-Instanz, kein Regress (gate:eval NICHT in `verify`). [[lessons/eval-suite-als-gate-schritt]]
 - [ ] 7.25 **Vorschlags-Modus (advisory) + geplante Läufe** — (a) der Decider als **Berater**: liest
   PLAN/Gehirn/git-Status und schlägt *dir* den nächsten Schritt vor (keine autonome Ausführung); (b) optional
   ein autonomer Lauf per `/schedule` (Nachtlauf) — verantwortbar, *weil* Rollback + Audit (7.16/7.17) da sind.

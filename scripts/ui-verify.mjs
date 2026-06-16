@@ -49,6 +49,23 @@ try {
     'Self-Steering startet in Phase "idle"',
     (await page.getAttribute('[data-verify="selfsteer"]', 'data-verify-phase')) === 'idle'
   )
+
+  // Invariante 5 (7.23): Self-Steering zeigt eine Ziel-Repo-Anzeige (Projekt vs. GUI).
+  check('Self-Steering zeigt das Ziel-Repo', (await page.locator('.selfsteer__target').count()) > 0)
+
+  // Invariante 6 (7.24): die Shell-Navigation funktioniert für jeden Haupt-Tab (kein Crash, Tab schaltet um).
+  for (const tab of ['gehirn', 'werkzeuge', 'todos', 'dashboard']) {
+    await page.click(`[data-verify="tab-${tab}"]`)
+    await page.waitForFunction(
+      (t) => document.querySelector('[data-verify="main"]')?.getAttribute('data-verify-tab') === t,
+      tab,
+      { timeout: 10000 }
+    ).catch(() => {})
+    check(`Navigation zu Tab "${tab}"`, (await page.getAttribute('[data-verify="main"]', 'data-verify-tab')) === tab)
+  }
+
+  // Invariante 7: der Chat (Dashboard) ist nach der Navigation wieder sichtbar/gemountet.
+  check('Chat nach Navigation vorhanden', (await page.locator('[data-verify="chat"]').count()) > 0)
 } finally {
   await app.close()
   try {
