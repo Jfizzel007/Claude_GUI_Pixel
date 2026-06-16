@@ -37,6 +37,7 @@ import type {
   SelfSteerHistoryEntry,
   SelfSteerStartResult,
   SelfSteerStepRecord,
+  SelfSteerTarget,
   SendOptions,
   SendResult,
   ToolInfo,
@@ -251,6 +252,13 @@ function appRepoRoot(): string | null {
   return null
 }
 
+// 7.23: Ziel-Repo eines Self-Steering-Laufs = das Git-Repo des GEWÄHLTEN Ordners (cwd); liegt der cwd in
+// keinem Git-Repo, Fallback auf das GUI-Repo (= bisheriges Selbst-Steering). So baut die GUI jedes Projekt um,
+// auf das man sie richtet. Das Repo wird bei Start in selfSteer.repo eingefroren → alle Folge-Schritte ziehen es.
+function targetRepo(): string | null {
+  return selfsteer.repoToplevel(getCurrentCwd()) ?? appRepoRoot()
+}
+
 // G5: aktiver Self-Steering-Lauf (ein Worktree zur Zeit). null = keiner. Hält die Lauf-DATEN.
 let selfSteer: {
   repo: string
@@ -262,6 +270,8 @@ let selfSteer: {
   steps?: number // G5.4: Anzahl Schritte, wenn dieser Lauf ein Mehrschritt-Loop war
   perStep?: SelfSteerStepRecord[] // 7.17 Audit: Schritt-für-Schritt-Ergebnis (Mehrschritt-Loop)
   stoppedReason?: string // 7.17 Audit: warum der Lauf endete
+  baseBranch?: string // 7.23: Basis-Branch des Ziel-Repos (main/master/…) für Diff/Merge
+  gated?: boolean // 7.23: lief ein echtes Gate (verify/build)? false → kein Auto-Apply
 } | null = null
 
 // 7.15: expliziter Zustandsautomat des Self-Steering-LEBENSZYKLUS — getrennt von den Lauf-Daten oben.
@@ -757,13 +767,15 @@ export function registerAgentIpc(window: BrowserWindow): void {
   ipcMain.handle(IPC.selfsteerStart, async (_event, task: unknown): Promise<SelfSteerStartResult> => {
     if (typeof task !== 'string' || task.trim() === '') return { status: 'error', message: 'Leere Aufgabe.' }
     if (current) return { status: 'busy' }
-    const repo = appRepoRoot()
-    if (!repo) return { status: 'norepo', message: 'App-Repo (mit .git) nicht gefunden.' }
+    const repo = targetRepo() // 7.23: gewähltes Projekt (cwd) bzw. GUI-Fallback
+    if (!repo) return { status: 'norepo', message: 'Kein Git-Repo gefunden (Ordner mit .git wählen).' }
     if (!selfsteer.isClean(repo)) {
       return { status: 'dirty', message: 'Der Live-Ordner hat uncommittete Änderungen — erst committen/stashen.' }
     }
     // 7.15: nur aus idle starten — ein wartender Lauf (awaiting) darf nicht überschrieben werden (Worktree-Leak).
     if (!steerDispatch({ type: 'begin' })) return { status: 'busy' }
+    const guiRepo = appRepoRoot() ?? repo // 7.23: Self-Steering-Agenten kommen IMMER aus dem GUI-Repo
+    const baseBranch = selfsteer.currentBranch(repo)
     const id = Date.now().toString(36).slice(-6)
     let wt: { dir: string; branch: string }
     try {
@@ -772,9 +784,9 @@ export function registerAgentIpc(window: BrowserWindow): void {
       steerDispatch({ type: 'reset' })
       return { status: 'error', message: e instanceof Error ? e.message : String(e) }
     }
-    selfSteer = { repo, dir: wt.dir, branch: wt.branch, task }
+    selfSteer = { repo, dir: wt.dir, branch: wt.branch, task, baseBranch }
 
-    const builder = loadAgentDefinition(app.getPath('home'), repo, 'builder')
+    const builder = loadAgentDefinition(app.getPath('home'), guiRepo, 'builder')
     const preamble =
       'Du arbeitest im SELF-STEERING-Modus an deinem EIGENEN Code (Git-Worktree, cwd). Mach NUR die ' +
       'folgende Aufgabe — chirurgisch + minimal, im Stil der Codebase. Lies bei Bedarf ' +
@@ -825,9 +837,9 @@ export function registerAgentIpc(window: BrowserWindow): void {
   ipcMain.handle(IPC.selfsteerPlan, async (_event, goal: unknown): Promise<PlanResult> => {
     if (typeof goal !== 'string' || goal.trim() === '') return { steps: [] }
     if (current) return { steps: [] }
-    const repo = appRepoRoot()
+    const repo = targetRepo() // 7.23: Planner liest das ZIEL-Projekt (cwd) — read-only
     if (!repo) return { steps: [] }
-    const planner = loadAgentDefinition(app.getPath('home'), repo, 'planner')
+    const planner = loadAgentDefinition(app.getPath('home'), appRepoRoot() ?? repo, 'planner')
     const prompt =
       'Zerlege das folgende ZIEL für die Selbst-Verbesserung dieser App in eine kurze Folge KONKRETER, ' +
       'EINZELN umsetzbarer + verifizierbarer Schritte. Lies bei Bedarf `app-brain/` + `CLAUDE.md`/`PLAN.md`, ' +
@@ -865,7 +877,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
     async (_event, goal: unknown, rawSteps: unknown): Promise<LoopResult> => {
       if (typeof goal !== 'string' || goal.trim() === '') return { status: 'error', reason: 'Leeres Ziel.' }
       if (current) return { status: 'busy' }
-      const repo = appRepoRoot()
+      const repo = targetRepo() // 7.23: gewähltes Projekt (cwd) bzw. GUI-Fallback
       if (!repo) return { status: 'norepo' }
       if (!selfsteer.isClean(repo)) {
         return { status: 'dirty', reason: 'Der Live-Ordner hat uncommittete Änderungen — erst committen/stashen.' }
@@ -875,6 +887,8 @@ export function registerAgentIpc(window: BrowserWindow): void {
       // 7.15: nur aus idle starten — wartenden Lauf nicht überschreiben.
       if (!steerDispatch({ type: 'begin' })) return { status: 'busy' }
 
+      const guiRepo = appRepoRoot() ?? repo // 7.23: Agenten aus dem GUI-Repo
+      const baseBranch = selfsteer.currentBranch(repo)
       const id = Date.now().toString(36).slice(-6)
       let wt: { dir: string; branch: string }
       try {
@@ -883,11 +897,11 @@ export function registerAgentIpc(window: BrowserWindow): void {
         steerDispatch({ type: 'reset' })
         return { status: 'error', reason: e instanceof Error ? e.message : String(e) }
       }
-      selfSteer = { repo, dir: wt.dir, branch: wt.branch, task: goal, steps: 0 }
+      selfSteer = { repo, dir: wt.dir, branch: wt.branch, task: goal, steps: 0, baseBranch }
 
       const session: Session = { abort: new AbortController(), stopped: false }
-      const builder = loadAgentDefinition(app.getPath('home'), repo, 'builder')
-      const reviewer = loadAgentDefinition(app.getPath('home'), repo, 'reviewer')
+      const builder = loadAgentDefinition(app.getPath('home'), guiRepo, 'builder')
+      const reviewer = loadAgentDefinition(app.getPath('home'), guiRepo, 'reviewer')
       const total = steps.length
       let completed = 0
       let lastGoodRef = selfsteer.revParseHead(wt.dir) // = main-Stand auf dem Branch
@@ -947,7 +961,10 @@ export function registerAgentIpc(window: BrowserWindow): void {
             stepEv(stepNo, 'gating')
             const gate = await selfsteer.runGate(wt.dir, (text) => sendSelfSteer({ kind: 'gate', text }))
             gateOk = gate.ok
-            if (selfSteer) selfSteer.gateOk = gate.ok
+            if (selfSteer) {
+              selfSteer.gateOk = gate.ok
+              selfSteer.gated = gate.gated // 7.23: kein echtes Gate → später kein Auto-Apply
+            }
             if (gate.ok) {
               // ── Reviewer (nur den Schritt-Diff) ──
               stepEv(stepNo, 'reviewing')
@@ -1029,13 +1046,15 @@ export function registerAgentIpc(window: BrowserWindow): void {
   ipcMain.handle(IPC.selfsteerStartAgentic, async (_event, goal: unknown): Promise<LoopResult> => {
     if (typeof goal !== 'string' || goal.trim() === '') return { status: 'error', reason: 'Leeres Ziel.' }
     if (current) return { status: 'busy' }
-    const repo = appRepoRoot()
+    const repo = targetRepo() // 7.23: gewähltes Projekt (cwd) bzw. GUI-Fallback
     if (!repo) return { status: 'norepo' }
     if (!selfsteer.isClean(repo)) {
       return { status: 'dirty', reason: 'Der Live-Ordner hat uncommittete Änderungen — erst committen/stashen.' }
     }
     // 7.15: nur aus idle starten — wartenden Lauf nicht überschreiben.
     if (!steerDispatch({ type: 'begin' })) return { status: 'busy' }
+    const guiRepo = appRepoRoot() ?? repo // 7.23: Agenten aus dem GUI-Repo
+    const baseBranch = selfsteer.currentBranch(repo)
     const id = Date.now().toString(36).slice(-6)
     let wt: { dir: string; branch: string }
     try {
@@ -1044,13 +1063,13 @@ export function registerAgentIpc(window: BrowserWindow): void {
       steerDispatch({ type: 'reset' })
       return { status: 'error', reason: e instanceof Error ? e.message : String(e) }
     }
-    selfSteer = { repo, dir: wt.dir, branch: wt.branch, task: goal, steps: 0 }
+    selfSteer = { repo, dir: wt.dir, branch: wt.branch, task: goal, steps: 0, baseBranch }
 
     // session früh deklarieren (runReviewer-Closure nutzt es); current=session aber erst vor try setzen.
     const session: Session = { abort: new AbortController(), stopped: false }
-    const builder = loadAgentDefinition(app.getPath('home'), repo, 'builder')
-    const reviewer = loadAgentDefinition(app.getPath('home'), repo, 'reviewer')
-    const decider = loadAgentDefinition(app.getPath('home'), repo, 'decider')
+    const builder = loadAgentDefinition(app.getPath('home'), guiRepo, 'builder')
+    const reviewer = loadAgentDefinition(app.getPath('home'), guiRepo, 'reviewer')
+    const decider = loadAgentDefinition(app.getPath('home'), guiRepo, 'decider')
     const MAX_STEPS = 8
     const MAX_CORRECTIONS = 1
     const core = readAppBrainCore()
@@ -1106,7 +1125,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
           '\n\nBEREITS ERLEDIGT (verifiziert):\n' +
           doneList +
           '\n\nBISHERIGER DIFF (main..branch):\n' +
-          (selfsteer.getDiff(repo, wt.branch) || '(leer)') +
+          (selfsteer.getDiff(repo, wt.branch, baseBranch) || '(leer)') +
           '\n\nEntscheide den EINEN nächsten konkreten, einzeln umsetzbaren Schritt Richtung Ziel — ODER gib ' +
           'exakt `DONE` aus, wenn das Ziel vollständig erfüllt ist. Gib NUR EINE Zeile aus: entweder `DONE` ' +
           'oder den nächsten Schritt als kurze Anweisung. Wiederhole keinen erledigten Schritt.'
@@ -1186,7 +1205,10 @@ export function registerAgentIpc(window: BrowserWindow): void {
               sendSelfSteer({ kind: 'gate', text })
             })
             gateOk = gate.ok
-            if (selfSteer) selfSteer.gateOk = gate.ok
+            if (selfSteer) {
+              selfSteer.gateOk = gate.ok
+              selfSteer.gated = gate.gated // 7.23: kein echtes Gate → kein Auto-Apply
+            }
             if (gate.ok) {
               // ── Reviewer (Schritt-Netto-Diff seit stepBase) ──
               emit('reviewing', undefined, attempt)
@@ -1263,7 +1285,10 @@ export function registerAgentIpc(window: BrowserWindow): void {
     if (!selfSteer || !steerDispatch({ type: 'subBegin' })) return { ok: false }
     try {
       const res = await selfsteer.runGate(selfSteer.dir, (text) => sendSelfSteer({ kind: 'gate', text }))
-      if (selfSteer) selfSteer.gateOk = res.ok // für Verlauf-Outcome (gatefail vs. discarded)
+      if (selfSteer) {
+        selfSteer.gateOk = res.ok // für Verlauf-Outcome (gatefail vs. discarded)
+        selfSteer.gated = res.gated // 7.23: kein echtes Gate → kein Auto-Apply
+      }
       return res
     } finally {
       steerDispatch({ type: 'settle', hasPending: true }) // running → awaiting (Lauf bleibt zur Entscheidung)
@@ -1275,7 +1300,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
     // current zuerst prüfen (sonst würde current=session unten eine laufende Chat-Session überschreiben).
     if (!selfSteer || current) return { verdict: 'unknown' }
     const ss = selfSteer
-    const diff = selfsteer.getDiff(ss.repo, ss.branch)
+    const diff = selfsteer.getDiff(ss.repo, ss.branch, ss.baseBranch)
     if (diff.trim() === '') return { verdict: 'unknown' }
     // 7.15: Review ist ein Sub-Schritt — nur aus awaiting; awaiting→running sperrt parallelen Apply/Gate.
     if (!steerDispatch({ type: 'subBegin' })) return { verdict: 'unknown' }
@@ -1320,19 +1345,23 @@ export function registerAgentIpc(window: BrowserWindow): void {
   })
 
   ipcMain.handle(IPC.selfsteerDiff, (): string =>
-    selfSteer ? selfsteer.getDiff(selfSteer.repo, selfSteer.branch) : ''
+    selfSteer ? selfsteer.getDiff(selfSteer.repo, selfSteer.branch, selfSteer.baseBranch) : ''
   )
 
   ipcMain.handle(IPC.selfsteerApply, (_event, auto: unknown, force: unknown): ApplyResultMsg => {
     // 7.15: nur im Zustand awaiting anwendbar — nicht während ein Lauf/Sub-Schritt (running) läuft.
     if (!selfSteer || steerPhase !== 'awaiting') return { status: 'error', message: 'Kein aktiver Lauf.' }
     const ss = selfSteer
-    const diff = selfsteer.getDiff(ss.repo, ss.branch)
+    const diff = selfsteer.getDiff(ss.repo, ss.branch, ss.baseBranch)
     // Secrets (.env*/.mcp.json) werden NIE angewandt — weder automatisch noch manuell, nicht erzwingbar.
     if (selfsteer.touchesSecrets(diff)) {
       return { status: 'blocked', reason: 'Diff berührt Secrets (.env*/.mcp.json) — niemals anwendbar.' }
     }
     if (auto === true) {
+      // 7.23: ohne echtes Gate (kein verify/build im Ziel-Projekt) NIE automatisch anwenden — nur manuell.
+      if (ss.gated === false) {
+        return { status: 'blocked', reason: 'Kein automatisches Gate im Ziel-Projekt — nur manueller Apply.' }
+      }
       // G5.3: Auto-Anwenden nur bei Reviewer-PASS und ohne Schutzpfade (Main erzwingt es, nicht nur die UI).
       if (ss.verdict !== 'pass') return { status: 'blocked', reason: 'Reviewer nicht PASS' }
       if (selfsteer.touchesProtectedPaths(diff)) {
@@ -1353,7 +1382,8 @@ export function registerAgentIpc(window: BrowserWindow): void {
       ss.repo,
       ss.branch,
       ss.dir,
-      `self-steer: ${ss.task.slice(0, 72)}`
+      `self-steer: ${ss.task.slice(0, 72)}`,
+      ss.baseBranch // 7.23: Basis-Branch des Ziel-Repos (main/master/…)
     )
     if (!res.merged) {
       steerDispatch({ type: 'finishApply', ok: false }) // Merge fehlgeschlagen → zurück zu awaiting, Lauf bleibt
@@ -1366,6 +1396,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
       auto: auto === true,
       steps: ss.steps,
       ts: Date.now(),
+      repo: ss.repo, // 7.23: Ziel-Repo → „Rückgängig" am richtigen Repo
       mergeSha: res.mergeSha, // 7.16: für „Rückgängig"
       preMergeSha: res.preMergeSha,
       pushed: res.pushed, // 7.17 Audit
@@ -1384,7 +1415,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
     // 7.15: nur einen wartenden Lauf (awaiting) verwerfen — während running räumt der Loop selbst auf.
     if (selfSteer && steerPhase === 'awaiting') {
       const ss = selfSteer
-      const diff = selfsteer.getDiff(ss.repo, ss.branch) // 7.17 Audit: VOR dem Verwerfen (Worktree geht weg)
+      const diff = selfsteer.getDiff(ss.repo, ss.branch, ss.baseBranch) // 7.17 Audit: VOR dem Verwerfen (Worktree geht weg)
       selfsteer.discard(ss.repo, ss.dir, ss.branch)
       selfsteer.appendHistory(selfSteerHistoryFile, {
         task: ss.task,
@@ -1412,17 +1443,26 @@ export function registerAgentIpc(window: BrowserWindow): void {
   // sauber ist und der Merge die Spitze von main ist (sonst nicht konfliktfrei → abgelehnt).
   ipcMain.handle(IPC.selfsteerUndo, (): UndoResult => {
     if (current || steerPhase !== 'idle') return { status: 'busy' } // kein Revert während eines Laufs
-    const repo = appRepoRoot()
-    if (!repo) return { status: 'norepo' }
     const hist = selfsteer.readHistory(selfSteerHistoryFile)
     const entry = hist.find((h) => h.outcome === 'applied' && !h.reverted && !!h.mergeSha)
     if (!entry || !entry.mergeSha) return { status: 'none' }
+    // 7.23: am RICHTIGEN Repo reverten (Fremd-Projekt vs. GUI). Alt-Einträge ohne `repo` → GUI-Fallback.
+    const repo = entry.repo ?? appRepoRoot()
+    if (!repo) return { status: 'norepo' }
     if (!selfsteer.canRevert(entry, selfsteer.revParseHead(repo))) return { status: 'stale' }
     if (!selfsteer.isClean(repo)) return { status: 'dirty' }
     const r = selfsteer.revertMerge(repo, entry.mergeSha)
     if (!r.ok) return { status: 'error', message: r.err }
     selfsteer.markReverted(selfSteerHistoryFile, entry.ts)
     return { status: 'reverted', pushed: r.pushed }
+  })
+
+  // 7.23: welches Repo ist Ziel des nächsten Self-Steering-Laufs (gewähltes Projekt vs. GUI selbst)?
+  ipcMain.handle(IPC.selfsteerTarget, (): SelfSteerTarget => {
+    const repo = targetRepo()
+    if (!repo) return { name: '', path: '', isGui: false }
+    const gui = appRepoRoot()
+    return { name: path.basename(repo), path: repo, isGui: gui !== null && repo === gui }
   })
 
   ipcMain.handle(IPC.selfsteerHistory, (): SelfSteerHistoryEntry[] =>

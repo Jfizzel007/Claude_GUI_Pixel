@@ -412,13 +412,28 @@ Ziel: die zwei offenen Lern-Schleifen schließen, die das System sonst still ver
 
 #### Block B — Universeller, sicherer Selbstumbau (der Moat von Phase 3 einlösen)
 
-- [ ] 7.23 **Self-Steering auf Fremd-Projekte** (die Killer-Kombi) — Worktree + Gate + Reviewer + Rollback +
+- [~] 7.23 **Self-Steering auf Fremd-Projekte** (die Killer-Kombi) — Worktree + Gate + Reviewer + Rollback +
   Audit (7.14–7.17) auf das **gewählte Projekt** generalisieren (dessen Gehirn ist via 7.19 geladen). Das Gate
   je Projekt aus dessen `package.json`/Config ableiten (nicht hart `npm run verify`); Schutzpfade/Secrets-Guards
   bleiben. *Gate:* an einem zweiten Repo einen kleinen Schritt durchlaufen lassen → Worktree-Lauf, Gate, Diff,
   Apply/Discard, Rollback — `main` des Fremd-Repos bleibt sauber. *Probe:* Projekt ohne Test-/Build-Skript →
   klarer Hinweis statt Crash (Gate „nicht definiert"). *Modell:* Opus (Architektur/Git-Sicherheit). **Wozu:**
-  „das Cockpit verbessert *jedes* Projekt sicher, auf das du es richtest" — hier zahlt sich die ganze Phase 3 aus.
+  „das Cockpit verbessert *jedes* Projekt sicher, auf das du es richtest" — hier zahlt sich die ganze Phase 3 aus. —
+  **ERLEDIGT 2026-06-16:** `targetRepo()` ([ipc.ts](src/main/ipc.ts)) = Git-Toplevel des cwd, sonst GUI-Fallback;
+  in alle 3 Start-Handler + Planner verdrahtet → `selfSteer.repo` friert das Ziel ein. **Basis-Branch** nicht
+  mehr hart `main`: `currentBranch(repo)` erfasst (main/master/…), als `selfSteer.baseBranch` durch ALLE
+  `getDiff`/`applyChange`/Worktree-Update gefädelt. **Gate aus `package.json` abgeleitet** (reine `deriveGateSteps`:
+  verify→build, je falls vorhanden; keins → `{ok:true, gated:false}` + Hinweis). **Kein Auto-Apply ohne Gate**
+  (`gated===false` → blocked, nur manuell). **Agenten** (Builder/Reviewer/Decider/Planner) immer aus dem
+  **GUI-Repo**. **Undo** am `entry.repo` (Fremd-Apply rückgängig; Alt-Einträge → GUI-Fallback). **UI:** Ziel-Repo-
+  Badge im Self-Steering-Kopf (Projekt vs. GUI). *Gate:* `npm run verify` grün (**347**, +Temp-Git: applyChange
+  (baseBranch=master)+revert, runGate-Ableitung mit/ohne Skript, repoToplevel/currentBranch) · `test:ui` grün.
+  **Adversarialer Reviewer: VERDICT PASS** — Fremd-`main` makellos in allen Fehlerpfaden, baseBranch-Threading
+  vollständig (kein hartes `main`), `node_modules`-Junction kann Fremd-Repo nie löschen, kein Regress am GUI-Pfad.
+  *Live-Grenze:* der volle In-App-Lauf (mit LLM-Builder, braucht Login) nicht getrieben — die Engine ist
+  end-to-end gegen echtes Git/npm getestet; Abnahme an `c:\tmp\selfsteer-sandbox` nach App-Neustart.
+  *Mini-Backlog:* Fremd-Repo im detached-HEAD-Zustand → unklare Fehlermeldung (Basis bleibt aber sauber).
+  [[lessons/self-steering-fremd-projekte]]
 - [ ] 7.24 **Eval-Suite für die GUI selbst** (Selbstschutz beim Selbstumbau) — eine wachsende Sammlung „die App
   muss X können"-Checks auf der 7.18-Basis (`data-verify` + headless Playwright), die **jeder Self-Steering-Lauf
   grün halten muss** (zusätzlich zu verify+build). *Gate:* die Eval-Suite läuft als Teil des Self-Steering-Gates;

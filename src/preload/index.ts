@@ -22,6 +22,7 @@ import type {
   SelfSteerEvent,
   SelfSteerHistoryEntry,
   SelfSteerStartResult,
+  SelfSteerTarget,
   SendOptions,
   SendResult,
   TodoItem,
@@ -178,6 +179,7 @@ const api: ExposedApi = {
       ipcRenderer.invoke(IPC.selfsteerApply, auto, force),
     discard: (): Promise<void> => ipcRenderer.invoke(IPC.selfsteerDiscard),
     undo: (): Promise<UndoResult> => ipcRenderer.invoke(IPC.selfsteerUndo),
+    target: (): Promise<SelfSteerTarget> => ipcRenderer.invoke(IPC.selfsteerTarget),
     restart: (): Promise<void> => ipcRenderer.invoke(IPC.selfsteerRestart),
     history: (): Promise<SelfSteerHistoryEntry[]> => ipcRenderer.invoke(IPC.selfsteerHistory),
     onEvent: (callback: (e: SelfSteerEvent) => void): (() => void) => {

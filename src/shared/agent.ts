@@ -388,6 +388,14 @@ export type SelfSteerStartResult =
 /** Ergebnis des Gates (verify + build im Worktree). */
 export interface GateResult {
   ok: boolean
+  gated?: boolean // 7.23: false = kein verify/build-Skript im Ziel-Repo → kein automatisches Gate gelaufen
+}
+
+/** 7.23: Ziel-Repo eines Self-Steering-Laufs (das gewählte Projekt bzw. die GUI selbst). */
+export interface SelfSteerTarget {
+  name: string // Basisname des Repos (Anzeige)
+  path: string // absoluter Pfad ('' = kein Git-Repo gefunden)
+  isGui: boolean // true = die GUI baut sich selbst um; false = Fremd-Projekt
 }
 
 /** Ergebnis von `selfsteer.apply` (Merge → main + Push). `blocked` = Leitplanke gegriffen. */
@@ -453,6 +461,7 @@ export interface SelfSteerHistoryEntry {
   mergeSha?: string
   preMergeSha?: string
   reverted?: boolean // 7.16: dieser Apply wurde per Revert rückgängig gemacht
+  repo?: string // 7.23: Ziel-Repo des Laufs (für „Rückgängig" am richtigen Repo; fehlt = GUI-Repo, alt)
   // 7.17 Audit-Trail (aufklappbar in der UI):
   pushed?: boolean // nach dem Merge erfolgreich gepusht? (nur 'applied')
   stoppedReason?: string // warum der Lauf endete (z. B. „Schritt 3: Gate rot.")
@@ -482,6 +491,7 @@ export interface SelfSteerApi {
   apply: (auto?: boolean, force?: boolean) => Promise<ApplyResultMsg> // merge → main + push (auto: G5.3-Guards; force: Schutzpfad-Bestätigung beim manuellen Apply)
   discard: () => Promise<void> // Worktree + Branch verwerfen (main makellos)
   undo: () => Promise<UndoResult> // 7.16: den jüngsten Apply per git revert zurücknehmen
+  target: () => Promise<SelfSteerTarget> // 7.23: welches Repo ist Ziel (gewähltes Projekt vs. GUI selbst)
   restart: () => Promise<void> // app.relaunch()
   history: () => Promise<SelfSteerHistoryEntry[]> // G5.2: Verlauf der Selbst-Änderungen
   onEvent: (cb: (e: SelfSteerEvent) => void) => () => void
@@ -585,6 +595,7 @@ export const IPC = {
   selfsteerApply: 'selfsteer:apply',
   selfsteerDiscard: 'selfsteer:discard',
   selfsteerUndo: 'selfsteer:undo',
+  selfsteerTarget: 'selfsteer:target',
   selfsteerRestart: 'selfsteer:restart',
   selfsteerHistory: 'selfsteer:history',
   selfsteerEvent: 'selfsteer:event'

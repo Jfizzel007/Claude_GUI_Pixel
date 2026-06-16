@@ -291,6 +291,40 @@ export function isClean(repo: string): boolean {
   return r.ok && r.out.trim() === ''
 }
 
+/** 7.23: Git-Wurzel (toplevel) eines Ordners — oder null, wenn er in keinem Git-Repo liegt. */
+export function repoToplevel(cwd: string): string | null {
+  const r = git(cwd, ['rev-parse', '--show-toplevel'])
+  if (!r.ok) return null
+  const top = r.out.trim()
+  return top ? top.split('/').join(path.sep) : null
+}
+
+/** 7.23: aktueller Branch eines Repos (z. B. `main`/`master`) — Basis für Diff/Merge. Fallback `main`. */
+export function currentBranch(repo: string): string {
+  const r = git(repo, ['rev-parse', '--abbrev-ref', 'HEAD'])
+  const b = r.out.trim()
+  return r.ok && b && b !== 'HEAD' ? b : 'main'
+}
+
+/**
+ * 7.23: Gate-Schritte aus dem `package.json` des Ziel-Projekts ableiten — `verify` (falls vorhanden),
+ * dann `build` (falls vorhanden). Kein Skript → []. So funktioniert das Gate auch für Fremd-Projekte
+ * (statt hart `npm run verify`/`build`). Rein/testbar.
+ */
+export function deriveGateSteps(pkgJsonText: string): string[][] {
+  let scripts: Record<string, unknown> = {}
+  try {
+    const o = JSON.parse(pkgJsonText)
+    if (o && typeof o === 'object' && o.scripts && typeof o.scripts === 'object') scripts = o.scripts
+  } catch {
+    return []
+  }
+  const steps: string[][] = []
+  if (typeof scripts.verify === 'string' && scripts.verify.trim()) steps.push(['run', 'verify'])
+  if (typeof scripts.build === 'string' && scripts.build.trim()) steps.push(['run', 'build'])
+  return steps
+}
+
 export interface Worktree {
   dir: string
   branch: string
@@ -384,16 +418,22 @@ export interface ApplyResult {
  * Merge-Fehler sofort mit `git merge --abort` zurücknehmen, damit `main` NIE halb-gemergt zurückbleibt.
  * Erst nach erfolgreichem Merge: push → worktree remove → branch -d. Gibt `mergeSha`/`preMergeSha` zurück.
  */
-export function applyChange(repo: string, branch: string, dir: string, msg: string): ApplyResult {
+export function applyChange(
+  repo: string,
+  branch: string,
+  dir: string,
+  msg: string,
+  baseBranch = 'main'
+): ApplyResult {
   const preMergeSha = git(repo, ['rev-parse', 'HEAD']).out.trim()
-  // (2) Branch im Worktree gegen main aktualisieren. Konflikt → Worktree-Merge abbrechen, main unberührt.
-  const upd = git(dir, ['merge', '--no-edit', 'main'])
+  // (2) Branch im Worktree gegen den Basis-Branch aktualisieren. Konflikt → Worktree-Merge abbrechen, Basis unberührt.
+  const upd = git(dir, ['merge', '--no-edit', baseBranch])
   if (!upd.ok) {
     git(dir, ['merge', '--abort'])
     return {
       merged: false,
       pushed: false,
-      err: 'Branch nicht gegen main aktualisierbar (Konflikt): ' + (upd.err || upd.out),
+      err: `Branch nicht gegen ${baseBranch} aktualisierbar (Konflikt): ` + (upd.err || upd.out),
       preMergeSha
     }
   }
@@ -461,20 +501,32 @@ export function discard(repo: string, dir: string, branch: string): void {
 }
 
 /**
- * Führt das Gate im Worktree aus: `npm run verify` → (bei Erfolg) `npm run build`. Streamt Ausgabe
- * an `onOutput`. Auf Windows via `shell:true`, damit `npm.cmd` aufgelöst wird.
+ * Führt das Gate im Worktree aus — die Schritte werden aus dem `package.json` des Ziel-Projekts abgeleitet
+ * (`deriveGateSteps`: verify → build, je falls vorhanden). 7.23: funktioniert so auch für Fremd-Projekte.
+ * Kein Skript → `{ ok:true, gated:false }` mit klarem Hinweis (kein Crash; Reviewer + manueller Apply bleiben).
+ * Streamt Ausgabe an `onOutput`. Auf Windows via `shell:true`, damit `npm.cmd` aufgelöst wird.
  */
-export function runGate(dir: string, onOutput: (s: string) => void): Promise<{ ok: boolean }> {
-  const steps = [
-    ['run', 'verify'],
-    ['run', 'build']
-  ]
+export function runGate(dir: string, onOutput: (s: string) => void): Promise<{ ok: boolean; gated: boolean }> {
+  let pkg = ''
+  try {
+    pkg = fs.readFileSync(path.join(dir, 'package.json'), 'utf8')
+  } catch {
+    pkg = ''
+  }
+  const steps = deriveGateSteps(pkg)
+  if (steps.length === 0) {
+    onOutput(
+      '\nℹ Kein verify/build-Skript im Ziel-Projekt — kein automatisches Gate. ' +
+        'Reviewer + manueller Apply bleiben das Netz (Auto-Anwenden ist hier gesperrt).\n'
+    )
+    return Promise.resolve({ ok: true, gated: false })
+  }
   return new Promise((resolve) => {
     let i = 0
     const next = (): void => {
       if (i >= steps.length) {
-        onOutput('\n✓ Gate grün (verify + build)\n')
-        resolve({ ok: true })
+        onOutput(`\n✓ Gate grün (${steps.map((s) => `npm ${s.join(' ')}`).join(', ')})\n`)
+        resolve({ ok: true, gated: true })
         return
       }
       const step = steps[i++]
@@ -486,12 +538,12 @@ export function runGate(dir: string, onOutput: (s: string) => void): Promise<{ o
         if (code === 0) next()
         else {
           onOutput(`\n✖ Fehlgeschlagen (exit ${code}) bei: npm ${step.join(' ')}\n`)
-          resolve({ ok: false })
+          resolve({ ok: false, gated: true })
         }
       })
       p.on('error', (e) => {
         onOutput(`\nFehler beim Start: ${e.message}\n`)
-        resolve({ ok: false })
+        resolve({ ok: false, gated: true })
       })
     }
     next()

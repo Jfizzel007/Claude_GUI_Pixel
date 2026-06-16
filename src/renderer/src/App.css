@@ -2539,6 +2539,21 @@ body {
   font-size: 12px;
   color: var(--muted);
 }
+/* 7.23: Ziel-Repo-Anzeige (Projekt vs. GUI) */
+.selfsteer__target {
+  align-self: flex-start;
+  margin-top: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  color: var(--text);
+  background: color-mix(in srgb, var(--c-cyan) 18%, var(--panel2));
+  border: var(--ow) solid var(--outline);
+}
+.selfsteer__target--foreign {
+  background: color-mix(in srgb, var(--c-yellow) 24%, var(--panel2));
+}
 /* G5.3: Auto-Anwenden-Schalter im Kopf */
 .selfsteer__headrow {
   display: flex;

@@ -2,6 +2,17 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-16 — Phase 4 Block B: 7.23 Self-Steering auf Fremd-Projekte (Killer-Kombi)
+- **7.23:** Self-Steering generalisiert vom GUI-Repo auf **jedes gewählte Projekt** (`targetRepo()` = Git-Toplevel
+  des cwd, sonst GUI-Fallback; in `selfSteer.repo` eingefroren). **Basis-Branch** nicht mehr hart `main`
+  (`currentBranch` → `selfSteer.baseBranch`, durch alle getDiff/applyChange/Worktree-Update gefädelt). **Gate aus
+  `package.json` abgeleitet** (`deriveGateSteps`; kein Skript → `gated:false` + Hinweis). **Kein Auto-Apply ohne
+  Gate.** Agenten immer aus GUI-Repo. **Undo** am `entry.repo`. UI: Ziel-Repo-Badge. Gate grün (**347**, +Temp-Git:
+  applyChange(master)+revert, Gate-Ableitung) · test:ui grün. Reviewer **VERDICT PASS** (Fremd-`main` makellos,
+  baseBranch-Threading vollständig, node_modules-Junction sicher, kein Regress). Engine end-to-end getestet;
+  voller In-App-Lauf = Live-Grenze (Login). Abnahme-Sandbox: `c:\tmp\selfsteer-sandbox`.
+  [[lessons/self-steering-fremd-projekte]]
+
 ## 2026-06-16 — Live-Test Block-A-Self-Steering (Vertrauensaufbau vor Block B)
 - **Test 1 (Einzelschritt, harmlose Doku-Edit):** voller Loop sauber — Builder → Gate grün → Reviewer **PASS**
   (mit per Read/Grep belegten Befunden) → Verwerfen; `main` unberührt. ✓

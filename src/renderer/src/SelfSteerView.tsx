@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import type {
   AgentEvent,
   SelfSteerEvent,
-  SelfSteerHistoryEntry
+  SelfSteerHistoryEntry,
+  SelfSteerTarget
 } from '../../shared/agent'
 import { DiffView } from './DiffView'
 
@@ -80,6 +81,7 @@ export function SelfSteerView(): JSX.Element {
   const [pushed, setPushed] = useState(false)
   const [history, setHistory] = useState<SelfSteerHistoryEntry[]>([])
   const [expanded, setExpanded] = useState<number | null>(null) // 7.17: aufgeklappter Verlauf-Eintrag
+  const [target, setTarget] = useState<SelfSteerTarget | null>(null) // 7.23: Ziel-Repo (Projekt vs. GUI)
   // G5.4: Mehrschritt-Loop (Ziel → Plan → Schritte).
   const [mode, setMode] = useState<'single' | 'loop'>(() =>
     localStorage.getItem('cgp-selfsteer-mode') === 'loop' ? 'loop' : 'single'
@@ -150,9 +152,10 @@ export function SelfSteerView(): JSX.Element {
     }
   }, [])
 
-  // Live-Events des Laufs (Builder-/Reviewer-Stream + Gate-Ausgabe). Verlauf initial laden.
+  // Live-Events des Laufs (Builder-/Reviewer-Stream + Gate-Ausgabe). Verlauf + Ziel-Repo initial laden.
   useEffect(() => {
     void loadHistory()
+    void window.api.selfsteer.target().then(setTarget) // 7.23: welches Repo ist Ziel?
     return window.api.selfsteer.onEvent((e: SelfSteerEvent) => {
       if (e.kind === 'agent') {
         reduceEvent(setItems, e.event)
@@ -504,8 +507,18 @@ export function SelfSteerView(): JSX.Element {
           )}
         </div>
         <span className="selfsteer__sub">
-          Die GUI ändert ihren eigenen Code — isoliert (Git-Worktree), mit Gate + deiner Freigabe.
+          Die GUI ändert Code — isoliert (Git-Worktree), mit Gate + deiner Freigabe.
         </span>
+        {/* 7.23: Welches Repo ist Ziel? (gewähltes Projekt vs. GUI selbst) */}
+        {target && (
+          <span className={`selfsteer__target${target.isGui ? '' : ' selfsteer__target--foreign'}`} title={target.path}>
+            {target.path
+              ? target.isGui
+                ? `🛠 Ziel: ${target.name} (die GUI selbst)`
+                : `📦 Ziel: ${target.name} (Fremd-Projekt)`
+              : '⚠ Kein Git-Repo im Arbeitsordner gewählt'}
+          </span>
+        )}
         {/* G5.4: Modus-Umschalter */}
         <div className="selfsteer__modes" role="tablist">
           <button

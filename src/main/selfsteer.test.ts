@@ -24,7 +24,11 @@ import {
   revertMerge,
   canRevert,
   markReverted,
-  clampSnapshot
+  clampSnapshot,
+  deriveGateSteps,
+  repoToplevel,
+  currentBranch,
+  runGate
 } from './selfsteer'
 import type { SteerPhase } from './selfsteer'
 import type { SelfSteerHistoryEntry } from '../shared/agent'
@@ -515,6 +519,106 @@ describe('applyChange + revertMerge (7.16 — Temp-Git)', () => {
     expect(head(repo)).toBe(preMerge)
     expect(isClean(repo)).toBe(true)
     expect(read(repo, 'f.txt')).toBe('MAIN\n')
+  })
+})
+
+// Fremd-Projekt-Abnahme (7.23): nicht-main Basis-Branch + Gate-Ableitung gegen echtes Git/npm.
+describe('7.23 Fremd-Repo: applyChange/revert auf master + runGate-Ableitung (Temp-Git)', () => {
+  let repo = ''
+  let wt = ''
+  const g = (d: string, args: string[]): void => {
+    const r = spawnSync('git', ['-C', d, ...args], { encoding: 'utf8' })
+    if (r.status !== 0) throw new Error('git ' + args.join(' ') + ': ' + r.stderr)
+  }
+  const read = (d: string, f: string): string => fs.readFileSync(path.join(d, f), 'utf8').replace(/\r\n/g, '\n')
+  afterEach(() => {
+    for (const d of [wt, repo]) if (d) fs.rmSync(d, { recursive: true, force: true })
+    repo = wt = ''
+  })
+
+  it('applyChange(baseBranch=master) merged + revert — Basis-Branch ≠ main', () => {
+    repo = fs.mkdtempSync(path.join(os.tmpdir(), 'cgp-fr-'))
+    g(repo, ['init']); g(repo, ['config', 'user.email', 't@e.st']); g(repo, ['config', 'user.name', 'T'])
+    fs.writeFileSync(path.join(repo, 'f.txt'), 'v1\n')
+    g(repo, ['add', '-A']); g(repo, ['commit', '-m', 'init']); g(repo, ['branch', '-M', 'master'])
+    wt = fs.mkdtempSync(path.join(os.tmpdir(), 'cgp-fr-wt-'))
+    fs.rmSync(wt, { recursive: true, force: true })
+    g(repo, ['worktree', 'add', wt, '-b', 'sb'])
+    fs.writeFileSync(path.join(wt, 'f.txt'), 'v2\n')
+    g(wt, ['add', '-A']); g(wt, ['commit', '-m', 'change'])
+
+    const res = applyChange(repo, 'sb', wt, 'apply v2', 'master')
+    expect(res.merged).toBe(true)
+    expect(read(repo, 'f.txt')).toBe('v2\n') // master des Fremd-Repos trägt die Änderung
+    expect(currentBranch(repo)).toBe('master')
+    wt = ''
+
+    const rev = revertMerge(repo, res.mergeSha as string)
+    expect(rev.ok).toBe(true)
+    expect(read(repo, 'f.txt')).toBe('v1\n') // sauber zurück
+  })
+
+  it('runGate: kein package.json → {ok:true, gated:false} (kein Crash)', async () => {
+    repo = fs.mkdtempSync(path.join(os.tmpdir(), 'cgp-fr-'))
+    expect(await runGate(repo, () => {})).toEqual({ ok: true, gated: false })
+  })
+
+  it('runGate: abgeleitetes `verify` läuft grün → {ok:true, gated:true}', async () => {
+    repo = fs.mkdtempSync(path.join(os.tmpdir(), 'cgp-fr-'))
+    fs.writeFileSync(
+      path.join(repo, 'package.json'),
+      JSON.stringify({ name: 'x', scripts: { verify: 'node -e "process.exit(0)"' } })
+    )
+    const res = await runGate(repo, () => {})
+    expect(res).toEqual({ ok: true, gated: true })
+  })
+})
+
+describe('deriveGateSteps (7.23 — Gate aus package.json)', () => {
+  it('verify + build → beide Schritte', () => {
+    expect(deriveGateSteps('{"scripts":{"verify":"x","build":"y"}}')).toEqual([['run', 'verify'], ['run', 'build']])
+  })
+  it('nur verify / nur build', () => {
+    expect(deriveGateSteps('{"scripts":{"verify":"x"}}')).toEqual([['run', 'verify']])
+    expect(deriveGateSteps('{"scripts":{"build":"y"}}')).toEqual([['run', 'build']])
+  })
+  it('kein Skript / keine scripts / kaputtes JSON → []', () => {
+    expect(deriveGateSteps('{"scripts":{"test":"z"}}')).toEqual([])
+    expect(deriveGateSteps('{"name":"x"}')).toEqual([])
+    expect(deriveGateSteps('{kaputt')).toEqual([])
+    expect(deriveGateSteps('')).toEqual([])
+  })
+  it('leerer Skript-String zählt nicht', () => {
+    expect(deriveGateSteps('{"scripts":{"verify":"  "}}')).toEqual([])
+  })
+})
+
+describe('repoToplevel / currentBranch (7.23 — Temp-Git)', () => {
+  let dir = ''
+  const g = (d: string, args: string[]): void => void spawnSync('git', ['-C', d, ...args], { encoding: 'utf8' })
+  afterEach(() => {
+    if (dir) fs.rmSync(dir, { recursive: true, force: true })
+    dir = ''
+  })
+  it('toplevel von einem Unterordner = Repo-Wurzel; currentBranch = umbenannter Branch', () => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cgp-top-'))
+    g(dir, ['init']); g(dir, ['config', 'user.email', 't@e.st']); g(dir, ['config', 'user.name', 'T'])
+    fs.writeFileSync(path.join(dir, 'a.txt'), 'x')
+    g(dir, ['add', '-A']); g(dir, ['commit', '-m', 'init']); g(dir, ['branch', '-M', 'master'])
+    const sub = path.join(dir, 'src')
+    fs.mkdirSync(sub)
+    // realpath-Vergleich (macOS/Windows-Symlink-Normalisierung im tmp)
+    expect(fs.realpathSync(repoToplevel(sub) as string)).toBe(fs.realpathSync(dir))
+    expect(currentBranch(dir)).toBe('master') // nicht hart „main"
+  })
+  it('kein Git-Repo → toplevel null; currentBranch Fallback main', () => {
+    const plain = fs.mkdtempSync(path.join(os.tmpdir(), 'cgp-plain-'))
+    try {
+      expect(repoToplevel(plain)).toBeNull()
+      expect(currentBranch(plain)).toBe('main')
+    } finally {
+      fs.rmSync(plain, { recursive: true, force: true })
+    }
   })
 })
 
