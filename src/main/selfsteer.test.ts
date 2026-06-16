@@ -616,8 +616,11 @@ describe('repoToplevel / currentBranch (7.23 — Temp-Git)', () => {
     g(dir, ['add', '-A']); g(dir, ['commit', '-m', 'init']); g(dir, ['branch', '-M', 'master'])
     const sub = path.join(dir, 'src')
     fs.mkdirSync(sub)
-    // realpath-Vergleich (macOS/Windows-Symlink-Normalisierung im tmp)
-    expect(fs.realpathSync(repoToplevel(sub) as string)).toBe(fs.realpathSync(dir))
+    // toplevel aus dem Unterordner == toplevel aus der Wurzel. BEIDE über git vergleichen (nicht gegen
+    // os.tmpdir): auf Windows-CI liefert os.tmpdir den 8.3-Kurznamen (RUNNER~1), git den Langnamen
+    // (runneradmin) — derselbe Funktionsweg hält die Pfadform konsistent (plattformunabhängig).
+    expect(repoToplevel(sub)).not.toBeNull()
+    expect(repoToplevel(sub)).toBe(repoToplevel(dir))
     expect(currentBranch(dir)).toBe('master') // nicht hart „main"
   })
   it('kein Git-Repo → toplevel null; currentBranch Fallback main', () => {

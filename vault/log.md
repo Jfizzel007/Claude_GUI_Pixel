@@ -2,6 +2,14 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-16 — Fix: Windows-CI rot (repoToplevel-Test, 8.3-Kurznamen)
+- **Befund (aus CI-Logs):** windows-latest rot seit 7.23 — der `repoToplevel`-Test verglich `git --show-toplevel`
+  (Langname `runneradmin`) gegen `os.tmpdir()` (8.3-Kurzname `RUNNER~1`); `realpathSync` löst 8.3 nicht auf →
+  Assertion rot. Reiner Test-Bug, Produktivcode korrekt. Lokal unsichtbar (kurzer Username).
+- **Fix:** beide Seiten über git vergleichen (`repoToplevel(sub) === repoToplevel(dir)`). verify grün (**348**).
+- **Disziplin-Notiz:** CI nach Pushes prüfen (war auf rote Windows-CI gepusht, weil `gh` nicht eingeloggt).
+  [[lessons/windows-ci-8punkt3-tmpdir-vs-git]]
+
 ## 2026-06-16 — Phase 4 Block B: 7.25 Vorschlags-Modus (advisory Decider)
 - **7.25:** `selfsteerAdvise` führt den Decider **read-only** auf dem Ziel-Repo aus (nur Read/Glob/Grep, kein
   Worktree/Apply/Phase/MCP) → schlägt den nächsten Schritt vor (`parseNextStep` → step/done). UI: „💡 Vorschlag"
