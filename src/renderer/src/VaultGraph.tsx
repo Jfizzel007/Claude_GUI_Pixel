@@ -125,15 +125,19 @@ export function VaultGraph({ data, current, onOpen }: Props): JSX.Element {
     return pos
   }, [data])
 
-  // Container-Größe verfolgen.
+  // Container-Größe verfolgen. Nur echte (>0) Größen übernehmen — ein 0er-Messwert (Container noch
+  // nicht gelayoutet) darf den 800×500-Default nicht durch eine kaputte 0-Größe ersetzen.
   useEffect(() => {
     const el = wrapRef.current
     if (!el) return
-    const ro = new ResizeObserver(() => {
-      setSize({ w: el.clientWidth, h: el.clientHeight })
-    })
+    const measure = (): void => {
+      const w = el.clientWidth
+      const h = el.clientHeight
+      if (w > 0 && h > 0) setSize({ w, h })
+    }
+    const ro = new ResizeObserver(measure)
     ro.observe(el)
-    setSize({ w: el.clientWidth, h: el.clientHeight })
+    measure()
     return () => ro.disconnect()
   }, [])
 
@@ -264,22 +268,24 @@ export function VaultGraph({ data, current, onOpen }: Props): JSX.Element {
     return best
   }
 
-  if (data.nodes.length === 0) {
-    return <div className="vgraph vgraph--empty">Kein Graph (Vault leer?).</div>
-  }
-
+  // Container (mit wrapRef) IMMER rendern — sonst hängt sich der ResizeObserver beim Start mit noch
+  // leeren Daten (Ref am Leer-Div fehlt) nie an und die Größe bliebe auf dem 800×500-Default hängen.
   return (
     <div ref={wrapRef} className="vgraph">
-      <canvas
-        ref={canvasRef}
-        style={{ width: '100%', height: '100%', cursor: hovered ? 'pointer' : 'default' }}
-        onMouseMove={(e) => setHovered(nodeAt(e.clientX, e.clientY))}
-        onMouseLeave={() => setHovered(null)}
-        onClick={(e) => {
-          const id = nodeAt(e.clientX, e.clientY)
-          if (id) onOpen(id)
-        }}
-      />
+      {data.nodes.length === 0 ? (
+        <div className="vgraph__empty">Kein Graph (Vault leer?).</div>
+      ) : (
+        <canvas
+          ref={canvasRef}
+          style={{ width: '100%', height: '100%', cursor: hovered ? 'pointer' : 'default' }}
+          onMouseMove={(e) => setHovered(nodeAt(e.clientX, e.clientY))}
+          onMouseLeave={() => setHovered(null)}
+          onClick={(e) => {
+            const id = nodeAt(e.clientX, e.clientY)
+            if (id) onOpen(id)
+          }}
+        />
+      )}
     </div>
   )
 }

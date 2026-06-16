@@ -64,6 +64,12 @@ describe('parseArea / parseTitle / extractWikilinkTargets', () => {
     const t = extractWikilinkTargets('siehe [[index]] und [[decisions/x|Alias]] und [[y#abschnitt]]')
     expect(t).toEqual(['index', 'decisions/x', 'y'])
   })
+  it('ignoriert Wikilinks in Code (Inline-Span + Fence) — Doku-Beispiele zählen nicht', () => {
+    const t = extractWikilinkTargets(
+      'echter [[index]] aber nutze `[[slug]]`-Verweise.\n```\n[[beispiel/x]]\n```\nund [[real/y]]'
+    )
+    expect(t).toEqual(['index', 'real/y'])
+  })
 })
 
 describe('buildVaultGraph (Dateisystem)', () => {

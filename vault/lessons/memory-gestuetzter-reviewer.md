@@ -34,4 +34,4 @@ und nicht maschinell prüfbar — ein echter Self-Steering-Lauf (mit Login) zeig
 Wiring ist unit-getestet (composeBrainContext geschichtet, resolveProjectBrain) + adversarial reviewt.
 
 Verknüpft: [[index]] · [[lessons/globales-gehirn-schichten]] (7.20) · [[lessons/pro-projekt-gehirn-cwd]] (7.19) ·
-[[app-brain/lessons/doer-not-judge]] · [[decisions/self-steering-gui-endstate]]
+`app-brain/lessons/doer-not-judge` · [[decisions/self-steering-gui-endstate]]

@@ -2,6 +2,15 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-16 — Fix: Gehirn-Tab (Graph-Erstdarstellung + Wikilink-Fehlzähler)
+- **Graph-Erstdarstellung:** `VaultGraph` rendert das `wrapRef`-Element jetzt IMMER (Leerzustand als Kind) →
+  ResizeObserver hängt sich beim ersten Mount an + misst korrekt (vorher blieb die Größe auf 800×500, weil
+  der Mount mit leeren Daten am Leer-Div ohne Ref vorbeilief). + nur >0-Messwerte übernehmen.
+  [[lessons/resizeobserver-ref-conditional-mount]]
+- **„13 kaputte Wikilinks":** 12 davon waren Doku-Beispiele in Code (`` `[[slug]]` ``); `extractWikilinkTargets`
+  überspringt jetzt Inline-Code + Fences. 1 echter Querverweis (`app-brain/…`, außerhalb des Vaults) → als
+  backtickter Pfad. Verbleibend: 0. Gate grün (**318**, +1 Test).
+
 ## 2026-06-16 — Phase 4: 7.21 Memory-gestützter Reviewer
 - **7.21 (Block A):** Die 3 Self-Steering-Reviewer bekommen jetzt die Lessons-Karten (Global + Worktree-Projekt)
   in den Kontext (`readBrainContext` um cwd-Parameter erweitert, `readBrainContext(wt.dir/ss.dir)` statt nur
