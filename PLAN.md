@@ -352,9 +352,12 @@ Ziel: die zwei offenen Lern-Schleifen schließen, die das System sonst still ver
   („Gehirn-Abgleich": 1–3 passende Lessons öffnen, bei Verletzung FAIL **mit Slug**; keine passende → normal
   weiter, nichts erfinden). *Gate:* `npm run verify` grün (**317**). **Adversarialer Reviewer: VERDICT PASS**
   (genau die 3 Reviewer geändert, Worktree-cwd korrekt, kein Dashboard-Regress, Probe abgedeckt [Kern+Global
-  bleiben], Read auf absolute Lesson-Pfade möglich, nur Karten = kein Bloat). *Live-Grenze:* das verhaltensbasierte
-  Gate (LLM erkennt Verletzung + nennt Slug) nicht live getrieben (braucht Self-Steering-Lauf mit Login); das
-  ermöglichende Wiring ist voll reviewt. [[lessons/memory-gestuetzter-reviewer]]
+  bleiben], Read auf absolute Lesson-Pfade möglich, nur Karten = kein Bloat). *Live (2026-06-16):* Im Test lehnte
+  schon der **Builder** den Token-Verstoß ab (Linie 1, kennt CLAUDE.md) → kein Diff erreichte den Reviewer
+  (Verteidigung in der Tiefe). Der Reviewer-**Lesson-Intake** ist per Assembly-Proof bestätigt: er bekommt
+  Selbst-Kern + globale Lessons + Worktree-Projekt-Index inkl. `[[lessons/design-tokens-theme-system]]`. Ein
+  behavioraler FAIL bleibt schwer forcierbar (der Builder zensiert offensichtliche Verstöße selbst).
+  [[lessons/memory-gestuetzter-reviewer]]
 - [x] 7.22 **Agent-native globale Schreib-Seite (`merke_global`)** — vervollständigt den 7.20-Moat: ein
   in-process-MCP-Tool `mcp__gehirn__merke_global` (schaltbar in Werkzeuge, Muster wie `createPixellabMcp`),
   damit man aus JEDEM Projekt eine projektübergreifende Lesson nach `app-brain/lessons/` schreibt (+ Index-Append).

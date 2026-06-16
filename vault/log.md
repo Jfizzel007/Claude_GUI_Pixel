@@ -2,6 +2,17 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-16 — Live-Test Block-A-Self-Steering (Vertrauensaufbau vor Block B)
+- **Test 1 (Einzelschritt, harmlose Doku-Edit):** voller Loop sauber — Builder → Gate grün → Reviewer **PASS**
+  (mit per Read/Grep belegten Befunden) → Verwerfen; `main` unberührt. ✓
+- **Test 2 (#ff0000 in App.css — sollte FAIL provozieren):** der **Builder lehnte selbst ab** (kennt die
+  CLAUDE.md-Token-Regel) → kein Diff → Reviewer nicht erreicht. **Verteidigung in der Tiefe** (Builder = Linie 1,
+  Memory-Reviewer = Linie 2). Stärkere Sicherheitsaussage als ein Reviewer-FAIL.
+- **7.21-Reviewer-Lesson-Intake per Assembly-Proof bestätigt:** der Reviewer-Kontext = Selbst-Kern + globale
+  Lessons + Worktree-Projekt-Index inkl. `design-tokens-theme-system` (+ Datei zum Read da).
+- **Gefundener + gefixter Bug:** `isClean` zählte untracked mit → Auto-Stub blockierte Folge-Lauf (s. u.).
+- **Mini-Backlog:** GUI-Lesson-Index > `INDEX_MAX_CHARS` (18,5k > 12k) → wird gekappt; `/dream` knapp halten.
+
 ## 2026-06-16 — Fix: Self-Steering blockierte sich selbst (isClean + untracked)
 - **Befund (beim Live-Test):** nach jedem Self-Steering-Apply/Discard schreibt die 7.8-Auto-Write-back einen
   Stub nach `vault/daily/` (untracked) → `isClean` (`git status --porcelain`) zählte untracked mit → der
