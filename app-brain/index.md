@@ -6,6 +6,8 @@ Getrennt vom Projekt-`vault/` (das ist das Gehirn des jeweils geladenen Projekts
 - [[app-brain/core]] — **Selbst-Kern** (Identität + Schichtung), wird bei jeder Dashboard-Anfrage **immer** geladen.
 - [[app-brain/architecture]] — Codebase-Karte (Prozesse, IPC-Muster, Rezepte, Gate, Fallen).
 - [[app-brain/capabilities]] — Funktions-Inventar (was die GUI kann) + offene Punkte.
+- [[app-brain/lessons/index]] — **Globales Gehirn** (7.20): projektübergreifende Lessons, als „Index zuerst" in
+  jede Dashboard-Anfrage eingespeist (egal welcher Ordner) — kompoundierendes Lernen.
 
 **Abruf:** Kern ist immer da; Detail (architecture/capabilities) on-demand lesen — Memory-Store-Muster
 (Index zuerst → gezielt). Pflege wie der Vault: großzügig schreiben, `/dream` räumt auf.

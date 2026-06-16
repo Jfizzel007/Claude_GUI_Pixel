@@ -4,6 +4,7 @@ import chokidar from 'chokidar'
 import { app, dialog, ipcMain, shell } from 'electron'
 import type { BrowserWindow } from 'electron'
 import { BUILTIN_TOOLS, IPC } from '../shared/agent'
+import type { BrainLayer } from './brain'
 import { buildWritebackStub, composeBrainContext, resolveProjectBrain, writebackStubPath } from './brain'
 import type { WritebackStub } from './brain'
 import type {
@@ -137,11 +138,38 @@ function readProjectBrain(): { content: string; root: string; planPath: string }
   return { content: '', root: '', planPath: '' }
 }
 
-// 7.7/7.19: Gehirn-Kontext einer Dashboard-Anfrage = Selbst-Kern (immer) + Projekt-Index des cwd („Karte
-// zuerst"). Macht „Index zuerst" zum Mechanismus statt zur Prompt-Hoffnung — und projekt-bezogen (7.19).
+// 7.20: globaler (projektübergreifender) Gehirn-Index = app-brain/lessons/index.md — wie core.md best-effort
+// über die App-Repo-Kandidaten gelesen, also IMMER verfügbar (unabhängig vom cwd). Leer wenn nicht vorhanden.
+function readGlobalBrainIndex(): { content: string; root: string } {
+  const candidates = [
+    path.join(app.getAppPath(), 'app-brain', 'lessons'),
+    path.join(__dirname, '..', '..', 'app-brain', 'lessons'),
+    path.join(process.cwd(), 'app-brain', 'lessons')
+  ]
+  for (const root of candidates) {
+    try {
+      return { content: fs.readFileSync(path.join(root, 'index.md'), 'utf8'), root }
+    } catch {
+      // nächster Kandidat
+    }
+  }
+  return { content: '', root: '' }
+}
+
+// 7.7/7.19/7.20: Gehirn-Kontext einer Dashboard-Anfrage = Selbst-Kern (immer) + Schichten „Index zuerst":
+// (1) GLOBAL (projektübergreifend, app-brain/lessons — immer) + (2) PROJEKT (cwd-eigenes Gehirn, 7.19).
+// Macht „Index zuerst" zum Mechanismus statt zur Prompt-Hoffnung — projektübergreifend UND projektbezogen.
 function readBrainContext(): string {
-  const { content, root, planPath } = readProjectBrain()
-  return composeBrainContext(readAppBrainCore(), content, root, planPath)
+  const layers: BrainLayer[] = []
+  const global = readGlobalBrainIndex()
+  if (global.content.trim()) {
+    layers.push({ title: 'Globales Gehirn (projektübergreifend)', index: global.content, root: global.root })
+  }
+  const pb = readProjectBrain()
+  if (pb.content.trim()) {
+    layers.push({ title: 'Projekt-Gehirn', index: pb.content, root: pb.root, planPath: pb.planPath })
+  }
+  return composeBrainContext(readAppBrainCore(), layers)
 }
 
 // 7.8 (Auto-Write-back): Wurzel des EIGENEN App-Vault (<repo>/vault). Wie readVaultIndex, aber unabhängig

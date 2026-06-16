@@ -2,6 +2,15 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-16 — Phase 4: 7.20 Projektübergreifendes (globales) Gehirn
+- **7.20 (Block A, Moat):** Globale Lessons-Schicht `app-brain/lessons/` (index.md + 3 echte Seeds:
+  doer-not-judge, leitplanke-als-code, index-first-retrieval). `composeBrainContext` auf Schichten
+  (`BrainLayer[]`) umgestellt; `readGlobalBrainIndex` liest aus dem App-Repo → **immer da, egal welcher
+  Ordner**. Dashboard-Kontext jetzt 3-lagig: Selbst-Kern + Globales Gehirn + Projekt-Gehirn (cwd).
+  Index-First, Kappung pro Schicht. Gate grün (**317**). Reviewer **VERDICT PASS** (Kern einmal, global
+  wirklich projektübergreifend, Refactor vollständig). Schreib-Seite („merk dir global") → 7.22.
+  [[lessons/globales-gehirn-schichten]]
+
 ## 2026-06-16 — Phase 4 Start: 7.19 Pro-Projekt-Gehirn beim Ordnerwechsel
 - **7.19 (Fundament Block A):** Der Projekt-Index folgt jetzt dem cwd. Reine `resolveProjectBrain(cwd,home,exists)`
   ([brain.ts](../src/main/brain.ts)): cwd-eigenes `vault/index.md` zuerst (+ `PLAN.md`-Pointer), sonst bei

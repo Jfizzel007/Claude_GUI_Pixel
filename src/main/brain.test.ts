@@ -13,42 +13,58 @@ import {
 // Schwerpunkt 7.7: der Projekt-Index landet WIRKLICH im Kontext (Mechanismus statt Hoffnung),
 // plus Robustheit (leere Teile, Bloat-Kappung).
 
-describe('composeBrainContext (7.7 Index-First)', () => {
-  it('hängt den Projekt-Index als „Index zuerst"-Block an den Selbst-Kern', () => {
-    const out = composeBrainContext('SELBST-KERN', '- [[lessons/foo]] — Bar', 'C:/repo/vault')
+describe('composeBrainContext (7.7/7.19/7.20 Index-First, geschichtet)', () => {
+  it('hängt eine Schicht als „Index zuerst"-Block an den Selbst-Kern', () => {
+    const out = composeBrainContext('SELBST-KERN', [
+      { title: 'Projekt-Gehirn', index: '- [[lessons/foo]] — Bar', root: 'C:/repo/vault' }
+    ])
     expect(out).toContain('SELBST-KERN')
     expect(out).toContain('[[lessons/foo]]')
-    expect(out).toContain('Index zuerst')
+    expect(out).toContain('Projekt-Gehirn — Index zuerst')
     expect(out).toContain('C:/repo/vault') // Wurzel-Hinweis fürs gezielte Read
   })
 
-  it('ohne Index = nur der Kern (kein leerer Index-Block)', () => {
-    const out = composeBrainContext('SELBST-KERN', '   ')
+  it('7.20: globale UND Projekt-Schicht erscheinen beide, in Reihenfolge', () => {
+    const out = composeBrainContext('K', [
+      { title: 'Globales Gehirn (projektübergreifend)', index: '- [[doer-not-judge]] — x', root: '/g' },
+      { title: 'Projekt-Gehirn', index: '- [[lessons/bar]] — y', root: '/p' }
+    ])
+    expect(out).toContain('Globales Gehirn (projektübergreifend) — Index zuerst')
+    expect(out).toContain('doer-not-judge')
+    expect(out).toContain('Projekt-Gehirn — Index zuerst')
+    expect(out).toContain('lessons/bar')
+    expect(out.indexOf('Globales Gehirn')).toBeLessThan(out.indexOf('Projekt-Gehirn')) // Reihenfolge
+  })
+
+  it('leere Schichten werden weggelassen (kein leerer Block)', () => {
+    const out = composeBrainContext('SELBST-KERN', [{ title: 'Projekt-Gehirn', index: '   ' }])
     expect(out).toBe('SELBST-KERN')
     expect(out).not.toContain('Index zuerst')
   })
 
-  it('ohne Kern = nur der Index (kein loser Trenner davor)', () => {
-    const out = composeBrainContext('', '- [[a]] — x', '/v')
+  it('ohne Kern = nur die Schicht (kein loser Trenner davor)', () => {
+    const out = composeBrainContext('', [{ title: 'Projekt-Gehirn', index: '- [[a]] — x', root: '/v' }])
     expect(out).toContain('[[a]]')
     expect(out.startsWith('## Projekt-Gehirn')).toBe(true)
   })
 
-  it('beide leer = leerer String', () => {
-    expect(composeBrainContext('', '')).toBe('')
+  it('keine Schichten + leerer Kern = leerer String', () => {
+    expect(composeBrainContext('', [])).toBe('')
   })
 
   it('kappt einen wuchernden Index (Bloat-Schutz)', () => {
     const huge = '- [[x]] — ' + 'y'.repeat(INDEX_MAX_CHARS + 2000)
-    const out = composeBrainContext('K', huge)
+    const out = composeBrainContext('K', [{ title: 'Projekt-Gehirn', index: huge }])
     expect(out).toContain('gekürzt')
     expect(out.length).toBeLessThan(huge.length)
   })
 
   it('7.19: PLAN-Pointer erscheint nur, wenn planPath gesetzt ist', () => {
-    const withPlan = composeBrainContext('K', '- [[a]] — x', '/v', '/proj/PLAN.md')
+    const withPlan = composeBrainContext('K', [
+      { title: 'Projekt-Gehirn', index: '- [[a]] — x', root: '/v', planPath: '/proj/PLAN.md' }
+    ])
     expect(withPlan).toContain('Projekt-PLAN: `/proj/PLAN.md`')
-    const without = composeBrainContext('K', '- [[a]] — x', '/v')
+    const without = composeBrainContext('K', [{ title: 'Projekt-Gehirn', index: '- [[a]] — x', root: '/v' }])
     expect(without).not.toContain('Projekt-PLAN')
   })
 })

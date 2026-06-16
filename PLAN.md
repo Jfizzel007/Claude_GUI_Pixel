@@ -319,27 +319,43 @@ Ziel: die zwei offenen Lern-Schleifen schließen, die das System sonst still ver
   *Hinweis:* cwd zeigte auf den `\vault`-**Unterordner** → der Agent fand die Lessons per Exploration; für die
   7.19-**Auto-Injektion** des Index (vorgeladene Karte + PLAN-Pointer) den **Projekt-Wurzel**-Ordner wählen,
   der `vault/` enthält. [[lessons/pro-projekt-gehirn-cwd]]
-- [ ] 7.20 **Projektübergreifendes Gehirn** (kompoundierendes Lernen) — Zweischichtig: eine **globale**
+- [x] 7.20 **Projektübergreifendes Gehirn** (kompoundierendes Lernen) — Zweischichtig: eine **globale**
   Lessons-/Decision-Schicht (im Selbst-Gehirn `app-brain/`, projektunabhängig) zusätzlich zur pro-Projekt-Schicht
   (`vault/`). Eine Lesson aus Projekt A („node-pty unter Windows …") wird in Projekt B abrufbar.
   Retrieval-Muster wie `search_brain` (Index-First, area-skopiert), nicht Voll-Dump. *Gate:* eine in Projekt A
   geschriebene globale Lesson taucht bei einer passenden Frage in Projekt B im Kontext auf. *Probe:* sehr viele
   Lessons → Retrieval bleibt fokussiert (kein Kontext-Überlauf, Kappung greift). *Modell:* Opus (Wissensmodell).
   **Wozu:** das einzige Feature, das die App mit *jedem* Projekt klüger macht — ein kompoundierendes
-  Ingenieurs-Gehirn statt Wegwerf-Kontext. **Kein Konkurrent hat das.**
+  Ingenieurs-Gehirn statt Wegwerf-Kontext. **Kein Konkurrent hat das.** —
+  **ERLEDIGT 2026-06-16:** globale Schicht `app-brain/lessons/` (index.md + 3 echte projektübergreifende Seeds:
+  doer-not-judge, leitplanke-als-code, index-first-retrieval). `composeBrainContext` ([brain.ts](src/main/brain.ts))
+  auf **Schichten** (`BrainLayer[]`) umgestellt; `readGlobalBrainIndex` ([ipc.ts](src/main/ipc.ts)) liest aus dem
+  App-Repo (`app.getAppPath()`-Kandidaten wie `core.md`) → **immer da, egal welcher Ordner**. `readBrainContext`
+  speist jetzt 3 Lagen: Selbst-Kern (immer) + Globales Gehirn (immer) + Projekt-Gehirn (cwd, 7.19). Kappung
+  `INDEX_MAX_CHARS` **pro Schicht**, leere Schichten weggelassen, Index-First (nur Karte + Wurzel-Pointer).
+  *Gate:* `npm run verify` grün (**317**; geschichtete `composeBrainContext`-Tests inkl. global+projekt-Reihenfolge,
+  Kappung pro Schicht, Leer-Fälle). **Adversarialer Reviewer: VERDICT PASS** — Selbst-Kern genau einmal, globale
+  Schicht gleicher (bewährter) Mechanismus wie core.md → wirklich projektübergreifend, Refactor vollständig
+  (ein Aufrufer), Seeds echt global, robust. *Verschoben auf 7.22:* die agent-native **Schreib-Seite**
+  („merk dir global" per in-process-MCP-Tool) — gehört zu den Schreib-Pfaden. [[lessons/globales-gehirn-schichten]]
 - [ ] 7.21 **Memory-gestützter Reviewer** — der adversariale Reviewer (G5.2) lädt VOR dem Urteil die
   `area`-passenden Lessons (via Retrieval aus 7.20) und prüft den Diff *gegen vergangene Fehler*. *Gate:* ein
   Diff, der eine dokumentierte Lesson verletzt (z. B. hartkodierte Farbe trotz Token-Regel), wird vom Reviewer
   als FAIL mit Verweis auf die Lesson erkannt. *Probe:* keine passende Lesson → Reviewer arbeitet normal weiter
   (kein Hängen, kein Falsch-FAIL). *Modell:* Opus (Sicherheit/Qualität). **Wozu:** „nie zweimal denselben
   Fehler" wird **erzwungener Mechanismus** statt Hoffnung — Wissen wirkt aktiv beim Prüfen.
-- [ ] 7.22 **Auto-Lesson am Session-Ende + Lernen aus Self-Steering-Fails** — (a) am Ende eines Chats schlägt
-  die App 0–2 Lesson-/Decision-Kandidaten aus dem Verlauf vor (annehmen/editieren/verwerfen); (b) bei 2× Gate-/
-  Reviewer-Fail in einem Self-Steering-Schritt automatisch einen Lesson-Stub über das **Fehlermuster** schreiben
-  (schließt zugleich das 7.17-Audit-Loch bei `completed===0` — gescheiterte Läufe hinterlassen eine Spur).
-  *Gate:* eine Session erzeugt einen annehmbaren Kandidaten; ein doppelt gescheiterter Lauf hinterlässt einen
-  Fehler-Stub im Gehirn-Tab. *Probe:* triviale Session ohne Erkenntnis → kein aufgedrängter Kandidat.
-  *Modell:* Opus. **Wozu:** „merken" wird ein Klick statt Disziplin; das System lernt aus eigenem Scheitern.
+- [ ] 7.22 **Auto-Lesson am Session-Ende + globale Schreib-Seite + Lernen aus Self-Steering-Fails** — (a) am
+  Ende eines Chats schlägt die App 0–2 Lesson-/Decision-Kandidaten aus dem Verlauf vor (annehmen/editieren/
+  verwerfen); (b) **agent-native Schreib-Seite zu 7.20** — ein in-process-MCP-Tool `mcp__gehirn__merke_global`
+  (schaltbar in Werkzeuge, Muster wie `createPixellabMcp`), damit man aus JEDEM Projekt eine projektübergreifende
+  Lesson nach `app-brain/lessons/` schreibt (+ Index-Append); (c) bei 2× Gate-/Reviewer-Fail in einem
+  Self-Steering-Schritt automatisch einen Lesson-Stub über das **Fehlermuster** schreiben (schließt zugleich das
+  7.17-Audit-Loch bei `completed===0` — gescheiterte Läufe hinterlassen eine Spur). *Gate:* eine Session erzeugt
+  einen annehmbaren Kandidaten; `merke_global` in Projekt A → die Lesson erscheint in Projekt B (schließt den
+  7.20-Schreib-Kreis); ein doppelt gescheiterter Lauf hinterlässt einen Fehler-Stub. *Probe:* triviale Session
+  ohne Erkenntnis → kein aufgedrängter Kandidat; deaktiviertes `merke_global` → wirklich gesperrt. *Modell:* Opus.
+  **Wozu:** „merken" wird ein Klick statt Disziplin; das kompoundierende Gehirn (7.20) wird self-service; das
+  System lernt aus eigenem Scheitern.
 
 #### Block B — Universeller, sicherer Selbstumbau (der Moat von Phase 3 einlösen)
 

@@ -9,33 +9,40 @@ import { join } from 'path'
 export const INDEX_MAX_CHARS = 12000
 
 /**
- * Fügt den Projekt-Index als klar abgegrenzten Block an den Selbst-Kern.
- * - Beide leer -> '' ; nur einer vorhanden -> nur dieser (kein leerer Block, kein loser Trenner).
- * - `vaultRoot` (optional) = absolute Wurzel der gefundenen index.md, damit der Agent eine Seite gezielt
- *   per Read öffnen kann (der Index selbst nutzt nur `[[slug]]`-Verweise ohne Pfad).
- * - `planPath` (optional, 7.19) = Pfad zur `PLAN.md` des Projekts → Pointer, den der Agent bei Bedarf liest
- *   (Index-First-Disziplin: Karte/Pointer statt die ganze Datei einspeisen).
+ * 7.20: eine Gehirn-Schicht im „Index zuerst"-Kontext. Mehrere Schichten erlauben das projektübergreifende
+ * (globale) Gehirn UND das Projekt-Gehirn nebeneinander — jede mit eigener Karte + Wurzel-Pointer.
  */
-export function composeBrainContext(core: string, vaultIndex: string, vaultRoot = '', planPath = ''): string {
+export interface BrainLayer {
+  title: string // z. B. „Globales Gehirn (projektübergreifend)" / „Projekt-Gehirn"
+  index: string // Index-Text (Karte) der Schicht
+  root?: string // absolute Wurzel der index.md → gezieltes Read der Einzelseiten
+  planPath?: string // optionaler PLAN-Pointer (nur Projekt-Schicht, 7.19)
+}
+
+/**
+ * Setzt den Gehirn-Kontext zusammen: Selbst-Kern (immer, falls vorhanden) + N „Index zuerst"-Schichten.
+ * Leere Schichten werden weggelassen (kein leerer Block, kein loser Trenner). Jede Schicht wird gegen
+ * `INDEX_MAX_CHARS` gekappt (Bloat-Schutz). Reihenfolge der `layers` = Reihenfolge im Kontext.
+ */
+export function composeBrainContext(core: string, layers: BrainLayer[]): string {
   const parts: string[] = []
 
   const trimmedCore = core.trim()
   if (trimmedCore) parts.push(trimmedCore)
 
-  const trimmedIndex = vaultIndex.trim()
-  if (trimmedIndex) {
+  for (const layer of layers) {
+    const idx = layer.index.trim()
+    if (!idx) continue
     const capped =
-      trimmedIndex.length > INDEX_MAX_CHARS
-        ? `${trimmedIndex.slice(0, INDEX_MAX_CHARS)}\n\n…(Index gekürzt — vollständig in vault/index.md)`
-        : trimmedIndex
-    const rootHint = vaultRoot
-      ? ` Vault-Wurzel: \`${vaultRoot}\` — eine Seite gezielt per Read öffnen, z. B. \`${vaultRoot}/lessons/<slug>.md\`.`
+      idx.length > INDEX_MAX_CHARS ? `${idx.slice(0, INDEX_MAX_CHARS)}\n\n…(Index gekürzt)` : idx
+    const rootHint = layer.root
+      ? ` Wurzel: \`${layer.root}\` — eine Seite gezielt per Read öffnen, z. B. \`${layer.root}/<slug>.md\`.`
       : ''
-    const planHint = planPath ? ` Projekt-PLAN: \`${planPath}\` — bei Bedarf per Read öffnen.` : ''
+    const planHint = layer.planPath ? ` Projekt-PLAN: \`${layer.planPath}\` — bei Bedarf per Read öffnen.` : ''
     parts.push(
-      `## Projekt-Gehirn — Index zuerst\n` +
-        `KARTE des Projekt-Gehirns (vault/). Bei Wissensfragen ZUERST hier schauen, dann nur die ` +
-        `1–3 relevanten Seiten öffnen (Read) — nie alles laden.${rootHint}${planHint}\n\n${capped}`
+      `## ${layer.title} — Index zuerst\n` +
+        `KARTE. Bei Wissensfragen ZUERST hier schauen, dann nur die 1–3 relevanten Seiten öffnen (Read) — ` +
+        `nie alles laden.${rootHint}${planHint}\n\n${capped}`
     )
   }
 
