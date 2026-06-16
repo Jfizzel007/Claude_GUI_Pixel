@@ -2,6 +2,14 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-16 — Phase 4: 7.21 Memory-gestützter Reviewer
+- **7.21 (Block A):** Die 3 Self-Steering-Reviewer bekommen jetzt die Lessons-Karten (Global + Worktree-Projekt)
+  in den Kontext (`readBrainContext` um cwd-Parameter erweitert, `readBrainContext(wt.dir/ss.dir)` statt nur
+  `core.md`) und prüfen den Diff GEGEN vergangene Fehler; [reviewer.md](../.claude/agents/reviewer.md)
+  angewiesen (Gehirn-Abgleich, FAIL mit Slug). Builder/Planner/Decider unberührt. Gate grün (**317**). Reviewer
+  **VERDICT PASS** (genau 3 Stellen, Worktree-cwd, kein Dashboard-Regress, nur Karten). Verhaltens-Gate
+  live-verifizierbar. [[lessons/memory-gestuetzter-reviewer]]
+
 ## 2026-06-16 — Phase 4: 7.20 Projektübergreifendes (globales) Gehirn
 - **7.20 (Block A, Moat):** Globale Lessons-Schicht `app-brain/lessons/` (index.md + 3 echte Seeds:
   doer-not-judge, leitplanke-als-code, index-first-retrieval). `composeBrainContext` auf Schichten

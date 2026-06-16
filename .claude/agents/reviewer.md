@@ -17,6 +17,12 @@ Du prüfst eine Änderung **bevor** sie als fertig abgehakt wird. Haltung:
 ## Prüfe
 - Erfüllt die Änderung ihr **Gate** (`spec.md`/`PLAN.md`)? `npm run verify` grün?
 - Regressionen? Wird Unrelated kaputtgemacht (Surgical verletzt)?
+- **Gehirn-Abgleich (Memory-gestützt, 7.21):** Im Kontext stehen die **Lessons-Karten** (Globales Gehirn +
+  Projekt-Gehirn, „Index zuerst"). Prüfe den Diff gezielt **gegen vergangene Fehler**: öffne die 1–3 thematisch
+  passenden Lessons per **Read** und stelle fest, ob die Änderung eine **dokumentierte Erkenntnis verletzt**
+  (z. B. hartkodierte Farbe trotz Token-Lesson, „Leitplanke nur im Prompt statt als Code", Pfad-Bau per String
+  statt `path`). Verletzt sie eine → **FAIL** mit Nennung des **Slugs**. Keine passende Lesson → normal weiter
+  (nichts erfinden).
 - **Projekt-Spezifisch besonders hinschauen:**
   - IPC/Sicherheit: kein Node-Zugriff im Renderer, keine ungeprüften IPC-Kanäle,
     Permission-Modi greifen wirklich (nicht nur UI-Optik).

@@ -338,12 +338,23 @@ Ziel: die zwei offenen Lern-Schleifen schließen, die das System sonst still ver
   Schicht gleicher (bewährter) Mechanismus wie core.md → wirklich projektübergreifend, Refactor vollständig
   (ein Aufrufer), Seeds echt global, robust. *Verschoben auf 7.22:* die agent-native **Schreib-Seite**
   („merk dir global" per in-process-MCP-Tool) — gehört zu den Schreib-Pfaden. [[lessons/globales-gehirn-schichten]]
-- [ ] 7.21 **Memory-gestützter Reviewer** — der adversariale Reviewer (G5.2) lädt VOR dem Urteil die
+- [x] 7.21 **Memory-gestützter Reviewer** — der adversariale Reviewer (G5.2) lädt VOR dem Urteil die
   `area`-passenden Lessons (via Retrieval aus 7.20) und prüft den Diff *gegen vergangene Fehler*. *Gate:* ein
   Diff, der eine dokumentierte Lesson verletzt (z. B. hartkodierte Farbe trotz Token-Regel), wird vom Reviewer
   als FAIL mit Verweis auf die Lesson erkannt. *Probe:* keine passende Lesson → Reviewer arbeitet normal weiter
   (kein Hängen, kein Falsch-FAIL). *Modell:* Opus (Sicherheit/Qualität). **Wozu:** „nie zweimal denselben
-  Fehler" wird **erzwungener Mechanismus** statt Hoffnung — Wissen wirkt aktiv beim Prüfen.
+  Fehler" wird **erzwungener Mechanismus** statt Hoffnung — Wissen wirkt aktiv beim Prüfen. —
+  **ERLEDIGT 2026-06-16:** `readBrainContext`/`readProjectBrain` um einen **cwd-Parameter** erweitert
+  ([ipc.ts](src/main/ipc.ts)); alle **3** Self-Steering-Reviewer (sequentieller Loop, agentischer `runReviewer`,
+  `selfsteerReview`-Handler) bekommen jetzt `appBrainCore = readBrainContext(<worktree>)` statt nur `core.md` —
+  also die **Lessons-Karten** (Global + Worktree-Projekt, „Index zuerst", gekappt) zum gezielten Read. Builder/
+  Planner/Decider bleiben auf `core` (chirurgisch). [reviewer.md](.claude/agents/reviewer.md) angewiesen
+  („Gehirn-Abgleich": 1–3 passende Lessons öffnen, bei Verletzung FAIL **mit Slug**; keine passende → normal
+  weiter, nichts erfinden). *Gate:* `npm run verify` grün (**317**). **Adversarialer Reviewer: VERDICT PASS**
+  (genau die 3 Reviewer geändert, Worktree-cwd korrekt, kein Dashboard-Regress, Probe abgedeckt [Kern+Global
+  bleiben], Read auf absolute Lesson-Pfade möglich, nur Karten = kein Bloat). *Live-Grenze:* das verhaltensbasierte
+  Gate (LLM erkennt Verletzung + nennt Slug) nicht live getrieben (braucht Self-Steering-Lauf mit Login); das
+  ermöglichende Wiring ist voll reviewt. [[lessons/memory-gestuetzter-reviewer]]
 - [ ] 7.22 **Auto-Lesson am Session-Ende + globale Schreib-Seite + Lernen aus Self-Steering-Fails** — (a) am
   Ende eines Chats schlägt die App 0–2 Lesson-/Decision-Kandidaten aus dem Verlauf vor (annehmen/editieren/
   verwerfen); (b) **agent-native Schreib-Seite zu 7.20** — ein in-process-MCP-Tool `mcp__gehirn__merke_global`

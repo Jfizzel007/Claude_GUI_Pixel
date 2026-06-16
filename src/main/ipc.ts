@@ -113,7 +113,7 @@ function readVaultIndex(): { content: string; root: string } {
 
 // 7.19: Projekt-Index des GEWÄHLTEN Ordners (cwd) — cwd-eigenes Gehirn zuerst, sonst (nur ohne Ordnerwahl)
 // das GUI-eigene als Heimatbasis, sonst keiner. Liefert Inhalt + Wurzel + PLAN-Pointer. FS-IO, dünn.
-function readProjectBrain(): { content: string; root: string; planPath: string } {
+function readProjectBrain(cwd: string = getCurrentCwd()): { content: string; root: string; planPath: string } {
   const exists = (p: string): boolean => {
     try {
       fs.accessSync(p)
@@ -122,7 +122,7 @@ function readProjectBrain(): { content: string; root: string; planPath: string }
       return false
     }
   }
-  const choice = resolveProjectBrain(getCurrentCwd(), app.getPath('home'), exists)
+  const choice = resolveProjectBrain(cwd, app.getPath('home'), exists)
   if (choice.vaultDir) {
     try {
       const content = fs.readFileSync(path.join(choice.vaultDir, 'index.md'), 'utf8')
@@ -159,13 +159,15 @@ function readGlobalBrainIndex(): { content: string; root: string } {
 // 7.7/7.19/7.20: Gehirn-Kontext einer Dashboard-Anfrage = Selbst-Kern (immer) + Schichten „Index zuerst":
 // (1) GLOBAL (projektübergreifend, app-brain/lessons — immer) + (2) PROJEKT (cwd-eigenes Gehirn, 7.19).
 // Macht „Index zuerst" zum Mechanismus statt zur Prompt-Hoffnung — projektübergreifend UND projektbezogen.
-function readBrainContext(): string {
+// 7.21: `cwd` parametrisiert → der Self-Steering-Reviewer kann den Gehirn-Kontext des WORKTREES bekommen
+// (Lessons-Karten), damit er den Diff gegen vergangene Fehler prüft. Default = Dashboard-cwd.
+function readBrainContext(cwd: string = getCurrentCwd()): string {
   const layers: BrainLayer[] = []
   const global = readGlobalBrainIndex()
   if (global.content.trim()) {
     layers.push({ title: 'Globales Gehirn (projektübergreifend)', index: global.content, root: global.root })
   }
-  const pb = readProjectBrain()
+  const pb = readProjectBrain(cwd)
   if (pb.content.trim()) {
     layers.push({ title: 'Projekt-Gehirn', index: pb.content, root: pb.root, planPath: pb.planPath })
   }
@@ -869,7 +871,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
                 canUseTool: allowAllTool,
                 disabledTools: READ_ONLY_DISABLED,
                 agent: reviewer ?? undefined,
-                appBrainCore: readAppBrainCore()
+                appBrainCore: readBrainContext(wt.dir) // 7.21: Lessons-Karten → Diff gegen vergangene Fehler prüfen
               })
               verdict = selfsteer.parseVerdict(rtext)
               if (selfSteer) selfSteer.verdict = verdict
@@ -971,7 +973,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
           canUseTool: allowAllTool,
           disabledTools: READ_ONLY_DISABLED,
           agent: reviewer ?? undefined,
-          appBrainCore: core
+          appBrainCore: readBrainContext(wt.dir) // 7.21: Lessons-Karten → Diff gegen vergangene Fehler prüfen
         }
       )
       return selfsteer.parseVerdict(rtext)
@@ -1190,7 +1192,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
         canUseTool: allowAll,
         disabledTools: READ_ONLY_DISABLED, // Reviewer ist read-only (catalog erzwingt tools: nicht)
         agent: reviewer ?? undefined,
-        appBrainCore: readAppBrainCore()
+        appBrainCore: readBrainContext(ss.dir) // 7.21: Lessons-Karten → Diff gegen vergangene Fehler prüfen
       })
     } finally {
       session.abort.abort()
