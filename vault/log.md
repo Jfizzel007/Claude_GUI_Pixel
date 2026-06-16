@@ -2,6 +2,15 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-16 — Phase 4 Block B: 7.25 Vorschlags-Modus (advisory Decider)
+- **7.25:** `selfsteerAdvise` führt den Decider **read-only** auf dem Ziel-Repo aus (nur Read/Glob/Grep, kein
+  Worktree/Apply/Phase/MCP) → schlägt den nächsten Schritt vor (`parseNextStep` → step/done). UI: „💡 Vorschlag"
+  im Einzelschritt füllt nur das Aufgabenfeld (führt NICHTS aus). Senkt die Vertrauensschwelle (Mensch entscheidet).
+  Gate grün (**348**) · test:ui 10/10. Reviewer **VERDICT PASS** (Read-only wasserdicht, selfSteer unangetastet,
+  kein Regress). [[lessons/vorschlags-modus-advisory-decider]]
+- **Block B Kern komplett** (7.23 Fremd-Projekte · 7.24 Eval-Suite · 7.25 Vorschlags-Modus). Offen: 7.25b geplante
+  Läufe (Architektur-Entscheid: In-App-Scheduler vs. Headless-Einstieg). Nächstes: Block C (Charakter) / Block D.
+
 ## 2026-06-16 — Phase 4 Block B: 7.24 Eval-Suite für die GUI (Selbstschutz)
 - **7.24:** die 7.18-UI-Eval als **opt-in Gate-Schritt** — `deriveGateSteps` hängt nach `build` ein
   `gate:eval`-Skript an (falls vorhanden); GUI: `gate:eval` = `node scripts/ui-verify.mjs`. Fremd-Projekte ohne

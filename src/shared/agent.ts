@@ -391,6 +391,14 @@ export interface GateResult {
   gated?: boolean // 7.23: false = kein verify/build-Skript im Ziel-Repo → kein automatisches Gate gelaufen
 }
 
+/** 7.25: Ergebnis des Vorschlags-Modus (Decider als read-only Berater — schlägt vor, führt NICHTS aus). */
+export type AdviseResult =
+  | { status: 'step'; step: string } // konkreter Vorschlag für den nächsten Schritt
+  | { status: 'done' } // nichts Sinnvolles offen / Ziel erreicht
+  | { status: 'busy' }
+  | { status: 'norepo' }
+  | { status: 'error'; message: string }
+
 /** 7.23: Ziel-Repo eines Self-Steering-Laufs (das gewählte Projekt bzw. die GUI selbst). */
 export interface SelfSteerTarget {
   name: string // Basisname des Repos (Anzeige)
@@ -485,6 +493,7 @@ export interface SelfSteerApi {
   plan: (goal: string) => Promise<PlanResult> // G5.4: Ziel → Schrittliste (Planner)
   startLoop: (goal: string, steps: string[]) => Promise<LoopResult> // G5.4: Schritte sequentiell abarbeiten
   startAgentic: (goal: string) => Promise<LoopResult> // G5.5: autonomer Loop (Decider + Selbstkorrektur)
+  advise: (goal: string) => Promise<AdviseResult> // 7.25: Vorschlags-Modus (read-only Berater, keine Ausführung)
   gate: () => Promise<GateResult> // npm run verify + build im Worktree
   review: () => Promise<ReviewResult> // G5.2: Reviewer-Agent (Doer≠Judge) prüft den Diff
   diff: () => Promise<string> // unified diff main..branch
@@ -589,6 +598,7 @@ export const IPC = {
   selfsteerPlan: 'selfsteer:plan',
   selfsteerStartLoop: 'selfsteer:start-loop',
   selfsteerStartAgentic: 'selfsteer:start-agentic',
+  selfsteerAdvise: 'selfsteer:advise',
   selfsteerGate: 'selfsteer:gate',
   selfsteerReview: 'selfsteer:review',
   selfsteerDiff: 'selfsteer:diff',

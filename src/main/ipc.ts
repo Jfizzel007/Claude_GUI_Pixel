@@ -17,6 +17,7 @@ import {
 } from './brain'
 import type { WritebackStub } from './brain'
 import type {
+  AdviseResult,
   AgentEvent,
   ApplyResultMsg,
   CatalogEntry,
@@ -1278,6 +1279,47 @@ export function registerAgentIpc(window: BrowserWindow): void {
     }
     steerDispatch({ type: 'settle', hasPending: !fin.discard }) // running → awaiting (Änderungen) bzw. idle
     return fin.result
+  })
+
+  // 7.25: Vorschlags-Modus — der Decider als read-only BERATER. Liest PLAN/Gehirn/git-Status des Ziel-Projekts
+  // und schlägt den nächsten Schritt vor (oder DONE). KEIN Worktree, KEINE Ausführung, KEINE Mutation.
+  ipcMain.handle(IPC.selfsteerAdvise, async (_event, goal: unknown): Promise<AdviseResult> => {
+    if (current) return { status: 'busy' }
+    const repo = targetRepo()
+    if (!repo) return { status: 'norepo' }
+    const decider = loadAgentDefinition(app.getPath('home'), appRepoRoot() ?? repo, 'decider')
+    const goalStr = typeof goal === 'string' && goal.trim() ? goal.trim() : ''
+    const status = selfsteer.isClean(repo) ? '(sauber)' : '(uncommittete Änderungen vorhanden)'
+    const prompt =
+      'Du bist BERATER (read-only) — du führst NICHTS aus und änderst NICHTS. Lies das Projekt im cwd ' +
+      '(`PLAN.md`/`CLAUDE.md`, das Projekt-Gehirn `vault/`, ggf. `git status`) und schlage den EINEN nächsten ' +
+      'konkreten, einzeln umsetzbaren + verifizierbaren Schritt vor — ODER gib exakt `DONE` aus, wenn nichts ' +
+      'Sinnvolles offen ist (nichts erfinden!). Gib NUR EINE Zeile aus: der Schritt als kurze Anweisung oder `DONE`.' +
+      `\n\nArbeitsbaum: ${status}` +
+      (goalStr ? `\n\nGESAMTZIEL (Kontext):\n${goalStr}` : '')
+    const session: Session = { abort: new AbortController(), stopped: false }
+    const allowAll: CanUseTool = (_t, input) => Promise.resolve({ behavior: 'allow', updatedInput: input })
+    current = session
+    let text = ''
+    try {
+      await runQuery(prompt, {
+        onEvent: (event) => {
+          if (!session.stopped && event.kind === 'text') text += event.text
+        },
+        abortController: session.abort,
+        cwd: repo, // Ziel-Projekt read-only erkunden
+        permissionMode: 'bypassPermissions',
+        canUseTool: allowAll,
+        disabledTools: READ_ONLY_DISABLED, // Berater darf NICHT schreiben/ausführen (kein Write/Edit/Bash)
+        agent: decider ?? undefined,
+        appBrainCore: readBrainContext(repo)
+      })
+    } finally {
+      session.abort.abort()
+      if (current === session) current = null
+    }
+    const d = selfsteer.parseNextStep(text)
+    return d.done || !d.step ? { status: 'done' } : { status: 'step', step: d.step }
   })
 
   ipcMain.handle(IPC.selfsteerGate, async (): Promise<GateResult> => {

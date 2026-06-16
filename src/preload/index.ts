@@ -11,6 +11,7 @@ import type {
   GitChangesResult,
   PermissionDecision,
   PermissionMode,
+  AdviseResult,
   ApplyResultMsg,
   GateResult,
   LessonCandidate,
@@ -172,6 +173,7 @@ const api: ExposedApi = {
     startLoop: (goal: string, steps: string[]): Promise<LoopResult> =>
       ipcRenderer.invoke(IPC.selfsteerStartLoop, goal, steps),
     startAgentic: (goal: string): Promise<LoopResult> => ipcRenderer.invoke(IPC.selfsteerStartAgentic, goal),
+    advise: (goal: string): Promise<AdviseResult> => ipcRenderer.invoke(IPC.selfsteerAdvise, goal),
     gate: (): Promise<GateResult> => ipcRenderer.invoke(IPC.selfsteerGate),
     review: (): Promise<ReviewResult> => ipcRenderer.invoke(IPC.selfsteerReview),
     diff: (): Promise<string> => ipcRenderer.invoke(IPC.selfsteerDiff),

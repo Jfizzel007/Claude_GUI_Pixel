@@ -449,13 +449,29 @@ Ziel: die zwei offenen Lern-Schleifen schließen, die das System sonst still ver
   `npm run test:ui`/`gate:eval` grün (10/10). **Adversarialer Reviewer: VERDICT PASS** — inkl. **Live-Probe**
   (eingeschleuster Fake-Tab → Lauf rot, exit 1 = Ehrlichkeit bewiesen); opt-in korrekt, Reihenfolge nach build,
   isolierte Electron-Instanz, kein Regress (gate:eval NICHT in `verify`). [[lessons/eval-suite-als-gate-schritt]]
-- [ ] 7.25 **Vorschlags-Modus (advisory) + geplante Läufe** — (a) der Decider als **Berater**: liest
-  PLAN/Gehirn/git-Status und schlägt *dir* den nächsten Schritt vor (keine autonome Ausführung); (b) optional
-  ein autonomer Lauf per `/schedule` (Nachtlauf) — verantwortbar, *weil* Rollback + Audit (7.16/7.17) da sind.
-  *Gate:* „Was als Nächstes?" liefert einen konkreten, am Projekt geerdeten Vorschlag ohne etwas zu ändern;
-  ein geplanter Lauf erzeugt morgens einen prüfbaren Audit-Trail. *Probe:* Ziel erreicht → Berater sagt „fertig"
-  statt etwas zu erfinden. *Modell:* Opus. **Wozu:** senkt die Vertrauensschwelle (Mensch entscheidet), nutzt
-  aber die ganze Maschinerie; Autonomie *opt-in*, nicht aufgedrängt.
+- [x] 7.25 **Vorschlags-Modus (advisory Decider)** — der Decider als **Berater**: liest PLAN/Gehirn/git-Status des
+  Ziel-Projekts (read-only) und schlägt *dir* den nächsten konkreten Schritt vor — **keine** autonome Ausführung.
+  *Gate:* „Was als Nächstes?" liefert einen am Projekt geerdeten Vorschlag ohne etwas zu ändern (read-only).
+  *Probe:* nichts Offenes/Ziel erreicht → Berater sagt „fertig" statt zu erfinden. *Modell:* Opus. **Wozu:** senkt
+  die Vertrauensschwelle (Mensch entscheidet), nutzt aber die Maschinerie; Autonomie *opt-in*. *(b/geplante Läufe
+  → 7.25b.)* —
+  **ERLEDIGT 2026-06-16:** `selfsteerAdvise`-IPC ([ipc.ts](src/main/ipc.ts)) führt den `decider` **read-only** auf
+  dem Ziel-Repo aus (cwd=Projekt, `READ_ONLY_DISABLED` → nur Read/Glob/Grep, KEIN Worktree/Apply/Commit/Phase,
+  kein MCP), `appBrainCore=readBrainContext(repo)` (Projekt-Gehirn), `parseNextStep` → `{step}`/`done`. UI:
+  „💡 Vorschlag"-Button im Einzelschritt → füllt nur das Aufgabenfeld vor (führt NICHTS aus), Mensch prüft + Start.
+  *Gate:* `npm run verify` grün (**348**) · `test:ui` grün (10/10). **Adversarialer Reviewer: VERDICT PASS** —
+  Read-only-Garantie wasserdicht (kein mutierendes Tool im Set, `selfSteer` unangetastet, busy-Guard), „nichts
+  erfinden" via `parseNextStep`, kein Regress. *Live-Grenze:* Vorschlag-Qualität im echten Lauf (Login) nicht
+  getrieben; Wiring/Read-only voll reviewt. [[lessons/vorschlags-modus-advisory-decider]]
+
+> **Block B (Universeller, sicherer Selbstumbau) KERN KOMPLETT (7.23–7.25):** Self-Steering auf Fremd-Projekte ·
+> Eval-Suite als Gate · advisory Vorschlags-Modus. (Offen: 7.25b geplante Läufe — Architektur-Entscheid.)
+- [ ] 7.25b **Geplante (autonome) Läufe** — einen autonomen Self-Steering-Lauf zeitgesteuert starten (Nachtlauf),
+  verantwortbar *weil* Rollback + Audit (7.16/7.17) da sind. *Architektur-Hürde:* `/schedule` plant **Cloud**-Cron-
+  Agenten, die das **Desktop**-GUI-Self-Steering nicht antriggern → braucht entweder einen **In-App-Scheduler**
+  (Main-Prozess, App muss offen sein) ODER einen **Headless-Einstieg** in die Loop-Orchestrierung (heute in
+  `ipc.ts`, electron-gekoppelt). *Gate:* ein geplanter Lauf erzeugt einen prüfbaren Audit-Trail. *Modell:* Opus.
+  *(Aus 7.25 herausgelöst — eigener Architektur-Entscheid nötig.)*
 
 #### Block C — Charakter als echte Intelligenz (der Look IST der Moat)
 

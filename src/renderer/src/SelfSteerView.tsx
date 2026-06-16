@@ -82,6 +82,7 @@ export function SelfSteerView(): JSX.Element {
   const [history, setHistory] = useState<SelfSteerHistoryEntry[]>([])
   const [expanded, setExpanded] = useState<number | null>(null) // 7.17: aufgeklappter Verlauf-Eintrag
   const [target, setTarget] = useState<SelfSteerTarget | null>(null) // 7.23: Ziel-Repo (Projekt vs. GUI)
+  const [advising, setAdvising] = useState(false) // 7.25: Vorschlags-Modus läuft (read-only Berater)
   // G5.4: Mehrschritt-Loop (Ziel → Plan → Schritte).
   const [mode, setMode] = useState<'single' | 'loop'>(() =>
     localStorage.getItem('cgp-selfsteer-mode') === 'loop' ? 'loop' : 'single'
@@ -330,6 +331,31 @@ export function SelfSteerView(): JSX.Element {
     void window.api.agent.stop()
   }
 
+  // 7.25: Vorschlags-Modus — read-only Berater schlägt den nächsten Schritt vor (führt NICHTS aus).
+  async function advise(): Promise<void> {
+    if (busy || advising) return
+    setAdvising(true)
+    setMessage('💡 Berater liest das Projekt (read-only) …')
+    const r = await window.api.selfsteer.advise(mode === 'loop' ? goal : task)
+    setAdvising(false)
+    if (r.status === 'step') {
+      if (mode === 'single') {
+        setTask(r.step)
+        setMessage('💡 Vorschlag übernommen — prüfen + Start. (Es wurde NICHTS ausgeführt.)')
+      } else {
+        setMessage('💡 Nächster Schritt-Vorschlag: ' + r.step)
+      }
+    } else if (r.status === 'done') {
+      setMessage('💡 Berater: nichts Sinnvolles offen / Ziel erreicht.')
+    } else if (r.status === 'busy') {
+      setMessage('Es läuft gerade etwas — bitte warten.')
+    } else if (r.status === 'norepo') {
+      setMessage('Kein Git-Repo im Arbeitsordner gewählt.')
+    } else {
+      setMessage('Berater-Fehler: ' + r.message)
+    }
+  }
+
   async function start(): Promise<void> {
     if (!task.trim() || busy) return
     setItems([])
@@ -553,9 +579,23 @@ export function SelfSteerView(): JSX.Element {
             disabled={busy || phase === 'review' || phase === 'applied'}
           />
           {phase === 'idle' || phase === 'nochange' || phase === 'discarded' ? (
-            <button className="selfsteer__btn selfsteer__btn--primary" onClick={() => void start()} disabled={!task.trim()}>
-              Start
-            </button>
+            <>
+              <button
+                className="selfsteer__btn"
+                onClick={() => void advise()}
+                disabled={advising || busy}
+                title="Read-only: der Berater schlägt den nächsten Schritt vor (führt NICHTS aus, füllt nur das Feld)"
+              >
+                {advising ? '💡 …' : '💡 Vorschlag'}
+              </button>
+              <button
+                className="selfsteer__btn selfsteer__btn--primary"
+                onClick={() => void start()}
+                disabled={!task.trim() || advising}
+              >
+                Start
+              </button>
+            </>
           ) : (
             <button className="selfsteer__btn" onClick={reset} disabled={busy}>
               Neu
