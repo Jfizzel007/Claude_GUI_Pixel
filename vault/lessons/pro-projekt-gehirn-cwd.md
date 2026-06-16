@@ -35,9 +35,14 @@ Heimatbasis zurück. `home` = `app.getPath('home')`, identisch zum `currentCwd`-
 - **Chirurgisch:** `readBrainContext` hat genau einen Aufrufer (Chat-Send). Self-Steering/Training/Judge nutzen
   weiter `readAppBrainCore()` direkt → vom Umbau unberührt.
 
-## Live-Grenze
-Der „Fremd-Ordner mit Vault → Agent zitiert dessen Slugs"-Chat-Lauf wurde nicht live getrieben (braucht Login
-+ echte Query). Die cwd-Entscheidung ist voll unit-getestet, das Wiring adversarial reviewt.
+## Live verifiziert (2026-06-16)
+Fremd-Projekt `Datenprojekt` gewählt → der Agent las **dessen** `vault/lessons` (outcomes/factors/ranks)
+und fasste sie zusammen, nicht die GUI-Lessons. **Gelernt:** der cwd zeigte auf den `\vault`-Unterordner →
+die Auto-Injektion (`<cwd>/vault/index.md`) greift dann NICHT (sucht `…\vault\vault\index.md`); der Agent fand
+die Lessons stattdessen per Tool-Exploration des cwd. Für den vollen Effekt (Index als vorgeladene Karte +
+PLAN-Pointer, ohne Explorations-Umweg) den **Projekt-Wurzel-Ordner** wählen, der `vault/` *enthält*. Beide Wege
+liefern das Wissen; die Wurzel ist der schnellere. (Mögliche Folge-Idee: cwd, das direkt auf einen `vault/`- oder
+Wissensordner zeigt, als Spezialfall erkennen — Backlog.)
 
 Verknüpft: [[index]] · [[lessons/index-first-dashboard-kontext]] (7.7, der Vorläufer) ·
 [[decisions/phase4-cockpit-reife-universelles-gehirn]] · [[decisions/gehirn-architektur]]

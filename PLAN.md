@@ -314,8 +314,11 @@ Ziel: die zwei offenen Lern-Schleifen schließen, die das System sonst still ver
   der Chat-Send-Pfad betroffen). *Gate:* `npm run verify` grün (**316**, +5: PLAN-Pointer an/aus + alle 3
   `resolveProjectBrain`-Zweige). **Adversarialer Reviewer: VERDICT PASS** — Selbst-Kern bleibt IMMER injiziert,
   alte „immer GUI-Vault"-Logik greift nachweislich nicht mehr (Probe bestanden), TOCTOU sauber abgefangen,
-  chirurgisch. *Live-Grenze:* der „Fremd-Ordner mit Vault → zieht dessen Slugs"-Chat-Lauf nicht live getrieben
-  (braucht Login + Chat-Query); die cwd-Entscheidung ist voll unit-getestet + Wiring reviewt. [[lessons/pro-projekt-gehirn-cwd]]
+  chirurgisch. **Live verifiziert (2026-06-16, User):** Fremd-Projekt `Datenprojekt` gewählt → der Agent
+  las **dessen** `vault/lessons` (outcomes/factors/ranks) und fasste sie zusammen — nicht die GUI-Lessons.
+  *Hinweis:* cwd zeigte auf den `\vault`-**Unterordner** → der Agent fand die Lessons per Exploration; für die
+  7.19-**Auto-Injektion** des Index (vorgeladene Karte + PLAN-Pointer) den **Projekt-Wurzel**-Ordner wählen,
+  der `vault/` enthält. [[lessons/pro-projekt-gehirn-cwd]]
 - [ ] 7.20 **Projektübergreifendes Gehirn** (kompoundierendes Lernen) — Zweischichtig: eine **globale**
   Lessons-/Decision-Schicht (im Selbst-Gehirn `app-brain/`, projektunabhängig) zusätzlich zur pro-Projekt-Schicht
   (`vault/`). Eine Lesson aus Projekt A („node-pty unter Windows …") wird in Projekt B abrufbar.
