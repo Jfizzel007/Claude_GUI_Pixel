@@ -355,18 +355,33 @@ Ziel: die zwei offenen Lern-Schleifen schließen, die das System sonst still ver
   bleiben], Read auf absolute Lesson-Pfade möglich, nur Karten = kein Bloat). *Live-Grenze:* das verhaltensbasierte
   Gate (LLM erkennt Verletzung + nennt Slug) nicht live getrieben (braucht Self-Steering-Lauf mit Login); das
   ermöglichende Wiring ist voll reviewt. [[lessons/memory-gestuetzter-reviewer]]
-- [ ] 7.22 **Auto-Lesson am Session-Ende + globale Schreib-Seite + Lernen aus Self-Steering-Fails** — (a) am
-  Ende eines Chats schlägt die App 0–2 Lesson-/Decision-Kandidaten aus dem Verlauf vor (annehmen/editieren/
-  verwerfen); (b) **agent-native Schreib-Seite zu 7.20** — ein in-process-MCP-Tool `mcp__gehirn__merke_global`
-  (schaltbar in Werkzeuge, Muster wie `createPixellabMcp`), damit man aus JEDEM Projekt eine projektübergreifende
-  Lesson nach `app-brain/lessons/` schreibt (+ Index-Append); (c) bei 2× Gate-/Reviewer-Fail in einem
-  Self-Steering-Schritt automatisch einen Lesson-Stub über das **Fehlermuster** schreiben (schließt zugleich das
-  7.17-Audit-Loch bei `completed===0` — gescheiterte Läufe hinterlassen eine Spur). *Gate:* eine Session erzeugt
-  einen annehmbaren Kandidaten; `merke_global` in Projekt A → die Lesson erscheint in Projekt B (schließt den
-  7.20-Schreib-Kreis); ein doppelt gescheiterter Lauf hinterlässt einen Fehler-Stub. *Probe:* triviale Session
-  ohne Erkenntnis → kein aufgedrängter Kandidat; deaktiviertes `merke_global` → wirklich gesperrt. *Modell:* Opus.
-  **Wozu:** „merken" wird ein Klick statt Disziplin; das kompoundierende Gehirn (7.20) wird self-service; das
-  System lernt aus eigenem Scheitern.
+- [x] 7.22 **Agent-native globale Schreib-Seite (`merke_global`)** — vervollständigt den 7.20-Moat: ein
+  in-process-MCP-Tool `mcp__gehirn__merke_global` (schaltbar in Werkzeuge, Muster wie `createPixellabMcp`),
+  damit man aus JEDEM Projekt eine projektübergreifende Lesson nach `app-brain/lessons/` schreibt (+ Index-Append).
+  *Gate:* `merke_global` in Projekt A → die Lesson liegt in `app-brain/lessons/` + im Index → erscheint dank 7.20
+  in Projekt B im Kontext (Schreib-Kreis geschlossen). *Probe:* deaktiviertes `merke_global` → wirklich gesperrt
+  (canUseTool deny); doppelter Titel → kein doppelter Index-Eintrag. *Modell:* Opus (in-process-MCP/Permissions).
+  **Wozu:** das kompoundierende Gehirn (7.20) wird **self-service** — „merk dir das projektübergreifend" per Tool,
+  statt manuell Dateien zu pflegen. —
+  **ERLEDIGT 2026-06-16:** pure Builder `buildGlobalLesson`/`globalLessonRelPath`/`appendGlobalIndexLine`
+  ([brain.ts](src/main/brain.ts)) + thin IO `writeGlobalLesson` & `createGehirnMcp` ([gehirn-tools.ts](src/main/gehirn-tools.ts));
+  in [ipc.ts](src/main/ipc.ts) verdrahtet (mcpServers kombiniert pixellab+gehirn, immer gemountet wenn aktiv;
+  `canUseTool` auto-allow/deny via `disabledTools`; Werkzeuge-Katalog + toolsSetEnabled). Schreibt **nur** nach
+  `app-brain/lessons` des GUI-Repos (nicht in den cwd). *Gate:* `npm run verify` grün (**327**, +9: pure Builder +
+  `writeGlobalLesson`-Temp-Round-Trip inkl. Idempotenz). **Reviewer fand 1 echten FAIL** (Titel „index" → `index.md`
+  → kuratierter Index überschrieben = Datenverlust); **gefixt** (reservierter Slug `index`→`index-lesson` + Test);
+  **Re-Review: VERDICT PASS** (alle Casing-Varianten geschützt, keine weiteren Kollisionen, kein Regress, Pfad-
+  sicher, Permission-Schalter wirksam). *Live-Grenze:* der Agent-Aufruf von `merke_global` im echten Chat (braucht
+  Login) nicht live getrieben; Schreiblogik + Wiring voll getestet/reviewt, Cross-Projekt-Sichtbarkeit = 7.20 (bewiesen).
+  [[lessons/merke-global-mcp-schreibtool]]
+- [ ] 7.22b **Auto-Lesson am Session-Ende + Lernen aus Self-Steering-Fails** — (a) am Ende eines Chats schlägt
+  die App 0–2 Lesson-/Decision-Kandidaten aus dem Verlauf vor (annehmen/editieren/verwerfen); (b) bei 2× Gate-/
+  Reviewer-Fail in einem Self-Steering-Schritt automatisch einen Lesson-Stub über das **Fehlermuster** schreiben
+  (schließt zugleich das 7.17-Audit-Loch bei `completed===0` — gescheiterte Läufe hinterlassen eine Spur).
+  *Gate:* eine Session erzeugt einen annehmbaren Kandidaten; ein doppelt gescheiterter Lauf hinterlässt einen
+  Fehler-Stub im Gehirn-Tab. *Probe:* triviale Session ohne Erkenntnis → kein aufgedrängter Kandidat. *Modell:*
+  Opus. **Wozu:** „merken" wird ein Klick statt Disziplin; das System lernt aus eigenem Scheitern. *(Aus 7.22
+  herausgelöst — eigener UI-/Self-Steering-Flow.)*
 
 #### Block B — Universeller, sicherer Selbstumbau (der Moat von Phase 3 einlösen)
 

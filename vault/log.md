@@ -2,6 +2,14 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-16 — Phase 4: 7.22 Agent-native globale Schreib-Seite (`merke_global`)
+- **7.22 (Block A, schließt 7.20-Schreib-Kreis):** in-process-MCP `mcp__gehirn__merke_global` schreibt eine
+  projektübergreifende Lesson nach `app-brain/lessons/` (+ Index, idempotent) — aus JEDEM Projekt, schaltbar in
+  Werkzeuge, auto-allow/deny via disabledTools. Pure Builder in [brain.ts](../src/main/brain.ts), IO + MCP in
+  [gehirn-tools.ts](../src/main/gehirn-tools.ts), Wiring in [ipc.ts](../src/main/ipc.ts). Gate grün (**327**, +9).
+  **Reviewer fand echten FAIL** (Titel „index" überschrieb den kuratierten Index → Datenverlust); gefixt
+  (reservierter Slug `index`→`index-lesson` + Test), **Re-Review PASS**. [[lessons/merke-global-mcp-schreibtool]]
+
 ## 2026-06-16 — Fix: Gehirn-Tab (Graph-Erstdarstellung + Wikilink-Fehlzähler)
 - **Graph-Erstdarstellung:** `VaultGraph` rendert das `wrapRef`-Element jetzt IMMER (Leerzustand als Kind) →
   ResizeObserver hängt sich beim ersten Mount an + misst korrekt (vorher blieb die Größe auf 800×500, weil

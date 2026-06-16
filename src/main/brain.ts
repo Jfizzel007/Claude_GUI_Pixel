@@ -145,3 +145,46 @@ export function buildWritebackStub(s: WritebackStub): string {
   lines.push('', 'Verknüpft: [[index]]', '')
   return lines.join('\n')
 }
+
+// ── 7.22: agent-native globale Lesson („merke_global") — pure Builder ─────────
+// Schreibt eine PROJEKTÜBERGREIFENDE Lesson ins zentrale Selbst-Gehirn (app-brain/lessons). Pure (Inhalt +
+// Pfad + Index-Zeile); die FS-IO lebt in gehirn-tools.ts. Vervollständigt den 7.20-Schreib-Kreis self-service.
+
+/**
+ * 7.22: relativer Dateiname einer globalen Lesson (Slug aus Titel). `<slug>.md` — kein Pfad-Ausbruch (slugify).
+ * `index` ist RESERVIERT (der kuratierte globale Index `index.md`) → auf `index-lesson` umgelenkt, damit eine
+ * Lesson den Index niemals überschreibt (stiller Datenverlust).
+ */
+export function globalLessonRelPath(title: string): string {
+  const s = slugify(title)
+  return `${s === 'index' ? 'index-lesson' : s}.md`
+}
+
+/** 7.22: Markdown einer globalen Lesson — Frontmatter `area` + H1 + Body + Index-Verknüpfung. Pure. */
+export function buildGlobalLesson(p: { title: string; body: string; area?: string }): string {
+  const area = (p.area && p.area.trim()) || 'general'
+  return [
+    '---',
+    `area: ${area}`,
+    'tags: [global, merke_global]',
+    '---',
+    '',
+    `# ${p.title.trim()}`,
+    '',
+    p.body.trim(),
+    '',
+    'Verknüpft: [[index]]',
+    ''
+  ].join('\n')
+}
+
+/**
+ * 7.22: Bullet-Zeile `- [[slug]] — hook` zum globalen Lessons-Index hinzufügen. **Idempotent**: ist `[[slug]]`
+ * schon enthalten, bleibt der Index unverändert (kein Doppel-Eintrag). Sonst am Ende anhängen. Pure/testbar.
+ */
+export function appendGlobalIndexLine(existingIndex: string, slug: string, hook: string): string {
+  if (existingIndex.includes(`[[${slug}]]`)) return existingIndex
+  const bullet = `- [[${slug}]]${hook.trim() ? ` — ${hook.trim()}` : ''}`
+  const base = existingIndex.replace(/\s*$/, '')
+  return base ? `${base}\n${bullet}\n` : `${bullet}\n`
+}

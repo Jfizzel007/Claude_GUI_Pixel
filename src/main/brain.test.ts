@@ -1,8 +1,11 @@
 import { describe, it, expect } from 'vitest'
 import { join } from 'path'
 import {
+  appendGlobalIndexLine,
+  buildGlobalLesson,
   buildWritebackStub,
   composeBrainContext,
+  globalLessonRelPath,
   INDEX_MAX_CHARS,
   resolveProjectBrain,
   slugify,
@@ -66,6 +69,37 @@ describe('composeBrainContext (7.7/7.19/7.20 Index-First, geschichtet)', () => {
     expect(withPlan).toContain('Projekt-PLAN: `/proj/PLAN.md`')
     const without = composeBrainContext('K', [{ title: 'Projekt-Gehirn', index: '- [[a]] — x', root: '/v' }])
     expect(without).not.toContain('Projekt-PLAN')
+  })
+})
+
+describe('merke_global Builder (7.22)', () => {
+  it('globalLessonRelPath: Slug aus Titel, kein Pfad-Ausbruch', () => {
+    expect(globalLessonRelPath('Größe & Pfade!')).toBe('groesse-pfade.md')
+    expect(globalLessonRelPath('../../etc/passwd')).toBe('etc-passwd.md') // slugify entfernt . und /
+  })
+  it('globalLessonRelPath: reservierter Titel „index" → index-lesson (überschreibt NIE den Index)', () => {
+    expect(globalLessonRelPath('index')).toBe('index-lesson.md')
+    expect(globalLessonRelPath('Index')).toBe('index-lesson.md')
+    expect(globalLessonRelPath('  INDEX  ')).toBe('index-lesson.md')
+  })
+  it('buildGlobalLesson: Frontmatter area + H1 + Body + Verknüpfung; area-Default general', () => {
+    const out = buildGlobalLesson({ title: 'Cache invalidieren', body: 'Immer TTL setzen.', area: 'engine' })
+    expect(out).toContain('area: engine')
+    expect(out).toContain('tags: [global, merke_global]')
+    expect(out).toContain('# Cache invalidieren')
+    expect(out).toContain('Immer TTL setzen.')
+    expect(out).toContain('Verknüpft: [[index]]')
+    expect(buildGlobalLesson({ title: 'X', body: 'Y' })).toContain('area: general')
+  })
+  it('appendGlobalIndexLine: hängt Bullet an; idempotent (kein Doppel-Eintrag bei gleichem Slug)', () => {
+    const base = '# Globales Gehirn\n\n- [[doer-not-judge]] — alt\n'
+    const once = appendGlobalIndexLine(base, 'cache-ttl', 'TTL setzen')
+    expect(once).toContain('- [[cache-ttl]] — TTL setzen')
+    // erneut mit gleichem Slug → unverändert
+    expect(appendGlobalIndexLine(once, 'cache-ttl', 'anderer Hook')).toBe(once)
+  })
+  it('appendGlobalIndexLine: leerer Index → nur die Bullet (kein führender Leerzeilen-Müll)', () => {
+    expect(appendGlobalIndexLine('', 'a', 'h')).toBe('- [[a]] — h\n')
   })
 })
 

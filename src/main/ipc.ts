@@ -60,6 +60,7 @@ import {
 } from './training'
 import { generatePixflux, readPixelLabKey, clampSize } from './pixellab'
 import { createPixellabMcp, PIXELLAB_TOOL_IDS, PIXELLAB_TOOL_CATALOG } from './pixellab-tools'
+import { createGehirnMcp, GEHIRN_TOOL_IDS, GEHIRN_TOOL_CATALOG } from './gehirn-tools'
 import type { TodoItem, TrainingProgress, TrainingRequest, TrainingSpecialist, VaultChange } from '../shared/agent'
 
 // 1.1: genau eine aktive Query. `stopped` entkoppelt die UI-Reaktion von der (trägen)
@@ -154,6 +155,24 @@ function readGlobalBrainIndex(): { content: string; root: string } {
     }
   }
   return { content: '', root: '' }
+}
+
+// 7.22: Schreibziel für globale Lessons (`merke_global`) = app-brain/lessons des GUI-Repos. Erster
+// existierender Kandidat (gleiche Logik wie readGlobalBrainIndex), sonst null → Tool wird nicht eingehängt.
+function appBrainLessonsDir(): string | null {
+  const candidates = [
+    path.join(app.getAppPath(), 'app-brain', 'lessons'),
+    path.join(__dirname, '..', '..', 'app-brain', 'lessons'),
+    path.join(process.cwd(), 'app-brain', 'lessons')
+  ]
+  for (const c of candidates) {
+    try {
+      if (fs.existsSync(c)) return c
+    } catch {
+      // nächster Kandidat
+    }
+  }
+  return null
 }
 
 // 7.7/7.19/7.20: Gehirn-Kontext einer Dashboard-Anfrage = Selbst-Kern (immer) + Schichten „Index zuerst":
@@ -332,10 +351,18 @@ export function registerAgentIpc(window: BrowserWindow): void {
     // und „deaktiviert = gar nicht erst angeboten" (das Gating greift zusätzlich in canUseTool).
     const ssRepo = appRepoRoot()
     const pixellabEnabled = PIXELLAB_TOOL_IDS.some((id) => !disabledTools.has(id))
-    const pixellabMcp =
-      ssRepo && pixellabEnabled && readPixelLabKey(ssRepo)
-        ? { pixellab: await createPixellabMcp(ssRepo) }
-        : undefined
+    // In-process-MCP-Server für den Chat-Agent zusammenstellen (Key/IO bleiben im Main).
+    const mcpServers: Record<string, unknown> = {}
+    if (ssRepo && pixellabEnabled && readPixelLabKey(ssRepo)) {
+      mcpServers.pixellab = await createPixellabMcp(ssRepo)
+    }
+    // 7.22: „gehirn" (merke_global) — immer einhängen, solange nicht deaktiviert (kein Key/Repo nötig).
+    const lessonsDir = appBrainLessonsDir()
+    const gehirnEnabled = GEHIRN_TOOL_IDS.some((id) => !disabledTools.has(id))
+    if (lessonsDir && gehirnEnabled) {
+      mcpServers.gehirn = await createGehirnMcp(lessonsDir)
+    }
+    const mcpServersOpt = Object.keys(mcpServers).length > 0 ? mcpServers : undefined
     if (current) {
       return { status: 'busy' }
     }
@@ -363,7 +390,9 @@ export function registerAgentIpc(window: BrowserWindow): void {
         // In-process PixelLab-Tools auto-erlauben (kontrolliert, Key im Main) — kein Prompt-Spam bei
         // mehreren rotate/animate-Aufrufen. ABER: deaktivierte (Werkzeuge-Ansicht) wirklich sperren —
         // MCP-Tools laufen NICHT durch buildToolOptions, deshalb hier gegen disabledTools prüfen.
-        if (PIXELLAB_TOOL_IDS.includes(toolName)) {
+        // In-process-MCP-Tools (pixellab + 7.22 gehirn) auto-erlauben — aber deaktivierte wirklich sperren
+        // (MCP-Tools laufen NICHT durch buildToolOptions → hier gegen disabledTools prüfen).
+        if (PIXELLAB_TOOL_IDS.includes(toolName) || GEHIRN_TOOL_IDS.includes(toolName)) {
           if (disabledTools.has(toolName)) {
             resolve({ behavior: 'deny', message: 'Werkzeug ist deaktiviert (Werkzeuge-Ansicht).' })
           } else {
@@ -410,7 +439,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
         thinking: typeof o.thinking === 'boolean' ? o.thinking : undefined,
         effort: o.effort,
         appBrainCore: readBrainContext(),
-        mcpServers: pixellabMcp,
+        mcpServers: mcpServersOpt,
         // 7.10: Multi-Turn — fortzusetzende SDK-Session (ab der 2. Nachricht / beim Öffnen einer
         // gespeicherten Session). Leerer/fehlender Wert = neue Unterhaltung.
         resume: typeof o.resumeSessionId === 'string' && o.resumeSessionId ? o.resumeSessionId : undefined
@@ -504,8 +533,8 @@ export function registerAgentIpc(window: BrowserWindow): void {
       kind: 'builtin' as const,
       enabled: !disabledTools.has(tool.id)
     })),
-    // In-process-MCP (pixellab): jetzt echt schaltbar — canUseTool prüft disabledTools vor Auto-Allow.
-    ...PIXELLAB_TOOL_CATALOG.map((tool) => ({
+    // In-process-MCP (pixellab + 7.22 gehirn): echt schaltbar — canUseTool prüft disabledTools vor Auto-Allow.
+    ...[...PIXELLAB_TOOL_CATALOG, ...GEHIRN_TOOL_CATALOG].map((tool) => ({
       id: tool.id,
       label: tool.label,
       description: tool.description,
@@ -517,7 +546,10 @@ export function registerAgentIpc(window: BrowserWindow): void {
   ipcMain.handle(IPC.toolsSetEnabled, (_event, id: unknown, enabled: unknown): void => {
     // Nur bekannte Tool-IDs akzeptieren (kein Schreiben beliebiger Strings in die Sperrliste).
     if (typeof id !== 'string' || typeof enabled !== 'boolean') return
-    const known = BUILTIN_TOOLS.some((tool) => tool.id === id) || PIXELLAB_TOOL_IDS.includes(id)
+    const known =
+      BUILTIN_TOOLS.some((tool) => tool.id === id) ||
+      PIXELLAB_TOOL_IDS.includes(id) ||
+      GEHIRN_TOOL_IDS.includes(id)
     if (!known) return
     if (enabled) disabledTools.delete(id)
     else disabledTools.add(id)
