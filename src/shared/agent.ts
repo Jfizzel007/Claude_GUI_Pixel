@@ -487,9 +487,29 @@ export interface SelfSteerApi {
   onEvent: (cb: (e: SelfSteerEvent) => void) => () => void
 }
 
+/** 7.22c: ein aus dem Chat-Verlauf extrahierter Lesson-Vorschlag (vor dem Übernehmen editierbar). */
+export interface LessonCandidate {
+  title: string
+  body: string
+  area: string // ui|engine|art|training|infra|general
+  scope: 'project' | 'global' // Projekt-Gehirn (cwd/vault) oder globales Gehirn (app-brain/lessons)
+}
+
+/** 7.22c: Ergebnis des Übernehmens eines Lesson-Vorschlags. */
+export type LessonSaveResult =
+  | { status: 'ok'; path: string; scope: 'project' | 'global' }
+  | { status: 'error'; message: string }
+
+/** 7.22c: Erkenntnisse aus dem aktuellen Chat vorschlagen + übernehmen (ins Projekt- oder globale Gehirn). */
+export interface LessonsApi {
+  suggest: (transcript: string) => Promise<LessonCandidate[]> // 0–2 Kandidaten aus dem Verlauf (LLM-Extraktion)
+  save: (candidate: LessonCandidate) => Promise<LessonSaveResult>
+}
+
 export interface ExposedApi {
   agent: AgentApi
   sessions: SessionsApi
+  lessons: LessonsApi
   git: GitApi
   folder: FolderApi
   permission: PermissionApi
@@ -512,6 +532,8 @@ export const IPC = {
   sessionsLoad: 'sessions:load',
   sessionsSave: 'sessions:save',
   sessionsRemove: 'sessions:remove',
+  lessonsSuggest: 'lessons:suggest',
+  lessonsSave: 'lessons:save',
   gitChanges: 'git:changes',
   gitFileDiff: 'git:file-diff',
   gitDiscard: 'git:discard',

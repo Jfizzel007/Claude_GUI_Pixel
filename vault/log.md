@@ -2,6 +2,17 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-16 — Phase 4: 7.22c Auto-Lesson-Vorschlag (+ Block A komplett)
+- **7.22c:** Button „💡 Lessons" im Chat → LLM-Extraktion über den Verlauf (`transcriptToText` →
+  `lessons.suggest`) → 0–2 editierbare Kandidaten → `lessons.save` ins Projekt-Gehirn (cwd/vault/lessons) oder
+  globale Gehirn (`writeGlobalLesson`). Pure `parseLessonCandidates` (robust) + `buildLessonDoc`
+  (DRY-Refactor, byte-identisch zu buildGlobalLesson). Gate grün (**338**, +8) + test:ui grün. Reviewer
+  **VERDICT PASS** (pfad-sicher, crash-fest, kein 7.22-Regress); Mini-Nit (Index→Referenz) gefixt.
+  [[lessons/auto-lesson-vorschlag-ui]]
+- **Block A (Universelles Gehirn) komplett** (7.19–7.22c): liest projektübergreifend, schreibt self-service +
+  per Klick, prüft gegen vergangene Fehler, lernt aus eigenem Scheitern. Nächstes: Block B (7.23 Self-Steering
+  auf Fremd-Projekte).
+
 ## 2026-06-16 — Phase 4: 7.22b Lernen aus Self-Steering-Fails
 - **7.22b:** gescheiterte Läufe (`completed===0`, vorher still verworfen) hinterlassen jetzt einen Fehler-Stub
   (`buildFailNote` = Reason + gescheiterte Schritte) via 7.8-Stub-Infra → schließt das 7.17-Audit-Loch, Lern-

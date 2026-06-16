@@ -4,6 +4,7 @@
 // 7.19: Der Projekt-Index ist jetzt der des GEWÄHLTEN Ordners (cwd), nicht mehr fix der GUI-eigene.
 // PURE (kein FS/Electron; `path` nur für Pfad-Mathematik) -> ohne SDK/FS testbar; FS-Zugriffe leben in ipc.ts.
 import { join } from 'path'
+import type { LessonCandidate } from '../shared/agent'
 
 /** Kappung gegen einen wuchernden Index (Bloat-Schutz); der kuratierte Index liegt heute klar darunter. */
 export const INDEX_MAX_CHARS = 12000
@@ -160,13 +161,14 @@ export function globalLessonRelPath(title: string): string {
   return `${s === 'index' ? 'index-lesson' : s}.md`
 }
 
-/** 7.22: Markdown einer globalen Lesson — Frontmatter `area` + H1 + Body + Index-Verknüpfung. Pure. */
-export function buildGlobalLesson(p: { title: string; body: string; area?: string }): string {
+/** 7.22c: Markdown-Dokument einer Lesson — Frontmatter `area` + `tags` + H1 + Body + Index-Verknüpfung. Pure. */
+export function buildLessonDoc(p: { title: string; body: string; area?: string; tags?: string[] }): string {
   const area = (p.area && p.area.trim()) || 'general'
+  const tags = p.tags && p.tags.length > 0 ? p.tags : ['lesson']
   return [
     '---',
     `area: ${area}`,
-    'tags: [global, merke_global]',
+    `tags: [${tags.join(', ')}]`,
     '---',
     '',
     `# ${p.title.trim()}`,
@@ -176,6 +178,42 @@ export function buildGlobalLesson(p: { title: string; body: string; area?: strin
     'Verknüpft: [[index]]',
     ''
   ].join('\n')
+}
+
+/** 7.22: Markdown einer GLOBALEN Lesson (Tags markieren sie als projektübergreifend). Pure. */
+export function buildGlobalLesson(p: { title: string; body: string; area?: string }): string {
+  return buildLessonDoc({ ...p, tags: ['global', 'merke_global'] })
+}
+
+/**
+ * 7.22c: Lesson-Vorschläge aus der LLM-Extraktion robust parsen. Erwartet ein JSON-Array (ggf. in Prosa/
+ * Code-Fences eingebettet) — zieht `[ … ]` heraus, validiert jeden Eintrag (title+body Pflicht, area/scope
+ * mit Default), kappt auf `max`. Ungültig/leer → []. Pure/testbar.
+ */
+export function parseLessonCandidates(text: string, max = 2): LessonCandidate[] {
+  const start = text.indexOf('[')
+  const end = text.lastIndexOf(']')
+  if (start === -1 || end === -1 || end < start) return []
+  let arr: unknown
+  try {
+    arr = JSON.parse(text.slice(start, end + 1))
+  } catch {
+    return []
+  }
+  if (!Array.isArray(arr)) return []
+  const out: LessonCandidate[] = []
+  for (const it of arr) {
+    if (!it || typeof it !== 'object') continue
+    const o = it as Record<string, unknown>
+    const title = typeof o.title === 'string' ? o.title.trim() : ''
+    const body = typeof o.body === 'string' ? o.body.trim() : ''
+    if (!title || !body) continue
+    const area = typeof o.area === 'string' && o.area.trim() ? o.area.trim() : 'general'
+    const scope = o.scope === 'global' ? 'global' : 'project'
+    out.push({ title, body, area, scope })
+    if (out.length >= max) break
+  }
+  return out
 }
 
 /**

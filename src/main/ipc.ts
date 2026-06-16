@@ -5,7 +5,16 @@ import { app, dialog, ipcMain, shell } from 'electron'
 import type { BrowserWindow } from 'electron'
 import { BUILTIN_TOOLS, IPC } from '../shared/agent'
 import type { BrainLayer } from './brain'
-import { buildFailNote, buildWritebackStub, composeBrainContext, resolveProjectBrain, writebackStubPath } from './brain'
+import {
+  buildFailNote,
+  buildLessonDoc,
+  buildWritebackStub,
+  composeBrainContext,
+  globalLessonRelPath,
+  parseLessonCandidates,
+  resolveProjectBrain,
+  writebackStubPath
+} from './brain'
 import type { WritebackStub } from './brain'
 import type {
   AgentEvent,
@@ -14,6 +23,8 @@ import type {
   ChatSession,
   ChatSessionMeta,
   ChooseFolderResult,
+  LessonCandidate,
+  LessonSaveResult,
   GitChangesResult,
   GateResult,
   LoopResult,
@@ -60,7 +71,7 @@ import {
 } from './training'
 import { generatePixflux, readPixelLabKey, clampSize } from './pixellab'
 import { createPixellabMcp, PIXELLAB_TOOL_IDS, PIXELLAB_TOOL_CATALOG } from './pixellab-tools'
-import { createGehirnMcp, GEHIRN_TOOL_IDS, GEHIRN_TOOL_CATALOG } from './gehirn-tools'
+import { createGehirnMcp, writeGlobalLesson, GEHIRN_TOOL_IDS, GEHIRN_TOOL_CATALOG } from './gehirn-tools'
 import type { TodoItem, TrainingProgress, TrainingRequest, TrainingSpecialist, VaultChange } from '../shared/agent'
 
 // 1.1: genau eine aktive Query. `stopped` entkoppelt die UI-Reaktion von der (trägen)
@@ -602,6 +613,63 @@ export function registerAgentIpc(window: BrowserWindow): void {
   })
   ipcMain.handle(IPC.sessionsRemove, (_event, id: unknown): void => {
     deleteSession(sessionsDir, id)
+  })
+
+  // 7.22c: Erkenntnisse aus dem aktuellen Chat vorschlagen (LLM-Extraktion über den Verlauf-Text) +
+  // übernehmen (ins Projekt-Gehirn cwd/vault/lessons ODER ins globale app-brain/lessons).
+  ipcMain.handle(IPC.lessonsSuggest, async (_event, transcript: unknown): Promise<LessonCandidate[]> => {
+    if (typeof transcript !== 'string' || transcript.trim().length < 40) return [] // zu wenig Substanz
+    if (current) return [] // ein Lauf blockiert den Slot — kein Parallel-Call
+    const prompt =
+      'Du extrahierst aus einem Chat-Verlauf die WENIGEN, WIRKLICH wiederverwendbaren Erkenntnisse (Lessons/' +
+      'Decisions) — keine Zusammenfassung, keine Belanglosigkeiten. Wenn nichts Merkenswertes da ist, gib `[]`. ' +
+      'Höchstens 2. Antworte AUSSCHLIESSLICH mit einem JSON-Array von Objekten ' +
+      '{"title": kurz, "body": Markdown (Erkenntnis + kurz WARUM/WIE), "area": ui|engine|art|training|infra|general, ' +
+      '"scope": "global" für projektübergreifende Prinzipien | "project" für projektspezifisches}. KEINE Prosa ' +
+      'außerhalb des Arrays.\n\nVERLAUF:\n' + transcript.slice(0, 16000)
+    const session: Session = { abort: new AbortController(), stopped: false }
+    const allowAll: CanUseTool = (_t, input) => Promise.resolve({ behavior: 'allow', updatedInput: input })
+    current = session
+    let text = ''
+    try {
+      await runQuery(prompt, {
+        onEvent: (event) => {
+          if (!session.stopped && event.kind === 'text') text += event.text
+        },
+        abortController: session.abort,
+        cwd: currentCwd,
+        permissionMode: 'bypassPermissions',
+        canUseTool: allowAll,
+        disabledTools: READ_ONLY_DISABLED
+      })
+    } finally {
+      session.abort.abort()
+      if (current === session) current = null
+    }
+    return parseLessonCandidates(text)
+  })
+
+  ipcMain.handle(IPC.lessonsSave, (_event, raw: unknown): LessonSaveResult => {
+    const c = raw as LessonCandidate
+    if (!c || typeof c.title !== 'string' || !c.title.trim() || typeof c.body !== 'string' || !c.body.trim()) {
+      return { status: 'error', message: 'Titel oder Inhalt fehlt.' }
+    }
+    const area = typeof c.area === 'string' && c.area.trim() ? c.area.trim() : 'general'
+    if (c.scope === 'global') {
+      const dir = appBrainLessonsDir()
+      if (!dir) return { status: 'error', message: 'Globales Gehirn (app-brain/lessons) nicht gefunden.' }
+      const { rel } = writeGlobalLesson(dir, { title: c.title, body: c.body, area, hook: c.title })
+      return { status: 'ok', path: `app-brain/lessons/${rel}`, scope: 'global' }
+    }
+    // Projekt-Gehirn = vault/ des aktuellen Arbeitsordners (cwd) → lessons/<slug>.md (pfadsicher via writeVaultFile).
+    const vaultRoot = path.join(getCurrentCwd(), 'vault')
+    if (!fs.existsSync(vaultRoot)) {
+      return { status: 'error', message: 'Kein Projekt-Vault im Arbeitsordner (kein vault/). Tipp: global merken.' }
+    }
+    const rel = `lessons/${globalLessonRelPath(c.title)}`
+    const res = writeVaultFile(vaultRoot, rel, buildLessonDoc({ title: c.title, body: c.body, area, tags: ['auto-lesson'] }))
+    if (res.status !== 'ok') return { status: 'error', message: res.message }
+    return { status: 'ok', path: rel, scope: 'project' }
   })
 
   // 7.12: Diff-Ansicht der Chat-Edits — git-Status/Diff/per-Datei-Rücknahme im aktuellen Arbeitsordner.

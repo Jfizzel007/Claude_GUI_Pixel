@@ -13,6 +13,8 @@ import type {
   PermissionMode,
   ApplyResultMsg,
   GateResult,
+  LessonCandidate,
+  LessonSaveResult,
   LoopResult,
   PermissionRequest,
   PlanResult,
@@ -58,6 +60,10 @@ const api: ExposedApi = {
     load: (id: string): Promise<ChatSession | null> => ipcRenderer.invoke(IPC.sessionsLoad, id),
     save: (session: ChatSession): Promise<void> => ipcRenderer.invoke(IPC.sessionsSave, session),
     remove: (id: string): Promise<void> => ipcRenderer.invoke(IPC.sessionsRemove, id)
+  },
+  lessons: {
+    suggest: (transcript: string): Promise<LessonCandidate[]> => ipcRenderer.invoke(IPC.lessonsSuggest, transcript),
+    save: (candidate: LessonCandidate): Promise<LessonSaveResult> => ipcRenderer.invoke(IPC.lessonsSave, candidate)
   },
   git: {
     changes: (): Promise<GitChangesResult> => ipcRenderer.invoke(IPC.gitChanges),

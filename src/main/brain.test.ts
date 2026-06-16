@@ -4,10 +4,12 @@ import {
   appendGlobalIndexLine,
   buildFailNote,
   buildGlobalLesson,
+  buildLessonDoc,
   buildWritebackStub,
   composeBrainContext,
   globalLessonRelPath,
   INDEX_MAX_CHARS,
+  parseLessonCandidates,
   resolveProjectBrain,
   slugify,
   writebackStubPath
@@ -101,6 +103,45 @@ describe('merke_global Builder (7.22)', () => {
   })
   it('appendGlobalIndexLine: leerer Index → nur die Bullet (kein führender Leerzeilen-Müll)', () => {
     expect(appendGlobalIndexLine('', 'a', 'h')).toBe('- [[a]] — h\n')
+  })
+})
+
+describe('buildLessonDoc (7.22c)', () => {
+  it('Frontmatter area + tags + H1 + Body + Verknüpfung; tags-Default lesson', () => {
+    const out = buildLessonDoc({ title: 'X', body: 'Y', area: 'ui', tags: ['auto-lesson'] })
+    expect(out).toContain('area: ui')
+    expect(out).toContain('tags: [auto-lesson]')
+    expect(out).toContain('# X')
+    expect(out).toContain('Y')
+    expect(buildLessonDoc({ title: 'X', body: 'Y' })).toContain('tags: [lesson]')
+  })
+  it('buildGlobalLesson bleibt unverändert (tags global, merke_global) — kein 7.22-Regress', () => {
+    expect(buildGlobalLesson({ title: 'X', body: 'Y' })).toContain('tags: [global, merke_global]')
+  })
+})
+
+describe('parseLessonCandidates (7.22c)', () => {
+  it('sauberes JSON-Array → Kandidaten (area/scope-Default)', () => {
+    const out = parseLessonCandidates('[{"title":"A","body":"B","area":"engine","scope":"global"},{"title":"C","body":"D"}]')
+    expect(out).toEqual([
+      { title: 'A', body: 'B', area: 'engine', scope: 'global' },
+      { title: 'C', body: 'D', area: 'general', scope: 'project' }
+    ])
+  })
+  it('in Prosa/Code-Fence eingebettet → trotzdem geparst', () => {
+    const out = parseLessonCandidates('Hier:\n```json\n[{"title":"A","body":"B"}]\n```\nfertig.')
+    expect(out).toEqual([{ title: 'A', body: 'B', area: 'general', scope: 'project' }])
+  })
+  it('leeres Array / kaputtes JSON / keine Klammern → []', () => {
+    expect(parseLessonCandidates('[]')).toEqual([])
+    expect(parseLessonCandidates('[{kaputt')).toEqual([])
+    expect(parseLessonCandidates('nichts hier')).toEqual([])
+  })
+  it('Einträge ohne title/body werden verworfen; kappt auf max=2', () => {
+    const out = parseLessonCandidates(
+      '[{"title":"A","body":"B"},{"title":"","body":"x"},{"title":"C","body":"D"},{"title":"E","body":"F"}]'
+    )
+    expect(out.map((c) => c.title)).toEqual(['A', 'C'])
   })
 })
 

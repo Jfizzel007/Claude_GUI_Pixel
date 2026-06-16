@@ -5,6 +5,7 @@ import type {
   ChangedFile,
   ChatSession,
   ChatSessionMeta,
+  LessonCandidate,
   PermissionDecision,
   PermissionMode,
   PermissionRequest,
@@ -15,7 +16,7 @@ import { DiffView } from './DiffView'
 import { TerminalPanel } from './Terminal'
 import { SpriteDebug } from './SpriteDebug'
 import MarkdownIt from 'markdown-it'
-import { appendText, finalize, finishTool, startTool } from './transcript'
+import { appendText, finalize, finishTool, startTool, transcriptToText } from './transcript'
 import type { TranscriptItem } from './transcript'
 
 // Chat-Markdown: Claude antwortet in Markdown -> rendern (wie GehirnView). html:false = kein Roh-HTML
@@ -113,11 +114,50 @@ export function ChatView({
   const [diffPath, setDiffPath] = useState('') // aktuell ausgewählte Datei
   const [diffText, setDiffText] = useState('')
   const [confirmDiscard, setConfirmDiscard] = useState('') // relPath, dessen Rücknahme bestätigt werden soll
+  // 7.22c: Lesson-Vorschläge aus dem aktuellen Chat (annehmen/editieren/verwerfen).
+  const [showLessons, setShowLessons] = useState(false)
+  const [lessonCands, setLessonCands] = useState<LessonCandidate[] | null>(null) // null = noch nicht gesucht
+  const [lessonBusy, setLessonBusy] = useState(false)
+  const [lessonMsg, setLessonMsg] = useState('')
 
   // Eindeutige id für Text-Bubbles. Außerhalb des setItems-Updaters aufrufen (der bleibt rein).
   function freshId(): string {
     idRef.current += 1
     return `m${idRef.current}`
+  }
+
+  // 7.22c: Erkenntnisse aus dem aktuellen Chat vorschlagen lassen (LLM-Extraktion über den Verlauf).
+  async function suggestLessons(): Promise<void> {
+    setShowLessons(true)
+    if (running) {
+      setLessonMsg('Läuft gerade — bitte nach der Antwort erneut.')
+      return
+    }
+    setLessonMsg('')
+    setLessonCands(null)
+    setLessonBusy(true)
+    const cands = await window.api.lessons.suggest(transcriptToText(items))
+    setLessonBusy(false)
+    setLessonCands(cands)
+    if (cands.length === 0) setLessonMsg('Keine merkenswerten Erkenntnisse gefunden.')
+  }
+  function updateCand(i: number, patch: Partial<LessonCandidate>): void {
+    setLessonCands((prev) => (prev ? prev.map((c, j) => (j === i ? { ...c, ...patch } : c)) : prev))
+  }
+  function discardLesson(i: number): void {
+    setLessonCands((prev) => (prev ? prev.filter((_, j) => j !== i) : prev))
+  }
+  async function saveLesson(i: number): Promise<void> {
+    const c = lessonCands?.[i]
+    if (!c) return
+    const res = await window.api.lessons.save(c)
+    if (res.status === 'ok') {
+      // Per Referenz entfernen (nicht per Index) — robust, falls sich die Liste während des await änderte.
+      setLessonCands((prev) => (prev ? prev.filter((x) => x !== c) : prev))
+      setLessonMsg(`✓ Gemerkt (${res.scope === 'global' ? 'global' : 'Projekt'}): ${res.path}`)
+    } else {
+      setLessonMsg('Fehler: ' + res.message)
+    }
   }
 
   // Beim Mount aktuellen Ordner + Permission-Modus laden.
@@ -503,6 +543,17 @@ export function ChatView({
         </button>
         <button
           className="app__term-btn"
+          onClick={() => {
+            if (!showLessons) void suggestLessons()
+            else setShowLessons(false)
+          }}
+          aria-pressed={showLessons}
+          title="Erkenntnisse aus diesem Chat vorschlagen + ins Gehirn merken (7.22c)"
+        >
+          {showLessons ? '💡 Lessons ▾' : '💡 Lessons ▸'}
+        </button>
+        <button
+          className="app__term-btn"
           onClick={() => setShowTerminal((value) => !value)}
           aria-pressed={showTerminal}
           title="Eingebettetes Terminal ein-/ausblenden"
@@ -621,6 +672,66 @@ export function ChatView({
                 <button className="warn__btn" onClick={() => setConfirmDiscard('')}>
                   Abbrechen
                 </button>
+              </div>
+            )}
+          </div>
+        )}
+        {/* 7.22c: Lessons-Panel — Erkenntnisse aus dem Chat vorschlagen, editieren, ins Gehirn übernehmen. */}
+        {showLessons && (
+          <div className="diffpanel">
+            <div className="diffpanel__head">
+              <span className="diffpanel__title">💡 Erkenntnisse merken</span>
+              <button className="diffpanel__btn" onClick={() => void suggestLessons()} title="Erneut vorschlagen" disabled={lessonBusy}>
+                ⟳
+              </button>
+              <button className="diffpanel__btn" onClick={() => setShowLessons(false)} title="Schließen">
+                ✕
+              </button>
+            </div>
+            {lessonBusy && <p className="diffpanel__empty">Suche Erkenntnisse im Verlauf…</p>}
+            {lessonMsg && <p className="lessons__msg">{lessonMsg}</p>}
+            {!lessonBusy && lessonCands && lessonCands.length > 0 && (
+              <div className="lessons__list">
+                {lessonCands.map((c, i) => (
+                  <div key={i} className="lessons__card">
+                    <input
+                      className="lessons__title"
+                      value={c.title}
+                      onChange={(e) => updateCand(i, { title: e.target.value })}
+                      placeholder="Titel"
+                    />
+                    <textarea
+                      className="lessons__body"
+                      value={c.body}
+                      onChange={(e) => updateCand(i, { body: e.target.value })}
+                      rows={4}
+                      placeholder="Erkenntnis (Markdown)"
+                    />
+                    <div className="lessons__row">
+                      <select
+                        className="app__mode-select"
+                        value={c.scope}
+                        onChange={(e) => updateCand(i, { scope: e.target.value as LessonCandidate['scope'] })}
+                        title="Projekt-Gehirn (vault/) oder globales Gehirn (app-brain)"
+                      >
+                        <option value="project">Projekt</option>
+                        <option value="global">Global</option>
+                      </select>
+                      <input
+                        className="lessons__area"
+                        value={c.area}
+                        onChange={(e) => updateCand(i, { area: e.target.value })}
+                        title="area"
+                      />
+                      <button className="selfsteer__btn selfsteer__btn--primary" onClick={() => void saveLesson(i)}>
+                        Übernehmen
+                      </button>
+                      <button className="selfsteer__btn" onClick={() => discardLesson(i)}>
+                        Verwerfen
+                      </button>
+                    </div>
+                  </div>
+                ))}
               </div>
             )}
           </div>

@@ -110,3 +110,20 @@ export function finalize(
   }
   return cleaned
 }
+
+/**
+ * 7.22c: Verlauf → Klartext für die Lesson-Extraktion. Nachrichten als „User:/Claude:", Tool-Aufrufe
+ * kompakt als `[Tool name]`. Leere Nachrichten werden übersprungen. Rein/testbar.
+ */
+export function transcriptToText(items: TranscriptItem[]): string {
+  return items
+    .map((it) => {
+      if (it.type === 'message') {
+        const t = it.text.trim()
+        return t ? `${it.role === 'user' ? 'User' : 'Claude'}: ${t}` : ''
+      }
+      return `[Tool ${it.name}]`
+    })
+    .filter((line) => line !== '')
+    .join('\n\n')
+}

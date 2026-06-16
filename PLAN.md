@@ -387,11 +387,25 @@ Ziel: die zwei offenen Lern-Schleifen schließen, die das System sonst still ver
   gescheitertem Lauf, best-effort, `gateOk` vor dem Nullen gelesen. *Gate:* `npm run verify` grün (**330**, +3:
   `buildFailNote`). **Adversarialer Reviewer: VERDICT PASS** (nur bei `completed===0`, kein Doppel-Stub [Phase
   nie `awaiting`], kein Spam, kein Regress an den Apply/Discard-Stubs). [[lessons/lernen-aus-fails-stub]]
-- [ ] 7.22c **Auto-Lesson am Session-Ende (Vorschlag-UI)** — am Ende eines Chats schlägt die App 0–2 Lesson-/
+- [x] 7.22c **Auto-Lesson am Session-Ende (Vorschlag-UI)** — am Ende eines Chats schlägt die App 0–2 Lesson-/
   Decision-Kandidaten aus dem Verlauf vor (annehmen/editieren/verwerfen → ins Projekt- oder globale Gehirn).
   *Gate:* eine Session erzeugt einen annehmbaren Kandidaten; Übernehmen landet im Gehirn. *Probe:* triviale
   Session ohne Erkenntnis → kein aufgedrängter Kandidat. *Modell:* Opus (UI + LLM-Extraktion). **Wozu:**
-  „merken" wird ein Klick statt Disziplin. *(Aus 7.22b herausgelöst — eigener UI-/LLM-Flow.)*
+  „merken" wird ein Klick statt Disziplin. *(Aus 7.22b herausgelöst — eigener UI-/LLM-Flow.)* —
+  **ERLEDIGT 2026-06-16:** Button „💡 Lessons" im Chat → `lessons.suggest(transcriptToText(items))` (LLM-Extraktion
+  über den Verlauf, READ_ONLY, busy-gated) → 0–2 Kandidaten; editierbares Panel (Titel/Body/area/scope) →
+  `lessons.save` schreibt ins Projekt-Gehirn (`cwd/vault/lessons` via `writeVaultFile`) oder globale Gehirn
+  (`writeGlobalLesson`, 7.22). Pure `parseLessonCandidates` (robust: Prosa/Fence-eingebettetes JSON, kappt 2,
+  filtert title/body) + `buildLessonDoc` (DRY-Refactor von `buildGlobalLesson`, byte-identisch) +
+  `transcriptToText`. *Gate:* `npm run verify` grün (**338**, +8) · `npm run test:ui` grün (App/ChatView booten).
+  **Adversarialer Reviewer: VERDICT PASS** (pfad-sicher doppelt abgesichert, `parseLessonCandidates` crash-fest,
+  Slot-Muster korrekt, kein 7.22-Regress); 1 Mini-Nit (Index→Referenz beim Entfernen nach `await`) gleich gefixt.
+  *Live-Grenze:* die LLM-Extraktions-Qualität im echten Chat (Login) nicht live getrieben; Parsing/Schreiben/
+  Wiring voll getestet/reviewt. [[lessons/auto-lesson-vorschlag-ui]]
+
+> **Block A (Universelles Gehirn) KOMPLETT (7.19–7.22c):** Pro-Projekt-Gehirn · globales Gehirn · Memory-
+> Reviewer · `merke_global` · Lernen aus Fails · Auto-Lesson-Vorschlag. Liest projektübergreifend, schreibt
+> self-service + per Klick, prüft gegen vergangene Fehler, lernt aus dem eigenen Scheitern.
 
 #### Block B — Universeller, sicherer Selbstumbau (der Moat von Phase 3 einlösen)
 

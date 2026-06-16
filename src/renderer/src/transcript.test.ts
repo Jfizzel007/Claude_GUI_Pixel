@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { appendText, finalize, finishTool, startTool } from './transcript'
+import { appendText, finalize, finishTool, startTool, transcriptToText } from './transcript'
 import type { TranscriptItem } from './transcript'
 
 // Die Reducer sind die heikle Verzahnung des Verlaufs (Text ↔ Tool, Endzustände). Hier ohne GUI
@@ -8,6 +8,21 @@ import type { TranscriptItem } from './transcript'
 
 const user = (text: string): TranscriptItem => ({ type: 'message', id: 'u', role: 'user', text })
 const openAssistant = (text = ''): TranscriptItem => ({ type: 'message', id: 'a', role: 'assistant', text, state: 'streaming' })
+
+describe('transcriptToText (7.22c)', () => {
+  it('formatiert Nachrichten (User/Claude), Tools kompakt; leere Nachrichten raus', () => {
+    const items: TranscriptItem[] = [
+      { type: 'message', id: 'u', role: 'user', text: 'Frage?' },
+      { type: 'tool', id: 't', name: 'Read', input: {}, result: 'x', state: 'done' },
+      { type: 'message', id: 'a', role: 'assistant', text: 'Antwort.', state: 'done' },
+      { type: 'message', id: 'e', role: 'assistant', text: '   ', state: 'done' }
+    ]
+    expect(transcriptToText(items)).toBe('User: Frage?\n\n[Tool Read]\n\nClaude: Antwort.')
+  })
+  it('leerer Verlauf → leerer String', () => {
+    expect(transcriptToText([])).toBe('')
+  })
+})
 
 describe('appendText', () => {
   it('hängt an die offene Assistant-Bubble an', () => {
