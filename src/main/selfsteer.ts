@@ -279,9 +279,15 @@ function git(repo: string, args: string[]): { ok: boolean; out: string; err: str
   return { ok: r.status === 0, out: r.stdout ?? '', err: r.stderr ?? '' }
 }
 
-/** Ist der Arbeitsbaum sauber (keine uncommitteten Änderungen)? Guard vor dem Worktree-Lauf. */
+/**
+ * Sauber für einen Worktree-Lauf? Nur uncommittete Änderungen an **getrackten** Dateien blockieren
+ * (die wären im Worktree-Lauf verwirrend/verlierbar). **Untracked** Dateien werden bewusst ignoriert
+ * (`--untracked-files=no`): Der Worktree branched von HEAD — untracked Dateien sind nie drin, werden vom
+ * Merge/Rollback nie angefasst. Sonst würde z. B. der 7.8-Auto-Write-back-Stub (vault/daily/) jeden
+ * Folge-Lauf blockieren; ebenso Build-Artefakte in Fremd-Projekten (Block B).
+ */
 export function isClean(repo: string): boolean {
-  const r = git(repo, ['status', '--porcelain'])
+  const r = git(repo, ['status', '--porcelain', '--untracked-files=no'])
   return r.ok && r.out.trim() === ''
 }
 

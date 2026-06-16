@@ -2,6 +2,15 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-16 — Fix: Self-Steering blockierte sich selbst (isClean + untracked)
+- **Befund (beim Live-Test):** nach jedem Self-Steering-Apply/Discard schreibt die 7.8-Auto-Write-back einen
+  Stub nach `vault/daily/` (untracked) → `isClean` (`git status --porcelain`) zählte untracked mit → der
+  NÄCHSTE Lauf wurde mit „Live-Ordner hat uncommittete Änderungen" geblockt. Self-Blocking.
+- **Fix:** `isClean` ignoriert jetzt untracked (`--untracked-files=no`) — nur getrackte Änderungen blockieren
+  (untracked sind nie im Worktree-Branch, Merge/Rollback fassen sie nicht an; Apply-Kollision scheitert ohnehin
+  sicher via 7.16). Fixt zugleich Block B (Fremd-Repos mit Build-Artefakten). Gate grün (**338**).
+  [[lessons/selfsteer-isclean-untracked]]
+
 ## 2026-06-16 — Phase 4: 7.22c Auto-Lesson-Vorschlag (+ Block A komplett)
 - **7.22c:** Button „💡 Lessons" im Chat → LLM-Extraktion über den Verlauf (`transcriptToText` →
   `lessons.suggest`) → 0–2 editierbare Kandidaten → `lessons.save` ins Projekt-Gehirn (cwd/vault/lessons) oder

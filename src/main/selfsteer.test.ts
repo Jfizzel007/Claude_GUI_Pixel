@@ -525,11 +525,18 @@ describe('isClean (Temp-Git-Repo)', () => {
     dir = ''
   })
 
-  it('frisches Repo ohne Änderungen → clean; untracked Datei → nicht clean', () => {
+  it('untracked Dateien ignoriert (Auto-Stub blockt nicht); getrackte Änderung blockiert', () => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cgp-git-'))
-    spawnSync('git', ['-C', dir, 'init'], { encoding: 'utf8' })
+    const g = (args: string[]): void => void spawnSync('git', ['-C', dir, ...args], { encoding: 'utf8' })
+    g(['init']); g(['config', 'user.email', 't@e.st']); g(['config', 'user.name', 'Test'])
     expect(isClean(dir)).toBe(true)
-    fs.writeFileSync(path.join(dir, 'x.txt'), 'hi')
+    // untracked (wie ein vault/daily-Stub) → weiterhin clean (wird ignoriert)
+    fs.writeFileSync(path.join(dir, 'stub.md'), 'auto')
+    expect(isClean(dir)).toBe(true)
+    // committen, dann modifizieren → getrackte Änderung blockiert
+    g(['add', '-A']); g(['commit', '-m', 'init'])
+    expect(isClean(dir)).toBe(true)
+    fs.writeFileSync(path.join(dir, 'stub.md'), 'geändert')
     expect(isClean(dir)).toBe(false)
   })
 })
