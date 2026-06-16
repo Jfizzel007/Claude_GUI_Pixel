@@ -466,12 +466,19 @@ Ziel: die zwei offenen Lern-Schleifen schließen, die das System sonst still ver
 
 > **Block B (Universeller, sicherer Selbstumbau) KERN KOMPLETT (7.23–7.25):** Self-Steering auf Fremd-Projekte ·
 > Eval-Suite als Gate · advisory Vorschlags-Modus. (Offen: 7.25b geplante Läufe — Architektur-Entscheid.)
-- [ ] 7.25b **Geplante (autonome) Läufe** — einen autonomen Self-Steering-Lauf zeitgesteuert starten (Nachtlauf),
-  verantwortbar *weil* Rollback + Audit (7.16/7.17) da sind. *Architektur-Hürde:* `/schedule` plant **Cloud**-Cron-
-  Agenten, die das **Desktop**-GUI-Self-Steering nicht antriggern → braucht entweder einen **In-App-Scheduler**
-  (Main-Prozess, App muss offen sein) ODER einen **Headless-Einstieg** in die Loop-Orchestrierung (heute in
-  `ipc.ts`, electron-gekoppelt). *Gate:* ein geplanter Lauf erzeugt einen prüfbaren Audit-Trail. *Modell:* Opus.
-  *(Aus 7.25 herausgelöst — eigener Architektur-Entscheid nötig.)*
+- [ ] 7.25b **Geplante (autonome) Läufe / Headless-Einstieg** — einen autonomen Self-Steering-Lauf ohne GUI starten
+  (→ Nachtlauf), verantwortbar *weil* Rollback + Audit (7.16/7.17) da sind. *Architektur-Hürde:* `/schedule` plant
+  **Cloud**-Cron-Agenten, die das **Desktop**-GUI-Self-Steering nicht antriggern → braucht einen **Headless-Einstieg**
+  in die Loop-Orchestrierung (war electron-gekoppelt in `ipc.ts`). *Gate:* ein geplanter Lauf erzeugt einen prüfbaren
+  Audit-Trail. *Modell:* Opus. *(Aus 7.25 herausgelöst — eigener Architektur-Entscheid.)*
+  - [x] **Schritt 1 — Loop electron-frei extrahieren (2026-06-17):** `runAgenticLoop` in
+    [selfsteer-agentic.ts](src/main/selfsteer-agentic.ts) — der autonome Loop (Decider→Builder→Gate→Reviewer→1×Korrektur)
+    ohne Electron/IPC/Modul-State; Fortschritt via injiziertem `onEvent`, Gehirn/Agenten/Tool-Gating/Session injiziert,
+    Rückgabe `AgenticOutcome` statt `selfSteer`-Mutation. GUI-Handler `selfsteerStartAgentic` ruft sie auf — **verhaltens-
+    gleich** (adversarialer Review PASS, eine folgenlose Snapshot-Abweichung dokumentiert). Eine Wahrheit für GUI + CLI.
+    `verify` grün (348 Tests), `test:ui` grün. *Commit nach Push.*
+  - [ ] **Schritt 2 — CLI-Einstieg:** `scripts/selfsteer-run.mjs` fährt `runAgenticLoop` headless (Audit-Trail, exit-Code);
+    Default **kein** Auto-Apply über Nacht (Branch + Audit → Mensch merged morgens).
 
 #### Block C — Charakter als echte Intelligenz (der Look IST der Moat)
 
