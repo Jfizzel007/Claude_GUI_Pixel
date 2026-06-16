@@ -36,10 +36,11 @@ Der Verlauf-Eintrag entsteht NICHT im Loop, sondern erst bei **apply** / **disca
 - **Rein additiv:** nur `push`-Aufrufe + 2 Feldzuweisungen — kein verändertes Loop-/Branch-Verhalten gegenüber
   7.14–7.16 (Reviewer bestätigt).
 
-## Bekanntes, bewusst offen gelassenes Loch
-Ein Mehrschritt-Lauf mit `completed === 0` wird im Loop-Finalize per `discard` weggeräumt — OHNE
-Verlauf-Eintrag (auch ohne das neue `perStep`). Vorbestehend (7.14/7.15), nicht im 7.17-Gate. Kandidat für
-einen späteren Schritt (vollständig gescheiterte Läufe sollten auch eine Spur hinterlassen).
+## Bekanntes Loch — GESCHLOSSEN in 7.22b
+Ein Mehrschritt-Lauf mit `completed === 0` wurde im Loop-Finalize per `discard` weggeräumt — OHNE Spur.
+**7.22b** schließt das: im `fin.discard`-Zweig beider Loops schreibt jetzt `writeBrainStub` einen **Fehler-Stub**
+(`buildFailNote` = Reason + gescheiterte Schritt-Titel) nach `vault/daily/` → gescheiterte Läufe sind
+nachvollziehbar + Lerngrundlage fürs `/dream`. Genau ein Stub pro Lauf, best-effort. [[lessons/lernen-aus-fails-stub]]
 
 Verknüpft: [[index]] · [[lessons/echtes-rollback-merge-abort-revert]] · [[lessons/selfsteer-loop-logik-extrahiert]] ·
 [[decisions/self-steering-gui-endstate]]

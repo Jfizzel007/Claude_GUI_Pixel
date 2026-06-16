@@ -374,14 +374,24 @@ Ziel: die zwei offenen Lern-Schleifen schließen, die das System sonst still ver
   sicher, Permission-Schalter wirksam). *Live-Grenze:* der Agent-Aufruf von `merke_global` im echten Chat (braucht
   Login) nicht live getrieben; Schreiblogik + Wiring voll getestet/reviewt, Cross-Projekt-Sichtbarkeit = 7.20 (bewiesen).
   [[lessons/merke-global-mcp-schreibtool]]
-- [ ] 7.22b **Auto-Lesson am Session-Ende + Lernen aus Self-Steering-Fails** — (a) am Ende eines Chats schlägt
-  die App 0–2 Lesson-/Decision-Kandidaten aus dem Verlauf vor (annehmen/editieren/verwerfen); (b) bei 2× Gate-/
-  Reviewer-Fail in einem Self-Steering-Schritt automatisch einen Lesson-Stub über das **Fehlermuster** schreiben
-  (schließt zugleich das 7.17-Audit-Loch bei `completed===0` — gescheiterte Läufe hinterlassen eine Spur).
-  *Gate:* eine Session erzeugt einen annehmbaren Kandidaten; ein doppelt gescheiterter Lauf hinterlässt einen
-  Fehler-Stub im Gehirn-Tab. *Probe:* triviale Session ohne Erkenntnis → kein aufgedrängter Kandidat. *Modell:*
-  Opus. **Wozu:** „merken" wird ein Klick statt Disziplin; das System lernt aus eigenem Scheitern. *(Aus 7.22
-  herausgelöst — eigener UI-/Self-Steering-Flow.)*
+- [x] 7.22b **Lernen aus Self-Steering-Fails (Fehler-Stub + `completed===0`-Loch schließen)** — wenn ein
+  Self-Steering-Lauf nichts Verifiziertes hinterlässt (`completed===0`, wird heute still verworfen), automatisch
+  einen **Fehler-Stub** ins Gehirn schreiben (Reason + gescheiterte Schritte = das Fehlermuster), via der 7.8-
+  Stub-Infra (`writeBrainStub`/`buildWritebackStub`). *Gate:* ein Lauf mit `completed===0` hinterlässt einen
+  Stub in `vault/daily/` (im Gehirn-Tab sichtbar). *Probe:* erfolgreicher Lauf (`completed>0`) schreibt KEINEN
+  Fehler-Stub (nur der spätere Apply/Discard-Stub). *Modell:* Opus. **Wozu:** das System lernt aus eigenem
+  Scheitern; schließt das bekannte 7.17-Audit-Loch (gescheiterte Läufe hinterließen keine Spur). —
+  **ERLEDIGT 2026-06-16:** pure `buildFailNote(reason, failedStepTitles)` ([brain.ts](src/main/brain.ts)) +
+  in beiden Loops (`selfsteerStartLoop` + `-Agentic`) im `fin.discard`-Zweig ein `writeBrainStub`
+  (`kind:'selfsteer'`, outcome `gatefail`/`discarded`, note = `buildFailNote`) — genau **ein** Stub pro
+  gescheitertem Lauf, best-effort, `gateOk` vor dem Nullen gelesen. *Gate:* `npm run verify` grün (**330**, +3:
+  `buildFailNote`). **Adversarialer Reviewer: VERDICT PASS** (nur bei `completed===0`, kein Doppel-Stub [Phase
+  nie `awaiting`], kein Spam, kein Regress an den Apply/Discard-Stubs). [[lessons/lernen-aus-fails-stub]]
+- [ ] 7.22c **Auto-Lesson am Session-Ende (Vorschlag-UI)** — am Ende eines Chats schlägt die App 0–2 Lesson-/
+  Decision-Kandidaten aus dem Verlauf vor (annehmen/editieren/verwerfen → ins Projekt- oder globale Gehirn).
+  *Gate:* eine Session erzeugt einen annehmbaren Kandidaten; Übernehmen landet im Gehirn. *Probe:* triviale
+  Session ohne Erkenntnis → kein aufgedrängter Kandidat. *Modell:* Opus (UI + LLM-Extraktion). **Wozu:**
+  „merken" wird ein Klick statt Disziplin. *(Aus 7.22b herausgelöst — eigener UI-/LLM-Flow.)*
 
 #### Block B — Universeller, sicherer Selbstumbau (der Moat von Phase 3 einlösen)
 

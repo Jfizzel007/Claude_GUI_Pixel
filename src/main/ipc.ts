@@ -5,7 +5,7 @@ import { app, dialog, ipcMain, shell } from 'electron'
 import type { BrowserWindow } from 'electron'
 import { BUILTIN_TOOLS, IPC } from '../shared/agent'
 import type { BrainLayer } from './brain'
-import { buildWritebackStub, composeBrainContext, resolveProjectBrain, writebackStubPath } from './brain'
+import { buildFailNote, buildWritebackStub, composeBrainContext, resolveProjectBrain, writebackStubPath } from './brain'
 import type { WritebackStub } from './brain'
 import type {
   AgentEvent,
@@ -938,6 +938,14 @@ export function registerAgentIpc(window: BrowserWindow): void {
 
       const fin = selfsteer.finalizeLoop({ completed, stoppedAt, reason, emptyReason: 'Kein Schritt bestanden.' })
       if (fin.discard) {
+        // 7.22b: gescheiterter Lauf (nichts verifiziert) hinterlässt einen Fehler-Stub (schließt das
+        // 7.17-completed===0-Loch) → Lerngrundlage fürs /dream. VOR dem Nullen, damit gateOk noch da ist.
+        writeBrainStub({
+          kind: 'selfsteer',
+          title: goal,
+          outcome: selfSteer?.gateOk === false ? 'gatefail' : 'discarded',
+          note: buildFailNote(reason, perStep.filter((s) => s.outcome === 'failed').map((s) => s.title))
+        })
         // Nichts Verifiziertes — Worktree wegräumen, nichts anzuwenden.
         selfsteer.discard(repo, wt.dir, wt.branch)
         selfSteer = null
@@ -1166,6 +1174,13 @@ export function registerAgentIpc(window: BrowserWindow): void {
 
     const fin = selfsteer.finalizeLoop({ completed, stoppedAt, reason, emptyReason: 'Kein Schritt verifiziert.' })
     if (fin.discard) {
+      // 7.22b: gescheiterter autonomer Lauf hinterlässt einen Fehler-Stub (schließt das 7.17-completed===0-Loch).
+      writeBrainStub({
+        kind: 'selfsteer',
+        title: goal,
+        outcome: selfSteer?.gateOk === false ? 'gatefail' : 'discarded',
+        note: buildFailNote(reason, perStep.filter((s) => s.outcome === 'failed').map((s) => s.title))
+      })
       selfsteer.discard(repo, wt.dir, wt.branch)
       selfSteer = null
     } else {

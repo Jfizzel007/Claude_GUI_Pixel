@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { join } from 'path'
 import {
   appendGlobalIndexLine,
+  buildFailNote,
   buildGlobalLesson,
   buildWritebackStub,
   composeBrainContext,
@@ -100,6 +101,21 @@ describe('merke_global Builder (7.22)', () => {
   })
   it('appendGlobalIndexLine: leerer Index → nur die Bullet (kein führender Leerzeilen-Müll)', () => {
     expect(appendGlobalIndexLine('', 'a', 'h')).toBe('- [[a]] — h\n')
+  })
+})
+
+describe('buildFailNote (7.22b — Fehler-Stub-Notiz)', () => {
+  it('Reason + gescheiterte Schritte zusammenführen', () => {
+    expect(buildFailNote('Schritt 2: Gate rot.', ['Tu A', 'Tu B'])).toBe(
+      'Schritt 2: Gate rot. — Gescheiterte Schritte: Tu A; Tu B'
+    )
+  })
+  it('nur Reason (keine Schritt-Liste)', () => {
+    expect(buildFailNote('Abgebrochen.', [])).toBe('Abgebrochen.')
+  })
+  it('nichts → Fallback', () => {
+    expect(buildFailNote(undefined, [])).toBe('Kein Schritt verifiziert.')
+    expect(buildFailNote('   ', [])).toBe('Kein Schritt verifiziert.')
   })
 })
 

@@ -188,3 +188,14 @@ export function appendGlobalIndexLine(existingIndex: string, slug: string, hook:
   const base = existingIndex.replace(/\s*$/, '')
   return base ? `${base}\n${bullet}\n` : `${bullet}\n`
 }
+
+/**
+ * 7.22b: Notiz (`note`) für den Fehler-Stub eines gescheiterten Self-Steering-Laufs — der Abbruchgrund plus
+ * (optional) die gescheiterten Schritt-Titel = das Fehlermuster (Lerngrundlage fürs `/dream`). Pure/testbar.
+ */
+export function buildFailNote(reason: string | undefined, failedStepTitles: string[]): string {
+  const parts: string[] = []
+  if (reason && reason.trim()) parts.push(reason.trim())
+  if (failedStepTitles.length > 0) parts.push('Gescheiterte Schritte: ' + failedStepTitles.join('; '))
+  return parts.join(' — ') || 'Kein Schritt verifiziert.'
+}

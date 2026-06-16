@@ -2,6 +2,12 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-16 — Phase 4: 7.22b Lernen aus Self-Steering-Fails
+- **7.22b:** gescheiterte Läufe (`completed===0`, vorher still verworfen) hinterlassen jetzt einen Fehler-Stub
+  (`buildFailNote` = Reason + gescheiterte Schritte) via 7.8-Stub-Infra → schließt das 7.17-Audit-Loch, Lern-
+  grundlage fürs `/dream`. Genau ein Stub/Lauf, best-effort, nur bei `completed===0`. Gate grün (**330**, +3).
+  Reviewer **VERDICT PASS** (kein Doppel-Stub/Spam/Regress). [[lessons/lernen-aus-fails-stub]]
+
 ## 2026-06-16 — Phase 4: 7.22 Agent-native globale Schreib-Seite (`merke_global`)
 - **7.22 (Block A, schließt 7.20-Schreib-Kreis):** in-process-MCP `mcp__gehirn__merke_global` schreibt eine
   projektübergreifende Lesson nach `app-brain/lessons/` (+ Index, idempotent) — aus JEDEM Projekt, schaltbar in
