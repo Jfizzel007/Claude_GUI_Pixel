@@ -1,0 +1,246 @@
+// 7.25b: Der autonome Self-Steering-Loop (G5.5) als **electron-freie** Funktion — extrahiert aus ipc.ts,
+// damit ihn sowohl der GUI-Handler ALS AUCH ein Headless-CLI (Schritt 2) über DIESELBE geprüfte Logik fahren
+// („eine Wahrheit"). Keine Electron-/IPC-/Modul-State-Kopplung: Fortschritt geht über `onEvent` (statt
+// sendSelfSteer), Gehirn-Kontext + Agenten + Tool-Gating werden injiziert; der Loop fasst weder `selfSteer`
+// noch den Zustandsautomaten an — er gibt ein `AgenticOutcome` zurück, das der Aufrufer anwendet/finalisiert.
+import * as selfsteer from './selfsteer'
+import { runQuery } from './agent'
+import type { CanUseTool } from '@anthropic-ai/claude-agent-sdk'
+import type { SelfSteerEvent, SelfSteerStepRecord } from '../shared/agent'
+
+/** Was runQuery als Agent-Definition braucht (System-Prompt + optionales Modell). */
+type AgentDef = { systemPrompt: string; model?: string }
+/** Abbruch-Steuerung des Laufs (vom Aufrufer besessen). */
+export interface AgenticSession {
+  abort: AbortController
+  stopped: boolean
+}
+
+export interface RunAgenticLoopOpts {
+  repo: string // Ziel-Repo (Live)
+  worktreeDir: string // isolierter Worktree
+  branch: string // Self-Steer-Branch
+  baseBranch: string // Basis (main/master/…)
+  goal: string
+  core: string // app-brain-Kern (Decider + Builder)
+  reviewerBrain: string // Gehirn-Kontext für den Reviewer (Lessons-Karten, 7.21)
+  builder?: AgentDef | null
+  reviewer?: AgentDef | null
+  decider?: AgentDef | null
+  builderDisabled: readonly string[] // BUILDER_DISABLED (kein Shell)
+  readOnlyDisabled: readonly string[] // READ_ONLY_DISABLED (Decider/Reviewer: read-only)
+  session: AgenticSession
+  onEvent: (e: SelfSteerEvent) => void // Fortschritt (ersetzt sendSelfSteer)
+  maxSteps?: number // Default 8
+  maxCorrections?: number // Default 1
+}
+
+export interface AgenticOutcome {
+  completed: number
+  perStep: SelfSteerStepRecord[]
+  stoppedAt?: number
+  reason?: string
+  lastGoodRef: string // verifizierter Stand (Branch wird darauf zurückgesetzt)
+  gateOk?: boolean // letztes Gate-Ergebnis (für Verlauf-Outcome)
+  gated?: boolean // lief ein echtes Gate? (7.23: kein Gate → kein Auto-Apply)
+  verdict?: 'pass' | 'fail' | 'unknown'
+}
+
+/**
+ * Fährt den autonomen Loop: Decider → Builder → Gate → Reviewer → 1× Korrektur, bis Ziel/`maxSteps`.
+ * Verifizierte Schritte werden committet, gescheiterte verworfen (`resetHard` auf den letzten guten Stand).
+ * Reine Orchestrierung; Worktree-Vorbereitung + Finalisieren (resetHard/discard/apply) macht der Aufrufer.
+ */
+export async function runAgenticLoop(o: RunAgenticLoopOpts): Promise<AgenticOutcome> {
+  const allowAll: CanUseTool = (_t, input) => Promise.resolve({ behavior: 'allow', updatedInput: input })
+  const wtDir = o.worktreeDir
+  const MAX_STEPS = o.maxSteps ?? 8
+  const MAX_CORRECTIONS = o.maxCorrections ?? 1
+
+  let completed = 0
+  let lastGoodRef = selfsteer.revParseHead(wtDir)
+  const doneTitles: string[] = []
+  const perStep: SelfSteerStepRecord[] = []
+  let decided = 0
+  let stoppedAt: number | undefined
+  let reason: string | undefined
+  let lastGateOk: boolean | undefined
+  let lastGated: boolean | undefined
+  let lastVerdict: 'pass' | 'fail' | 'unknown' | undefined
+
+  const runReviewer = async (diff: string): Promise<'pass' | 'fail' | 'unknown'> => {
+    let rtext = ''
+    await runQuery(
+      'Du bist ein ADVERSARIALER Code-Reviewer (frischer Blick, QA = Bug-Jagd). Prüfe NUR diesen Schritt-Diff ' +
+        'streng: Bugs, Regressionen, Stil-/Konventionsbrüche (CLAUDE.md), Secrets unangetastet. Lies betroffene ' +
+        'Dateien (cwd). Gib ZUERST kurz die Befunde, DANN als ALLERLETZTE Zeile exakt `VERDICT: PASS` oder ' +
+        '`VERDICT: FAIL`.\n\nDIFF:\n' + diff,
+      {
+        onEvent: (event) => {
+          if (o.session.stopped) return
+          if (event.kind === 'text') rtext += event.text
+          o.onEvent({ kind: 'review', event })
+        },
+        abortController: o.session.abort,
+        cwd: wtDir,
+        permissionMode: 'bypassPermissions',
+        canUseTool: allowAll,
+        disabledTools: o.readOnlyDisabled,
+        agent: o.reviewer ?? undefined,
+        appBrainCore: o.reviewerBrain // 7.21: Lessons-Karten → Diff gegen vergangene Fehler prüfen
+      }
+    )
+    return selfsteer.parseVerdict(rtext)
+  }
+
+  for (let iter = 0; iter < MAX_STEPS; iter++) {
+    if (o.session.stopped) {
+      stoppedAt = decided
+      reason = 'Abgebrochen.'
+      break
+    }
+
+    // ── Decider: nächsten Schritt oder DONE (read-only) ──
+    let dtext = ''
+    const doneList = selfsteer.formatDoneList(doneTitles)
+    const deciderPrompt =
+      'Du steuerst einen AUTONOMEN Selbst-Verbesserungs-Loop dieser App (cwd = Worktree). ZIEL:\n' +
+      o.goal +
+      '\n\nBEREITS ERLEDIGT (verifiziert):\n' +
+      doneList +
+      '\n\nBISHERIGER DIFF (main..branch):\n' +
+      (selfsteer.getDiff(o.repo, o.branch, o.baseBranch) || '(leer)') +
+      '\n\nEntscheide den EINEN nächsten konkreten, einzeln umsetzbaren Schritt Richtung Ziel — ODER gib ' +
+      'exakt `DONE` aus, wenn das Ziel vollständig erfüllt ist. Gib NUR EINE Zeile aus: entweder `DONE` ' +
+      'oder den nächsten Schritt als kurze Anweisung. Wiederhole keinen erledigten Schritt.'
+    await runQuery(deciderPrompt, {
+      onEvent: (event) => {
+        if (o.session.stopped) return
+        if (event.kind === 'text') dtext += event.text
+        o.onEvent({ kind: 'agent', event })
+      },
+      abortController: o.session.abort,
+      cwd: wtDir,
+      permissionMode: 'bypassPermissions',
+      canUseTool: allowAll,
+      disabledTools: o.readOnlyDisabled, // Decider entscheidet nur, ändert nichts
+      agent: o.decider ?? undefined,
+      appBrainCore: o.core
+    })
+    if (o.session.stopped) {
+      stoppedAt = decided
+      reason = 'Abgebrochen.'
+      break
+    }
+    const decision = selfsteer.parseNextStep(dtext)
+    if (decision.done || !decision.step) break // Ziel erreicht (oder kein Schritt mehr)
+
+    decided += 1
+    const stepNo = decided
+    const step = decision.step
+    const stepBase = selfsteer.revParseHead(wtDir)
+    const emit = (
+      phase: 'building' | 'gating' | 'reviewing' | 'passed' | 'failed',
+      verdict?: 'pass' | 'fail' | 'unknown',
+      attempt?: number
+    ): void => o.onEvent({ kind: 'step', index: stepNo, total: 0, title: step, phase, verdict, attempt })
+
+    let ok = false
+    let verdict: 'pass' | 'fail' | 'unknown' | undefined
+    let failInfo = ''
+    let attemptsUsed = 0 // 7.17 Audit: Anzahl Builder-Versuche (inkl. Korrektur)
+
+    for (let attempt = 1; attempt <= MAX_CORRECTIONS + 1 && !o.session.stopped; attempt++) {
+      attemptsUsed = attempt
+      // ── Builder (Erstversuch oder Korrektur) ──
+      emit('building', undefined, attempt)
+      const builderPrompt =
+        attempt === 1
+          ? 'Du arbeitest im AUTONOMEN SELF-STEERING-MODUS an deinem EIGENEN Code (Git-Worktree, cwd). ' +
+            'Frühere Schritte sind committet — bau darauf auf. Mach NUR den folgenden Schritt — chirurgisch + ' +
+            'minimal, im Stil der Codebase. Fasse KEINE Secrets an (`.env*`, `.mcp.json`). Committe NICHT.\n\n' +
+            `SCHRITT ${stepNo}:\n${step}\n\nGESAMTZIEL (Kontext):\n${o.goal}`
+          : 'KORREKTUR: Dein letzter Versuch für diesen Schritt hat die Prüfung NICHT bestanden. Behebe die ' +
+            'Ursache — chirurgisch, im selben Worktree (cwd). Committe NICHT.\n\nFEHLER:\n' +
+            failInfo +
+            `\n\nSCHRITT ${stepNo}:\n${step}`
+      await runQuery(builderPrompt, {
+        onEvent: (event) => {
+          if (!o.session.stopped) o.onEvent({ kind: 'agent', event })
+        },
+        abortController: o.session.abort,
+        cwd: wtDir,
+        permissionMode: 'bypassPermissions',
+        canUseTool: allowAll,
+        disabledTools: o.builderDisabled, // 7.11: Builder darf Write/Edit (Worktree), aber kein Shell
+        agent: o.builder ?? undefined,
+        appBrainCore: o.core
+      })
+      if (o.session.stopped) break
+
+      const changed = selfsteer.commitWorktree(wtDir, `self-steer step ${stepNo} (try ${attempt}): ${step.slice(0, 50)}`)
+      let gateOk: boolean | undefined
+      let gateOut = ''
+      if (changed) {
+        // ── Gate ──
+        emit('gating', undefined, attempt)
+        const gate = await selfsteer.runGate(wtDir, (text) => {
+          gateOut += text
+          o.onEvent({ kind: 'gate', text })
+        })
+        gateOk = gate.ok
+        lastGateOk = gate.ok
+        lastGated = gate.gated // 7.23: kein echtes Gate → kein Auto-Apply
+        if (gate.ok) {
+          // ── Reviewer (Schritt-Netto-Diff seit stepBase) ──
+          emit('reviewing', undefined, attempt)
+          verdict = await runReviewer(selfsteer.getDiffSince(wtDir, stepBase))
+          lastVerdict = verdict
+        }
+      }
+
+      const action = selfsteer.classifyAttempt({ changed, gateOk, verdict })
+      if (action === 'ok') {
+        ok = true
+        break
+      }
+      if (action === 'stop') {
+        failInfo = 'Der Builder hat nichts geändert.'
+        break // keine Änderung → nicht weiter korrigieren
+      }
+      // action === 'retry': Korrekturversuch — Fehlerkontext für den nächsten Builder-Lauf setzen.
+      failInfo = !gateOk
+        ? 'Gate (verify/build) rot:\n' + gateOut.slice(-1500)
+        : `Reviewer-Verdict: ${(verdict ?? 'unknown').toUpperCase()} (Befunde im Reviewer-Log).`
+    }
+
+    if (o.session.stopped) {
+      stoppedAt = stepNo
+      reason = 'Abgebrochen.'
+      break
+    }
+    if (ok) {
+      emit('passed', verdict)
+      perStep.push({ title: step, outcome: 'passed', verdict, attempts: attemptsUsed })
+      doneTitles.push(step)
+      lastGoodRef = selfsteer.revParseHead(wtDir)
+      completed += 1
+    } else {
+      // Schritt nach Korrektur nicht bestanden → verwerfen; Decider entscheidet weiter.
+      emit('failed', verdict)
+      perStep.push({ title: step, outcome: 'failed', verdict, attempts: attemptsUsed })
+      selfsteer.resetHard(wtDir, lastGoodRef)
+    }
+  }
+
+  return {
+    completed,
+    perStep,
+    stoppedAt,
+    reason,
+    lastGoodRef,
+    gateOk: lastGateOk,
+    gated: lastGated,
+    verdict: lastVerdict
+  }
+}

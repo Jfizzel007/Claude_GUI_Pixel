@@ -58,6 +58,7 @@ import { buildVaultGraph, listMarkdownFiles, readVaultFile, writeVaultFile } fro
 import { listSessions, loadSession, saveSession, deleteSession } from './sessions'
 import { isGitRepo, changedFiles, fileDiff, discardFile } from './gitwork'
 import * as selfsteer from './selfsteer'
+import { runAgenticLoop } from './selfsteer-agentic'
 import { createVaultWatcher } from './vault-watcher'
 import {
   listTrainingSpecialists,
@@ -1066,211 +1067,61 @@ export function registerAgentIpc(window: BrowserWindow): void {
     }
     selfSteer = { repo, dir: wt.dir, branch: wt.branch, task: goal, steps: 0, baseBranch }
 
-    // session früh deklarieren (runReviewer-Closure nutzt es); current=session aber erst vor try setzen.
+    // session früh deklarieren; current=session aber erst vor try setzen.
     const session: Session = { abort: new AbortController(), stopped: false }
     const builder = loadAgentDefinition(app.getPath('home'), guiRepo, 'builder')
     const reviewer = loadAgentDefinition(app.getPath('home'), guiRepo, 'reviewer')
     const decider = loadAgentDefinition(app.getPath('home'), guiRepo, 'decider')
-    const MAX_STEPS = 8
-    const MAX_CORRECTIONS = 1
-    const core = readAppBrainCore()
-    let completed = 0
-    let lastGoodRef = selfsteer.revParseHead(wt.dir)
-    const doneTitles: string[] = []
-    const perStep: SelfSteerStepRecord[] = [] // 7.17 Audit
-    let decided = 0
-    let stoppedAt: number | undefined
-    let reason: string | undefined
-
-    const runReviewer = async (diff: string): Promise<'pass' | 'fail' | 'unknown'> => {
-      let rtext = ''
-      await runQuery(
-        'Du bist ein ADVERSARIALER Code-Reviewer (frischer Blick, QA = Bug-Jagd). Prüfe NUR diesen Schritt-Diff ' +
-          'streng: Bugs, Regressionen, Stil-/Konventionsbrüche (CLAUDE.md), Secrets unangetastet. Lies betroffene ' +
-          'Dateien (cwd). Gib ZUERST kurz die Befunde, DANN als ALLERLETZTE Zeile exakt `VERDICT: PASS` oder ' +
-          '`VERDICT: FAIL`.\n\nDIFF:\n' + diff,
-        {
-          onEvent: (event) => {
-            if (session.stopped) return
-            if (event.kind === 'text') rtext += event.text
-            sendSelfSteer({ kind: 'review', event })
-          },
-          abortController: session.abort,
-          cwd: wt.dir,
-          permissionMode: 'bypassPermissions',
-          canUseTool: allowAllTool,
-          disabledTools: READ_ONLY_DISABLED,
-          agent: reviewer ?? undefined,
-          appBrainCore: readBrainContext(wt.dir) // 7.21: Lessons-Karten → Diff gegen vergangene Fehler prüfen
-        }
-      )
-      return selfsteer.parseVerdict(rtext)
-    }
 
     // current=session als LETZTE Aktion vor try → Vorbereitung kann den Slot nicht verklemmen.
     current = session
+    let outcome
     try {
-      for (let iter = 0; iter < MAX_STEPS; iter++) {
-        if (session.stopped) {
-          stoppedAt = decided
-          reason = 'Abgebrochen.'
-          break
-        }
-
-        // ── Decider: nächsten Schritt oder DONE (read-only) ──
-        let dtext = ''
-        const doneList = selfsteer.formatDoneList(doneTitles)
-        const deciderPrompt =
-          'Du steuerst einen AUTONOMEN Selbst-Verbesserungs-Loop dieser App (cwd = Worktree). ZIEL:\n' +
-          goal +
-          '\n\nBEREITS ERLEDIGT (verifiziert):\n' +
-          doneList +
-          '\n\nBISHERIGER DIFF (main..branch):\n' +
-          (selfsteer.getDiff(repo, wt.branch, baseBranch) || '(leer)') +
-          '\n\nEntscheide den EINEN nächsten konkreten, einzeln umsetzbaren Schritt Richtung Ziel — ODER gib ' +
-          'exakt `DONE` aus, wenn das Ziel vollständig erfüllt ist. Gib NUR EINE Zeile aus: entweder `DONE` ' +
-          'oder den nächsten Schritt als kurze Anweisung. Wiederhole keinen erledigten Schritt.'
-        await runQuery(deciderPrompt, {
-          onEvent: (event) => {
-            if (session.stopped) return
-            if (event.kind === 'text') dtext += event.text
-            sendSelfSteer({ kind: 'agent', event })
-          },
-          abortController: session.abort,
-          cwd: wt.dir,
-          permissionMode: 'bypassPermissions',
-          canUseTool: allowAllTool,
-          disabledTools: READ_ONLY_DISABLED, // Decider entscheidet nur, ändert nichts
-          agent: decider ?? undefined,
-          appBrainCore: core
-        })
-        if (session.stopped) {
-          stoppedAt = decided
-          reason = 'Abgebrochen.'
-          break
-        }
-        const decision = selfsteer.parseNextStep(dtext)
-        if (decision.done || !decision.step) break // Ziel erreicht (oder kein Schritt mehr)
-
-        decided += 1
-        const stepNo = decided
-        const step = decision.step
-        const stepBase = selfsteer.revParseHead(wt.dir)
-        const emit = (
-          phase: 'building' | 'gating' | 'reviewing' | 'passed' | 'failed',
-          verdict?: 'pass' | 'fail' | 'unknown',
-          attempt?: number
-        ): void => sendSelfSteer({ kind: 'step', index: stepNo, total: 0, title: step, phase, verdict, attempt })
-
-        let ok = false
-        let verdict: 'pass' | 'fail' | 'unknown' | undefined
-        let failInfo = ''
-        let attemptsUsed = 0 // 7.17 Audit: Anzahl Builder-Versuche (inkl. Korrektur)
-
-        for (let attempt = 1; attempt <= MAX_CORRECTIONS + 1 && !session.stopped; attempt++) {
-          attemptsUsed = attempt
-          // ── Builder (Erstversuch oder Korrektur) ──
-          emit('building', undefined, attempt)
-          const builderPrompt =
-            attempt === 1
-              ? 'Du arbeitest im AUTONOMEN SELF-STEERING-MODUS an deinem EIGENEN Code (Git-Worktree, cwd). ' +
-                'Frühere Schritte sind committet — bau darauf auf. Mach NUR den folgenden Schritt — chirurgisch + ' +
-                'minimal, im Stil der Codebase. Fasse KEINE Secrets an (`.env*`, `.mcp.json`). Committe NICHT.\n\n' +
-                `SCHRITT ${stepNo}:\n${step}\n\nGESAMTZIEL (Kontext):\n${goal}`
-              : 'KORREKTUR: Dein letzter Versuch für diesen Schritt hat die Prüfung NICHT bestanden. Behebe die ' +
-                'Ursache — chirurgisch, im selben Worktree (cwd). Committe NICHT.\n\nFEHLER:\n' +
-                failInfo +
-                `\n\nSCHRITT ${stepNo}:\n${step}`
-          await runQuery(builderPrompt, {
-            onEvent: (event) => {
-              if (!session.stopped) sendSelfSteer({ kind: 'agent', event })
-            },
-            abortController: session.abort,
-            cwd: wt.dir,
-            permissionMode: 'bypassPermissions',
-            canUseTool: allowAllTool,
-            disabledTools: BUILDER_DISABLED, // 7.11: Builder darf Write/Edit (Worktree), aber kein Shell (läuft unprompted)
-            agent: builder ?? undefined,
-            appBrainCore: core
-          })
-          if (session.stopped) break
-
-          const changed = selfsteer.commitWorktree(wt.dir, `self-steer step ${stepNo} (try ${attempt}): ${step.slice(0, 50)}`)
-          let gateOk: boolean | undefined
-          let gateOut = ''
-          if (changed) {
-            // ── Gate ──
-            emit('gating', undefined, attempt)
-            const gate = await selfsteer.runGate(wt.dir, (text) => {
-              gateOut += text
-              sendSelfSteer({ kind: 'gate', text })
-            })
-            gateOk = gate.ok
-            if (selfSteer) {
-              selfSteer.gateOk = gate.ok
-              selfSteer.gated = gate.gated // 7.23: kein echtes Gate → kein Auto-Apply
-            }
-            if (gate.ok) {
-              // ── Reviewer (Schritt-Netto-Diff seit stepBase) ──
-              emit('reviewing', undefined, attempt)
-              verdict = await runReviewer(selfsteer.getDiffSince(wt.dir, stepBase))
-              if (selfSteer) selfSteer.verdict = verdict
-            }
-          }
-
-          const action = selfsteer.classifyAttempt({ changed, gateOk, verdict })
-          if (action === 'ok') {
-            ok = true
-            break
-          }
-          if (action === 'stop') {
-            failInfo = 'Der Builder hat nichts geändert.'
-            break // keine Änderung → nicht weiter korrigieren
-          }
-          // action === 'retry': Korrekturversuch — Fehlerkontext für den nächsten Builder-Lauf setzen.
-          failInfo = !gateOk
-            ? 'Gate (verify/build) rot:\n' + gateOut.slice(-1500)
-            : `Reviewer-Verdict: ${(verdict ?? 'unknown').toUpperCase()} (Befunde im Reviewer-Log).`
-        }
-
-        if (session.stopped) {
-          stoppedAt = stepNo
-          reason = 'Abgebrochen.'
-          break
-        }
-        if (ok) {
-          emit('passed', verdict)
-          perStep.push({ title: step, outcome: 'passed', verdict, attempts: attemptsUsed })
-          doneTitles.push(step)
-          lastGoodRef = selfsteer.revParseHead(wt.dir)
-          completed += 1
-        } else {
-          // Schritt nach Korrektur nicht bestanden → verwerfen; Decider entscheidet weiter.
-          emit('failed', verdict)
-          perStep.push({ title: step, outcome: 'failed', verdict, attempts: attemptsUsed })
-          selfsteer.resetHard(wt.dir, lastGoodRef)
-        }
-      }
+      // 7.25b: der autonome Loop lebt jetzt electron-frei in selfsteer-agentic.ts (eine Wahrheit für GUI + Headless).
+      outcome = await runAgenticLoop({
+        repo,
+        worktreeDir: wt.dir,
+        branch: wt.branch,
+        baseBranch,
+        goal,
+        core: readAppBrainCore(), // Decider + Builder
+        reviewerBrain: readBrainContext(wt.dir), // 7.21: Lessons-Karten → Diff gegen vergangene Fehler prüfen
+        builder,
+        reviewer,
+        decider,
+        builderDisabled: BUILDER_DISABLED, // 7.11: Builder darf Write/Edit (Worktree), aber kein Shell
+        readOnlyDisabled: READ_ONLY_DISABLED, // Decider/Reviewer: read-only
+        session,
+        onEvent: sendSelfSteer // Fortschritt live in den Renderer
+      })
     } finally {
       session.abort.abort()
       if (current === session) current = null
     }
 
-    selfsteer.resetHard(wt.dir, lastGoodRef) // Sicherheitsnetz: Branch = nur verifizierte Schritte
+    selfsteer.resetHard(wt.dir, outcome.lastGoodRef) // Sicherheitsnetz: Branch = nur verifizierte Schritte
     if (selfSteer) {
-      selfSteer.steps = completed
-      selfSteer.perStep = perStep // 7.17 Audit
-      selfSteer.stoppedReason = reason
+      selfSteer.steps = outcome.completed
+      selfSteer.perStep = outcome.perStep // 7.17 Audit
+      selfSteer.stoppedReason = outcome.reason
+      selfSteer.gateOk = outcome.gateOk
+      selfSteer.gated = outcome.gated // 7.23: kein echtes Gate → kein Auto-Apply
+      selfSteer.verdict = outcome.verdict
     }
 
-    const fin = selfsteer.finalizeLoop({ completed, stoppedAt, reason, emptyReason: 'Kein Schritt verifiziert.' })
+    const fin = selfsteer.finalizeLoop({
+      completed: outcome.completed,
+      stoppedAt: outcome.stoppedAt,
+      reason: outcome.reason,
+      emptyReason: 'Kein Schritt verifiziert.'
+    })
     if (fin.discard) {
       // 7.22b: gescheiterter autonomer Lauf hinterlässt einen Fehler-Stub (schließt das 7.17-completed===0-Loch).
       writeBrainStub({
         kind: 'selfsteer',
         title: goal,
-        outcome: selfSteer?.gateOk === false ? 'gatefail' : 'discarded',
-        note: buildFailNote(reason, perStep.filter((s) => s.outcome === 'failed').map((s) => s.title))
+        outcome: outcome.gateOk === false ? 'gatefail' : 'discarded',
+        note: buildFailNote(outcome.reason, outcome.perStep.filter((s) => s.outcome === 'failed').map((s) => s.title))
       })
       selfsteer.discard(repo, wt.dir, wt.branch)
       selfSteer = null
