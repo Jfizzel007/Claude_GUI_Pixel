@@ -526,6 +526,10 @@ Ziel: die zwei offenen Lern-Schleifen schließen, die das System sonst still ver
     hat bewusst **kein `Task`-Tool** (keine parallelen Subagenten), keine `subagent_*`-Events, kein `character-2`-Asset.
     Eine Crew ohne echtes Substrat wäre Fassade. Kommt natürlich mit **echter Parallelität** (7.29 Hintergrund-Jobs /
     Training-/Self-Steering-Pipelines). *(Vault markiert Charakter 2 ohnehin als „später".)*
+  - [ ] **7.27c — Recap für Headless-Läufe (Idee/Backlog):** den Session-Recap (7.27a) auch auf den `.selfsteer-runs`-
+    Audit-Trail (Events-JSONL + Summary-JSON, 7.25b) anwenden → die GUI „erzählt" auch **Nachtläufe** in Klartext, nicht
+    nur Chat-Sessions. *Bezug:* Audit-Trail morgens menschenlesbar zusammengefasst (was hat der autonome Lauf gemacht,
+    was wurde verifiziert/verworfen). Pure Fakten aus dem Summary (kostenlos) + optionale Sonnet-Erzählung wie 7.27a.
 
 #### Block D — Daily-Driver-Politur (Pflicht, kein Moat — aus `Verbesserungen.md` + 7.12-Folge-Ideen)
 
