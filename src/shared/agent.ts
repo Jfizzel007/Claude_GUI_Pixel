@@ -574,8 +574,16 @@ export interface PixelLabStatus {
   balanceUsd?: number // nur wenn Key da + Abruf erfolgreich
   error?: string // Key da, aber Abruf scheiterte (Netz/HTTP) — UI zeigt's, kein Crash
 }
+/** 7.30c: Ergebnis eines Sprite-Exports (Save-Dialog). saved=false = abgebrochen oder Fehler. */
+export interface PixelLabExportResult {
+  saved: boolean
+  dest?: string
+  error?: string
+}
 export interface PixelLabApi {
   status: () => Promise<PixelLabStatus>
+  readPng: (path: string) => Promise<string> // 7.30c: erzeugtes Sprite als data-URL für die Chat-Vorschau ('' = nicht lesbar)
+  exportPng: (path: string) => Promise<PixelLabExportResult> // 7.30c: Sprite per Save-Dialog kopieren
 }
 
 /** 7.29b: Hintergrund-Job-Indikator: Status abonnieren + laufenden Job stoppen (entkoppelt vom Chat). */
@@ -621,6 +629,8 @@ export const IPC = {
   jobsStatus: 'jobs:status',
   jobsStop: 'jobs:stop',
   pixellabStatus: 'pixellab:status',
+  pixellabReadPng: 'pixellab:read-png',
+  pixellabExport: 'pixellab:export',
   gitChanges: 'git:changes',
   gitFileDiff: 'git:file-diff',
   gitDiscard: 'git:discard',

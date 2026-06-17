@@ -17,6 +17,7 @@ import type {
   BgJobStatus,
   BrainEntry,
   LessonCandidate,
+  PixelLabExportResult,
   PixelLabStatus,
   LessonSaveResult,
   LoopResult,
@@ -77,7 +78,9 @@ const api: ExposedApi = {
     generate: (transcript: string): Promise<string> => ipcRenderer.invoke(IPC.recapGenerate, transcript)
   },
   pixellab: {
-    status: (): Promise<PixelLabStatus> => ipcRenderer.invoke(IPC.pixellabStatus)
+    status: (): Promise<PixelLabStatus> => ipcRenderer.invoke(IPC.pixellabStatus),
+    readPng: (p: string): Promise<string> => ipcRenderer.invoke(IPC.pixellabReadPng, p),
+    exportPng: (p: string): Promise<PixelLabExportResult> => ipcRenderer.invoke(IPC.pixellabExport, p)
   },
   jobs: {
     stop: (): Promise<void> => ipcRenderer.invoke(IPC.jobsStop),

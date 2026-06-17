@@ -71,10 +71,10 @@ import {
   appendBrain,
   setRequestStatus
 } from './training'
-import { generatePixflux, getBalance, readPixelLabKey, clampSize } from './pixellab'
+import { generatePixflux, getBalance, isPixellabSpritePath, pngToDataUrl, readPixelLabKey, clampSize } from './pixellab'
 import { createPixellabMcp, PIXELLAB_TOOL_IDS, PIXELLAB_TOOL_CATALOG } from './pixellab-tools'
 import { createGehirnMcp, writeGlobalLesson, GEHIRN_TOOL_IDS, GEHIRN_TOOL_CATALOG } from './gehirn-tools'
-import type { BgJobStatus, BrainEntry, PixelLabStatus, TodoItem, TrainingProgress, TrainingRequest, TrainingSpecialist, VaultChange } from '../shared/agent'
+import type { BgJobStatus, BrainEntry, PixelLabExportResult, PixelLabStatus, TodoItem, TrainingProgress, TrainingRequest, TrainingSpecialist, VaultChange } from '../shared/agent'
 
 // 1.1: genau eine aktive Query. `stopped` entkoppelt die UI-Reaktion von der (trägen)
 // SDK-Abwicklung: nach Stop werden gepufferte Events verworfen und der Slot sofort freigegeben.
@@ -638,6 +638,33 @@ export function registerAgentIpc(window: BrowserWindow): void {
       return { hasKey: true, balanceUsd: await getBalance(key) }
     } catch (e) {
       return { hasKey: true, error: e instanceof Error ? e.message : String(e) }
+    }
+  })
+
+  // 7.30c: ein erzeugtes Sprite ist eine PNG unter einem `pixellab-out/`-Ordner. Pfadsicher (resolve + exaktes
+  // Segment, kein Substring/Traversal — `isPixellabSpritePath`): nur solche dürfen gelesen/exportiert werden, kein
+  // beliebiger FS-Zugriff aus dem Renderer. Lesen → data-URL für die Chat-Vorschau ('' = nicht lesbar).
+  ipcMain.handle(IPC.pixellabReadPng, (_event, p: unknown): string => {
+    if (!isPixellabSpritePath(p)) return ''
+    try {
+      return fs.existsSync(p) ? pngToDataUrl(p) : ''
+    } catch {
+      return ''
+    }
+  })
+  // 7.30c: Sprite per Save-Dialog kopieren. Abbruch → {saved:false}; Fehler → {saved:false,error}.
+  ipcMain.handle(IPC.pixellabExport, async (_event, p: unknown): Promise<PixelLabExportResult> => {
+    if (!isPixellabSpritePath(p) || !fs.existsSync(p)) return { saved: false, error: 'Datei nicht gefunden.' }
+    const res = await dialog.showSaveDialog(window, {
+      defaultPath: path.basename(p),
+      filters: [{ name: 'PNG-Bild', extensions: ['png'] }]
+    })
+    if (res.canceled || !res.filePath) return { saved: false }
+    try {
+      fs.copyFileSync(p, res.filePath)
+      return { saved: true, dest: res.filePath }
+    } catch (e) {
+      return { saved: false, error: e instanceof Error ? e.message : String(e) }
     }
   })
 

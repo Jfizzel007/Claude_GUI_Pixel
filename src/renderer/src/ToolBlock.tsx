@@ -1,5 +1,45 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { parseSpritePaths } from './transcript'
 import type { ToolItem } from './transcript'
+
+/** 7.30c: Inline-Vorschau eines erzeugten Sprites + „Exportieren" (Save-Dialog). */
+function SpritePreview({ path }: { path: string }): JSX.Element {
+  const [url, setUrl] = useState('')
+  const [msg, setMsg] = useState('')
+  useEffect(() => {
+    let live = true
+    void window.api.pixellab.readPng(path).then((u) => {
+      if (live) setUrl(u)
+    })
+    return () => {
+      live = false
+    }
+  }, [path])
+
+  async function doExport(): Promise<void> {
+    const r = await window.api.pixellab.exportPng(path)
+    setMsg(r.saved ? `✓ ${r.dest}` : r.error ? `Fehler: ${r.error}` : 'abgebrochen')
+  }
+
+  return (
+    <div className="sprite-export">
+      {url ? (
+        <img className="sprite-export__img" src={url} alt={path.split(/[\\/]/).pop()} />
+      ) : (
+        <span className="sprite-export__missing">Vorschau nicht verfügbar</span>
+      )}
+      <div className="sprite-export__row">
+        <span className="sprite-export__name" title={path}>
+          {path.split(/[\\/]/).pop()}
+        </span>
+        <button className="sprite-export__btn" onClick={() => void doExport()} title="Sprite speichern unter …">
+          💾 Exportieren
+        </button>
+        {msg && <span className="sprite-export__msg">{msg}</span>}
+      </div>
+    </div>
+  )
+}
 
 /** Erstes vorhandenes String-Feld als Kurzfassung — deckt die gängigen Tools + Unbekanntes ab. */
 function summarize(input: Record<string, unknown>): string {
@@ -34,6 +74,7 @@ const STATUS_LABEL: Record<ToolItem['state'], string> = {
 export function ToolBlock({ item }: { item: ToolItem }): JSX.Element {
   const [open, setOpen] = useState(false)
   const summary = summarize(item.input)
+  const sprites = parseSpritePaths(item) // 7.30c: erzeugte Sprites → Vorschau + Export
 
   return (
     <div className={`tool tool--${item.state}`}>
@@ -49,6 +90,14 @@ export function ToolBlock({ item }: { item: ToolItem }): JSX.Element {
         {summary && <span className="tool__summary">{summary}</span>}
         <span className={`tool__status tool__status--${item.state}`}>{STATUS_LABEL[item.state]}</span>
       </button>
+      {/* 7.30c: Sprite-Vorschau + Export immer sichtbar (unabhängig vom Aufklappen). */}
+      {sprites.length > 0 && (
+        <div className="sprite-export__list">
+          {sprites.map((p) => (
+            <SpritePreview key={p} path={p} />
+          ))}
+        </div>
+      )}
       {open && (
         <div className="tool__detail">
           <div className="tool__label">Eingabe</div>

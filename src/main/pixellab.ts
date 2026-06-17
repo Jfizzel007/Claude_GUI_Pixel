@@ -177,6 +177,19 @@ export function b64ToBuffer(b64: string): Buffer {
   return Buffer.from(comma >= 0 ? b64.slice(comma + 1) : b64, 'base64')
 }
 
+/**
+ * 7.30c-Sicherheit: Ist `p` ein erzeugtes Sprite (PNG unter einem `pixellab-out/`-Ordner)? Defense-in-Depth gegen
+ * Renderer-gelieferte Pfade — KEIN Substring-Test (`foo-pixellab-out` o. Ä.), sondern: `path.resolve` (normalisiert
+ * `..` weg → kein Traversal) + **exaktes Pfad-Segment** `pixellab-out` + Endung `.png`. Multi-Projekt-tauglich
+ * (Sprites liegen je nach cwd unter verschiedenen Repos). Rein/testbar. Lesson [[vault-viewer-electron-sicherheit]].
+ */
+export function isPixellabSpritePath(p: unknown): p is string {
+  if (typeof p !== 'string' || p.trim() === '') return false
+  const rp = path.resolve(p)
+  if (!rp.toLowerCase().endsWith('.png')) return false
+  return rp.split(/[\\/]/).includes('pixellab-out')
+}
+
 /** PNG-Datei → `data:image/png;base64,…` (z. B. für Vorschau). */
 export function pngToDataUrl(filePath: string): string {
   return 'data:image/png;base64,' + fs.readFileSync(filePath).toString('base64')

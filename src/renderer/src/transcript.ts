@@ -111,6 +111,16 @@ export function finalize(
   return cleaned
 }
 
+/**
+ * 7.30c: absolute PixelLab-PNG-Pfade aus einem fertigen PixelLab-Tool-Ergebnis ziehen (für Vorschau + Export).
+ * Nur `done` + Tool-Name enthält „pixellab" (kein False-Positive auf andere `.png`-Erwähnungen). Dedupliziert. Rein.
+ */
+const SPRITE_PNG_RE = /[A-Za-z]:[\\/][^\n"]*?pixellab-out[\\/][^\n"]*?\.png/g
+export function parseSpritePaths(item: ToolItem): string[] {
+  if (item.state !== 'done' || !item.name.toLowerCase().includes('pixellab')) return []
+  return [...new Set(item.result.match(SPRITE_PNG_RE) ?? [])]
+}
+
 /** 7.27a: deterministische Kennzahlen einer Session (für die lokale Fakten-Erdung des Recaps). */
 export interface RecapStats {
   userTurns: number // Nutzer-Anfragen (Nachrichten mit Text)

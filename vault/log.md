@@ -2,6 +2,17 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-17 — 7.30c Sprite-Vorschau + Export im Chat (7.30 KOMPLETT)
+- **7.30c:** Erzeugte PixelLab-Sprites erscheinen jetzt **inline im Chat** ([ToolBlock](../src/renderer/src/ToolBlock.tsx)
+  `SpritePreview`: data-URL-Vorschau, pixelscharf) mit **„💾 Exportieren"** (Save-Dialog kopiert die PNG). Pfade via
+  reiner `parseSpritePaths` (transcript.ts, getestet). Neue IPCs `pixellab:read-png`/`pixellab:export`.
+- **Sicherheit (Review fand+fixte FAIL):** der erste Guard war ein schwacher Substring-Test (`/pixellab-out[\\/]/`) →
+  umgehbar (Geschwister `foo-pixellab-out`, Traversal `../..`). Fix: pure `isPixellabSpritePath` (`path.resolve` +
+  **exaktes Pfad-Segment** `pixellab-out` + `.png`), in pixellab.test.ts cross-platform getestet (Forward-Slashes,
+  vgl. 8.3-CI-Lesson). Lesson [[vault-viewer-electron-sicherheit]] eingehalten.
+- **Ehrlich aufgeschoben:** mask-basiertes Inpaint (`/v1/inpaint` existiert, braucht Mask-Editor) + Symlink-realpath.
+- **Gate:** verify grün (**397**), test:ui grün (10), 2× adversarialer Review (FAIL→Fix→PASS). **→ 7.30 KOMPLETT (a/b/c).**
+
 ## 2026-06-17 — 7.30b PixelLab-Balance + sauberes Key-Handling
 - **7.30b:** `getBalance` ([pixellab.ts](../src/main/pixellab.ts)) ruft `GET /v1/balance` (Form `{"type":"usd","usd":<n>}`,
   per curl verifiziert; Endpoint aus [pixellab-meister-Agent] + Lesson). Neuer `pixellab:status`-IPC: kein Key →

@@ -558,7 +558,7 @@ Ziel: die zwei offenen Lern-Schleifen schließen, die das System sonst still ver
     der 4 langen Läufe; generischer `jobs:stop` (bgJob). **Regressionsfix:** SelfSteerView stoppte via `agent.stop()` (nach
     7.29a nur Chat-Slot) → auf `jobs.stop()` umgestellt (sonst Self-Steering unstoppbar). verify grün (387), test:ui grün (10),
     adversarialer Review PASS (kein Indikator-Hänge-Pfad, Single-Slot, Tokens-only).
-- [~] 7.30 **Kosten/Token-Transparenz + PixelLab-Reife** — Token-Verbrauch je Session sichtbar + PixelLab-Credits
+- [x] 7.30 **Kosten/Token-Transparenz + PixelLab-Reife** — Token-Verbrauch je Session sichtbar + PixelLab-Credits
   (Endpoint vorhanden) + Export/Inpaint im Chat. *Gate:* eine Session zeigt verbrauchte Tokens; PixelLab-Balance
   + ein Export/Inpaint-Flow funktionieren. *Probe:* kein PixelLab-Key → Funktionen sauber ausgegraut, kein Crash.
   *Modell:* Sonnet, Opus bei API-Edge-Cases. **Wozu:** Kostenkontrolle (Geld-kostende Tools) + die Pixel-Art-
@@ -573,8 +573,15 @@ Ziel: die zwei offenen Lern-Schleifen schließen, die das System sonst still ver
     Key+ok → Guthaben, Key+Fehler → `{error}`, **Key verlässt den Main nie**). [ToolsView](src/renderer/src/ToolsView.tsx)
     zeigt „Guthaben: ≈ $X" und graut die PixelLab-Tools **ohne Key aus** (Switch gesperrt, „Kein Key"). *Probe erfüllt:*
     kein Key → ausgegraut + klare Meldung, kein Crash. verify grün (391), test:ui grün, adversarialer Review PASS (Key-Hygiene).
-  - [ ] **7.30c — Export/Inpaint im Chat:** erzeugte Sprites exportieren (Datei-Dialog); Inpaint-Endpoint prüfen/bauen
-    (Opus — API-Edge-Cases; ggf. Re-Generate-Fallback, wenn kein echter Inpaint).
+  - [x] **7.30c — Export im Chat (2026-06-17):** erzeugte Sprites erscheinen jetzt **inline im Chat** (Vorschau, pixelscharf)
+    + **„💾 Exportieren"** (Save-Dialog kopiert die PNG). [ToolBlock](src/renderer/src/ToolBlock.tsx) `SpritePreview` +
+    `parseSpritePaths` (rein/getestet); IPC `pixellab:read-png`/`pixellab:export` **pfadsicher** (`isPixellabSpritePath`:
+    `path.resolve` + exaktes Segment `pixellab-out` + `.png` → kein Traversal/Geschwister-Bypass; Review fand+fixte den
+    schwachen Substring-Guard). verify grün (397), test:ui grün, Re-Review PASS.
+    *Aufgeschoben (ehrlich): mask-basiertes **Inpaint** (`POST /v1/inpaint` existiert, braucht aber einen Mask-Editor —
+    eigener Schritt) und Symlink-`realpath` im Guard (nur bei bereits-kompromittierter Maschine relevant).*
+
+> **7.30 KOMPLETT:** Token-/Kosten-Transparenz (a) · PixelLab-Balance + Key-Handling (b) · Sprite-Vorschau + Export (c).
 - [ ] 7.31 **Logging + UI-Politur** — strukturiertes Logging (Main/Renderer, rotierend) für Diagnose + letzte
   UI-Schliffe (Leerzustände, Tastatur, Ladeindikatoren). *Gate:* ein reproduzierter Fehler ist im Log
   nachvollziehbar; UI-Durchlauf ohne sichtbare Brüche (`data-verify`-Eval grün). *Probe:* Log läuft nicht voll

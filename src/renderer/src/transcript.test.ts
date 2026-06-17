@@ -5,11 +5,12 @@ import {
   finishTool,
   formatRecapFacts,
   isTrivialSession,
+  parseSpritePaths,
   recapStats,
   startTool,
   transcriptToText
 } from './transcript'
-import type { TranscriptItem } from './transcript'
+import type { ToolItem, TranscriptItem } from './transcript'
 
 // Die Reducer sind die heikle Verzahnung des Verlaufs (Text ↔ Tool, Endzustände). Hier ohne GUI
 // getestet — zusammen mit agent.test.ts (SDK-Message → Event) deckt das die ganze Kette bis zum
@@ -174,5 +175,30 @@ describe('Recap-Fakten (7.27a)', () => {
 
   it('formatRecapFacts: Singular „1 Anfrage", ohne Tools/Fehler', () => {
     expect(formatRecapFacts([u('a'), a('antwort')])).toBe('1 Anfrage')
+  })
+})
+
+describe('parseSpritePaths (7.30c)', () => {
+  const tool = (name: string, state: 'done' | 'error' | 'pending', result: string): ToolItem => ({
+    type: 'tool',
+    id: 't',
+    name,
+    input: {},
+    result,
+    state
+  })
+  it('zieht PixelLab-PNG-Pfade aus dem fertigen Ergebnis (dedupliziert)', () => {
+    const r =
+      'Sprite erzeugt + gespeichert: C:\\Users\\x\\Projekt\\pixellab-out\\run-1\\gen-1.png\n' +
+      'nochmal: C:\\Users\\x\\Projekt\\pixellab-out\\run-1\\gen-1.png'
+    expect(parseSpritePaths(tool('mcp__pixellab__generate', 'done', r))).toEqual([
+      'C:\\Users\\x\\Projekt\\pixellab-out\\run-1\\gen-1.png'
+    ])
+  })
+  it('nur done + PixelLab-Tool; Nicht-PixelLab / pending / fremder Pfad → []', () => {
+    const p = 'C:\\x\\pixellab-out\\run\\g.png'
+    expect(parseSpritePaths(tool('mcp__pixellab__generate', 'pending', p))).toEqual([])
+    expect(parseSpritePaths(tool('Read', 'done', p))).toEqual([]) // kein PixelLab-Tool
+    expect(parseSpritePaths(tool('mcp__pixellab__generate', 'done', 'C:\\x\\andere\\bild.png'))).toEqual([]) // nicht pixellab-out
   })
 })
