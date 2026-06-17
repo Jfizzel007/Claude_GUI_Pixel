@@ -10,6 +10,25 @@
 
 ---
 
+## ✅ Erledigt-Status (Stand 2026-06-17)
+> Abgehakt = im Code verifiziert (Commit/Run referenziert). Offene Punkte bleiben unten in der Analyse.
+
+- [x] **`touchesProtectedPaths` bei Apply + `.env*`/`.mcp.json` hart blocken** — Auto- & manueller Apply gated; 7.25b auch der Headless-`--apply`-Pfad. [[lessons/leitplanke-als-code-nicht-prompt]] · [[lessons/headless-apply-zweite-engstelle]]
+- [x] **Bash für Reviewer/Decider/Planner/Judge gesperrt + eine Quelle** — `READ_ONLY_DISABLED`/`BUILDER_DISABLED` (jetzt in `selfsteer-agentic.ts`), `tools:`-Frontmatter wirkt.
+- [x] **`current = session` vor `try`** — Busy-Verklemmung beseitigt (`ipc.ts`).
+- [x] **PixelLab/MCP ans `disabledTools`-Gating gekoppelt** — `canUseTool` prüft vor Auto-Allow (`ipc.ts:251/434`).
+- [x] **Minimale CI (windows + ubuntu) + `engines.node`-Pin** — `.github/workflows/ci.yml`.
+- [x] **`applyChange` gegen Merge-Konflikt härten + Pre-Merge-SHA** — 7.16 (`selfsteer.ts`).
+- [x] **Loop-Logik aus `ipc.ts` in reine/getestete Funktionen** — 7.25b `runAgenticLoop` + `brain-fs` (electron-frei, headless-fähig).
+- [x] **Globaler `:focus-visible`-Fokusstil** — bereits in `App.css` vorhanden.
+- [x] **`prefers-reduced-motion` respektieren** — Self-Steering-Lauf 2026-06-17 (App.css).
+- [x] **Fehlende Farb-Tokens + `#fff`/Diff → Tokens** — Self-Steering-Läufe 2026-06-17: `App.css` jetzt **0 hartkodierte Farben** (`--text-dim`, `--on-accent`, `--shadow-strong`, `var(--c-*)`).
+- [x] **ToolsView-Platzhaltertexte raus** — Self-Steering-Lauf 2026-06-17.
+
+**Noch offen (Quick-Wins):** CSP setzen · `usage.usd` durchreichen (Kostenanzeige) · SpriteDebug hinter DEV-Flag · Score-Fallback-50 abschaffen + objektive `0.6·objektiv + 0.4·Judge`-Metrik · PixelLab-Key rotieren + auf env · app-brain nachziehen + Roh-Zeilen/toten Link fixen.
+
+---
+
 ## 📌 Das Kernmuster (gilt über ALLE Audits)
 
 Drei systemische Befunde ziehen sich durch das ganze Projekt — sie sind wichtiger als jeder Einzelpunkt:
@@ -170,10 +189,10 @@ Impact, niedriger Aufwand) und gehört VOR teurere Feature-Arbeit.
 10. **PixelLab-Key rotieren** + auf env umstellen · **`applyChange` gegen Merge-Konflikt härten** + Pre-Merge-SHA
 
 ## ⚡ Quick-Wins (1–2 Sessions, chirurgisch)
-MCP-Gating · `:focus-visible` · fehlende Farb-Tokens + `#fff`/Diff → Tokens · Bash in `disabledTools`
-(eine Quelle) · `current=session` vor try · Score-Fallback-50 abschaffen · Key rotieren+env ·
-`usage.usd` durchreichen (Kostenanzeige) · SpriteDebug hinter DEV-Flag · `prefers-reduced-motion` ·
-ToolsView-Platzhaltertexte raus · CSP setzen · **app-brain nachziehen + Roh-Zeilen löschen + toten Link fixen**.
+✅ MCP-Gating · ✅ `:focus-visible` · ✅ fehlende Farb-Tokens + `#fff`/Diff → Tokens · ✅ Bash in `disabledTools`
+(eine Quelle) · ✅ `current=session` vor try · ⬜ Score-Fallback-50 abschaffen · ⬜ Key rotieren+env ·
+⬜ `usage.usd` durchreichen (Kostenanzeige) · ⬜ SpriteDebug hinter DEV-Flag · ✅ `prefers-reduced-motion` ·
+✅ ToolsView-Platzhaltertexte raus · ⬜ CSP setzen · ⬜ **app-brain nachziehen + Roh-Zeilen löschen + toten Link fixen**.
 
 ## 🏗️ Big-Bets (Aufwand, aber Voraussetzung für echte Autonomie)
 1. **Loop-Logik aus ipc.ts** in reine, injizierbare, getestete Funktionen (`stepOutcome` + Loop-Treiber) — das ungetestete Herzstück absichern
