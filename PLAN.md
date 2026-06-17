@@ -466,7 +466,7 @@ Ziel: die zwei offenen Lern-Schleifen schließen, die das System sonst still ver
 
 > **Block B (Universeller, sicherer Selbstumbau) KERN KOMPLETT (7.23–7.25):** Self-Steering auf Fremd-Projekte ·
 > Eval-Suite als Gate · advisory Vorschlags-Modus. (Offen: 7.25b geplante Läufe — Architektur-Entscheid.)
-- [ ] 7.25b **Geplante (autonome) Läufe / Headless-Einstieg** — einen autonomen Self-Steering-Lauf ohne GUI starten
+- [x] 7.25b **Geplante (autonome) Läufe / Headless-Einstieg** — einen autonomen Self-Steering-Lauf ohne GUI starten
   (→ Nachtlauf), verantwortbar *weil* Rollback + Audit (7.16/7.17) da sind. *Architektur-Hürde:* `/schedule` plant
   **Cloud**-Cron-Agenten, die das **Desktop**-GUI-Self-Steering nicht antriggern → braucht einen **Headless-Einstieg**
   in die Loop-Orchestrierung (war electron-gekoppelt in `ipc.ts`). *Gate:* ein geplanter Lauf erzeugt einen prüfbaren
@@ -492,13 +492,21 @@ Ziel: die zwei offenen Lern-Schleifen schließen, die das System sonst still ver
 
 #### Block C — Charakter als echte Intelligenz (der Look IST der Moat)
 
-- [ ] 7.26 **Companion mit Gedächtnis + Stimmung** — die Figur surft im Leerlauf relevante Erinnerungen an
+- [~] 7.26 **Companion mit Gedächtnis + Stimmung** — die Figur surft im Leerlauf relevante Erinnerungen an
   („Letztes Mal hier hat dich der node-pty-Build gebissen") und spiegelt Stimmung aus dem Session-Verlauf
   (Erfolgssträhne → fröhlich, wiederholte Fails → besorgt). Quelle: Retrieval (7.20) + Self-Steering-/Session-
   Historie. *Gate:* nach mehreren Fails wechselt die Figur in einen besorgten Zustand + zeigt einen passenden
   Erinnerungs-Hinweis; bei Erfolg fröhlich. *Probe:* keine relevante Erinnerung → neutrale Idle-Animation, kein
   erfundener Hinweis. *Modell:* Opus (Zustand + Vision). **Wozu:** Ambient Intelligence mit Persönlichkeit —
   unkopierbar ohne deinen Stil; macht die App unverwechselbar *deine*.
+  - [x] **7.26a/Kern — Stimmungs-Reducer (2026-06-17):** [mood-state.ts](src/renderer/src/sprite/mood-state.ts) rein/getestet
+    (`deriveMood`/`outcomeOf`/`pushOutcome`, Muster wie `reduceCharacterState`): Erfolgssträhne → `happy`, ≥2 Fails in Folge
+    → `worried`, sonst `neutral`; `aborted` (User-Stop) zählt nicht; gleitendes Fenster (alte Pannen verblassen). 10 Tests,
+    `verify` grün (368). *Visuelle Anbindung + Idle-Hinweis folgen (Design-Frage offen).*
+  - [ ] **7.26a/UI — Stimmung sichtbar machen:** Reducer in die Figur einhängen (`useCharacterState`/`SpritePlayer`/Sprechblase),
+    Seed aus `selfsteer.history()`; visuelle Darstellung der Stimmung (Tint / mood-Sprechblasen-Pool / eigene Frames — Design-Entscheid).
+  - [ ] **7.26b — Idle-Erinnerungs-Hinweis:** im Leerlauf eine **lokal** (ohne SDK-Kosten) gematchte Lesson/Erinnerung in der
+    Sprechblase; *Probe:* kein Treffer → neutral, kein erfundener Hinweis. Braucht ggf. einen `brain:readContext`-IPC + reinen Matcher.
 - [ ] 7.27 **Session-Recap + Subagenten-Crew (Charakter 2)** — (a) „Erzähl, was du gemacht hast": die Figur
   fasst die Session in Klartext zusammen (liest Audit-Trail/Transcript); (b) Charakter 2 visualisiert parallele
   Subagenten als kleine Truppe (Backlog-Idee). *Gate:* nach einer Multi-Tool-Session liefert der Recap eine
