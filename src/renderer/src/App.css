@@ -231,7 +231,7 @@ body {
   flex-direction: column;
   background: var(--panel2);
   border-right: var(--ow) solid var(--outline);
-  box-shadow: 4px 0 16px rgba(0, 0, 0, 0.25);
+  box-shadow: 4px 0 16px var(--shadow-strong);
 }
 .sessions__head {
   display: flex;
