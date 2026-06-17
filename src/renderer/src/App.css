@@ -1284,6 +1284,69 @@ body {
   border-color: var(--c-cyan);
 }
 
+/* 7.29b: tab-übergreifender Hintergrund-Job-Indikator (fixiert unten links, über allem). */
+.jobind {
+  position: fixed;
+  bottom: 12px;
+  left: 12px;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  color: var(--text);
+  background: var(--panel);
+  border: var(--ow) solid var(--outline);
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+}
+.jobind__pulse {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--st-run);
+  animation: jobind-pulse 1.2s ease-in-out infinite;
+}
+@keyframes jobind-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.3;
+  }
+}
+.jobind__kind {
+  font-weight: 700;
+}
+.jobind__label {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-dim);
+}
+.jobind__time {
+  font-family: var(--font-mono);
+  color: var(--text-dim);
+}
+.jobind__stop {
+  font-family: var(--font-ui);
+  font-size: 11px;
+  cursor: pointer;
+  color: var(--text);
+  background: transparent;
+  border: var(--ow) solid var(--outline);
+  border-radius: 6px;
+  padding: 2px 6px;
+}
+.jobind__stop:hover {
+  color: var(--c-red);
+  border-color: var(--c-red);
+}
+
 .catalog__title {
   font-family: var(--font-pixel);
   font-size: 16px;

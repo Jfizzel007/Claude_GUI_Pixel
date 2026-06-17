@@ -541,12 +541,26 @@ export interface RecapApi {
   generate: (transcript: string) => Promise<string> // '' bei zu wenig Substanz / belegtem Slot
 }
 
+/** 7.29b: Status eines laufenden Hintergrund-Jobs (für den tab-übergreifenden Indikator). null = keiner läuft. */
+export interface BgJobStatus {
+  kind: 'selfsteer' | 'training'
+  label: string // z. B. Self-Steering-Ziel bzw. Trainings-Specialist (gekürzt)
+  since: number // Start-Zeitstempel (ms) — die Laufzeit rechnet der Renderer live aus
+}
+
+/** 7.29b: Hintergrund-Job-Indikator: Status abonnieren + laufenden Job stoppen (entkoppelt vom Chat). */
+export interface JobsApi {
+  onStatus: (cb: (status: BgJobStatus | null) => void) => () => void
+  stop: () => Promise<void> // bricht den laufenden Hintergrund-Job ab (Self-Steering/Training)
+}
+
 export interface ExposedApi {
   agent: AgentApi
   sessions: SessionsApi
   lessons: LessonsApi
   brain: BrainApi
   recap: RecapApi
+  jobs: JobsApi
   git: GitApi
   folder: FolderApi
   permission: PermissionApi
@@ -573,6 +587,8 @@ export const IPC = {
   lessonsSave: 'lessons:save',
   brainLessons: 'brain:lessons',
   recapGenerate: 'recap:generate',
+  jobsStatus: 'jobs:status',
+  jobsStop: 'jobs:stop',
   gitChanges: 'git:changes',
   gitFileDiff: 'git:file-diff',
   gitDiscard: 'git:discard',

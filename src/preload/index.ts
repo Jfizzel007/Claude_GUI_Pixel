@@ -14,6 +14,7 @@ import type {
   AdviseResult,
   ApplyResultMsg,
   GateResult,
+  BgJobStatus,
   BrainEntry,
   LessonCandidate,
   LessonSaveResult,
@@ -73,6 +74,16 @@ const api: ExposedApi = {
   },
   recap: {
     generate: (transcript: string): Promise<string> => ipcRenderer.invoke(IPC.recapGenerate, transcript)
+  },
+  jobs: {
+    stop: (): Promise<void> => ipcRenderer.invoke(IPC.jobsStop),
+    onStatus: (callback: (status: BgJobStatus | null) => void): (() => void) => {
+      const listener = (_event: IpcRendererEvent, payload: BgJobStatus | null): void => callback(payload)
+      ipcRenderer.on(IPC.jobsStatus, listener)
+      return () => {
+        ipcRenderer.removeListener(IPC.jobsStatus, listener)
+      }
+    }
   },
   git: {
     changes: (): Promise<GitChangesResult> => ipcRenderer.invoke(IPC.gitChanges),

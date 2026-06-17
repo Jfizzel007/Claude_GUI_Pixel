@@ -74,7 +74,7 @@ import {
 import { generatePixflux, readPixelLabKey, clampSize } from './pixellab'
 import { createPixellabMcp, PIXELLAB_TOOL_IDS, PIXELLAB_TOOL_CATALOG } from './pixellab-tools'
 import { createGehirnMcp, writeGlobalLesson, GEHIRN_TOOL_IDS, GEHIRN_TOOL_CATALOG } from './gehirn-tools'
-import type { BrainEntry, TodoItem, TrainingProgress, TrainingRequest, TrainingSpecialist, VaultChange } from '../shared/agent'
+import type { BgJobStatus, BrainEntry, TodoItem, TrainingProgress, TrainingRequest, TrainingSpecialist, VaultChange } from '../shared/agent'
 
 // 1.1: genau eine aktive Query. `stopped` entkoppelt die UI-Reaktion von der (trägen)
 // SDK-Abwicklung: nach Stop werden gepufferte Events verworfen und der Slot sofort freigegeben.
@@ -206,6 +206,23 @@ let permissionSeq = 0
 export function registerAgentIpc(window: BrowserWindow): void {
   const sendEvent = (event: AgentEvent): void => {
     if (!window.isDestroyed()) window.webContents.send(IPC.agentEvent, event)
+  }
+  // 7.29b: tab-übergreifender Hintergrund-Job-Indikator — Status (Self-Steering/Training läuft) an die Shell pushen.
+  const sendJobStatus = (status: BgJobStatus | null): void => {
+    if (!window.isDestroyed()) window.webContents.send(IPC.jobsStatus, status)
+  }
+  // Langen Hintergrund-Job starten: Slot belegen + sichtbaren Status pushen (nur für Self-Steering/Training).
+  const startBgJob = (session: Session, status: BgJobStatus): void => {
+    bgJob = session
+    sendJobStatus(status)
+  }
+  // Hintergrund-Job beenden: Slot freigeben (Identitätsvergleich) + Indikator löschen. Für Kurz-Jobs harmlos
+  // (deren Status war nie gesetzt → bleibt null).
+  const endBgJob = (session: Session): void => {
+    if (bgJob === session) {
+      bgJob = null
+      sendJobStatus(null)
+    }
   }
 
   // 4.2: Watcher neu starten, wenn sich der Vault ändert (oder initial geladen wird).
@@ -368,6 +385,17 @@ export function registerAgentIpc(window: BrowserWindow): void {
     // UI sofort einfrieren: ein einziges aborted melden; weitere SDK-Events sind ab jetzt verworfen.
     sendEvent({ kind: 'aborted' })
     return true
+  })
+
+  // 7.29b: laufenden HINTERGRUND-Job (Self-Steering/Training) stoppen — entkoppelt vom Chat-Stop (agentStop).
+  // Setzt `stopped` (Loops prüfen das zwischen Schritten) + bricht das SDK ab + gibt den bg-Slot frei.
+  ipcMain.handle(IPC.jobsStop, (): void => {
+    if (bgJob) {
+      bgJob.stopped = true
+      bgJob.abort.abort()
+      bgJob = null
+      sendJobStatus(null)
+    }
   })
 
   // Chat-Bild-Anhänge: Datei-Dialog (Bilder), gibt die gewählten Pfade zurück.
@@ -537,7 +565,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
       })
     } finally {
       session.abort.abort()
-      if (bgJob === session) bgJob = null
+      endBgJob(session)
     }
     return parseLessonCandidates(text)
   })
@@ -594,7 +622,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
       })
     } finally {
       session.abort.abort()
-      if (bgJob === session) bgJob = null
+      endBgJob(session)
     }
     return text.trim()
   })
@@ -731,7 +759,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
     const allowAll: CanUseTool = (_t, input) => Promise.resolve({ behavior: 'allow', updatedInput: input })
     // bgJob=session als LETZTE Aktion vor try → Vorbereitung kann den Slot nicht verklemmen.
     const session: Session = { abort: new AbortController(), stopped: false }
-    bgJob = session
+    startBgJob(session, { kind: 'selfsteer', label: task, since: Date.now() })
     sendSelfSteer({ kind: 'phase', phase: 'running' })
     try {
       await runQuery(preamble, {
@@ -748,7 +776,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
       })
     } finally {
       session.abort.abort()
-      if (bgJob === session) bgJob = null
+      endBgJob(session)
     }
 
     if (session.stopped) {
@@ -800,7 +828,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
       })
     } finally {
       session.abort.abort()
-      if (bgJob === session) bgJob = null
+      endBgJob(session)
     }
     return { steps: selfsteer.parsePlan(text) }
   })
@@ -849,7 +877,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
       ): void => sendSelfSteer({ kind: 'step', index, total, title: steps[index - 1], phase, verdict })
 
       // bgJob=session als LETZTE Aktion vor try → Vorbereitung kann den Slot nicht verklemmen.
-      bgJob = session
+      startBgJob(session, { kind: 'selfsteer', label: goal, since: Date.now() })
       try {
         for (let i = 0; i < total; i++) {
           if (session.stopped) {
@@ -943,7 +971,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
         }
       } finally {
         session.abort.abort()
-        if (bgJob === session) bgJob = null
+        endBgJob(session)
       }
 
       // Branch auf die verifizierten Schritte zurücksetzen (fehlgeschlagener/abgebrochener Commit + Reste raus).
@@ -1005,7 +1033,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
     const decider = loadAgentDefinition(app.getPath('home'), guiRepo, 'decider')
 
     // bgJob=session als LETZTE Aktion vor try → Vorbereitung kann den Slot nicht verklemmen.
-    bgJob = session
+    startBgJob(session, { kind: 'selfsteer', label: goal, since: Date.now() })
     let outcome
     try {
       // 7.25b: der autonome Loop lebt jetzt electron-frei in selfsteer-agentic.ts (eine Wahrheit für GUI + Headless).
@@ -1027,7 +1055,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
       })
     } finally {
       session.abort.abort()
-      if (bgJob === session) bgJob = null
+      endBgJob(session)
     }
 
     selfsteer.resetHard(wt.dir, outcome.lastGoodRef) // Sicherheitsnetz: Branch = nur verifizierte Schritte
@@ -1098,7 +1126,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
       })
     } finally {
       session.abort.abort()
-      if (bgJob === session) bgJob = null
+      endBgJob(session)
     }
     const d = selfsteer.parseNextStep(text)
     return d.done || !d.step ? { status: 'done' } : { status: 'step', step: d.step }
@@ -1160,7 +1188,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
       })
     } finally {
       session.abort.abort()
-      if (bgJob === session) bgJob = null
+      endBgJob(session)
       steerDispatch({ type: 'settle', hasPending: true }) // running → awaiting (Lauf bleibt zur Entscheidung)
     }
     const verdict = selfsteer.parseVerdict(text)
@@ -1404,7 +1432,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
     // bgJob=session als LETZTE Aktion vor try → ein Wurf in der Vorbereitung (writeProgress/Parsing)
     // kann den einzigen Session-Slot nicht dauerhaft auf „busy" verklemmen (das finally gibt ihn frei).
     const session: Session = { abort: new AbortController(), stopped: false }
-    bgJob = session
+    startBgJob(session, { kind: 'training', label: name, since: Date.now() })
     try {
       for (let i = 1; i <= total; i++) {
         if (session.stopped) break
@@ -1497,7 +1525,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
       }
     } finally {
       session.abort.abort()
-      if (bgJob === session) bgJob = null
+      endBgJob(session)
     }
 
     writeProgress(dir, {
@@ -1527,6 +1555,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
       bgJob.stopped = true
       bgJob.abort.abort()
       bgJob = null
+      sendJobStatus(null) // 7.29b: Indikator sofort löschen (sonst bliebe „Training läuft" stehen)
     }
   })
 

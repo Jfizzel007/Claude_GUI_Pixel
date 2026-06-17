@@ -2,6 +2,17 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-17 — 7.29b Sichtbarer Hintergrund-Job-Indikator + Stop-Regressionsfix (7.29 KOMPLETT)
+- **7.29b:** tab-übergreifender Indikator [JobIndicator.tsx](../src/renderer/src/JobIndicator.tsx) (Art · Ziel · Laufzeit
+  live · Stop), fixiert unten links, sichtbar während man im Chat weiterarbeitet. Main pusht `jobs:status` bei Start/Ende
+  der 4 langen Läufe (selfsteerStart/Loop/Agentic + trainingStart) via `startBgJob`/`endBgJob`; generischer `jobs:stop`.
+- **Regressionsfix (durch 7.29a verursacht):** SelfSteerView stoppte via `agent.stop()` — das fasst nach 7.29a nur den
+  Chat-Slot an → Self-Steering wäre **unstoppbar** gewesen. Umgestellt auf `jobs.stop()` (bgJob). trainingStop pusht jetzt
+  ebenfalls `null` (sonst bliebe der Indikator stehen).
+- **Gate:** verify grün (**387**), test:ui grün (10), adversarialer Review PASS (kein Indikator-Hänge-Pfad auf allen
+  Stop-Wegen, Single-Slot-Garantie, Identitätsvergleich gegen Race, nur Design-Tokens, reduced-motion respektiert).
+  **→ 7.29 KOMPLETT: echtes Multitasking — langer Hintergrund-Job + Chat parallel, sichtbar + stoppbar.**
+
 ## 2026-06-17 — 7.29a Chat von Hintergrund-Jobs entkoppeln (Slot-Aufteilung, riskanter Kern)
 - **7.29a:** den zentralen `current`-Singleton in [ipc.ts](../src/main/ipc.ts) in **zwei Slots** aufgeteilt: `chatJob`
   (interaktiver Chat-Turn) + `bgJob` (EIN Hintergrund-/Hilfslauf: Self-Steering/Training/Recap/Lessons/Advise/Review).

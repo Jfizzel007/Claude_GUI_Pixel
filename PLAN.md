@@ -539,7 +539,7 @@ Ziel: die zwei offenen Lern-Schleifen schließen, die das System sonst still ver
   `sortProjects` (pinned zuerst, dann zuletzt-benutzt), localStorage-persistiert. *Probe:* ungültiger Pfad → klare
   Meldung „Ordner nicht gefunden", kein Crash. *Modell:* Sonnet (an Builder-Subagent delegiert). verify grün (387),
   test:ui grün (10), adversarialer Review PASS (Pin-Hover-Affordanz nachgebessert). **Löst die 7.12-Live-Grenze.**
-- [~] 7.29 **Chat von Hintergrund-Jobs entkoppeln** — lange Läufe (Self-Steering/Training) blockieren den Chat
+- [x] 7.29 **Chat von Hintergrund-Jobs entkoppeln** — lange Läufe (Self-Steering/Training) blockieren den Chat
   nicht mehr; mehrere Vorgänge nebeneinander mit Status. Der `current`-Singleton (heute *ein* Slot) wird zu einer
   kleinen Job-Verwaltung. *Gate:* ein Self-Steering-Lauf läuft, während du im Chat weiterarbeitest — beide sauber
   getrennt. *Probe:* zwei Läufe, die dieselbe Ressource wollen (Worktree) → sauber serialisiert/abgelehnt (baut
@@ -553,8 +553,11 @@ Ziel: die zwei offenen Lern-Schleifen schließen, die das System sonst still ver
     Chat ist NICHT mehr durch einen Hintergrund-Job blockiert (und umgekehrt); pro Slot weiter max. einer. Worktree-
     Exklusivität bleibt lückenlos (7.15 `begin` synchron + `bgJob`-Guard, kein `await` dazwischen → atomar); kein
     Permission-Race (bg läuft bypass). verify grün (387), test:ui grün (10), adversarialer Review PASS (Nebenläufigkeit).
-  - [ ] **7.29b — Sichtbarer Hintergrund-Job-Indikator** (User-Idee, s. o.): tab-übergreifender Streifen in der Shell —
-    Job · Laufzeit (live) · Schritt/Status · Stop. *Probe:* Self-Steering starten → Chat-Tab → Indikator tickt; Stop wirkt.
+  - [x] **7.29b — Sichtbarer Hintergrund-Job-Indikator (2026-06-17):** tab-übergreifender Streifen ([JobIndicator.tsx](src/renderer/src/JobIndicator.tsx),
+    in der Shell): Art · Ziel/Specialist · **Laufzeit live** · Stop. Status-Push aus dem Main (`jobs:status`) bei Start/Ende
+    der 4 langen Läufe; generischer `jobs:stop` (bgJob). **Regressionsfix:** SelfSteerView stoppte via `agent.stop()` (nach
+    7.29a nur Chat-Slot) → auf `jobs.stop()` umgestellt (sonst Self-Steering unstoppbar). verify grün (387), test:ui grün (10),
+    adversarialer Review PASS (kein Indikator-Hänge-Pfad, Single-Slot, Tokens-only).
 - [ ] 7.30 **Kosten/Token-Transparenz + PixelLab-Reife** — Token-Verbrauch je Session sichtbar + PixelLab-Credits
   (Endpoint vorhanden) + Export/Inpaint im Chat. *Gate:* eine Session zeigt verbrauchte Tokens; PixelLab-Balance
   + ein Export/Inpaint-Flow funktionieren. *Probe:* kein PixelLab-Key → Funktionen sauber ausgegraut, kein Crash.

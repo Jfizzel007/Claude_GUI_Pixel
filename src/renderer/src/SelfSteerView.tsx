@@ -328,7 +328,9 @@ export function SelfSteerView(): JSX.Element {
   }
 
   function stopLoop(): void {
-    void window.api.agent.stop()
+    // 7.29b: Self-Steering ist jetzt ein Hintergrund-Job (bgJob) — über jobs.stop() abbrechen, nicht agent.stop()
+    // (das wäre der Chat-Slot). Sonst bliebe ein laufender Self-Steering-Lauf unstoppbar.
+    void window.api.jobs.stop()
   }
 
   // 7.25: Vorschlags-Modus — read-only Berater schlägt den nächsten Schritt vor (führt NICHTS aus).

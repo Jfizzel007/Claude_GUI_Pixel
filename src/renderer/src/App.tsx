@@ -12,6 +12,7 @@ import { NotesView } from './NotesView'
 import { TrainingView } from './TrainingView'
 import { OrdnerView } from './OrdnerView'
 import { SelfSteerView } from './SelfSteerView'
+import { JobIndicator } from './JobIndicator'
 import { TabPlaceholder } from './TabPlaceholder'
 
 function loadTheme(): ThemeName {
@@ -74,6 +75,8 @@ function App(): JSX.Element {
         {activeTab === 'selfsteer' && <SelfSteerView />}
         {activeTab !== 'dashboard' && activeTab !== 'gehirn' && activeTab !== 'werkzeuge' && activeTab !== 'agents' && activeTab !== 'skills' && activeTab !== 'todos' && activeTab !== 'notizen' && activeTab !== 'training' && activeTab !== 'ordner' && activeTab !== 'selfsteer' && <TabPlaceholder tab={activeTab} />}
       </main>
+      {/* 7.29b: tab-übergreifender Hintergrund-Job-Indikator (liegt über allem, zeigt sich nur bei laufendem Job). */}
+      <JobIndicator />
     </div>
   )
 }
