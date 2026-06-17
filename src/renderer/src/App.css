@@ -302,6 +302,21 @@ body {
   font-size: 12px;
   color: var(--text);
 }
+/* 7.27a: Session-Recap — Fakten (gedimmt, immer korrekt) + Erzählung (lesbar, umgebrochen). */
+.recap__facts {
+  margin: 8px 12px 2px;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  color: var(--text-dim);
+}
+.recap__text {
+  margin: 4px 12px 12px;
+  font-family: var(--font-ui);
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text);
+  white-space: pre-wrap;
+}
 .lessons__list {
   display: flex;
   flex-direction: column;

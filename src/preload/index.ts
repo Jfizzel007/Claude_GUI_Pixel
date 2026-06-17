@@ -71,6 +71,9 @@ const api: ExposedApi = {
   brain: {
     lessons: (): Promise<BrainEntry[]> => ipcRenderer.invoke(IPC.brainLessons)
   },
+  recap: {
+    generate: (transcript: string): Promise<string> => ipcRenderer.invoke(IPC.recapGenerate, transcript)
+  },
   git: {
     changes: (): Promise<GitChangesResult> => ipcRenderer.invoke(IPC.gitChanges),
     fileDiff: (relPath: string): Promise<string> => ipcRenderer.invoke(IPC.gitFileDiff, relPath),

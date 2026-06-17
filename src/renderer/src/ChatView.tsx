@@ -16,7 +16,7 @@ import { DiffView } from './DiffView'
 import { TerminalPanel } from './Terminal'
 import { SpriteDebug } from './SpriteDebug'
 import MarkdownIt from 'markdown-it'
-import { appendText, finalize, finishTool, startTool, transcriptToText } from './transcript'
+import { appendText, finalize, finishTool, formatRecapFacts, isTrivialSession, startTool, transcriptToText } from './transcript'
 import type { TranscriptItem } from './transcript'
 
 // Chat-Markdown: Claude antwortet in Markdown -> rendern (wie GehirnView). html:false = kein Roh-HTML
@@ -119,6 +119,11 @@ export function ChatView({
   const [lessonCands, setLessonCands] = useState<LessonCandidate[] | null>(null) // null = noch nicht gesucht
   const [lessonBusy, setLessonBusy] = useState(false)
   const [lessonMsg, setLessonMsg] = useState('')
+  // 7.27a: Session-Recap (hybrid) — lokale Fakten (immer korrekt) + LLM-Erzählung (Sonnet, nur bei Inhalt).
+  const [showRecap, setShowRecap] = useState(false)
+  const [recapFacts, setRecapFacts] = useState('')
+  const [recapText, setRecapText] = useState('') // LLM-Narrativ ('' = keins/leer)
+  const [recapBusy, setRecapBusy] = useState(false)
 
   // Eindeutige id für Text-Bubbles. Außerhalb des setItems-Updaters aufrufen (der bleibt rein).
   function freshId(): string {
@@ -147,6 +152,24 @@ export function ChatView({
   function discardLesson(i: number): void {
     setLessonCands((prev) => (prev ? prev.filter((_, j) => j !== i) : prev))
   }
+  // 7.27a: Recap erzeugen — Hybrid. Lokale Fakten SOFORT (deterministisch); LLM-Erzählung nur bei echtem
+  // Inhalt (leer/trivial → kein Aufruf, kein Halluzinieren = Probe). Läuft etwas → Hinweis statt Parallel-Call.
+  async function generateRecap(): Promise<void> {
+    setShowRecap(true)
+    setRecapText('')
+    const snapshot = items
+    setRecapFacts(formatRecapFacts(snapshot))
+    if (isTrivialSession(snapshot)) return // Probe: nichts passiert → nur Fakten, kein LLM
+    if (running) {
+      setRecapText('(Läuft gerade — Erzählung nach der Antwort erneut anfordern.)')
+      return
+    }
+    setRecapBusy(true)
+    const text = await window.api.recap.generate(transcriptToText(snapshot))
+    setRecapBusy(false)
+    setRecapText(text || '(Keine Erzählung erzeugt.)')
+  }
+
   async function saveLesson(i: number): Promise<void> {
     const c = lessonCands?.[i]
     if (!c) return
@@ -554,6 +577,17 @@ export function ChatView({
         </button>
         <button
           className="app__term-btn"
+          onClick={() => {
+            if (!showRecap) void generateRecap()
+            else setShowRecap(false)
+          }}
+          aria-pressed={showRecap}
+          title="Kurzer Recap dieser Session — lokale Fakten + Sonnet-Erzählung (7.27a)"
+        >
+          {showRecap ? '📝 Recap ▾' : '📝 Recap ▸'}
+        </button>
+        <button
+          className="app__term-btn"
           onClick={() => setShowTerminal((value) => !value)}
           aria-pressed={showTerminal}
           title="Eingebettetes Terminal ein-/ausblenden"
@@ -734,6 +768,23 @@ export function ChatView({
                 ))}
               </div>
             )}
+          </div>
+        )}
+
+        {showRecap && (
+          <div className="diffpanel">
+            <div className="diffpanel__head">
+              <span className="diffpanel__title">📝 Session-Recap</span>
+              <button className="diffpanel__btn" onClick={() => void generateRecap()} title="Neu zusammenfassen" disabled={recapBusy}>
+                ⟳
+              </button>
+              <button className="diffpanel__btn" onClick={() => setShowRecap(false)} title="Schließen">
+                ✕
+              </button>
+            </div>
+            <p className="recap__facts">{recapFacts}</p>
+            {recapBusy && <p className="diffpanel__empty">Sonnet fasst die Session zusammen…</p>}
+            {!recapBusy && recapText && <p className="recap__text">{recapText}</p>}
           </div>
         )}
 

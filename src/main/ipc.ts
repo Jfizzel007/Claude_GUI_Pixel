@@ -560,6 +560,40 @@ export function registerAgentIpc(window: BrowserWindow): void {
     return { status: 'ok', path: rel, scope: 'project' }
   })
 
+  // 7.27a: Session-Recap — erzählende Klartext-Zusammenfassung des Verlaufs (Sonnet 4.6, „Routine-Subtask").
+  // Hybrid: die Trivial-/Leer-Erkennung macht der Renderer LOKAL (kein Aufruf); hier kommt nur echter Inhalt an.
+  // Defensiv: zu wenig Substanz oder belegter Slot → '' (kein Aufruf). Read-only, keine Tools nötig.
+  ipcMain.handle(IPC.recapGenerate, async (_event, transcript: unknown): Promise<string> => {
+    if (typeof transcript !== 'string' || transcript.trim().length < 40) return ''
+    if (current) return '' // ein Lauf blockiert den Slot — kein Parallel-Call
+    const prompt =
+      'Fasse diesen Chat-Verlauf einer Coding-Session in 3–6 Sätzen auf DEUTSCH zusammen: WAS wurde gemacht/' +
+      'erreicht, welche Dateien/Bereiche betroffen, gab es Fehler und wurden sie behoben. SACHLICH und NUR aus dem ' +
+      'Verlauf — nichts erfinden. Keine Aufzählung der Tool-Namen (zeigt die App separat), sondern die Geschichte. ' +
+      'Wenn praktisch nichts passiert ist, antworte exakt „Nichts Nennenswertes."\n\nVERLAUF:\n' + transcript.slice(0, 16000)
+    const session: Session = { abort: new AbortController(), stopped: false }
+    const allowAll: CanUseTool = (_t, input) => Promise.resolve({ behavior: 'allow', updatedInput: input })
+    current = session
+    let text = ''
+    try {
+      await runQuery(prompt, {
+        onEvent: (event) => {
+          if (!session.stopped && event.kind === 'text') text += event.text
+        },
+        abortController: session.abort,
+        cwd: currentCwd,
+        permissionMode: 'bypassPermissions',
+        canUseTool: allowAll,
+        disabledTools: READ_ONLY_DISABLED,
+        model: 'claude-sonnet-4-6' // 7.27a: Recap-Qualität > Haiku, On-Demand → vernachlässigbarer Verbrauch
+      })
+    } finally {
+      session.abort.abort()
+      if (current === session) current = null
+    }
+    return text.trim()
+  })
+
   // 7.26b: Gehirn-Index (global + cwd-Projekt) als geparste Einträge für den Idle-Erinnerungs-Hinweis der Figur.
   // Read-only, rein lokal (keine SDK-Kosten) — nur die kuratierten Index-Karten, nicht die Seiten selbst.
   ipcMain.handle(IPC.brainLessons, (): BrainEntry[] => {

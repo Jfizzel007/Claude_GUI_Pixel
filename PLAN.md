@@ -512,12 +512,20 @@ Ziel: die zwei offenen Lern-Schleifen schließen, die das System sonst still ver
     Schwelle Score≥2), ohne SDK/Kosten. *Probe erfüllt:* kein Fehler-Kontext / kein guter Treffer → schweigt (kein erfundener
     Hinweis). Pure Teile getestet (`parseBrainIndexEntries`, `keywordsFrom`/`pickReminder`); Lifecycle-Guard gegen async-Nachlauf.
     verify grün (381), test:ui grün, Review PASS.
-- [ ] 7.27 **Session-Recap + Subagenten-Crew (Charakter 2)** — (a) „Erzähl, was du gemacht hast": die Figur
+- [x] 7.27 **Session-Recap + Subagenten-Crew (Charakter 2)** — (a) „Erzähl, was du gemacht hast": die Figur
   fasst die Session in Klartext zusammen (liest Audit-Trail/Transcript); (b) Charakter 2 visualisiert parallele
   Subagenten als kleine Truppe (Backlog-Idee). *Gate:* nach einer Multi-Tool-Session liefert der Recap eine
   korrekte Klartext-Zusammenfassung; parallele Agents erscheinen als eigene Figuren. *Probe:* leere Session →
   „nichts passiert", kein Halluzinieren. *Modell:* Sonnet (UI), Opus bei Recap-Qualität. **Wozu:** Nachvollzieh-
   barkeit menschlich statt Log-Wühlen; die Crew macht Parallelität *sichtbar*.
+  - [x] **7.27a — Session-Recap (2026-06-17):** „📝 Recap"-Button/Panel in ChatView. **Hybrid:** lokale, deterministische
+    Fakten ([transcript.ts](src/renderer/src/transcript.ts) `recapStats`/`formatRecapFacts`/`isTrivialSession`, immer korrekt,
+    kostenlos) + LLM-Erzählung via **Sonnet 4.6** (`recap:generate`-IPC) **nur bei echtem Inhalt**. *Probe erfüllt:* leere/
+    triviale Session → „Nichts passiert.", **kein** LLM-Aufruf (dreifach abgesichert). verify grün (387), test:ui grün, Review PASS.
+  - [ ] **7.27b — Subagenten-Crew (Charakter 2) → ZURÜCKGESTELLT (Backlog):** kein Backend-Support heute — der Chat-Agent
+    hat bewusst **kein `Task`-Tool** (keine parallelen Subagenten), keine `subagent_*`-Events, kein `character-2`-Asset.
+    Eine Crew ohne echtes Substrat wäre Fassade. Kommt natürlich mit **echter Parallelität** (7.29 Hintergrund-Jobs /
+    Training-/Self-Steering-Pipelines). *(Vault markiert Charakter 2 ohnehin als „später".)*
 
 #### Block D — Daily-Driver-Politur (Pflicht, kein Moat — aus `Verbesserungen.md` + 7.12-Folge-Ideen)
 

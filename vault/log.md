@@ -2,6 +2,17 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-17 — 7.27 Session-Recap (hybrid, Sonnet 4.6); Subagenten-Crew zurückgestellt
+- **7.27a Session-Recap:** „📝 Recap"-Button/Panel in ChatView. **Hybrid:** lokale deterministische Fakten
+  ([transcript.ts](../src/renderer/src/transcript.ts) `recapStats`/`formatRecapFacts`/`isTrivialSession`, immer korrekt,
+  kostenlos) + LLM-Erzählung via **Sonnet 4.6** (`recap:generate`-IPC) NUR bei echtem Inhalt. *Probe:* leer/trivial →
+  „Nichts passiert.", kein LLM-Aufruf (dreifach abgesichert: Renderer-Trivial-Check, Handler `<40`-Guard, Prompt).
+  Modellwahl Sonnet (User): On-Demand + selten → Mehrverbrauch vernachlässigbar, Qualität > Haiku.
+- **7.27b Subagenten-Crew (Charakter 2): ZURÜCKGESTELLT** — kein Backend (Chat-Agent ohne `Task`-Tool → keine
+  parallelen Subagenten, keine `subagent_*`-Events, kein `character-2`-Asset). Kommt mit echter Parallelität (7.29).
+- **Gate:** verify grün (**387**, +6), test:ui grün (10), adversarialer Review PASS (Probe lückenlos; ein Plural-Fix
+  „1 Tool-Aufruf" gemacht; ein vorbestehendes Slot-Race als außerhalb-Scope notiert). **→ 7.27 abgeschlossen.**
+
 ## 2026-06-17 — 7.26a Companion-Stimmung + zwei autonome Headless-Läufe (echt) gemergt
 - **7.25b/3:** weiches Zeitlimit `--minutes N` fürs Headless-CLI (`budgetExhausted`, Prüfung ZWISCHEN Schritten);
   live bestätigt (`--minutes 1` → 1 Schritt, dann „Zeitbudget erreicht.").

@@ -111,6 +111,57 @@ export function finalize(
   return cleaned
 }
 
+/** 7.27a: deterministische Kennzahlen einer Session (für die lokale Fakten-Erdung des Recaps). */
+export interface RecapStats {
+  userTurns: number // Nutzer-Anfragen (Nachrichten mit Text)
+  assistantTurns: number // Claude-Antworten (Nachrichten mit Text)
+  toolCalls: number // Tool-Aufrufe gesamt
+  toolErrors: number // davon mit Fehler-Ergebnis
+  toolCounts: Record<string, number> // Häufigkeit je Tool-Name
+}
+
+/** 7.27a: zählt die Session rein aus dem Verlauf (keine Interpretation). Rein/testbar. */
+export function recapStats(items: TranscriptItem[]): RecapStats {
+  const s: RecapStats = { userTurns: 0, assistantTurns: 0, toolCalls: 0, toolErrors: 0, toolCounts: {} }
+  for (const it of items) {
+    if (it.type === 'message') {
+      if (it.text.trim() === '') continue
+      if (it.role === 'user') s.userTurns++
+      else s.assistantTurns++
+    } else {
+      s.toolCalls++
+      if (it.state === 'error') s.toolErrors++
+      s.toolCounts[it.name] = (s.toolCounts[it.name] ?? 0) + 1
+    }
+  }
+  return s
+}
+
+/** 7.27a: leere/triviale Session (Probe: „nichts passiert" → kein LLM-Aufruf, kein Halluzinieren). */
+export function isTrivialSession(items: TranscriptItem[]): boolean {
+  const s = recapStats(items)
+  return s.userTurns === 0 && s.assistantTurns === 0 && s.toolCalls === 0
+}
+
+/**
+ * 7.27a: deterministische Fakten-Zeile (immer korrekt, erdet den LLM-Recap). Trivial → „Nichts passiert.".
+ * Beispiel: „3 Anfragen · 7 Tool-Aufrufe (Read×3, Edit×2, Bash×2) · 1 Fehler". Rein/testbar.
+ */
+export function formatRecapFacts(items: TranscriptItem[]): string {
+  const s = recapStats(items)
+  if (isTrivialSession(items)) return 'Nichts passiert.'
+  const parts = [`${s.userTurns} Anfrage${s.userTurns === 1 ? '' : 'n'}`]
+  if (s.toolCalls > 0) {
+    const names = Object.entries(s.toolCounts)
+      .sort((a, b) => b[1] - a[1])
+      .map(([n, c]) => `${n}×${c}`)
+      .join(', ')
+    parts.push(`${s.toolCalls} Tool-Aufruf${s.toolCalls === 1 ? '' : 'e'} (${names})`)
+  }
+  if (s.toolErrors > 0) parts.push(`${s.toolErrors} Fehler`)
+  return parts.join(' · ')
+}
+
 /**
  * 7.22c: Verlauf → Klartext für die Lesson-Extraktion. Nachrichten als „User:/Claude:", Tool-Aufrufe
  * kompakt als `[Tool name]`. Leere Nachrichten werden übersprungen. Rein/testbar.

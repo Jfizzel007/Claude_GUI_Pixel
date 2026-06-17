@@ -1,5 +1,14 @@
 import { describe, it, expect } from 'vitest'
-import { appendText, finalize, finishTool, startTool, transcriptToText } from './transcript'
+import {
+  appendText,
+  finalize,
+  finishTool,
+  formatRecapFacts,
+  isTrivialSession,
+  recapStats,
+  startTool,
+  transcriptToText
+} from './transcript'
 import type { TranscriptItem } from './transcript'
 
 // Die Reducer sind die heikle Verzahnung des Verlaufs (Text ↔ Tool, Endzustände). Hier ohne GUI
@@ -119,5 +128,51 @@ describe('Gate-Szenario: „Lies Datei X und fasse zusammen"', () => {
       { type: 'tool', id: 'tu1', name: 'Read', input: { file_path: 'a.txt' }, result: 'Zeile 1\nZeile 2', state: 'done' },
       { type: 'message', id: 'a2', role: 'assistant', text: 'Die Datei hat zwei Zeilen.', state: 'done' }
     ])
+  })
+})
+
+describe('Recap-Fakten (7.27a)', () => {
+  const u = (text: string): TranscriptItem => ({ type: 'message', id: 'u', role: 'user', text })
+  const a = (text: string): TranscriptItem => ({ type: 'message', id: 'a', role: 'assistant', text, state: 'done' })
+  const tool = (name: string, state: 'done' | 'error' = 'done'): TranscriptItem => ({
+    type: 'tool',
+    id: `t-${name}-${state}`,
+    name,
+    input: {},
+    result: '',
+    state
+  })
+
+  it('recapStats zählt Turns, Tools, Fehler + Häufigkeit', () => {
+    const s = recapStats([u('hi'), a('ok'), tool('Read'), tool('Read'), tool('Edit'), tool('Bash', 'error')])
+    expect(s.userTurns).toBe(1)
+    expect(s.assistantTurns).toBe(1)
+    expect(s.toolCalls).toBe(4)
+    expect(s.toolErrors).toBe(1)
+    expect(s.toolCounts).toEqual({ Read: 2, Edit: 1, Bash: 1 })
+  })
+
+  it('leere Nachrichten zählen nicht (Streaming-Platzhalter)', () => {
+    expect(recapStats([u(''), a('   ')]).userTurns).toBe(0)
+  })
+
+  it('isTrivialSession: leer/nur-leere-Nachrichten → true; mit Tool/Text → false', () => {
+    expect(isTrivialSession([])).toBe(true)
+    expect(isTrivialSession([u(''), a('')])).toBe(true)
+    expect(isTrivialSession([u('frage')])).toBe(false)
+    expect(isTrivialSession([tool('Read')])).toBe(false)
+  })
+
+  it('formatRecapFacts: triviale Session → „Nichts passiert." (Probe, kein Halluzinieren)', () => {
+    expect(formatRecapFacts([])).toBe('Nichts passiert.')
+  })
+
+  it('formatRecapFacts: Anfragen · Tools (sortiert) · Fehler', () => {
+    const out = formatRecapFacts([u('a'), u('b'), tool('Read'), tool('Read'), tool('Edit'), tool('Bash', 'error')])
+    expect(out).toBe('2 Anfragen · 4 Tool-Aufrufe (Read×2, Edit×1, Bash×1) · 1 Fehler')
+  })
+
+  it('formatRecapFacts: Singular „1 Anfrage", ohne Tools/Fehler', () => {
+    expect(formatRecapFacts([u('a'), a('antwort')])).toBe('1 Anfrage')
   })
 })

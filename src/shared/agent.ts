@@ -536,11 +536,17 @@ export interface BrainApi {
   lessons: () => Promise<BrainEntry[]> // globaler + Projekt-Index, geparst + dedupliziert
 }
 
+/** 7.27a: Session-Recap — erzählende Zusammenfassung des Verlaufs (LLM, Sonnet). Leer → '' (kein Aufruf). */
+export interface RecapApi {
+  generate: (transcript: string) => Promise<string> // '' bei zu wenig Substanz / belegtem Slot
+}
+
 export interface ExposedApi {
   agent: AgentApi
   sessions: SessionsApi
   lessons: LessonsApi
   brain: BrainApi
+  recap: RecapApi
   git: GitApi
   folder: FolderApi
   permission: PermissionApi
@@ -566,6 +572,7 @@ export const IPC = {
   lessonsSuggest: 'lessons:suggest',
   lessonsSave: 'lessons:save',
   brainLessons: 'brain:lessons',
+  recapGenerate: 'recap:generate',
   gitChanges: 'git:changes',
   gitFileDiff: 'git:file-diff',
   gitDiscard: 'git:discard',
