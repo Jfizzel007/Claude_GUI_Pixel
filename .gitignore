@@ -21,3 +21,6 @@ vault/.obsidian/workspace*
 
 # Erzeugte PixelLab-Sprites (Chat-Produktion)
 pixellab-out/
+
+# Headless-Self-Steering Audit-Trail (7.25b) — lokale Lauf-Protokolle, kein Wissen
+.selfsteer-runs/

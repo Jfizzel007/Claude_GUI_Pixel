@@ -119,6 +119,12 @@ describe('touchesProtectedPaths (G5.3)', () => {
     expect(touchesProtectedPaths(diffFor('src/main/selfsteer.ts'))).toBe(true)
     expect(touchesProtectedPaths(diffFor('package.json'))).toBe(true)
   })
+  it('7.25b: neue Engine-Leitplanken (Loop/CLI/Gehirn-Quelle) → true', () => {
+    // Der autonome Loop darf seine EIGENEN neuen Leitplanken nicht headless auto-mergen.
+    expect(touchesProtectedPaths(diffFor('src/main/selfsteer-agentic.ts'))).toBe(true)
+    expect(touchesProtectedPaths(diffFor('src/main/selfsteer-cli.ts'))).toBe(true)
+    expect(touchesProtectedPaths(diffFor('src/main/brain-fs.ts'))).toBe(true)
+  })
   it('Secrets (.env*) und .mcp.json → true', () => {
     expect(touchesProtectedPaths(diffFor('.env'))).toBe(true)
     expect(touchesProtectedPaths(diffFor('src/x/.env.local'))).toBe(true)

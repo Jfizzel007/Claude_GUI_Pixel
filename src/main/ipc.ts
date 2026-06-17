@@ -56,7 +56,7 @@ import { buildVaultGraph, listMarkdownFiles, readVaultFile, writeVaultFile } fro
 import { listSessions, loadSession, saveSession, deleteSession } from './sessions'
 import { isGitRepo, changedFiles, fileDiff, discardFile } from './gitwork'
 import * as selfsteer from './selfsteer'
-import { runAgenticLoop } from './selfsteer-agentic'
+import { BUILDER_DISABLED, READ_ONLY_DISABLED, runAgenticLoop } from './selfsteer-agentic'
 import { createVaultWatcher } from './vault-watcher'
 import {
   listTrainingSpecialists,
@@ -191,14 +191,7 @@ let currentMode: PermissionMode = 'default'
 // aus tools/allowedTools -> in jedem Permission-Modus wirklich gesperrt.
 // 7.11: `Bash` startet bewusst DEAKTIVIERT (mächtigstes Werkzeug — opt-in über die Werkzeuge-Ansicht).
 const disabledTools = new Set<string>(['Bash'])
-// Read-only-Rollen (Planner/Reviewer/Decider/Judge) in Self-Steering/Training: EINE Quelle der Wahrheit
-// statt je Handler duplizierter Listen (so wird beim Hinzufügen eines mutierenden Tools keine vergessen).
-// Enthält `Bash` → diese Rollen bekommen nie Shell.
-const READ_ONLY_DISABLED: readonly string[] = ['Write', 'Edit', 'Bash']
-// 7.11: Self-Steering-Builder dürfen Write/Edit im Worktree, aber KEIN Bash — sie laufen unter
-// bypassPermissions+allowAll (ohne Nachfrage), und unbeaufsichtigtes Shell ist nicht sandboxed
-// (rm/Netzwerk wären nicht worktree-begrenzt). Shell gibt es nur im permission-gated Chat.
-const BUILDER_DISABLED: readonly string[] = ['Bash']
+// 7.25b/2: Read-only- + Builder-Tool-Gating leben jetzt in selfsteer-agentic.ts (EINE Quelle für GUI + CLI).
 // Offene Permission-Anfragen: id -> Auflöser. Wird vom Renderer (permission:respond) gesetzt oder
 // beim Abbruch auf deny aufgelöst -> ein Tool-Prompt bleibt nie hängen (stop-abort-Lesson).
 const pendingPermissions = new Map<string, (decision: PermissionDecision) => void>()

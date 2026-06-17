@@ -8,6 +8,12 @@ import { runQuery } from './agent'
 import type { CanUseTool } from '@anthropic-ai/claude-agent-sdk'
 import type { SelfSteerEvent, SelfSteerStepRecord } from '../shared/agent'
 
+// Tool-Gating der Self-Steering-Rollen — EINE Quelle der Wahrheit für GUI (ipc.ts) UND Headless-CLI:
+// Read-only-Rollen (Decider/Reviewer/Planner/Judge) bekommen nie Write/Edit/Shell; der Builder darf
+// Write/Edit im Worktree, aber KEIN Bash (läuft unbeaufsichtigt unter bypassPermissions → kein Shell).
+export const READ_ONLY_DISABLED: readonly string[] = ['Write', 'Edit', 'Bash']
+export const BUILDER_DISABLED: readonly string[] = ['Bash']
+
 /** Was runQuery als Agent-Definition braucht (System-Prompt + optionales Modell). */
 type AgentDef = { systemPrompt: string; model?: string }
 /** Abbruch-Steuerung des Laufs (vom Aufrufer besessen). */

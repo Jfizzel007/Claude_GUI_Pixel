@@ -65,6 +65,9 @@ export function appendHistory(file: string, entry: SelfSteerHistoryEntry): void 
  */
 export const PROTECTED_PATHS: readonly string[] = [
   'src/main/selfsteer.ts',
+  'src/main/selfsteer-agentic.ts', // 7.25b: der autonome Loop selbst
+  'src/main/selfsteer-cli.ts', // 7.25b: der Headless-Apply-Eingang
+  'src/main/brain-fs.ts', // 7.25b: Gehirn-Kontext-Quelle des Reviewers
   'src/main/ipc.ts',
   'src/main/platform.ts',
   'src/main/agent.ts',
