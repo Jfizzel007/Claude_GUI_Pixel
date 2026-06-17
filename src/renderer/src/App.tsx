@@ -41,16 +41,20 @@ function App(): JSX.Element {
 
   return (
     <div className="app">
-      <Sidebar
-        activeTab={activeTab}
-        onSelectTab={setActiveTab}
-        theme={theme}
-        onSelectTheme={setTheme}
-        dark={dark}
-        onToggleDark={() => setDark((value) => !value)}
-      />
-      {/* 7.18: data-verify macht den UI-Zustand maschinenlesbar (Playwright statt Screenshot-Scraping). */}
-      <main className="main" data-verify="main" data-verify-tab={activeTab}>
+      {/* 7.29b/7.31b: Hintergrund-Job-Indikator als schmaler Streifen GANZ OBEN (in Flow → überlappt nie das
+          Eingabefeld, auch bei kleinem Fenster). Rendert nichts, wenn kein Job läuft. */}
+      <JobIndicator />
+      <div className="app__body">
+        <Sidebar
+          activeTab={activeTab}
+          onSelectTab={setActiveTab}
+          theme={theme}
+          onSelectTheme={setTheme}
+          dark={dark}
+          onToggleDark={() => setDark((value) => !value)}
+        />
+        {/* 7.18: data-verify macht den UI-Zustand maschinenlesbar (Playwright statt Screenshot-Scraping). */}
+        <main className="main" data-verify="main" data-verify-tab={activeTab}>
         <ChatView
           hidden={activeTab !== 'dashboard'}
           selectedAgent={selectedAgent}
@@ -74,9 +78,8 @@ function App(): JSX.Element {
         {activeTab === 'ordner' && <OrdnerView onOpened={() => setActiveTab('dashboard')} />}
         {activeTab === 'selfsteer' && <SelfSteerView />}
         {activeTab !== 'dashboard' && activeTab !== 'gehirn' && activeTab !== 'werkzeuge' && activeTab !== 'agents' && activeTab !== 'skills' && activeTab !== 'todos' && activeTab !== 'notizen' && activeTab !== 'training' && activeTab !== 'ordner' && activeTab !== 'selfsteer' && <TabPlaceholder tab={activeTab} />}
-      </main>
-      {/* 7.29b: tab-übergreifender Hintergrund-Job-Indikator (liegt über allem, zeigt sich nur bei laufendem Job). */}
-      <JobIndicator />
+        </main>
+      </div>
     </div>
   )
 }

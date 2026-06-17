@@ -21,11 +21,19 @@ body {
 
 /* Shell (2.3): Sidebar links + Hauptbereich rechts. */
 .app {
-  display: grid;
-  grid-template-columns: auto 1fr;
+  display: flex;
+  flex-direction: column;
   height: 100vh;
   overflow: hidden;
   background: linear-gradient(160deg, var(--bg2), var(--bg));
+}
+/* 7.31b: Body unter dem optionalen Job-Streifen — das bisherige Sidebar|Main-Grid. */
+.app__body {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .main {
@@ -1366,23 +1374,18 @@ body {
   border-color: var(--c-cyan);
 }
 
-/* 7.29b: tab-übergreifender Hintergrund-Job-Indikator (fixiert unten links, über allem). */
+/* 7.31b: Hintergrund-Job-Indikator als schmaler Streifen GANZ OBEN (in Flow → schiebt Inhalt nach unten,
+   überlappt nie das Eingabefeld; volle Breite, auch bei kleinem Fenster). */
 .jobind {
-  position: fixed;
-  bottom: 12px;
-  left: 12px;
-  z-index: 50;
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 10px;
+  padding: 5px 12px;
   font-family: var(--font-ui);
   font-size: 12px;
   color: var(--text);
-  background: var(--panel);
-  border: var(--ow) solid var(--outline);
-  border-radius: 10px;
-  box-shadow: var(--shadow);
+  background: var(--panel2);
+  border-bottom: var(--ow) solid var(--outline);
 }
 .jobind__pulse {
   width: 8px;
@@ -1404,7 +1407,8 @@ body {
   font-weight: 700;
 }
 .jobind__label {
-  max-width: 220px;
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
