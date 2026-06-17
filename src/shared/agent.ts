@@ -525,10 +525,22 @@ export interface LessonsApi {
   save: (candidate: LessonCandidate) => Promise<LessonSaveResult>
 }
 
+/** 7.26b: ein Gehirn-Index-Eintrag (`- [[slug]] — hook`) — Rohstoff für den Idle-Erinnerungs-Hinweis. */
+export interface BrainEntry {
+  slug: string // z. B. „lessons/cjs-main-esm-dep-startfehler"
+  hook: string // Einzeiler hinter dem Slug (Stichworte für die lokale Relevanz-Suche)
+}
+
+/** 7.26b: read-only Zugriff aufs Gehirn für die Companion-Figur (lokal, ohne SDK/Kosten). */
+export interface BrainApi {
+  lessons: () => Promise<BrainEntry[]> // globaler + Projekt-Index, geparst + dedupliziert
+}
+
 export interface ExposedApi {
   agent: AgentApi
   sessions: SessionsApi
   lessons: LessonsApi
+  brain: BrainApi
   git: GitApi
   folder: FolderApi
   permission: PermissionApi
@@ -553,6 +565,7 @@ export const IPC = {
   sessionsRemove: 'sessions:remove',
   lessonsSuggest: 'lessons:suggest',
   lessonsSave: 'lessons:save',
+  brainLessons: 'brain:lessons',
   gitChanges: 'git:changes',
   gitFileDiff: 'git:file-diff',
   gitDiscard: 'git:discard',

@@ -13,7 +13,12 @@ Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 - **7.26a/UI:** `useMood`-Hook (live) + CSS-Tint via `data-mood` (nur saturate/brightness) + Stimmungs-Sprechblasen
   (`moodLineFor`, Vorrang bei Wechsel) in der Live-Figur (`SpriteDebug`). Design: Sprechblase + Tint, kein neues Asset.
 - **Gate:** verify grün (**370**), test:ui grün (10), adversarialer Review PASS (kein Render-Sturm, Drosselung intakt,
-  rAF-Loop ungebrochen). **Offen:** 7.26b Idle-Erinnerungs-Hinweis (lokal, ohne SDK-Kosten) + Stimmung visuell live ansehen.
+  rAF-Loop ungebrochen).
+- **7.26b (Idle-Erinnerungs-Hinweis):** neuer `brain:lessons`-IPC (global+Projekt-Index → geparst, dedup) +
+  reiner Matcher [reminder.ts](../src/renderer/src/sprite/reminder.ts) (`keywordsFrom`/`pickReminder`, Schwelle Score≥2) +
+  `useIdleReminder`/`useRecentTrouble`: nach >12 s Leerlauf zeigt die Figur EINE zum letzten Fehler passende Erinnerung;
+  kein Kontext/kein Treffer → schweigt (Probe). verify grün (**381**), test:ui grün, Review PASS (Lifecycle-Guard ergänzt).
+  **→ 7.26 KOMPLETT.** Offen: Stimmung/Hinweis im laufenden Betrieb visuell abnicken.
 - Backlog `Verbesserungen.md` abgehakt (Erledigt-Status-Block, ehrlich nach Beleg).
 
 ## 2026-06-16 — Fix: Windows-CI rot (repoToplevel-Test, 8.3-Kurznamen)

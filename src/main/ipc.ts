@@ -9,6 +9,7 @@ import {
   buildLessonDoc,
   buildWritebackStub,
   globalLessonRelPath,
+  parseBrainIndexEntries,
   parseLessonCandidates,
   writebackStubPath
 } from './brain'
@@ -73,7 +74,7 @@ import {
 import { generatePixflux, readPixelLabKey, clampSize } from './pixellab'
 import { createPixellabMcp, PIXELLAB_TOOL_IDS, PIXELLAB_TOOL_CATALOG } from './pixellab-tools'
 import { createGehirnMcp, writeGlobalLesson, GEHIRN_TOOL_IDS, GEHIRN_TOOL_CATALOG } from './gehirn-tools'
-import type { TodoItem, TrainingProgress, TrainingRequest, TrainingSpecialist, VaultChange } from '../shared/agent'
+import type { BrainEntry, TodoItem, TrainingProgress, TrainingRequest, TrainingSpecialist, VaultChange } from '../shared/agent'
 
 // 1.1: genau eine aktive Query. `stopped` entkoppelt die UI-Reaktion von der (trägen)
 // SDK-Abwicklung: nach Stop werden gepufferte Events verworfen und der Slot sofort freigegeben.
@@ -557,6 +558,22 @@ export function registerAgentIpc(window: BrowserWindow): void {
     const res = writeVaultFile(vaultRoot, rel, buildLessonDoc({ title: c.title, body: c.body, area, tags: ['auto-lesson'] }))
     if (res.status !== 'ok') return { status: 'error', message: res.message }
     return { status: 'ok', path: rel, scope: 'project' }
+  })
+
+  // 7.26b: Gehirn-Index (global + cwd-Projekt) als geparste Einträge für den Idle-Erinnerungs-Hinweis der Figur.
+  // Read-only, rein lokal (keine SDK-Kosten) — nur die kuratierten Index-Karten, nicht die Seiten selbst.
+  ipcMain.handle(IPC.brainLessons, (): BrainEntry[] => {
+    const roots = brainRoots()
+    const global = brainfs.readGlobalBrainIndex(roots)
+    const pb = brainfs.readProjectBrain(getCurrentCwd(), app.getPath('home'), roots)
+    const seen = new Set<string>()
+    const out: BrainEntry[] = []
+    for (const e of [...parseBrainIndexEntries(global.content), ...parseBrainIndexEntries(pb.content)]) {
+      if (seen.has(e.slug)) continue
+      seen.add(e.slug)
+      out.push(e)
+    }
+    return out
   })
 
   // 7.12: Diff-Ansicht der Chat-Edits — git-Status/Diff/per-Datei-Rücknahme im aktuellen Arbeitsordner.

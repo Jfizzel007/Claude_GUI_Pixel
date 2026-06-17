@@ -492,7 +492,7 @@ Ziel: die zwei offenen Lern-Schleifen schließen, die das System sonst still ver
 
 #### Block C — Charakter als echte Intelligenz (der Look IST der Moat)
 
-- [~] 7.26 **Companion mit Gedächtnis + Stimmung** — die Figur surft im Leerlauf relevante Erinnerungen an
+- [x] 7.26 **Companion mit Gedächtnis + Stimmung** — die Figur surft im Leerlauf relevante Erinnerungen an
   („Letztes Mal hier hat dich der node-pty-Build gebissen") und spiegelt Stimmung aus dem Session-Verlauf
   (Erfolgssträhne → fröhlich, wiederholte Fails → besorgt). Quelle: Retrieval (7.20) + Self-Steering-/Session-
   Historie. *Gate:* nach mehreren Fails wechselt die Figur in einen besorgten Zustand + zeigt einen passenden
@@ -507,8 +507,11 @@ Ziel: die zwei offenen Lern-Schleifen schließen, die das System sonst still ver
     CSS-Tint via `data-mood` am Canvas (nur saturate/brightness, theme-neutral) + Stimmungs-Sprechblasen
     (`MOOD_BUBBLE_LINES`/`moodLineFor`, Vorrang bei Wechsel) in `SpriteDebug` (Live-Figur) verdrahtet. Design-Wahl:
     Sprechblase + Tint (kein neues Asset). verify grün (370), test:ui grün, Review PASS. *(Seeding aus Historie → 7.26b.)*
-  - [ ] **7.26b — Idle-Erinnerungs-Hinweis:** im Leerlauf eine **lokal** (ohne SDK-Kosten) gematchte Lesson/Erinnerung in der
-    Sprechblase; *Probe:* kein Treffer → neutral, kein erfundener Hinweis. Braucht ggf. einen `brain:readContext`-IPC + reinen Matcher.
+  - [x] **7.26b — Idle-Erinnerungs-Hinweis (2026-06-17):** im Leerlauf (>12 s) blendet die Figur EINE zum jüngsten Fehler
+    passende Erinnerung ein — **lokal** gematcht (`brain:lessons`-IPC liefert global+Projekt-Index → reiner `pickReminder`,
+    Schwelle Score≥2), ohne SDK/Kosten. *Probe erfüllt:* kein Fehler-Kontext / kein guter Treffer → schweigt (kein erfundener
+    Hinweis). Pure Teile getestet (`parseBrainIndexEntries`, `keywordsFrom`/`pickReminder`); Lifecycle-Guard gegen async-Nachlauf.
+    verify grün (381), test:ui grün, Review PASS.
 - [ ] 7.27 **Session-Recap + Subagenten-Crew (Charakter 2)** — (a) „Erzähl, was du gemacht hast": die Figur
   fasst die Session in Klartext zusammen (liest Audit-Trail/Transcript); (b) Charakter 2 visualisiert parallele
   Subagenten als kleine Truppe (Backlog-Idee). *Gate:* nach einer Multi-Tool-Session liefert der Recap eine

@@ -14,6 +14,7 @@ import type {
   AdviseResult,
   ApplyResultMsg,
   GateResult,
+  BrainEntry,
   LessonCandidate,
   LessonSaveResult,
   LoopResult,
@@ -66,6 +67,9 @@ const api: ExposedApi = {
   lessons: {
     suggest: (transcript: string): Promise<LessonCandidate[]> => ipcRenderer.invoke(IPC.lessonsSuggest, transcript),
     save: (candidate: LessonCandidate): Promise<LessonSaveResult> => ipcRenderer.invoke(IPC.lessonsSave, candidate)
+  },
+  brain: {
+    lessons: (): Promise<BrainEntry[]> => ipcRenderer.invoke(IPC.brainLessons)
   },
   git: {
     changes: (): Promise<GitChangesResult> => ipcRenderer.invoke(IPC.gitChanges),

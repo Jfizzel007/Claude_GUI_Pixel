@@ -9,6 +9,7 @@ import {
   composeBrainContext,
   globalLessonRelPath,
   INDEX_MAX_CHARS,
+  parseBrainIndexEntries,
   parseLessonCandidates,
   resolveProjectBrain,
   slugify,
@@ -245,5 +246,32 @@ describe('buildWritebackStub / slugify / writebackStubPath (7.8 Auto-Write-back)
     expect(writebackStubPath('training', 'Mein Lauf', '2026-06-15T10:00:00Z', 'abc123')).toBe(
       'daily/2026-06-15-training-mein-lauf-abc123.md'
     )
+  })
+})
+
+describe('parseBrainIndexEntries (7.26b)', () => {
+  it('liest slug + hook aus `- [[slug]] — hook`', () => {
+    const md = [
+      '# Index',
+      '- [[lessons/node-pty-build]] — area: infra · node-pty-Build gebissen',
+      '- [[decisions/gehirn-architektur]] — zweischichtig',
+      'Prosa ohne Link wird ignoriert.'
+    ].join('\n')
+    const out = parseBrainIndexEntries(md)
+    expect(out).toEqual([
+      { slug: 'lessons/node-pty-build', hook: 'area: infra · node-pty-Build gebissen' },
+      { slug: 'decisions/gehirn-architektur', hook: 'zweischichtig' }
+    ])
+  })
+  it('Zeile ohne Hook → leerer hook; `*`-Aufzählung auch erkannt', () => {
+    expect(parseBrainIndexEntries('* [[sources/llm-wiki]]')).toEqual([{ slug: 'sources/llm-wiki', hook: '' }])
+  })
+  it('dedupliziert Slugs (erster gewinnt)', () => {
+    const md = '- [[a]] — eins\n- [[a]] — zwei'
+    expect(parseBrainIndexEntries(md)).toEqual([{ slug: 'a', hook: 'eins' }])
+  })
+  it('leerer/linkfreier Text → []', () => {
+    expect(parseBrainIndexEntries('')).toEqual([])
+    expect(parseBrainIndexEntries('nur prosa\n## überschrift')).toEqual([])
   })
 })

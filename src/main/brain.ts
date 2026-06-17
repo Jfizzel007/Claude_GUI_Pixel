@@ -4,7 +4,7 @@
 // 7.19: Der Projekt-Index ist jetzt der des GEWÄHLTEN Ordners (cwd), nicht mehr fix der GUI-eigene.
 // PURE (kein FS/Electron; `path` nur für Pfad-Mathematik) -> ohne SDK/FS testbar; FS-Zugriffe leben in ipc.ts.
 import { join } from 'path'
-import type { LessonCandidate } from '../shared/agent'
+import type { BrainEntry, LessonCandidate } from '../shared/agent'
 
 /** Kappung gegen einen wuchernden Index (Bloat-Schutz); der kuratierte Index liegt heute klar darunter. */
 export const INDEX_MAX_CHARS = 12000
@@ -231,6 +231,25 @@ export function appendGlobalIndexLine(existingIndex: string, slug: string, hook:
  * 7.22b: Notiz (`note`) für den Fehler-Stub eines gescheiterten Self-Steering-Laufs — der Abbruchgrund plus
  * (optional) die gescheiterten Schritt-Titel = das Fehlermuster (Lerngrundlage fürs `/dream`). Pure/testbar.
  */
+/**
+ * 7.26b: Gehirn-Index-Zeilen `- [[slug]] — hook` → strukturierte Einträge (für den Idle-Erinnerungs-Hinweis).
+ * Robust: nimmt jede Aufzählungszeile mit `[[…]]`, trennt einen optionalen Hook (führendes —/–/-) ab; Zeilen
+ * ohne Wikilink (Überschriften, Prosa) werden ignoriert. Slugs werden dedupliziert (erster gewinnt). Pure/testbar.
+ */
+export function parseBrainIndexEntries(text: string): BrainEntry[] {
+  const out: BrainEntry[] = []
+  const seen = new Set<string>()
+  for (const raw of text.split(/\r?\n/)) {
+    const m = /^\s*[-*]\s*\[\[([^\]]+)\]\]\s*(.*)$/.exec(raw)
+    if (!m) continue
+    const slug = m[1].trim()
+    if (!slug || seen.has(slug)) continue
+    seen.add(slug)
+    out.push({ slug, hook: m[2].trim().replace(/^[—–-]\s*/, '') })
+  }
+  return out
+}
+
 export function buildFailNote(reason: string | undefined, failedStepTitles: string[]): string {
   const parts: string[] = []
   if (reason && reason.trim()) parts.push(reason.trim())

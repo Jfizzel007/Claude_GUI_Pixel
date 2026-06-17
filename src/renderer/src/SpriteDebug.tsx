@@ -3,6 +3,7 @@ import { SpritePlayer } from './SpritePlayer'
 import { useCharacterState } from './sprite/useCharacterState'
 import { useMood } from './sprite/useMood'
 import { useSpeechBubble } from './sprite/useSpeechBubble'
+import { useIdleReminder, useRecentTrouble } from './sprite/useIdleReminder'
 import { CHARACTER_STATES } from './sprite/types'
 import type { CharacterState, SpriteSheetData } from './sprite/types'
 import sheetUrl from './assets/character-1.png'
@@ -27,16 +28,20 @@ export function SpriteDebug(): JSX.Element {
 
   const shown = override ?? liveState
   const bubble = useSpeechBubble(shown, mood)
+  const trouble = useRecentTrouble() // 7.26b: Kontext für den Idle-Erinnerungs-Hinweis
+  const reminder = useIdleReminder(shown, trouble)
+  // State-/Mood-Blase hat Vorrang; nur im stillen Leerlauf erscheint der Erinnerungs-Hinweis.
+  const activeBubble = bubble ?? reminder
 
   return (
     <div className="sprite-debug">
       <div className="mascot">
-        {bubble && (
+        {activeBubble && (
           <div
-            key={bubble.key}
-            className={`speech-bubble${bubble.out ? ' speech-bubble--out' : ''}`}
+            key={activeBubble.key}
+            className={`speech-bubble${activeBubble.out ? ' speech-bubble--out' : ''}`}
           >
-            {bubble.text}
+            {activeBubble.text}
           </div>
         )}
         <SpritePlayer sheetUrl={sheetUrl} data={testData as SpriteSheetData} state={shown} mood={mood} scale={2} />
