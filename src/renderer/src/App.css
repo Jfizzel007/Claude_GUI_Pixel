@@ -231,7 +231,7 @@ body {
   flex-direction: column;
   background: var(--panel2);
   border-right: var(--ow) solid var(--outline);
-  box-shadow: 4px 0 16px rgba(0, 0, 0, 0.25);
+  box-shadow: 4px 0 16px var(--shadow-strong);
 }
 .sessions__head {
   display: flex;
@@ -401,10 +401,10 @@ body {
   font-weight: 700;
   font-size: 12px;
 }
-.diffpanel__badge--modified { color: var(--c-yellow, #d8a000); }
+.diffpanel__badge--modified { color: var(--c-yellow); }
 .diffpanel__badge--added,
-.diffpanel__badge--untracked { color: var(--c-green, #3fb950); }
-.diffpanel__badge--deleted { color: var(--c-red, #e5534b); }
+.diffpanel__badge--untracked { color: var(--c-green); }
+.diffpanel__badge--deleted { color: var(--c-red); }
 .diffpanel__badge--renamed { color: var(--c-cyan); }
 .diffpanel__path {
   flex: 1;
@@ -2872,12 +2872,12 @@ body {
   color: var(--c-yellow);
 }
 .diff__add {
-  color: #6ee7a0;
-  background: color-mix(in srgb, #2ecc71 14%, transparent);
+  color: var(--c-green);
+  background: color-mix(in srgb, var(--c-green) 14%, transparent);
 }
 .diff__del {
-  color: #ff9a9a;
-  background: color-mix(in srgb, #e74c3c 14%, transparent);
+  color: var(--c-red);
+  background: color-mix(in srgb, var(--c-red) 14%, transparent);
 }
 
 /* Barrierefreiheit: Nutzer bevorzugt reduzierte Bewegung — alle Animationen/Transitions deaktivieren. */

@@ -19,6 +19,9 @@
   /* Gedimmter Text (Zeitstempel, Carets, pending-Schritte) — bleibt per color-mix
      automatisch zum jeweiligen Theme---muted/--bg passend. */
   --text-dim: color-mix(in srgb, var(--muted) 55%, var(--bg));
+
+  /* Schattenfarbe für Tiefenschatten (z. B. Sidebar-Schatten). */
+  --shadow-strong: color-mix(in srgb, #000 25%, transparent);
 }
 
 /* Dunkelmodus hellt die Status-Farben auf (gilt für jedes Theme mit .dark). */
@@ -26,6 +29,7 @@
   --st-run: #f0b429;
   --st-ok: #4ac76e;
   --st-err: #ff7a7a;
+  --shadow-strong: color-mix(in srgb, #000 40%, transparent);
 }
 
 /* ---------- Theme 1: Bunt-Chunky ---------- */
