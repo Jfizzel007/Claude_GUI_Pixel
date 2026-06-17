@@ -1,12 +1,14 @@
 import { useEffect, useRef } from 'react'
 import { tagFrames, selectFrameIndex } from './sprite/frame-select'
 import type { CharacterState, SpriteSheetData } from './sprite/types'
+import type { Mood } from './sprite/mood-state'
 
 interface SpritePlayerProps {
   sheetUrl: string
   data: SpriteSheetData
   state: CharacterState
   scale?: number
+  mood?: Mood // 7.26a: dezenter Stimmungs-Tint (CSS-Filter via data-mood), default 'neutral'
 }
 
 /**
@@ -14,7 +16,7 @@ interface SpritePlayerProps {
  * Lädt das Sheet einmal, zeichnet per rAF-Loop den aktuellen Frame pixelscharf.
  * Bei State-Wechsel wird die Animation von vorne gestartet.
  */
-export function SpritePlayer({ sheetUrl, data, state, scale = 3 }: SpritePlayerProps): JSX.Element {
+export function SpritePlayer({ sheetUrl, data, state, scale = 3, mood = 'neutral' }: SpritePlayerProps): JSX.Element {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const imgRef = useRef<HTMLImageElement | null>(null)
   const imgReadyRef = useRef(false)
@@ -81,6 +83,7 @@ export function SpritePlayer({ sheetUrl, data, state, scale = 3 }: SpritePlayerP
       width={canvasW}
       height={canvasH}
       className="sprite-player__canvas"
+      data-mood={mood}
     />
   )
 }

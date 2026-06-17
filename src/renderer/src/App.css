@@ -573,6 +573,14 @@ body {
 .sprite-player__canvas {
   image-rendering: pixelated;
   display: block;
+  transition: filter 400ms ease; /* 7.26a: weicher Übergang beim Stimmungswechsel */
+}
+/* 7.26a: dezenter Stimmungs-Tint (kein Farbwert — nur Sättigung/Helligkeit, theme-neutral). */
+.sprite-player__canvas[data-mood='worried'] {
+  filter: saturate(0.6) brightness(0.93);
+}
+.sprite-player__canvas[data-mood='happy'] {
+  filter: saturate(1.18) brightness(1.06);
 }
 
 /* Sprechblase (5.4): über dem Kopf, animiert ein/aus, kurz gedrosselt (kein Blasen-Sturm). */

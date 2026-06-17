@@ -2,6 +2,20 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-17 — 7.26a Companion-Stimmung + zwei autonome Headless-Läufe (echt) gemergt
+- **7.25b/3:** weiches Zeitlimit `--minutes N` fürs Headless-CLI (`budgetExhausted`, Prüfung ZWISCHEN Schritten);
+  live bestätigt (`--minutes 1` → 1 Schritt, dann „Zeitbudget erreicht.").
+- **Zwei echte 30-min-Self-Steering-Läufe** gegen das GUI-Projekt (kein Auto-Merge), je kritisch reviewt + gemergt:
+  (1) reduced-motion, `--text-dim`-Fix, Akzent-Tokens, ToolsView-Cleanup; (2) `App.css` **0 hartkodierte Farben**
+  (`--shadow-strong`, `var(--c-*)`). Beweis: die App verbessert sich headless selbst, gate+review-gated, Mensch merged.
+- **7.26a/Kern:** [mood-state.ts](../src/renderer/src/sprite/mood-state.ts) rein/getestet (`deriveMood`/`outcomeOf`/
+  `pushOutcome`): Erfolgssträhne → happy, ≥2 Fails in Folge → worried, sonst neutral; `aborted` zählt nicht.
+- **7.26a/UI:** `useMood`-Hook (live) + CSS-Tint via `data-mood` (nur saturate/brightness) + Stimmungs-Sprechblasen
+  (`moodLineFor`, Vorrang bei Wechsel) in der Live-Figur (`SpriteDebug`). Design: Sprechblase + Tint, kein neues Asset.
+- **Gate:** verify grün (**370**), test:ui grün (10), adversarialer Review PASS (kein Render-Sturm, Drosselung intakt,
+  rAF-Loop ungebrochen). **Offen:** 7.26b Idle-Erinnerungs-Hinweis (lokal, ohne SDK-Kosten) + Stimmung visuell live ansehen.
+- Backlog `Verbesserungen.md` abgehakt (Erledigt-Status-Block, ehrlich nach Beleg).
+
 ## 2026-06-16 — Fix: Windows-CI rot (repoToplevel-Test, 8.3-Kurznamen)
 - **Befund (aus CI-Logs):** windows-latest rot seit 7.23 — der `repoToplevel`-Test verglich `git --show-toplevel`
   (Langname `runneradmin`) gegen `os.tmpdir()` (8.3-Kurzname `RUNNER~1`); `realpathSync` löst 8.3 nicht auf →

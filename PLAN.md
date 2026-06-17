@@ -503,8 +503,10 @@ Ziel: die zwei offenen Lern-Schleifen schließen, die das System sonst still ver
     (`deriveMood`/`outcomeOf`/`pushOutcome`, Muster wie `reduceCharacterState`): Erfolgssträhne → `happy`, ≥2 Fails in Folge
     → `worried`, sonst `neutral`; `aborted` (User-Stop) zählt nicht; gleitendes Fenster (alte Pannen verblassen). 10 Tests,
     `verify` grün (368). *Visuelle Anbindung + Idle-Hinweis folgen (Design-Frage offen).*
-  - [ ] **7.26a/UI — Stimmung sichtbar machen:** Reducer in die Figur einhängen (`useCharacterState`/`SpritePlayer`/Sprechblase),
-    Seed aus `selfsteer.history()`; visuelle Darstellung der Stimmung (Tint / mood-Sprechblasen-Pool / eigene Frames — Design-Entscheid).
+  - [x] **7.26a/UI — Stimmung sichtbar machen (2026-06-17):** `useMood`-Hook (live aus dem Eventstrom) + dezenter
+    CSS-Tint via `data-mood` am Canvas (nur saturate/brightness, theme-neutral) + Stimmungs-Sprechblasen
+    (`MOOD_BUBBLE_LINES`/`moodLineFor`, Vorrang bei Wechsel) in `SpriteDebug` (Live-Figur) verdrahtet. Design-Wahl:
+    Sprechblase + Tint (kein neues Asset). verify grün (370), test:ui grün, Review PASS. *(Seeding aus Historie → 7.26b.)*
   - [ ] **7.26b — Idle-Erinnerungs-Hinweis:** im Leerlauf eine **lokal** (ohne SDK-Kosten) gematchte Lesson/Erinnerung in der
     Sprechblase; *Probe:* kein Treffer → neutral, kein erfundener Hinweis. Braucht ggf. einen `brain:readContext`-IPC + reinen Matcher.
 - [ ] 7.27 **Session-Recap + Subagenten-Crew (Charakter 2)** — (a) „Erzähl, was du gemacht hast": die Figur

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { SpritePlayer } from './SpritePlayer'
 import { useCharacterState } from './sprite/useCharacterState'
+import { useMood } from './sprite/useMood'
 import { useSpeechBubble } from './sprite/useSpeechBubble'
 import { CHARACTER_STATES } from './sprite/types'
 import type { CharacterState, SpriteSheetData } from './sprite/types'
@@ -16,6 +17,7 @@ import testData from './assets/character-1.json'
  */
 export function SpriteDebug(): JSX.Element {
   const { state: liveState, tick } = useCharacterState()
+  const mood = useMood() // 7.26a: Live-Stimmung (Erfolgs-/Fehler-Strähne)
   const [override, setOverride] = useState<CharacterState | null>(null)
 
   // Jedes echte Agent-Event verwirft den manuellen Override -> live steuert.
@@ -24,7 +26,7 @@ export function SpriteDebug(): JSX.Element {
   }, [tick])
 
   const shown = override ?? liveState
-  const bubble = useSpeechBubble(shown)
+  const bubble = useSpeechBubble(shown, mood)
 
   return (
     <div className="sprite-debug">
@@ -37,7 +39,7 @@ export function SpriteDebug(): JSX.Element {
             {bubble.text}
           </div>
         )}
-        <SpritePlayer sheetUrl={sheetUrl} data={testData as SpriteSheetData} state={shown} scale={2} />
+        <SpritePlayer sheetUrl={sheetUrl} data={testData as SpriteSheetData} state={shown} mood={mood} scale={2} />
       </div>
       <div className="sprite-debug__controls">
         {CHARACTER_STATES.map((s) => (
@@ -52,6 +54,7 @@ export function SpriteDebug(): JSX.Element {
       </div>
       <span className="sprite-debug__label">
         {shown}
+        {mood !== 'neutral' ? ` · ${mood}` : ''}
         {override ? ' (manuell)' : ''}
       </span>
     </div>

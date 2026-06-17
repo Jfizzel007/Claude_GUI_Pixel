@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { BUBBLE_LINES, THROTTLE_MS, lineFor, shouldSpeak } from './speech-bubble'
+import { BUBBLE_LINES, MOOD_BUBBLE_LINES, THROTTLE_MS, lineFor, moodLineFor, shouldSpeak } from './speech-bubble'
 import type { CharacterState } from './types'
 
 describe('shouldSpeak (Sprechblasen-Drosselung 5.4)', () => {
@@ -60,5 +60,15 @@ describe('lineFor', () => {
 
   it('idle hat keinen Pool -> null', () => {
     expect(lineFor('idle', 0.5)).toBeNull()
+  })
+})
+
+describe('moodLineFor (7.26a Stimmungs-Blasen)', () => {
+  it('liefert eine Zeile aus dem Pool der Stimmung', () => {
+    expect(MOOD_BUBBLE_LINES.worried).toContain(moodLineFor('worried', 0))
+    expect(MOOD_BUBBLE_LINES.happy).toContain(moodLineFor('happy', 0.999999))
+  })
+  it('neutral hat keinen Pool -> null (Figur schweigt im Normalzustand)', () => {
+    expect(moodLineFor('neutral', 0.5)).toBeNull()
   })
 })
