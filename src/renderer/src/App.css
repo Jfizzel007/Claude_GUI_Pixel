@@ -64,7 +64,9 @@ body {
   display: flex;
   align-items: center;
   gap: 8px;
-  flex: 1;
+  /* 7.31b: NICHT wachsen (sonst frisst der Ordner-Block die erste Zeile und drückt die Selects über den Rand,
+     statt dass sie umbrechen). Schrumpfen erlaubt → der Pfad kürzt sich; die Selects brechen sauber um. */
+  flex: 0 1 auto;
   min-width: 0;
 }
 
