@@ -2,6 +2,19 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-17 — 7.29a Chat von Hintergrund-Jobs entkoppeln (Slot-Aufteilung, riskanter Kern)
+- **7.29a:** den zentralen `current`-Singleton in [ipc.ts](../src/main/ipc.ts) in **zwei Slots** aufgeteilt: `chatJob`
+  (interaktiver Chat-Turn) + `bgJob` (EIN Hintergrund-/Hilfslauf: Self-Steering/Training/Recap/Lessons/Advise/Review).
+  Chat ist nicht mehr durch einen laufenden Hintergrund-Job blockiert (und umgekehrt); pro Slot weiter max. einer.
+- **Sicherheit:** Worktree-Exklusivität bleibt lückenlos — der 7.15-`begin`-Übergang (idle→running) ist synchron VOR
+  jedem `await`, und zwischen `if (bgJob) return` und `bgJob = session` liegt kein Yield-Punkt → in Node atomar, kein
+  Durchrutsch. Kein Permission-Prompt-Race (Hintergrund-Läufe laufen `bypassPermissions`/allowAll, fassen die
+  pendingPermissions-Map nie an). Apply/Discard weiter über `steerPhase` (kein Doppel-Apply).
+- **Methode:** ~25 `current`-Stellen sauber zugeordnet (Chat→chatJob, Folder→beide, Rest→bgJob); `current:`-Feld in
+  writeProgress + currentCwd/currentMode unberührt.
+- **Gate:** verify grün (**387**), test:ui grün (10), adversarialer Review PASS (Nebenläufigkeits-Fokus, alle 11
+  Handler einzeln gegengelesen). **Offen:** 7.29b sichtbarer Hintergrund-Job-Indikator (User-Idee).
+
 ## 2026-06-17 — 7.28 cwd per Pfad-Eingabe + Projekt-Switcher (an Builder delegiert)
 - **7.28:** [OrdnerView.tsx](../src/renderer/src/OrdnerView.tsx) um **Pfad-Eingabefeld** (tippen/einfügen + Enter →
   `folder.set`), **Zuletzt-Benutzt-Sortierung** (`lastOpened`) und **Pin** (`pinned`, `sortProjects`) erweitert; alles

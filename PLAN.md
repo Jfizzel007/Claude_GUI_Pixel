@@ -91,7 +91,7 @@ Billigste Hoch-Impact-Fixes zuerst (chirurgisch, auf sauberer Architektur). Comm
   Dev unangetastet); globaler **`:focus-visible`** (Tokens). **Wozu:** Backup-Beweis vor dem Laptop-Wipe +
   Cross-Platform-Frühwarnung; „Node-24-lügt-gegen-Electron-20" entschärft; letzte XSS-Verteidigungslinie;
   App erstmals sichtbar tastaturbedienbar (vorher 0 Fokus-Stile).
-
+einfahc mal 
 ### Phase 2 — Gehirn ehrlich machen (GEPLANT, nächster Block)
 Ziel: die zwei offenen Lern-Schleifen schließen, die das System sonst still verfallen lassen.
 
@@ -539,12 +539,22 @@ Ziel: die zwei offenen Lern-Schleifen schließen, die das System sonst still ver
   `sortProjects` (pinned zuerst, dann zuletzt-benutzt), localStorage-persistiert. *Probe:* ungültiger Pfad → klare
   Meldung „Ordner nicht gefunden", kein Crash. *Modell:* Sonnet (an Builder-Subagent delegiert). verify grün (387),
   test:ui grün (10), adversarialer Review PASS (Pin-Hover-Affordanz nachgebessert). **Löst die 7.12-Live-Grenze.**
-- [ ] 7.29 **Chat von Hintergrund-Jobs entkoppeln** — lange Läufe (Self-Steering/Training) blockieren den Chat
+- [~] 7.29 **Chat von Hintergrund-Jobs entkoppeln** — lange Läufe (Self-Steering/Training) blockieren den Chat
   nicht mehr; mehrere Vorgänge nebeneinander mit Status. Der `current`-Singleton (heute *ein* Slot) wird zu einer
   kleinen Job-Verwaltung. *Gate:* ein Self-Steering-Lauf läuft, während du im Chat weiterarbeitest — beide sauber
   getrennt. *Probe:* zwei Läufe, die dieselbe Ressource wollen (Worktree) → sauber serialisiert/abgelehnt (baut
   auf dem 7.15-Zustandsautomaten auf). *Modell:* Opus (Nebenläufigkeit/Sicherheit). **Wozu:** echtes Multitasking
   statt „App ist busy" — größter spürbarer Daily-Driver-Gewinn.
+  - **User-Idee (einplanen):** ein **sichtbarer „läuft im Hintergrund"-Indikator** (tab-übergreifend, z. B. in
+    Sidebar/Shell): welcher Job, seit wann (Laufzeit), aktueller Status/Schritt, Stop-Knopf — während man im Chat
+    weiterarbeitet. Das ist der greifbare Beweis der Entkopplung.
+  - [x] **7.29a — Slot-Aufteilung (2026-06-17):** der eine `current`-Singleton in [ipc.ts](src/main/ipc.ts) → **`chatJob`**
+    (interaktiver Chat-Turn) **+ `bgJob`** (EIN Hintergrund-/Hilfslauf: Self-Steering/Training/Recap/Lessons/Advise/Review).
+    Chat ist NICHT mehr durch einen Hintergrund-Job blockiert (und umgekehrt); pro Slot weiter max. einer. Worktree-
+    Exklusivität bleibt lückenlos (7.15 `begin` synchron + `bgJob`-Guard, kein `await` dazwischen → atomar); kein
+    Permission-Race (bg läuft bypass). verify grün (387), test:ui grün (10), adversarialer Review PASS (Nebenläufigkeit).
+  - [ ] **7.29b — Sichtbarer Hintergrund-Job-Indikator** (User-Idee, s. o.): tab-übergreifender Streifen in der Shell —
+    Job · Laufzeit (live) · Schritt/Status · Stop. *Probe:* Self-Steering starten → Chat-Tab → Indikator tickt; Stop wirkt.
 - [ ] 7.30 **Kosten/Token-Transparenz + PixelLab-Reife** — Token-Verbrauch je Session sichtbar + PixelLab-Credits
   (Endpoint vorhanden) + Export/Inpaint im Chat. *Gate:* eine Session zeigt verbrauchte Tokens; PixelLab-Balance
   + ein Export/Inpaint-Flow funktionieren. *Probe:* kein PixelLab-Key → Funktionen sauber ausgegraut, kein Crash.

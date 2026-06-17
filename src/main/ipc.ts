@@ -83,7 +83,12 @@ interface Session {
   stopped: boolean
 }
 
-let current: Session | null = null
+// 7.29a: ZWEI Slots statt einem Singleton. Der interaktive Chat-Turn (`chatJob`) läuft UNABHÄNGIG von EINEM
+// Hintergrund-/Hilfslauf (`bgJob`: Self-Steering / Training / Recap / Lessons / Advise / Planner). So blockiert
+// ein langer Hintergrund-Job den Chat NICHT mehr (und umgekehrt); pro Slot bleibt es bei max. EINEM gleichzeitig
+// (Worktree-Exklusivität + 7.15-Zustandsautomat bleiben das Sicherheitsnetz für Self-Steering).
+let chatJob: Session | null = null
+let bgJob: Session | null = null
 
 // 1.3: Arbeitsordner — Startwert ist der Home-Ordner des Benutzers.
 let currentCwd = app.getPath('home')
@@ -262,11 +267,11 @@ export function registerAgentIpc(window: BrowserWindow): void {
       mcpServers.gehirn = await createGehirnMcp(lessonsDir)
     }
     const mcpServersOpt = Object.keys(mcpServers).length > 0 ? mcpServers : undefined
-    if (current) {
+    if (chatJob) {
       return { status: 'busy' }
     }
     const session: Session = { abort: new AbortController(), stopped: false }
-    current = session
+    chatJob = session
 
     let result: SendResult = { status: 'done' }
     const onEvent = (event: AgentEvent): void => {
@@ -349,17 +354,17 @@ export function registerAgentIpc(window: BrowserWindow): void {
       // zurück. Idempotent (bei done/Stop sind keine offen bzw. abort lief schon).
       session.abort.abort()
       // Slot nur freigeben, wenn ihn nicht bereits Stop/eine neue Query übernommen hat.
-      if (current === session) current = null
+      if (chatJob === session) chatJob = null
     }
     return session.stopped ? { status: 'aborted' } : result
   })
 
   ipcMain.handle(IPC.agentStop, (): boolean => {
-    if (!current) return false
-    const session = current
+    if (!chatJob) return false
+    const session = chatJob
     session.stopped = true
     session.abort.abort()
-    current = null // Slot sofort frei -> direktes Neu-Senden möglich (alte Query läuft stumm aus).
+    chatJob = null // Slot sofort frei -> direktes Neu-Senden möglich (alte Query läuft stumm aus).
     // UI sofort einfrieren: ein einziges aborted melden; weitere SDK-Events sind ab jetzt verworfen.
     sendEvent({ kind: 'aborted' })
     return true
@@ -378,8 +383,8 @@ export function registerAgentIpc(window: BrowserWindow): void {
   ipcMain.handle(IPC.folderGet, (): string => currentCwd)
 
   ipcMain.handle(IPC.folderChoose, async (): Promise<ChooseFolderResult> => {
-    // Wechsel während laufender Query verweigern (Backend-Sicherheitsnetz).
-    if (current !== null) {
+    // Wechsel während laufender Query verweigern (Chat ODER Hintergrund-Job — Backend-Sicherheitsnetz).
+    if (chatJob !== null || bgJob !== null) {
       return { status: 'busy', cwd: currentCwd }
     }
     const result = await dialog.showOpenDialog(window, {
@@ -395,7 +400,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
 
   // 3.x: Arbeitsordner direkt auf einen Pfad setzen (Ordner-Verwaltung). Validiert + busy-Schutz.
   ipcMain.handle(IPC.folderSet, (_event, target: unknown): ChooseFolderResult => {
-    if (current !== null) return { status: 'busy', cwd: currentCwd }
+    if (chatJob !== null || bgJob !== null) return { status: 'busy', cwd: currentCwd }
     if (typeof target !== 'string' || target.trim() === '') {
       return { status: 'notfound', cwd: currentCwd }
     }
@@ -507,7 +512,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
   // übernehmen (ins Projekt-Gehirn cwd/vault/lessons ODER ins globale app-brain/lessons).
   ipcMain.handle(IPC.lessonsSuggest, async (_event, transcript: unknown): Promise<LessonCandidate[]> => {
     if (typeof transcript !== 'string' || transcript.trim().length < 40) return [] // zu wenig Substanz
-    if (current) return [] // ein Lauf blockiert den Slot — kein Parallel-Call
+    if (bgJob) return [] // ein Hintergrund-Lauf blockiert den bg-Slot — kein Parallel-Call
     const prompt =
       'Du extrahierst aus einem Chat-Verlauf die WENIGEN, WIRKLICH wiederverwendbaren Erkenntnisse (Lessons/' +
       'Decisions) — keine Zusammenfassung, keine Belanglosigkeiten. Wenn nichts Merkenswertes da ist, gib `[]`. ' +
@@ -517,7 +522,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
       'außerhalb des Arrays.\n\nVERLAUF:\n' + transcript.slice(0, 16000)
     const session: Session = { abort: new AbortController(), stopped: false }
     const allowAll: CanUseTool = (_t, input) => Promise.resolve({ behavior: 'allow', updatedInput: input })
-    current = session
+    bgJob = session
     let text = ''
     try {
       await runQuery(prompt, {
@@ -532,7 +537,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
       })
     } finally {
       session.abort.abort()
-      if (current === session) current = null
+      if (bgJob === session) bgJob = null
     }
     return parseLessonCandidates(text)
   })
@@ -565,7 +570,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
   // Defensiv: zu wenig Substanz oder belegter Slot → '' (kein Aufruf). Read-only, keine Tools nötig.
   ipcMain.handle(IPC.recapGenerate, async (_event, transcript: unknown): Promise<string> => {
     if (typeof transcript !== 'string' || transcript.trim().length < 40) return ''
-    if (current) return '' // ein Lauf blockiert den Slot — kein Parallel-Call
+    if (bgJob) return '' // ein Hintergrund-Lauf blockiert den bg-Slot — kein Parallel-Call
     const prompt =
       'Fasse diesen Chat-Verlauf einer Coding-Session in 3–6 Sätzen auf DEUTSCH zusammen: WAS wurde gemacht/' +
       'erreicht, welche Dateien/Bereiche betroffen, gab es Fehler und wurden sie behoben. SACHLICH und NUR aus dem ' +
@@ -573,7 +578,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
       'Wenn praktisch nichts passiert ist, antworte exakt „Nichts Nennenswertes."\n\nVERLAUF:\n' + transcript.slice(0, 16000)
     const session: Session = { abort: new AbortController(), stopped: false }
     const allowAll: CanUseTool = (_t, input) => Promise.resolve({ behavior: 'allow', updatedInput: input })
-    current = session
+    bgJob = session
     let text = ''
     try {
       await runQuery(prompt, {
@@ -589,7 +594,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
       })
     } finally {
       session.abort.abort()
-      if (current === session) current = null
+      if (bgJob === session) bgJob = null
     }
     return text.trim()
   })
@@ -694,7 +699,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
 
   ipcMain.handle(IPC.selfsteerStart, async (_event, task: unknown): Promise<SelfSteerStartResult> => {
     if (typeof task !== 'string' || task.trim() === '') return { status: 'error', message: 'Leere Aufgabe.' }
-    if (current) return { status: 'busy' }
+    if (bgJob) return { status: 'busy' }
     const repo = targetRepo() // 7.23: gewähltes Projekt (cwd) bzw. GUI-Fallback
     if (!repo) return { status: 'norepo', message: 'Kein Git-Repo gefunden (Ordner mit .git wählen).' }
     if (!selfsteer.isClean(repo)) {
@@ -724,9 +729,9 @@ export function registerAgentIpc(window: BrowserWindow): void {
 
     // Permissiv: im isolierten Worktree ohne Prompts arbeiten (bypassPermissions ruft canUseTool nicht).
     const allowAll: CanUseTool = (_t, input) => Promise.resolve({ behavior: 'allow', updatedInput: input })
-    // current=session als LETZTE Aktion vor try → Vorbereitung kann den Slot nicht verklemmen.
+    // bgJob=session als LETZTE Aktion vor try → Vorbereitung kann den Slot nicht verklemmen.
     const session: Session = { abort: new AbortController(), stopped: false }
-    current = session
+    bgJob = session
     sendSelfSteer({ kind: 'phase', phase: 'running' })
     try {
       await runQuery(preamble, {
@@ -743,7 +748,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
       })
     } finally {
       session.abort.abort()
-      if (current === session) current = null
+      if (bgJob === session) bgJob = null
     }
 
     if (session.stopped) {
@@ -764,7 +769,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
 
   ipcMain.handle(IPC.selfsteerPlan, async (_event, goal: unknown): Promise<PlanResult> => {
     if (typeof goal !== 'string' || goal.trim() === '') return { steps: [] }
-    if (current) return { steps: [] }
+    if (bgJob) return { steps: [] }
     const repo = targetRepo() // 7.23: Planner liest das ZIEL-Projekt (cwd) — read-only
     if (!repo) return { steps: [] }
     const planner = loadAgentDefinition(app.getPath('home'), appRepoRoot() ?? repo, 'planner')
@@ -775,7 +780,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
       'abgeschlossene Änderung. Gib AUSSCHLIESSLICH eine nummerierte Liste aus (eine Zeile pro Schritt), ' +
       'KEINE Einleitung, KEINE Erklärungen.\n\nZIEL:\n' + goal
     const session: Session = { abort: new AbortController(), stopped: false }
-    current = session
+    bgJob = session
     let text = ''
     sendSelfSteer({ kind: 'phase', phase: 'planning' })
     try {
@@ -795,7 +800,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
       })
     } finally {
       session.abort.abort()
-      if (current === session) current = null
+      if (bgJob === session) bgJob = null
     }
     return { steps: selfsteer.parsePlan(text) }
   })
@@ -804,7 +809,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
     IPC.selfsteerStartLoop,
     async (_event, goal: unknown, rawSteps: unknown): Promise<LoopResult> => {
       if (typeof goal !== 'string' || goal.trim() === '') return { status: 'error', reason: 'Leeres Ziel.' }
-      if (current) return { status: 'busy' }
+      if (bgJob) return { status: 'busy' }
       const repo = targetRepo() // 7.23: gewähltes Projekt (cwd) bzw. GUI-Fallback
       if (!repo) return { status: 'norepo' }
       if (!selfsteer.isClean(repo)) {
@@ -843,8 +848,8 @@ export function registerAgentIpc(window: BrowserWindow): void {
         verdict?: 'pass' | 'fail' | 'unknown'
       ): void => sendSelfSteer({ kind: 'step', index, total, title: steps[index - 1], phase, verdict })
 
-      // current=session als LETZTE Aktion vor try → Vorbereitung kann den Slot nicht verklemmen.
-      current = session
+      // bgJob=session als LETZTE Aktion vor try → Vorbereitung kann den Slot nicht verklemmen.
+      bgJob = session
       try {
         for (let i = 0; i < total; i++) {
           if (session.stopped) {
@@ -938,7 +943,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
         }
       } finally {
         session.abort.abort()
-        if (current === session) current = null
+        if (bgJob === session) bgJob = null
       }
 
       // Branch auf die verifizierten Schritte zurücksetzen (fehlgeschlagener/abgebrochener Commit + Reste raus).
@@ -973,7 +978,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
   // ── G5.5 Autonomer Loop: Decider entscheidet jeden Schritt; Selbstkorrektur (1×); Cap 8; manueller Apply ──
   ipcMain.handle(IPC.selfsteerStartAgentic, async (_event, goal: unknown): Promise<LoopResult> => {
     if (typeof goal !== 'string' || goal.trim() === '') return { status: 'error', reason: 'Leeres Ziel.' }
-    if (current) return { status: 'busy' }
+    if (bgJob) return { status: 'busy' }
     const repo = targetRepo() // 7.23: gewähltes Projekt (cwd) bzw. GUI-Fallback
     if (!repo) return { status: 'norepo' }
     if (!selfsteer.isClean(repo)) {
@@ -993,14 +998,14 @@ export function registerAgentIpc(window: BrowserWindow): void {
     }
     selfSteer = { repo, dir: wt.dir, branch: wt.branch, task: goal, steps: 0, baseBranch }
 
-    // session früh deklarieren; current=session aber erst vor try setzen.
+    // session früh deklarieren; bgJob=session aber erst vor try setzen.
     const session: Session = { abort: new AbortController(), stopped: false }
     const builder = loadAgentDefinition(app.getPath('home'), guiRepo, 'builder')
     const reviewer = loadAgentDefinition(app.getPath('home'), guiRepo, 'reviewer')
     const decider = loadAgentDefinition(app.getPath('home'), guiRepo, 'decider')
 
-    // current=session als LETZTE Aktion vor try → Vorbereitung kann den Slot nicht verklemmen.
-    current = session
+    // bgJob=session als LETZTE Aktion vor try → Vorbereitung kann den Slot nicht verklemmen.
+    bgJob = session
     let outcome
     try {
       // 7.25b: der autonome Loop lebt jetzt electron-frei in selfsteer-agentic.ts (eine Wahrheit für GUI + Headless).
@@ -1022,7 +1027,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
       })
     } finally {
       session.abort.abort()
-      if (current === session) current = null
+      if (bgJob === session) bgJob = null
     }
 
     selfsteer.resetHard(wt.dir, outcome.lastGoodRef) // Sicherheitsnetz: Branch = nur verifizierte Schritte
@@ -1061,7 +1066,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
   // 7.25: Vorschlags-Modus — der Decider als read-only BERATER. Liest PLAN/Gehirn/git-Status des Ziel-Projekts
   // und schlägt den nächsten Schritt vor (oder DONE). KEIN Worktree, KEINE Ausführung, KEINE Mutation.
   ipcMain.handle(IPC.selfsteerAdvise, async (_event, goal: unknown): Promise<AdviseResult> => {
-    if (current) return { status: 'busy' }
+    if (bgJob) return { status: 'busy' }
     const repo = targetRepo()
     if (!repo) return { status: 'norepo' }
     const decider = loadAgentDefinition(app.getPath('home'), appRepoRoot() ?? repo, 'decider')
@@ -1076,7 +1081,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
       (goalStr ? `\n\nGESAMTZIEL (Kontext):\n${goalStr}` : '')
     const session: Session = { abort: new AbortController(), stopped: false }
     const allowAll: CanUseTool = (_t, input) => Promise.resolve({ behavior: 'allow', updatedInput: input })
-    current = session
+    bgJob = session
     let text = ''
     try {
       await runQuery(prompt, {
@@ -1093,7 +1098,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
       })
     } finally {
       session.abort.abort()
-      if (current === session) current = null
+      if (bgJob === session) bgJob = null
     }
     const d = selfsteer.parseNextStep(text)
     return d.done || !d.step ? { status: 'done' } : { status: 'step', step: d.step }
@@ -1116,8 +1121,8 @@ export function registerAgentIpc(window: BrowserWindow): void {
 
   // G5.2: Reviewer-Agent (Doer≠Judge) — eigener read-only-Lauf prüft den Diff VOR der Freigabe.
   ipcMain.handle(IPC.selfsteerReview, async (): Promise<ReviewResult> => {
-    // current zuerst prüfen (sonst würde current=session unten eine laufende Chat-Session überschreiben).
-    if (!selfSteer || current) return { verdict: 'unknown' }
+    // bgJob zuerst prüfen — kein zweiter Hintergrund-Lauf parallel (der Review belegt den bg-Slot selbst).
+    if (!selfSteer || bgJob) return { verdict: 'unknown' }
     const ss = selfSteer
     const diff = selfsteer.getDiff(ss.repo, ss.branch, ss.baseBranch)
     if (diff.trim() === '') return { verdict: 'unknown' }
@@ -1135,7 +1140,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
       diff
 
     const session: Session = { abort: new AbortController(), stopped: false }
-    current = session
+    bgJob = session
     let text = ''
     const allowAll: CanUseTool = (_t, input) => Promise.resolve({ behavior: 'allow', updatedInput: input })
     try {
@@ -1155,7 +1160,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
       })
     } finally {
       session.abort.abort()
-      if (current === session) current = null
+      if (bgJob === session) bgJob = null
       steerDispatch({ type: 'settle', hasPending: true }) // running → awaiting (Lauf bleibt zur Entscheidung)
     }
     const verdict = selfsteer.parseVerdict(text)
@@ -1261,7 +1266,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
   // 7.16: den jüngsten Apply rückgängig machen (git revert -m 1 → push). Nur wenn nichts läuft, das Repo
   // sauber ist und der Merge die Spitze von main ist (sonst nicht konfliktfrei → abgelehnt).
   ipcMain.handle(IPC.selfsteerUndo, (): UndoResult => {
-    if (current || steerPhase !== 'idle') return { status: 'busy' } // kein Revert während eines Laufs
+    if (bgJob || steerPhase !== 'idle') return { status: 'busy' } // kein Revert während eines Hintergrund-Laufs
     const hist = selfsteer.readHistory(selfSteerHistoryFile)
     const entry = hist.find((h) => h.outcome === 'applied' && !h.reverted && !!h.mergeSha)
     if (!entry || !entry.mergeSha) return { status: 'none' }
@@ -1364,7 +1369,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
 
   ipcMain.handle(IPC.trainingStart, async (_event, name: unknown): Promise<TrainingStartResult> => {
     if (typeof name !== 'string' || name.trim() === '') return { status: 'error', message: 'Kein Specialist.' }
-    if (current) return { status: 'busy' }
+    if (bgJob) return { status: 'busy' }
     const base = path.resolve(trainingDir)
     const dir = path.resolve(path.join(trainingDir, path.basename(name)))
     if (dir !== base && !dir.startsWith(base + path.sep)) return { status: 'error', message: 'Ungültiger Name.' }
@@ -1396,10 +1401,10 @@ export function registerAgentIpc(window: BrowserWindow): void {
     let lastFinding = ''
 
     writeProgress(dir, { running: true, current: 0, total, label: `${name}: startet…`, startedAtMs, avgRunMs: 0 })
-    // current=session als LETZTE Aktion vor try → ein Wurf in der Vorbereitung (writeProgress/Parsing)
+    // bgJob=session als LETZTE Aktion vor try → ein Wurf in der Vorbereitung (writeProgress/Parsing)
     // kann den einzigen Session-Slot nicht dauerhaft auf „busy" verklemmen (das finally gibt ihn frei).
     const session: Session = { abort: new AbortController(), stopped: false }
-    current = session
+    bgJob = session
     try {
       for (let i = 1; i <= total; i++) {
         if (session.stopped) break
@@ -1492,7 +1497,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
       }
     } finally {
       session.abort.abort()
-      if (current === session) current = null
+      if (bgJob === session) bgJob = null
     }
 
     writeProgress(dir, {
@@ -1518,10 +1523,10 @@ export function registerAgentIpc(window: BrowserWindow): void {
   })
 
   ipcMain.handle(IPC.trainingStop, (): void => {
-    if (current) {
-      current.stopped = true
-      current.abort.abort()
-      current = null
+    if (bgJob) {
+      bgJob.stopped = true
+      bgJob.abort.abort()
+      bgJob = null
     }
   })
 
