@@ -2872,12 +2872,12 @@ body {
   color: var(--c-yellow);
 }
 .diff__add {
-  color: #6ee7a0;
-  background: color-mix(in srgb, #2ecc71 14%, transparent);
+  color: var(--c-green);
+  background: color-mix(in srgb, var(--c-green) 14%, transparent);
 }
 .diff__del {
-  color: #ff9a9a;
-  background: color-mix(in srgb, #e74c3c 14%, transparent);
+  color: var(--c-red);
+  background: color-mix(in srgb, var(--c-red) 14%, transparent);
 }
 
 /* Barrierefreiheit: Nutzer bevorzugt reduzierte Bewegung — alle Animationen/Transitions deaktivieren. */
