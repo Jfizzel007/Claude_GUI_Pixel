@@ -1690,7 +1690,8 @@ body {
   background: color-mix(in srgb, var(--st-err) 12%, transparent);
 }
 
-.todos__empty {
+.todos__empty,
+.training__empty {
   margin: 0;
   padding: 12px 14px;
   color: var(--muted);

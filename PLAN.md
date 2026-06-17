@@ -582,7 +582,7 @@ Ziel: die zwei offenen Lern-Schleifen schließen, die das System sonst still ver
     eigener Schritt) und Symlink-`realpath` im Guard (nur bei bereits-kompromittierter Maschine relevant).*
 
 > **7.30 KOMPLETT:** Token-/Kosten-Transparenz (a) · PixelLab-Balance + Key-Handling (b) · Sprite-Vorschau + Export (c).
-- [~] 7.31 **Logging + UI-Politur** — strukturiertes Logging (Main/Renderer, rotierend) für Diagnose + letzte
+- [x] 7.31 **Logging + UI-Politur** — strukturiertes Logging (Main/Renderer, rotierend) für Diagnose + letzte
   UI-Schliffe (Leerzustände, Tastatur, Ladeindikatoren). *Gate:* ein reproduzierter Fehler ist im Log
   nachvollziehbar; UI-Durchlauf ohne sichtbare Brüche (`data-verify`-Eval grün). *Probe:* Log läuft nicht voll
   (Rotation greift). *Modell:* Sonnet. **Wozu:** Reife für den Dauerbetrieb; Diagnose ohne Rätselraten.
@@ -592,8 +592,12 @@ Ziel: die zwei offenen Lern-Schleifen schließen, die das System sonst still ver
     Chat-Fehler (`agent:error`) geloggt (nur `message`, keine Secrets/Prompts). *Gate live bewiesen:* reproduzierter
     Renderer-Fehler stand in `app.log` („nachvollziehbar: true"). *Probe:* Rotation hält den Ordner beschränkt (Test).
     verify grün (401), test:ui grün, adversarialer Review PASS.
-  - [ ] **7.31b — UI-Politur:** Leerzustände, Tastatur-Bedienbarkeit, Ladeindikatoren — UI-Durchlauf ohne sichtbare
-    Brüche (`data-verify`-Eval grün). *(Letzter Schliff von Block D.)*
+  - [x] **7.31b — UI-Politur (2026-06-17):** **Tastatur:** die 3 klickbaren `div`-Zeilen (Sessions-Item, Diff-Datei,
+    SelfSteer-Verlauf) sind jetzt echte Tastatur-Buttons (`role`/`tabIndex`/`onKeyDown` Enter+Space, mit
+    `e.currentTarget!==e.target`-Guard gegen Doppel-Trigger der verschachtelten Buttons); **Escape** schließt die
+    Overlay-Panels (ChatView Sessions/Diff/Lessons/Recap, GehirnView Merk-dir/Editor). **Leerzustand:** `.training__empty`
+    gestylt (war Rohtext). Ladeindikatoren bereits flächig vorhanden (Catalog/Tools/Recap/Lessons/Diff/Gehirn). verify
+    grün (401), test:ui grün (10, = data-verify-Eval), adversarialer Review FAIL→Fix→PASS (Keydown-Bubble-Race behoben).
 
 > **Empfohlene Kern-Kette (macht es einzigartig):** 7.19 → 7.20 → 7.23 → 7.24/7.21. Ergebnis: *„Ein Cockpit,
 > das jedes deiner Projekte versteht, sicher verbessert und dabei dauerhaft klüger wird — mit einer Figur, die

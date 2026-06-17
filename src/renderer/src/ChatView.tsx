@@ -255,6 +255,19 @@ export function ChatView({
     if (el) el.scrollTop = el.scrollHeight
   }, [items])
 
+  // 7.31b: Escape schließt offene Overlay-Panels (Sessions/Diff/Lessons/Recap) — Tastatur-Bedienbarkeit.
+  useEffect(() => {
+    function onKey(e: KeyboardEvent): void {
+      if (e.key !== 'Escape') return
+      setShowSessions(false)
+      setShowDiff(false)
+      setShowLessons(false)
+      setShowRecap(false)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
   // 7.10: Verlauf in einer Ref spiegeln — das Speichern (einmaliger Effekt) liest sie statt einer
   // veralteten Closure. Vor dem Speicher-Effekt deklariert ⇒ beim Turn-Ende ist die Ref schon aktuell.
   useEffect(() => {
@@ -647,7 +660,16 @@ export function ChatView({
                 <div
                   key={s.id}
                   className={`sessions__item${s.id === activeId ? ' sessions__item--active' : ''}`}
+                  role="button"
+                  tabIndex={0}
                   onClick={() => void openSession(s.id)}
+                  onKeyDown={(e) => {
+                    if (e.currentTarget !== e.target) return // gebubbeltes keydown aus dem Löschen-Button ignorieren
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault()
+                      void openSession(s.id)
+                    }
+                  }}
                   title={s.title}
                 >
                   <div className="sessions__item-main">
@@ -696,7 +718,16 @@ export function ChatView({
                     <div
                       key={f.path}
                       className={`diffpanel__file${f.path === diffPath ? ' diffpanel__file--active' : ''}`}
+                      role="button"
+                      tabIndex={0}
                       onClick={() => void selectDiffFile(f.path)}
+                      onKeyDown={(e) => {
+                        if (e.currentTarget !== e.target) return // gebubbeltes keydown aus dem Discard-Button ignorieren
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault()
+                          void selectDiffFile(f.path)
+                        }
+                      }}
                       title={f.path}
                     >
                       <span className={`diffpanel__badge diffpanel__badge--${f.status}`}>

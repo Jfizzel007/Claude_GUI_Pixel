@@ -798,7 +798,17 @@ export function SelfSteerView(): JSX.Element {
                   <li key={i} className="selfsteer__hist-item">
                     <div
                       className="selfsteer__hist-row"
+                      role={hasDetail ? 'button' : undefined}
+                      tabIndex={hasDetail ? 0 : undefined}
+                      aria-expanded={hasDetail ? open : undefined}
                       onClick={() => hasDetail && setExpanded(open ? null : i)}
+                      onKeyDown={(e) => {
+                        if (e.currentTarget !== e.target) return // gebubbeltes keydown aus dem Undo-Button ignorieren
+                        if (hasDetail && (e.key === 'Enter' || e.key === ' ')) {
+                          e.preventDefault()
+                          setExpanded(open ? null : i)
+                        }
+                      }}
                       style={hasDetail ? { cursor: 'pointer' } : undefined}
                     >
                       <span className="selfsteer__hist-caret" aria-hidden="true">

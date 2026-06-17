@@ -107,6 +107,17 @@ export function GehirnView(): JSX.Element {
     })
   }, [loadVault])
 
+  // 7.31b: Escape schließt das „Merk-dir"-Panel bzw. den Editor — Tastatur-Bedienbarkeit.
+  useEffect(() => {
+    function onKey(e: KeyboardEvent): void {
+      if (e.key !== 'Escape') return
+      setMemoOpen(false)
+      setEditing(false)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
   // 4.2: Einmaliger Watcher — reagiert auf add/change/unlink aus dem Hauptprozess.
   // Kein Re-Subscribe bei current-Wechsel: currentRef gibt immer den aktuellen Wert.
   useEffect(() => {

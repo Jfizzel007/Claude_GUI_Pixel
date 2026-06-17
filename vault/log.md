@@ -2,6 +2,17 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-17 — 7.31b UI-Politur (Tastatur + Leerzustand) → 7.31 + Block D KOMPLETT
+- **7.31b:** Tastatur-Bedienbarkeit: 3 klickbare `div`-Zeilen (Sessions-Item, Diff-Datei, SelfSteer-Verlauf) →
+  echte Tastatur-Buttons (`role`/`tabIndex`/`onKeyDown` Enter+Space); **Escape** schließt Overlay-Panels (ChatView
+  Sessions/Diff/Lessons/Recap, GehirnView Merk-dir/Editor). Leerzustand `.training__empty` gestylt. Ladeindikatoren
+  waren schon flächig da.
+- **Review fand FAIL:** neue `onKeyDown` lösten bei Enter/Space auf verschachteltem Button (Löschen/Discard/Undo)
+  **doppelt** aus (schlimmster Fall: Session löschen + öffnen, Race) — die Tastatur-Variante der Lesson
+  [[audit-trail-perstep-aufklappbar]]. Fix: `if (e.currentTarget !== e.target) return` in allen 3 Handlern. Re-Review PASS.
+- **Gate:** verify grün (**401**), test:ui grün (10 = data-verify-Eval). **→ 7.31 KOMPLETT; Block D (Daily-Driver-Politur)
+  durch.** Nächster Top-Level-`[ ]` = 8.1 (CachyOS, AUF EIS) → NICHT blind `/next`; Backlog: 7.27b/c, 7.23 prüfen.
+
 ## 2026-06-17 — 7.31a strukturiertes, rotierendes Diagnose-Logging
 - **7.31a:** [logger.ts](../src/main/logger.ts) — JSONL (`{ts,level,msg,…meta}`), Rotation `app.log`→`.1`→`.2`
   (1 MB × 3, bounded; pure `formatLine`/`shouldRotate` getestet, Logging best-effort/crash-fest). Globale Capture:
