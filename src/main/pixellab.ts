@@ -89,6 +89,47 @@ export function generatePixflux(key: string, spec: PixfluxSpec): Promise<Buffer>
   })
 }
 
+/**
+ * 7.30b: GET /v1/balance → Guthaben in USD. Antwort-Form `{"type":"usd","usd":<number>}` (verifiziert).
+ * Wirft bei HTTP≥400 / fehlendem `usd` / Timeout (der Aufrufer fängt das → UI zeigt „unbekannt", kein Crash).
+ */
+export function getBalance(key: string): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const req = https.request(
+      {
+        hostname: 'api.pixellab.ai',
+        path: '/v1/balance',
+        method: 'GET',
+        headers: { Authorization: `Bearer ${key}` }
+      },
+      (res) => {
+        const chunks: Buffer[] = []
+        res.on('data', (c: Buffer) => chunks.push(c))
+        res.on('end', () => {
+          const text = Buffer.concat(chunks).toString('utf8')
+          if ((res.statusCode ?? 0) >= 400) {
+            reject(new Error(`PixelLab HTTP ${res.statusCode} (/v1/balance): ${text.slice(0, 200)}`))
+            return
+          }
+          try {
+            const usd: unknown = (JSON.parse(text) as Record<string, unknown>)?.usd
+            if (typeof usd !== 'number' || !Number.isFinite(usd)) {
+              reject(new Error('PixelLab: kein gültiges `usd` in /v1/balance'))
+              return
+            }
+            resolve(usd)
+          } catch (e) {
+            reject(new Error('PixelLab: /v1/balance nicht parsebar — ' + (e instanceof Error ? e.message : String(e))))
+          }
+        })
+      }
+    )
+    req.on('error', reject)
+    req.setTimeout(20000, () => req.destroy(new Error('PixelLab: Timeout (/v1/balance)')))
+    req.end()
+  })
+}
+
 // ── Allgemeiner POST + Bild-Helfer (für rotate/animate; Figur-Ausproduktion) ──
 
 /** POST <endpoint> mit JSON-Body → geparste JSON-Antwort. Wirft bei HTTP≥400 (Body im Fehler). */

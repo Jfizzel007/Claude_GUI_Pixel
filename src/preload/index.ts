@@ -17,6 +17,7 @@ import type {
   BgJobStatus,
   BrainEntry,
   LessonCandidate,
+  PixelLabStatus,
   LessonSaveResult,
   LoopResult,
   PermissionRequest,
@@ -74,6 +75,9 @@ const api: ExposedApi = {
   },
   recap: {
     generate: (transcript: string): Promise<string> => ipcRenderer.invoke(IPC.recapGenerate, transcript)
+  },
+  pixellab: {
+    status: (): Promise<PixelLabStatus> => ipcRenderer.invoke(IPC.pixellabStatus)
   },
   jobs: {
     stop: (): Promise<void> => ipcRenderer.invoke(IPC.jobsStop),

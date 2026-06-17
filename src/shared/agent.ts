@@ -568,6 +568,16 @@ export interface BgJobStatus {
   since: number // Start-Zeitstempel (ms) — die Laufzeit rechnet der Renderer live aus
 }
 
+/** 7.30b: PixelLab-Status — Key vorhanden? Guthaben (USD)? Abruf-Fehler? Für Anzeige + Ausgrauen ohne Key. */
+export interface PixelLabStatus {
+  hasKey: boolean
+  balanceUsd?: number // nur wenn Key da + Abruf erfolgreich
+  error?: string // Key da, aber Abruf scheiterte (Netz/HTTP) — UI zeigt's, kein Crash
+}
+export interface PixelLabApi {
+  status: () => Promise<PixelLabStatus>
+}
+
 /** 7.29b: Hintergrund-Job-Indikator: Status abonnieren + laufenden Job stoppen (entkoppelt vom Chat). */
 export interface JobsApi {
   onStatus: (cb: (status: BgJobStatus | null) => void) => () => void
@@ -581,6 +591,7 @@ export interface ExposedApi {
   brain: BrainApi
   recap: RecapApi
   jobs: JobsApi
+  pixellab: PixelLabApi
   git: GitApi
   folder: FolderApi
   permission: PermissionApi
@@ -609,6 +620,7 @@ export const IPC = {
   recapGenerate: 'recap:generate',
   jobsStatus: 'jobs:status',
   jobsStop: 'jobs:stop',
+  pixellabStatus: 'pixellab:status',
   gitChanges: 'git:changes',
   gitFileDiff: 'git:file-diff',
   gitDiscard: 'git:discard',

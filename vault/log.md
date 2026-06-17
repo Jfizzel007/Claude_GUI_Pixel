@@ -2,6 +2,16 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-17 — 7.30b PixelLab-Balance + sauberes Key-Handling
+- **7.30b:** `getBalance` ([pixellab.ts](../src/main/pixellab.ts)) ruft `GET /v1/balance` (Form `{"type":"usd","usd":<n>}`,
+  per curl verifiziert; Endpoint aus [pixellab-meister-Agent] + Lesson). Neuer `pixellab:status`-IPC: kein Key →
+  `{hasKey:false}`, Key+ok → `{balanceUsd}`, Key+Fehler → `{error}`. **Key verlässt den Main-Prozess nie** (Status
+  trägt nur hasKey/balance/error), kein Log. [ToolsView](../src/renderer/src/ToolsView.tsx) zeigt „Guthaben ≈ $X"
+  und graut die PixelLab-MCP-Tools **ohne Key aus** (Switch gesperrt, „Kein Key").
+- **Probe erfüllt:** kein Key → ausgegraut + klare Meldung, kein Crash; Netzfehler bei vorhandenem Key → Warn-Zeile,
+  Tools bleiben nutzbar. Key-Quelle an die Tool-Calls angeglichen (`appRepoRoot()`) — „Guthaben sichtbar" == „Tools laufbar".
+- **Gate:** verify grün (391), test:ui grün (10), adversarialer Review PASS (Key-Hygiene/Probe). **Offen:** 7.30c Export/Inpaint.
+
 ## 2026-06-17 — 7.30a Token-/Kosten-Transparenz im Chat
 - **7.30a:** Die SDK-`result`-Message trägt `usage` (`input_tokens`/`output_tokens`) + `total_cost_usd` — wurde
   bisher in [agent.ts](../src/main/agent.ts) `mapSdkMessage` ignoriert. Jetzt neues `AgentEvent {kind:'usage'}`

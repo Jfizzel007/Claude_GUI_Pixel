@@ -568,8 +568,11 @@ Ziel: die zwei offenen Lern-Schleifen schließen, die das System sonst still ver
     `total_cost_usd`, defensiv), ChatView kumuliert pro Session + zeigt einen Topbar-Badge „▦ 12,3k Tok · ≈ $0,08"
     (Tooltip: Max-Abo = Verbrauchs-Indikator), persistiert in `ChatSession.usage` (Round-Trip Save→Load getestet).
     verify grün (391), test:ui grün, adversarialer Review PASS (fand+fixte: `parseSession` strippte `usage`).
-  - [ ] **7.30b — PixelLab-Balance + sauberes Key-Handling:** Balance/Credits anzeigen; ohne Key Funktionen ausgegraut,
-    kein Crash (Probe). *(Endpoint prüfen — REST `/balance`? `get_balance`-MCP existiert.)*
+  - [x] **7.30b — PixelLab-Balance + sauberes Key-Handling (2026-06-17):** `getBalance` ([pixellab.ts](src/main/pixellab.ts),
+    GET /v1/balance → `usd`, verifiziert `{"type":"usd","usd":…}`) + `pixellab:status`-IPC (kein Key → `{hasKey:false}`,
+    Key+ok → Guthaben, Key+Fehler → `{error}`, **Key verlässt den Main nie**). [ToolsView](src/renderer/src/ToolsView.tsx)
+    zeigt „Guthaben: ≈ $X" und graut die PixelLab-Tools **ohne Key aus** (Switch gesperrt, „Kein Key"). *Probe erfüllt:*
+    kein Key → ausgegraut + klare Meldung, kein Crash. verify grün (391), test:ui grün, adversarialer Review PASS (Key-Hygiene).
   - [ ] **7.30c — Export/Inpaint im Chat:** erzeugte Sprites exportieren (Datei-Dialog); Inpaint-Endpoint prüfen/bauen
     (Opus — API-Edge-Cases; ggf. Re-Generate-Fallback, wenn kein echter Inpaint).
 - [ ] 7.31 **Logging + UI-Politur** — strukturiertes Logging (Main/Renderer, rotierend) für Diagnose + letzte

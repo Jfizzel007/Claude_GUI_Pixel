@@ -71,10 +71,10 @@ import {
   appendBrain,
   setRequestStatus
 } from './training'
-import { generatePixflux, readPixelLabKey, clampSize } from './pixellab'
+import { generatePixflux, getBalance, readPixelLabKey, clampSize } from './pixellab'
 import { createPixellabMcp, PIXELLAB_TOOL_IDS, PIXELLAB_TOOL_CATALOG } from './pixellab-tools'
 import { createGehirnMcp, writeGlobalLesson, GEHIRN_TOOL_IDS, GEHIRN_TOOL_CATALOG } from './gehirn-tools'
-import type { BgJobStatus, BrainEntry, TodoItem, TrainingProgress, TrainingRequest, TrainingSpecialist, VaultChange } from '../shared/agent'
+import type { BgJobStatus, BrainEntry, PixelLabStatus, TodoItem, TrainingProgress, TrainingRequest, TrainingSpecialist, VaultChange } from '../shared/agent'
 
 // 1.1: genau eine aktive Query. `stopped` entkoppelt die UI-Reaktion von der (trägen)
 // SDK-Abwicklung: nach Stop werden gepufferte Events verworfen und der Slot sofort freigegeben.
@@ -625,6 +625,20 @@ export function registerAgentIpc(window: BrowserWindow): void {
       endBgJob(session)
     }
     return text.trim()
+  })
+
+  // 7.30b: PixelLab-Status (Key vorhanden? Guthaben in USD?). Kein Key → {hasKey:false} (UI graut aus, kein Crash);
+  // Key da, Abruf scheitert → {hasKey:true, error} (kein Crash). Key aus dem GUI-Repo (.mcp.json) bzw. env.
+  ipcMain.handle(IPC.pixellabStatus, async (): Promise<PixelLabStatus> => {
+    // Key aus DERSELBEN Quelle wie die Tool-Calls (GUI-Repo / env) → „Guthaben sichtbar" == „Tools laufbar".
+    const repo = appRepoRoot()
+    const key = repo ? readPixelLabKey(repo) : null
+    if (!key) return { hasKey: false }
+    try {
+      return { hasKey: true, balanceUsd: await getBalance(key) }
+    } catch (e) {
+      return { hasKey: true, error: e instanceof Error ? e.message : String(e) }
+    }
   })
 
   // 7.26b: Gehirn-Index (global + cwd-Projekt) als geparste Einträge für den Idle-Erinnerungs-Hinweis der Figur.
