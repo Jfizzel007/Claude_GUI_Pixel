@@ -2,6 +2,7 @@ import { app, shell, BrowserWindow, session } from 'electron'
 import { join } from 'path'
 import { registerAgentIpc } from './ipc'
 import { registerTerminalIpc } from './terminal'
+import { initLogger, log } from './logger'
 
 // Hinweis: Keine direkten OS-Abfragen hier — die OS-Weiche lebt allein in
 // src/main/platform.ts (per Gate 0.4 erzwungen).
@@ -83,6 +84,12 @@ function createWindow(): BrowserWindow {
 void app.whenReady().then(() => {
   enforceSubscriptionAuth()
   applyContentSecurityPolicy()
+
+  // 7.31a: Diagnose-Logging früh initialisieren + unbehandelte Fehler global einfangen (sonst gehen sie verloren).
+  initLogger(app.getPath('logs'))
+  log('info', 'app:start', { version: app.getVersion() })
+  process.on('uncaughtException', (e) => log('error', 'uncaughtException', { err: e?.stack ?? String(e) }))
+  process.on('unhandledRejection', (e) => log('error', 'unhandledRejection', { err: e instanceof Error ? e.stack : String(e) }))
 
   const mainWindow = createWindow()
   registerAgentIpc(mainWindow)

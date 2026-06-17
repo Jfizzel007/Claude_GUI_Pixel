@@ -58,6 +58,7 @@ import { listSessions, loadSession, saveSession, deleteSession } from './session
 import { isGitRepo, changedFiles, fileDiff, discardFile } from './gitwork'
 import * as selfsteer from './selfsteer'
 import { BUILDER_DISABLED, READ_ONLY_DISABLED, runAgenticLoop } from './selfsteer-agentic'
+import { log } from './logger'
 import { createVaultWatcher } from './vault-watcher'
 import {
   listTrainingSpecialists,
@@ -295,7 +296,10 @@ export function registerAgentIpc(window: BrowserWindow): void {
       // Nach Stop nichts mehr an die UI weiterleiten -> der Abbruch wirkt sofort, auch wenn der
       // SDK-Subprozess noch ein paar gepufferte Tokens nachliefert.
       if (session.stopped) return
-      if (event.kind === 'error') result = { status: 'error', error: event.message }
+      if (event.kind === 'error') {
+        result = { status: 'error', error: event.message }
+        log('error', 'agent:error', { message: event.message }) // 7.31a: Chat-Fehler ins Diagnose-Log
+      }
       sendEvent(event)
     }
 
@@ -396,6 +400,17 @@ export function registerAgentIpc(window: BrowserWindow): void {
       bgJob = null
       sendJobStatus(null)
     }
+  })
+
+  // 7.31a: Renderer-Logs ins zentrale Diagnose-Log (rotierende Datei). Defensiv: nur valide Felder, nie ein Crash.
+  ipcMain.handle(IPC.logWrite, (_event, entry: unknown): void => {
+    if (typeof entry !== 'object' || entry === null) return
+    const e = entry as Record<string, unknown>
+    const level = e.level === 'warn' || e.level === 'error' ? e.level : 'info'
+    const msg = typeof e.msg === 'string' ? e.msg : ''
+    if (!msg) return
+    const meta = typeof e.meta === 'object' && e.meta !== null ? (e.meta as Record<string, unknown>) : undefined
+    log(level, `renderer:${msg}`, meta)
   })
 
   // Chat-Bild-Anhänge: Datei-Dialog (Bilder), gibt die gewählten Pfade zurück.

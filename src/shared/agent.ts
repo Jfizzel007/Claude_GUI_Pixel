@@ -586,6 +586,13 @@ export interface PixelLabApi {
   exportPng: (path: string) => Promise<PixelLabExportResult> // 7.30c: Sprite per Save-Dialog kopieren
 }
 
+/** 7.31a: Log-Schweregrad (geteilt Main/Renderer). */
+export type LogLevel = 'info' | 'warn' | 'error'
+/** 7.31a: Renderer schreibt ins zentrale Diagnose-Log (rotierende Datei im Hauptprozess). Fire-and-forget. */
+export interface LogApi {
+  write: (level: LogLevel, msg: string, meta?: Record<string, unknown>) => void
+}
+
 /** 7.29b: Hintergrund-Job-Indikator: Status abonnieren + laufenden Job stoppen (entkoppelt vom Chat). */
 export interface JobsApi {
   onStatus: (cb: (status: BgJobStatus | null) => void) => () => void
@@ -600,6 +607,7 @@ export interface ExposedApi {
   recap: RecapApi
   jobs: JobsApi
   pixellab: PixelLabApi
+  log: LogApi
   git: GitApi
   folder: FolderApi
   permission: PermissionApi
@@ -631,6 +639,7 @@ export const IPC = {
   pixellabStatus: 'pixellab:status',
   pixellabReadPng: 'pixellab:read-png',
   pixellabExport: 'pixellab:export',
+  logWrite: 'log:write',
   gitChanges: 'git:changes',
   gitFileDiff: 'git:file-diff',
   gitDiscard: 'git:discard',

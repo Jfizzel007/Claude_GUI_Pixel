@@ -582,10 +582,18 @@ Ziel: die zwei offenen Lern-Schleifen schließen, die das System sonst still ver
     eigener Schritt) und Symlink-`realpath` im Guard (nur bei bereits-kompromittierter Maschine relevant).*
 
 > **7.30 KOMPLETT:** Token-/Kosten-Transparenz (a) · PixelLab-Balance + Key-Handling (b) · Sprite-Vorschau + Export (c).
-- [ ] 7.31 **Logging + UI-Politur** — strukturiertes Logging (Main/Renderer, rotierend) für Diagnose + letzte
+- [~] 7.31 **Logging + UI-Politur** — strukturiertes Logging (Main/Renderer, rotierend) für Diagnose + letzte
   UI-Schliffe (Leerzustände, Tastatur, Ladeindikatoren). *Gate:* ein reproduzierter Fehler ist im Log
   nachvollziehbar; UI-Durchlauf ohne sichtbare Brüche (`data-verify`-Eval grün). *Probe:* Log läuft nicht voll
   (Rotation greift). *Modell:* Sonnet. **Wozu:** Reife für den Dauerbetrieb; Diagnose ohne Rätselraten.
+  - [x] **7.31a — Strukturiertes, rotierendes Logging (2026-06-17):** [logger.ts](src/main/logger.ts) (JSONL,
+    Rotation `app.log` → `.1` → `.2`, max 1 MB×3; pure `formatLine`/`shouldRotate` getestet). Globale Capture:
+    Main `uncaughtException`/`unhandledRejection`, Renderer `window.onerror`/`unhandledrejection` → `log:write`-IPC;
+    Chat-Fehler (`agent:error`) geloggt (nur `message`, keine Secrets/Prompts). *Gate live bewiesen:* reproduzierter
+    Renderer-Fehler stand in `app.log` („nachvollziehbar: true"). *Probe:* Rotation hält den Ordner beschränkt (Test).
+    verify grün (401), test:ui grün, adversarialer Review PASS.
+  - [ ] **7.31b — UI-Politur:** Leerzustände, Tastatur-Bedienbarkeit, Ladeindikatoren — UI-Durchlauf ohne sichtbare
+    Brüche (`data-verify`-Eval grün). *(Letzter Schliff von Block D.)*
 
 > **Empfohlene Kern-Kette (macht es einzigartig):** 7.19 → 7.20 → 7.23 → 7.24/7.21. Ergebnis: *„Ein Cockpit,
 > das jedes deiner Projekte versteht, sicher verbessert und dabei dauerhaft klüger wird — mit einer Figur, die

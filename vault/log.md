@@ -2,6 +2,15 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-17 — 7.31a strukturiertes, rotierendes Diagnose-Logging
+- **7.31a:** [logger.ts](../src/main/logger.ts) — JSONL (`{ts,level,msg,…meta}`), Rotation `app.log`→`.1`→`.2`
+  (1 MB × 3, bounded; pure `formatLine`/`shouldRotate` getestet, Logging best-effort/crash-fest). Globale Capture:
+  Main `uncaughtException`/`unhandledRejection` (index.ts), Renderer `window.onerror`/`unhandledrejection` → neuer
+  `log:write`-IPC (defensiv). Chat-Fehler `agent:error` geloggt — **nur `message`** (keine Secrets/Prompts/Keys).
+- **Gate live bewiesen:** Harness löste einen unbehandelten Renderer-Fehler aus → stand in `app.log`
+  (app.getPath('logs')); „reproduzierter Fehler nachvollziehbar: true". Rotation per Unit-Test (Ordner läuft nicht voll).
+- **Gate:** verify grün (**401**, +4 Logger-Tests), test:ui grün (10), adversarialer Review PASS. **Offen:** 7.31b UI-Politur.
+
 ## 2026-06-17 — 7.30c Sprite-Vorschau + Export im Chat (7.30 KOMPLETT)
 - **7.30c:** Erzeugte PixelLab-Sprites erscheinen jetzt **inline im Chat** ([ToolBlock](../src/renderer/src/ToolBlock.tsx)
   `SpritePreview`: data-URL-Vorschau, pixelscharf) mit **„💾 Exportieren"** (Save-Dialog kopiert die PNG). Pfade via
