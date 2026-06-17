@@ -477,8 +477,18 @@ Ziel: die zwei offenen Lern-Schleifen schließen, die das System sonst still ver
     Rückgabe `AgenticOutcome` statt `selfSteer`-Mutation. GUI-Handler `selfsteerStartAgentic` ruft sie auf — **verhaltens-
     gleich** (adversarialer Review PASS, eine folgenlose Snapshot-Abweichung dokumentiert). Eine Wahrheit für GUI + CLI.
     `verify` grün (348 Tests), `test:ui` grün. *Commit nach Push.*
-  - [ ] **Schritt 2 — CLI-Einstieg:** `scripts/selfsteer-run.mjs` fährt `runAgenticLoop` headless (Audit-Trail, exit-Code);
-    Default **kein** Auto-Apply über Nacht (Branch + Audit → Mensch merged morgens).
+  - [x] **Schritt 2 — CLI-Einstieg (2026-06-17):** [selfsteer-cli.ts](src/main/selfsteer-cli.ts) + [build-cli.mjs](scripts/build-cli.mjs)
+    bauen `out/cli/selfsteer-cli.cjs` (eigenes vite-SSR-Bundle, kein Electron, SDK extern). Fährt headless DENSELBEN
+    `runAgenticLoop` + `brain-fs` + Agenten + Tool-Gating wie die GUI (eine Wahrheit). Aufruf:
+    `node out/cli/selfsteer-cli.cjs --goal "…" [--cwd <projekt>] [--max-steps N] [--apply]`. Default **kein** Auto-Merge
+    (Branch + Audit-Trail `.selfsteer-runs/` → Mensch merged morgens). **Sicherheit (Review fand+fixte Lücke):** `--apply`
+    ist unbeaufsichtigt → erzwingt die GUI-AUTO-Apply-Leitplanken im Code (Secrets nie · echtes Gate · Reviewer strikt
+    PASS · keine Schutzpfade · kein force); `PROTECTED_PATHS` um die neuen Engine-Dateien erweitert. *Gate:* echter
+    Sandbox-Lauf erzeugte einen prüfbaren Audit-Trail (1 Schritt verifiziert, `main` unangetastet). verify grün (356),
+    test:ui grün, Re-Review PASS. [[lessons/headless-apply-zweite-engstelle]]
+
+> **7.25b KOMPLETT (Headless-Einstieg):** der autonome Loop läuft jetzt GUI-frei über eine geteilte Engine
+> (`runAgenticLoop` + `brain-fs`) — Basis für geplante Nachtläufe (Zeitbudget-/Scheduler-Aufsatz später, eigener Schritt).
 
 #### Block C — Charakter als echte Intelligenz (der Look IST der Moat)
 
