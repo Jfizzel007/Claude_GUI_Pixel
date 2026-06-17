@@ -39,6 +39,7 @@ export interface RunAgenticLoopOpts {
   onEvent: (e: SelfSteerEvent) => void // Fortschritt (ersetzt sendSelfSteer)
   maxSteps?: number // Default 8
   maxCorrections?: number // Default 1
+  deadline?: number // 7.25b: absoluter Zeitstempel (ms) — danach hält der Loop ZWISCHEN Schritten; undefined = kein Limit
 }
 
 export interface AgenticOutcome {
@@ -103,6 +104,12 @@ export async function runAgenticLoop(o: RunAgenticLoopOpts): Promise<AgenticOutc
     if (o.session.stopped) {
       stoppedAt = decided
       reason = 'Abgebrochen.'
+      break
+    }
+    // 7.25b: Zeitbudget VOR dem nächsten (teuren) Schritt prüfen — nie mitten in einem Schritt abbrechen.
+    if (selfsteer.budgetExhausted(o.deadline, Date.now())) {
+      stoppedAt = decided
+      reason = 'Zeitbudget erreicht.'
       break
     }
 

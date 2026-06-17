@@ -19,12 +19,13 @@ interface CliArgs {
   goal: string
   cwd: string
   maxSteps: number
+  minutes: number // 0 = kein Zeitlimit
   apply: boolean
   help: boolean
 }
 
 function parseArgs(argv: string[]): CliArgs {
-  const a: CliArgs = { goal: '', cwd: process.cwd(), maxSteps: 8, apply: false, help: false }
+  const a: CliArgs = { goal: '', cwd: process.cwd(), maxSteps: 8, minutes: 0, apply: false, help: false }
   for (let i = 0; i < argv.length; i++) {
     const t = argv[i]
     if (t === '--help' || t === '-h') a.help = true
@@ -32,6 +33,7 @@ function parseArgs(argv: string[]): CliArgs {
     else if (t === '--goal') a.goal = argv[++i] ?? ''
     else if (t === '--cwd') a.cwd = argv[++i] ?? a.cwd
     else if (t === '--max-steps') a.maxSteps = Math.max(1, parseInt(argv[++i] ?? '8', 10) || 8)
+    else if (t === '--minutes') a.minutes = Math.max(0, parseInt(argv[++i] ?? '0', 10) || 0)
   }
   return a
 }
@@ -48,6 +50,7 @@ function printUsage(): void {
   log('  --goal "<text>"   Pflicht: das Ziel des Laufs (was verbessert werden soll).')
   log('  --cwd <pfad>      Ziel-Projekt (Default: aktuelles Verzeichnis). Dessen Git-Repo wird umgebaut.')
   log('  --max-steps N     max. autonome Schritte (Default 8).')
+  log('  --minutes N       weiches Zeitlimit: nach N Minuten zwischen zwei Schritten sauber stoppen (0 = kein Limit).')
   log('  --apply           verifizierte Schritte nach dem Lauf mergen (nur bei echtem Gate + Review≠FAIL).')
   log('                    OHNE --apply (Default): Branch + Audit bleiben liegen, Mensch merged manuell.')
   log('  -h, --help        diese Hilfe.')
@@ -90,9 +93,11 @@ async function main(): Promise<void> {
   const summaryPath = path.join(auditDir, `${stamp}-${id}.json`)
   const eventsFd = fs.openSync(eventsPath, 'a')
 
+  const deadline = args.minutes > 0 ? Date.now() + args.minutes * 60_000 : undefined
+
   log('▶ Headless Self-Steering')
   log(`  Ziel:   ${args.goal}`)
-  log(`  Repo:   ${repo}  (Basis: ${baseBranch}, max ${args.maxSteps} Schritte)`)
+  log(`  Repo:   ${repo}  (Basis: ${baseBranch}, max ${args.maxSteps} Schritte${deadline ? `, ≤ ${args.minutes} min` : ''})`)
   log(`  Apply:  ${args.apply ? 'JA — mergt bei Erfolg' : 'nein — Branch bleibt zum Review (sicher)'}`)
   log(`  Audit:  ${auditDir}`)
 
@@ -151,7 +156,8 @@ async function main(): Promise<void> {
       readOnlyDisabled: READ_ONLY_DISABLED,
       session,
       onEvent,
-      maxSteps: args.maxSteps
+      maxSteps: args.maxSteps,
+      deadline
     })
   } finally {
     session.abort.abort()

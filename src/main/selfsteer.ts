@@ -203,6 +203,15 @@ export function formatDoneList(titles: string[]): string {
 }
 
 /**
+ * 7.25b: Zeitbudget eines Headless-Laufs erschöpft? Wird ZWISCHEN den Schritten geprüft (nie mitten in einem
+ * Schritt) → der Lauf bleibt im Fenster, ohne einen laufenden Schritt abzuschneiden. `deadline` = absoluter
+ * Zeitstempel (ms); undefined = kein Limit. Rein/testbar (Zeit wird injiziert).
+ */
+export function budgetExhausted(deadline: number | undefined, now: number): boolean {
+  return deadline !== undefined && now >= deadline
+}
+
+/**
  * Loop-Abschluss: aus den Zählern das `LoopResult` + die Aufräum-Entscheidung ableiten. `completed === 0`
  * → nichts Verifiziertes (`discard: true`, Status 'stopped' mit `emptyReason` als Default). Sonst 'done'
  * bzw. 'stopped' (wenn der Loop unterwegs hielt). Rein/testbar.

@@ -18,6 +18,7 @@ import {
   decideFixedStep,
   classifyAttempt,
   formatDoneList,
+  budgetExhausted,
   finalizeLoop,
   steerTransition,
   applyChange,
@@ -277,6 +278,17 @@ describe('formatDoneList (7.14)', () => {
   })
   it('nummeriert ab 1', () => {
     expect(formatDoneList(['Tu A', 'Tu B'])).toBe('1. Tu A\n2. Tu B')
+  })
+})
+
+describe('budgetExhausted (7.25b Zeitlimit)', () => {
+  it('kein Limit (undefined) → nie erschöpft', () => {
+    expect(budgetExhausted(undefined, 9_999_999)).toBe(false)
+  })
+  it('vor der Deadline → false, ab/nach der Deadline → true', () => {
+    expect(budgetExhausted(1000, 999)).toBe(false)
+    expect(budgetExhausted(1000, 1000)).toBe(true) // exakt erreicht zählt als erschöpft
+    expect(budgetExhausted(1000, 1001)).toBe(true)
   })
 })
 
