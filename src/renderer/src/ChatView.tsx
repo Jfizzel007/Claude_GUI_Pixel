@@ -9,8 +9,10 @@ import type {
   PermissionDecision,
   PermissionMode,
   PermissionRequest,
-  RunEffort
+  RunEffort,
+  SessionUsage
 } from '../../shared/agent'
+import { addUsage, EMPTY_USAGE } from '../../shared/agent'
 import { ToolBlock } from './ToolBlock'
 import { DiffView } from './DiffView'
 import { TerminalPanel } from './Terminal'
@@ -26,6 +28,13 @@ const md = new MarkdownIt({ html: false, linkify: true, breaks: true })
 // 7.10: stabile lokale Session-id (Dateiname-tauglich, vom Main per Whitelist geprüft).
 function newSessionId(): string {
   return `s-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`
+}
+
+// 7.30a: Token-Zahl kompakt (1234 → „1,2k", 1_200_000 → „1,2M"). Für den Verbrauchs-Badge.
+function formatTokens(n: number): string {
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1).replace('.', ',')}M`
+  if (n >= 1000) return `${(n / 1000).toFixed(1).replace('.', ',')}k`
+  return String(n)
 }
 
 // 7.10: kompaktes Datum für die Session-Liste (leer/ungültig → '').
@@ -107,6 +116,9 @@ export function ChatView({
   const createdAtRef = useRef<string>('')
   const titleRef = useRef<string>('')
   const itemsRef = useRef<TranscriptItem[]>([])
+  // 7.30a: Token-/Kosten-Verbrauch der aktuellen Session (kumuliert). Ref für saveCurrent (kein Stale-Closure).
+  const [usage, setUsage] = useState<SessionUsage>(EMPTY_USAGE)
+  const usageRef = useRef<SessionUsage>(EMPTY_USAGE)
   // 7.12: Diff-Panel — Änderungen im Arbeitsordner sehen + pro Datei zurücknehmen (wie VSCode Source-Control).
   const [showDiff, setShowDiff] = useState(false)
   const [gitRepo, setGitRepo] = useState(true)
@@ -215,6 +227,10 @@ export function ChatView({
       } else if (event.kind === 'session') {
         // 7.10: SDK-session_id merken → die nächste Nachricht setzt den Chat fort (Multi-Turn).
         sdkSessionRef.current = event.sessionId
+      } else if (event.kind === 'usage') {
+        // 7.30a: Turn-Verbrauch aufaddieren. Ref direkt (sofort frisch für saveCurrent) + State (Anzeige).
+        usageRef.current = addUsage(usageRef.current, event.usage)
+        setUsage(usageRef.current)
       } else if (event.kind === 'done') {
         setRunning(false)
         setItems((prev) => finalize(prev, 'done'))
@@ -275,6 +291,7 @@ export function ChatView({
       updatedAt: new Date().toISOString(),
       sdkSessionId: sdkSessionRef.current || undefined,
       cwd,
+      usage: usageRef.current,
       items
     }
     await window.api.sessions.save(session)
@@ -292,6 +309,8 @@ export function ChatView({
     sdkSessionRef.current = ''
     itemsRef.current = []
     setItems([])
+    usageRef.current = EMPTY_USAGE
+    setUsage(EMPTY_USAGE)
     setPendingPrompts([])
     setShowSessions(false)
   }
@@ -313,6 +332,9 @@ export function ChatView({
     sdkSessionRef.current = s.sdkSessionId || ''
     itemsRef.current = loaded
     setItems(loaded)
+    const u = s.usage ?? EMPTY_USAGE // 7.30a: gespeicherten Verbrauch wieder anzeigen
+    usageRef.current = u
+    setUsage(u)
     setPendingPrompts([])
     setShowSessions(false)
   }
@@ -594,6 +616,15 @@ export function ChatView({
         >
           {showTerminal ? 'Terminal ▾' : 'Terminal ▸'}
         </button>
+        {/* 7.30a: Token-/Kosten-Verbrauch dieser Session (aus den SDK-`result`-Messages). Nur wenn schon was lief. */}
+        {(usage.inputTokens > 0 || usage.outputTokens > 0) && (
+          <span
+            className="app__usage"
+            title={`Diese Session — Eingabe: ${usage.inputTokens.toLocaleString('de-DE')} · Ausgabe: ${usage.outputTokens.toLocaleString('de-DE')} Tokens · ≈ $${usage.costUsd.toFixed(2)} (Max-Abo: Verbrauchs-Indikator, keine echte Rechnung)`}
+          >
+            ▦ {formatTokens(usage.inputTokens + usage.outputTokens)} Tok · ≈ ${usage.costUsd.toFixed(2)}
+          </span>
+        )}
       </header>
 
       <div className="stage">

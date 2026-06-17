@@ -1347,6 +1347,18 @@ body {
   border-color: var(--c-red);
 }
 
+/* 7.30a: Token-/Kosten-Verbrauch der Session — dezenter Badge rechts in der Chat-Topbar. */
+.app__usage {
+  margin-left: auto;
+  padding: 2px 8px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-dim);
+  border: var(--ow) solid var(--outline);
+  border-radius: 8px;
+  white-space: nowrap;
+}
+
 .catalog__title {
   font-family: var(--font-pixel);
   font-size: 16px;

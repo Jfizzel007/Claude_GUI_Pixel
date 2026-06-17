@@ -99,6 +99,23 @@ export function mapSdkMessage(message: unknown): AgentEvent[] {
     return [{ kind: 'tool_result', toolUseId: message['tool_use_id'], content: reason, isError: true }]
   }
 
+  // 5) 7.30a: finale `result`-Message trägt den Token-/Kosten-Verbrauch des Turns (`usage` + `total_cost_usd`).
+  //    Ein Event je Turn — defensiv gelesen (Erfolg UND Fehler kosten Tokens; fehlende Felder → 0).
+  if (type === 'result') {
+    const u = isObject(message['usage']) ? message['usage'] : {}
+    const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0)
+    return [
+      {
+        kind: 'usage',
+        usage: {
+          inputTokens: num(u['input_tokens']),
+          outputTokens: num(u['output_tokens']),
+          costUsd: num(message['total_cost_usd'])
+        }
+      }
+    ]
+  }
+
   return []
 }
 

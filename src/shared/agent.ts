@@ -26,9 +26,28 @@ export type AgentEvent =
   // 7.10: SDK-`session_id` des laufenden Streams (für Multi-Turn-`resume` + Persistenz). Früh im
   // Stream emittiert (jede SDK-Nachricht trägt sie), damit der Renderer auch bei Abbruch resumen kann.
   | { kind: 'session'; sessionId: string }
+  // 7.30a: Token-/Kosten-Verbrauch eines Turns — kommt aus der finalen SDK-`result`-Message (ein Event je Turn).
+  | { kind: 'usage'; usage: SessionUsage }
   | { kind: 'done' }
   | { kind: 'error'; message: string }
   | { kind: 'aborted' }
+
+/** 7.30a: kumulierter Token-/Kosten-Verbrauch (pro Turn bzw. aufsummiert je Session). */
+export interface SessionUsage {
+  inputTokens: number
+  outputTokens: number
+  costUsd: number // vom SDK gemeldete Äquivalent-Kosten (Max-Abo: Verbrauchs-Indikator, keine echte Rechnung)
+}
+
+/** Leerwert + reine Summen-Funktion (testbar). */
+export const EMPTY_USAGE: SessionUsage = { inputTokens: 0, outputTokens: 0, costUsd: 0 }
+export function addUsage(a: SessionUsage, b: SessionUsage): SessionUsage {
+  return {
+    inputTokens: a.inputTokens + b.inputTokens,
+    outputTokens: a.outputTokens + b.outputTokens,
+    costUsd: a.costUsd + b.costUsd
+  }
+}
 
 /** Endergebnis eines agent:send-Aufrufs (Rückgabe der invoke-Promise). */
 export type SendStatus = 'done' | 'error' | 'aborted' | 'busy'
@@ -80,6 +99,7 @@ export interface ChatSessionMeta {
   updatedAt: string // ISO
   sdkSessionId?: string
   cwd?: string // Arbeitsordner zum Zeitpunkt der Session (informativ)
+  usage?: SessionUsage // 7.30a: kumulierter Token-/Kosten-Verbrauch der Session (für Wiederanzeige nach Reload)
 }
 export interface ChatSession extends ChatSessionMeta {
   items: unknown[]

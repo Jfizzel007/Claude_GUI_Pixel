@@ -44,12 +44,22 @@ describe('parseSession (defensiv)', () => {
       createdAt: 'c',
       updatedAt: 'u',
       sdkSessionId: 'sdk-1',
-      cwd: 'C:/repo'
+      cwd: 'C:/repo',
+      usage: { inputTokens: 1500, outputTokens: 320, costUsd: 0.0123 }
     })
     expect(s?.title.length).toBe(200)
     expect(s?.sdkSessionId).toBe('sdk-1')
     expect(s?.cwd).toBe('C:/repo')
     expect(s?.items.length).toBe(1)
+    expect(s?.usage).toEqual({ inputTokens: 1500, outputTokens: 320, costUsd: 0.0123 }) // 7.30a
+  })
+  it('7.30a: usage defensiv (fehlende/falsche Felder → 0; kein usage → undefined)', () => {
+    expect(parseSession({ id: 'abc', items: [], usage: { inputTokens: 'x' } })?.usage).toEqual({
+      inputTokens: 0,
+      outputTokens: 0,
+      costUsd: 0
+    })
+    expect(parseSession({ id: 'abc', items: [] })?.usage).toBeUndefined()
   })
   it('lehnt ungültige id / fehlende items ab', () => {
     expect(parseSession({ id: '../x', items: [] })).toBeNull()
@@ -74,12 +84,13 @@ describe('Session-IO (save/load/list/delete)', () => {
 
   it('save → load Roundtrip (legt Ordner an)', () => {
     dir = path.join(os.tmpdir(), 'cgp-sess-' + Math.random().toString(36).slice(2))
-    const ok = saveSession(dir, { id: 'abc', title: 'Hallo', items: [{ type: 'message', text: 'hi' }], createdAt: 'c', updatedAt: 'u', sdkSessionId: 'sdk-9' })
+    const ok = saveSession(dir, { id: 'abc', title: 'Hallo', items: [{ type: 'message', text: 'hi' }], createdAt: 'c', updatedAt: 'u', sdkSessionId: 'sdk-9', usage: { inputTokens: 1500, outputTokens: 320, costUsd: 0.0123 } })
     expect(ok).toBe(true)
     const loaded = loadSession(dir, 'abc')
     expect(loaded?.title).toBe('Hallo')
     expect(loaded?.sdkSessionId).toBe('sdk-9')
     expect((loaded?.items[0] as { text: string }).text).toBe('hi')
+    expect(loaded?.usage).toEqual({ inputTokens: 1500, outputTokens: 320, costUsd: 0.0123 }) // 7.30a: Verbrauch überlebt Disk-Roundtrip
   })
 
   it('save lehnt ungültige Daten ab (kein Schreiben)', () => {

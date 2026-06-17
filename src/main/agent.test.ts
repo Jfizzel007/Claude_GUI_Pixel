@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { buildToolOptions, mapSdkMessage } from './agent'
+import { addUsage, EMPTY_USAGE } from '../shared/agent'
 import type { PermissionMode } from '../shared/agent'
 
 // mapSdkMessage ist rein + quellen-neutral (unknown-Eingabe) -> ohne SDK/Netz testbar.
@@ -108,7 +109,7 @@ describe('mapSdkMessage: Robustheit (Probe abseits des Happy Path)', () => {
   )
 
   it('liefert für Lifecycle-/init-Messages keine Content-Events', () => {
-    expect(mapSdkMessage({ type: 'result', subtype: 'success', result: 'x' })).toEqual([])
+    // 7.30a: `result` ist KEIN Content-Event mehr, sondern ein usage-Event (eigener Test unten).
     expect(mapSdkMessage({ type: 'system', subtype: 'init' })).toEqual([])
   })
 
@@ -216,5 +217,38 @@ describe('buildToolOptions: deaktivierte Tools (Werkzeuge-Schalter 3.1)', () => 
     const o = buildToolOptions('default', everyTool)
     expect(o.tools).toEqual([])
     expect(o.allowedTools).toEqual([])
+  })
+})
+
+describe('mapSdkMessage: Token-/Kosten-Verbrauch (7.30a, result-Message)', () => {
+  it('extrahiert usage + total_cost_usd aus der result-Message', () => {
+    const msg = {
+      type: 'result',
+      subtype: 'success',
+      total_cost_usd: 0.0123,
+      usage: { input_tokens: 1500, output_tokens: 320, cache_read_input_tokens: 99 }
+    }
+    expect(mapSdkMessage(msg)).toEqual([
+      { kind: 'usage', usage: { inputTokens: 1500, outputTokens: 320, costUsd: 0.0123 } }
+    ])
+  })
+  it('fehlende/ungültige Felder → 0 (kein Crash, ehrlich)', () => {
+    expect(mapSdkMessage({ type: 'result' })).toEqual([{ kind: 'usage', usage: EMPTY_USAGE }])
+    expect(mapSdkMessage({ type: 'result', usage: { input_tokens: 'x' }, total_cost_usd: null })).toEqual([
+      { kind: 'usage', usage: EMPTY_USAGE }
+    ])
+  })
+})
+
+describe('addUsage (7.30a Summen)', () => {
+  it('summiert feldweise, EMPTY ist neutral', () => {
+    expect(addUsage(EMPTY_USAGE, { inputTokens: 10, outputTokens: 5, costUsd: 0.5 })).toEqual({
+      inputTokens: 10,
+      outputTokens: 5,
+      costUsd: 0.5
+    })
+    expect(
+      addUsage({ inputTokens: 10, outputTokens: 5, costUsd: 0.5 }, { inputTokens: 3, outputTokens: 2, costUsd: 0.25 })
+    ).toEqual({ inputTokens: 13, outputTokens: 7, costUsd: 0.75 })
   })
 })

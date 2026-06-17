@@ -31,6 +31,12 @@ export function parseSession(raw: unknown): ChatSession | null {
   }
   if (typeof o.sdkSessionId === 'string' && o.sdkSessionId) session.sdkSessionId = o.sdkSessionId
   if (typeof o.cwd === 'string' && o.cwd) session.cwd = o.cwd
+  // 7.30a: Token-/Kosten-Verbrauch defensiv durchreichen (Round-Trip Save→Load → Tokens bleiben erhalten).
+  if (typeof o.usage === 'object' && o.usage !== null) {
+    const u = o.usage as Record<string, unknown>
+    const n = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0)
+    session.usage = { inputTokens: n(u.inputTokens), outputTokens: n(u.outputTokens), costUsd: n(u.costUsd) }
+  }
   return session
 }
 

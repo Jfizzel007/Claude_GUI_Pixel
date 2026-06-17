@@ -558,11 +558,20 @@ Ziel: die zwei offenen Lern-Schleifen schließen, die das System sonst still ver
     der 4 langen Läufe; generischer `jobs:stop` (bgJob). **Regressionsfix:** SelfSteerView stoppte via `agent.stop()` (nach
     7.29a nur Chat-Slot) → auf `jobs.stop()` umgestellt (sonst Self-Steering unstoppbar). verify grün (387), test:ui grün (10),
     adversarialer Review PASS (kein Indikator-Hänge-Pfad, Single-Slot, Tokens-only).
-- [ ] 7.30 **Kosten/Token-Transparenz + PixelLab-Reife** — Token-Verbrauch je Session sichtbar + PixelLab-Credits
+- [~] 7.30 **Kosten/Token-Transparenz + PixelLab-Reife** — Token-Verbrauch je Session sichtbar + PixelLab-Credits
   (Endpoint vorhanden) + Export/Inpaint im Chat. *Gate:* eine Session zeigt verbrauchte Tokens; PixelLab-Balance
   + ein Export/Inpaint-Flow funktionieren. *Probe:* kein PixelLab-Key → Funktionen sauber ausgegraut, kein Crash.
   *Modell:* Sonnet, Opus bei API-Edge-Cases. **Wozu:** Kostenkontrolle (Geld-kostende Tools) + die Pixel-Art-
   Pipeline rund.
+  - [x] **7.30a — Token-/Kosten-Transparenz (2026-06-17):** die SDK-`result`-Message trägt `usage`+`total_cost_usd` —
+    wurde bisher verworfen. Jetzt: neues `AgentEvent {kind:'usage'}` (mapSdkMessage liest `input_tokens`/`output_tokens`/
+    `total_cost_usd`, defensiv), ChatView kumuliert pro Session + zeigt einen Topbar-Badge „▦ 12,3k Tok · ≈ $0,08"
+    (Tooltip: Max-Abo = Verbrauchs-Indikator), persistiert in `ChatSession.usage` (Round-Trip Save→Load getestet).
+    verify grün (391), test:ui grün, adversarialer Review PASS (fand+fixte: `parseSession` strippte `usage`).
+  - [ ] **7.30b — PixelLab-Balance + sauberes Key-Handling:** Balance/Credits anzeigen; ohne Key Funktionen ausgegraut,
+    kein Crash (Probe). *(Endpoint prüfen — REST `/balance`? `get_balance`-MCP existiert.)*
+  - [ ] **7.30c — Export/Inpaint im Chat:** erzeugte Sprites exportieren (Datei-Dialog); Inpaint-Endpoint prüfen/bauen
+    (Opus — API-Edge-Cases; ggf. Re-Generate-Fallback, wenn kein echter Inpaint).
 - [ ] 7.31 **Logging + UI-Politur** — strukturiertes Logging (Main/Renderer, rotierend) für Diagnose + letzte
   UI-Schliffe (Leerzustände, Tastatur, Ladeindikatoren). *Gate:* ein reproduzierter Fehler ist im Log
   nachvollziehbar; UI-Durchlauf ohne sichtbare Brüche (`data-verify`-Eval grün). *Probe:* Log läuft nicht voll

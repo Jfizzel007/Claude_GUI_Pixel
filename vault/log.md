@@ -2,6 +2,16 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-17 — 7.30a Token-/Kosten-Transparenz im Chat
+- **7.30a:** Die SDK-`result`-Message trägt `usage` (`input_tokens`/`output_tokens`) + `total_cost_usd` — wurde
+  bisher in [agent.ts](../src/main/agent.ts) `mapSdkMessage` ignoriert. Jetzt neues `AgentEvent {kind:'usage'}`
+  (defensiv geparst), ChatView kumuliert pro Session (`usage`-State/Ref) + Topbar-Badge „▦ 12,3k Tok · ≈ $0,08"
+  (Tooltip: Max-Abo = Verbrauchs-Indikator, keine echte Rechnung). Persistenz in `ChatSession.usage`.
+- **Review fand Blocker:** `parseSession` (sessions.ts) hatte eine Feld-Whitelist → strippte `usage` bei Save UND
+  Load → Persistenz-Probe gebrochen. Fix: `usage` defensiv durchreichen + Disk-Round-Trip-Test (beweist die Probe).
+- **Gate:** verify grün (**391**, +4), test:ui grün (10), adversarialer Review PASS (nach Fix). Reine Helfer getestet
+  (`mapSdkMessage` result→usage, `addUsage`, Round-Trip). **Offen:** 7.30b PixelLab-Balance, 7.30c Export/Inpaint.
+
 ## 2026-06-17 — 7.29b Sichtbarer Hintergrund-Job-Indikator + Stop-Regressionsfix (7.29 KOMPLETT)
 - **7.29b:** tab-übergreifender Indikator [JobIndicator.tsx](../src/renderer/src/JobIndicator.tsx) (Art · Ziel · Laufzeit
   live · Stop), fixiert unten links, sichtbar während man im Chat weiterarbeitet. Main pusht `jobs:status` bei Start/Ende
