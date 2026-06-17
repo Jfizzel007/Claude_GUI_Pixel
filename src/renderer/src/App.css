@@ -1195,6 +1195,46 @@ body {
   margin: 0 0 6px;
   word-break: break-all;
 }
+.ordner__path-row {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 10px;
+}
+.ordner__path-input {
+  flex: 1;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  padding: 5px 9px;
+  color: var(--text);
+  background: var(--panel);
+  border: var(--ow) solid var(--outline);
+  border-radius: var(--radius);
+  outline: none;
+}
+.ordner__path-input:focus {
+  border-color: var(--c-cyan);
+}
+.ordner__path-btn {
+  flex: 0 0 auto;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 5px 12px;
+  cursor: pointer;
+  color: var(--side-text);
+  background: var(--side-active);
+  border: var(--ow) solid var(--outline);
+  border-radius: var(--radius);
+}
+.ordner__path-btn:hover {
+  border-color: var(--c-cyan);
+}
+.ordner__pin-badge {
+  margin-right: 4px;
+  font-size: 11px;
+  vertical-align: middle;
+  opacity: 0.7;
+}
 .ordner__hint {
   font-size: 12px;
   color: var(--c-red);
@@ -1228,6 +1268,20 @@ body {
 .ordner__remove:hover {
   color: var(--c-red);
   border-color: var(--c-red);
+}
+/* 7.28: Pin-Button — neutraler Hover (nicht rot wie „Entfernen"); aktiv = hervorgehoben. */
+.ordner__pin {
+  opacity: 0.55;
+}
+.ordner__pin:hover {
+  color: var(--c-cyan);
+  border-color: var(--c-cyan);
+  opacity: 1;
+}
+.ordner__pin--on {
+  opacity: 1;
+  color: var(--c-cyan);
+  border-color: var(--c-cyan);
 }
 
 .catalog__title {

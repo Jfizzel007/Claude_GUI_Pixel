@@ -2,6 +2,16 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-17 — 7.28 cwd per Pfad-Eingabe + Projekt-Switcher (an Builder delegiert)
+- **7.28:** [OrdnerView.tsx](../src/renderer/src/OrdnerView.tsx) um **Pfad-Eingabefeld** (tippen/einfügen + Enter →
+  `folder.set`), **Zuletzt-Benutzt-Sortierung** (`lastOpened`) und **Pin** (`pinned`, `sortProjects`) erweitert; alles
+  localStorage-persistiert. Backend (`folder.set`: statSync-Validierung + busy-Guard) war bereits da. *Probe:* ungültiger
+  Pfad → „Ordner nicht gefunden", kein Crash.
+- **Orchestrierung:** als „klar spezifiziert + mechanisch" an einen **Builder-Subagenten (Sonnet)** delegiert; danach
+  selbst gegateet: toten `inputRef` entfernt (Simplicity), Pin-Hover entrötet (war wie „Entfernen").
+- **Gate:** verify grün (**387**), test:ui grün (10), adversarialer Review PASS (Probe am Backend-Vertrag verifiziert,
+  Sortierung rein, Persistenz robust). **→ 7.28 abgeschlossen; löst die 7.12-Live-Grenze (Ordnerwechsel ohne Dialog).**
+
 ## 2026-06-17 — 7.27 Session-Recap (hybrid, Sonnet 4.6); Subagenten-Crew zurückgestellt
 - **7.27a Session-Recap:** „📝 Recap"-Button/Panel in ChatView. **Hybrid:** lokale deterministische Fakten
   ([transcript.ts](../src/renderer/src/transcript.ts) `recapStats`/`formatRecapFacts`/`isTrivialSession`, immer korrekt,

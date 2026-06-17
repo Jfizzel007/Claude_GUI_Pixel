@@ -533,11 +533,12 @@ Ziel: die zwei offenen Lern-Schleifen schließen, die das System sonst still ver
 
 #### Block D — Daily-Driver-Politur (Pflicht, kein Moat — aus `Verbesserungen.md` + 7.12-Folge-Ideen)
 
-- [ ] 7.28 **cwd per Pfad-Eingabe + Projekt-Switcher** — Arbeitsordner per Tippen/Einfügen setzen (nicht nur
-  nativer Dialog) + Zuletzt-Benutzt/Pin-Liste; Wechsel lädt automatisch das Pro-Projekt-Gehirn (7.19). *Gate:*
-  Pfad eintippen → cwd gesetzt, Gehirn geladen, im Dashboard arbeitsbereit; live-testbar (löst die 7.12-Live-
-  Grenze). *Probe:* ungültiger Pfad → klare Meldung, kein Crash. *Modell:* Sonnet. **Wozu:** schnelles Wechseln
-  zwischen Projekten = Kern des Daily Drivers; macht zudem Self-Steering auf Fremd-Repos (7.23) live prüfbar.
+- [x] 7.28 **cwd per Pfad-Eingabe + Projekt-Switcher (2026-06-17)** — Arbeitsordner per Tippen/Einfügen setzen +
+  Zuletzt-Benutzt-Sortierung + Pin. [OrdnerView.tsx](src/renderer/src/OrdnerView.tsx): Pfad-Eingabefeld (+ Enter) →
+  `folder.set` (Backend validiert schon: statSync + busy-Guard); `Project` um `lastOpened`/`pinned` erweitert,
+  `sortProjects` (pinned zuerst, dann zuletzt-benutzt), localStorage-persistiert. *Probe:* ungültiger Pfad → klare
+  Meldung „Ordner nicht gefunden", kein Crash. *Modell:* Sonnet (an Builder-Subagent delegiert). verify grün (387),
+  test:ui grün (10), adversarialer Review PASS (Pin-Hover-Affordanz nachgebessert). **Löst die 7.12-Live-Grenze.**
 - [ ] 7.29 **Chat von Hintergrund-Jobs entkoppeln** — lange Läufe (Self-Steering/Training) blockieren den Chat
   nicht mehr; mehrere Vorgänge nebeneinander mit Status. Der `current`-Singleton (heute *ein* Slot) wird zu einer
   kleinen Job-Verwaltung. *Gate:* ein Self-Steering-Lauf läuft, während du im Chat weiterarbeitest — beide sauber

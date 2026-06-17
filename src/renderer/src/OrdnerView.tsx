@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react'
 interface Project {
   path: string
   name: string
+  lastOpened?: number
+  pinned?: boolean
 }
 
 const STORAGE_KEY = 'cgp-projects'
@@ -28,6 +30,16 @@ function basename(p: string): string {
   return p.split(/[\\/]/).filter(Boolean).pop() || p
 }
 
+/** Sortierung: gepinnte zuerst, dann nach lastOpened desc, Einträge ohne lastOpened ans Ende. */
+function sortProjects(list: Project[]): Project[] {
+  return [...list].sort((a, b) => {
+    if (a.pinned !== b.pinned) return a.pinned ? -1 : 1
+    const ta = a.lastOpened ?? 0
+    const tb = b.lastOpened ?? 0
+    return tb - ta
+  })
+}
+
 /**
  * Ordner-Verwaltung (3.x): merkt sich Projekt-Ordner und lädt einen davon als Arbeitsordner ins
  * Dashboard (setzt `cwd` im Hauptprozess). So greift der Agent dann auf `CLAUDE.md`/`PLAN.md`/Gehirn
@@ -37,6 +49,7 @@ export function OrdnerView({ onOpened }: { onOpened: () => void }): JSX.Element 
   const [projects, setProjects] = useState<Project[]>(loadProjects)
   const [activeCwd, setActiveCwd] = useState<string>('')
   const [hint, setHint] = useState<string>('')
+  const [pathInput, setPathInput] = useState<string>('')
 
   useEffect(() => {
     void window.api.folder.get().then(setActiveCwd)
@@ -49,14 +62,18 @@ export function OrdnerView({ onOpened }: { onOpened: () => void }): JSX.Element 
       return
     }
     if (result.status !== 'changed') return
+    const now = Date.now()
     setActiveCwd(result.cwd)
     setProjects((prev) => {
-      if (prev.some((p) => p.path === result.cwd)) return prev
-      const next = [...prev, { path: result.cwd, name: basename(result.cwd) }]
+      const exists = prev.some((p) => p.path === result.cwd)
+      const next = exists
+        ? prev.map((p) => (p.path === result.cwd ? { ...p, lastOpened: now } : p))
+        : [...prev, { path: result.cwd, name: basename(result.cwd), lastOpened: now }]
       saveProjects(next)
       return next
     })
     setHint('')
+    onOpened()
   }
 
   async function openProject(path: string): Promise<void> {
@@ -69,7 +86,45 @@ export function OrdnerView({ onOpened }: { onOpened: () => void }): JSX.Element 
       setHint(`Ordner nicht gefunden: ${path}`)
       return
     }
+    const now = Date.now()
     setActiveCwd(result.cwd)
+    setProjects((prev) => {
+      const next = prev.map((p) => (p.path === path ? { ...p, lastOpened: now } : p))
+      saveProjects(next)
+      return next
+    })
+    setHint('')
+    onOpened()
+  }
+
+  async function loadPath(): Promise<void> {
+    const trimmed = pathInput.trim()
+    if (!trimmed) {
+      setHint('Bitte einen Pfad eingeben.')
+      return
+    }
+    const result = await window.api.folder.set(trimmed)
+    if (result.status === 'busy') {
+      setHint('Ordnerwechsel während einer laufenden Antwort nicht möglich.')
+      return
+    }
+    if (result.status === 'notfound') {
+      setHint(`Ordner nicht gefunden: ${trimmed}`)
+      return
+    }
+    // status === 'changed'
+    const now = Date.now()
+    setActiveCwd(result.cwd)
+    setProjects((prev) => {
+      const exists = prev.some((p) => p.path === result.cwd)
+      const next = exists
+        ? prev.map((p) => (p.path === result.cwd ? { ...p, lastOpened: now } : p))
+        : [...prev, { path: result.cwd, name: basename(result.cwd), lastOpened: now }]
+      saveProjects(next)
+      return next
+    })
+    setPathInput('')
+    setHint('')
     onOpened()
   }
 
@@ -80,6 +135,16 @@ export function OrdnerView({ onOpened }: { onOpened: () => void }): JSX.Element 
       return next
     })
   }
+
+  function togglePin(path: string): void {
+    setProjects((prev) => {
+      const next = prev.map((p) => (p.path === path ? { ...p, pinned: !p.pinned } : p))
+      saveProjects(next)
+      return next
+    })
+  }
+
+  const sorted = sortProjects(projects)
 
   return (
     <div className="catalog">
@@ -93,16 +158,32 @@ export function OrdnerView({ onOpened }: { onOpened: () => void }): JSX.Element 
       <p className="ordner__active">
         Aktiver Ordner: <strong>{activeCwd || '…'}</strong>
       </p>
+
+      <div className="ordner__path-row">
+        <input
+          className="ordner__path-input"
+          type="text"
+          placeholder="Pfad eingeben oder einfügen …"
+          value={pathInput}
+          onChange={(e) => setPathInput(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') void loadPath()
+          }}
+        />
+        <button className="ordner__path-btn" onClick={() => void loadPath()}>
+          Laden
+        </button>
+      </div>
+
       {hint && <p className="ordner__hint">{hint}</p>}
 
-      {projects.length === 0 ? (
+      {sorted.length === 0 ? (
         <p className="catalog__empty">
-          Noch keine Projekte. Lege oben mit „+ Projekt hinzufügen“ einen an — der Agent greift dann
-          auf dessen Dateien (CLAUDE.md, PLAN.md, Gehirn …) zu.
+          {`Noch keine Projekte. Lege oben mit „+ Projekt hinzufügen“ einen an — der Agent greift dann auf dessen Dateien (CLAUDE.md, PLAN.md, Gehirn …) zu.`}
         </p>
       ) : (
         <ul className="catalog__list">
-          {projects.map((p) => {
+          {sorted.map((p) => {
             const active = p.path === activeCwd
             return (
               <li
@@ -121,12 +202,23 @@ export function OrdnerView({ onOpened }: { onOpened: () => void }): JSX.Element 
               >
                 <div className="catalog__info">
                   <span className="catalog__name">
+                    {p.pinned && <span className="ordner__pin-badge">📌</span>}
                     {p.name}
                     {active && <span className="ordner__badge">aktiv</span>}
                   </span>
                   <span className="catalog__desc">{p.path}</span>
                 </div>
                 <span className="catalog__pick">Im Dashboard öffnen →</span>
+                <button
+                  className={`ordner__remove ordner__pin${p.pinned ? ' ordner__pin--on' : ''}`}
+                  title={p.pinned ? 'Anpinnen aufheben' : 'Anpinnen'}
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    togglePin(p.path)
+                  }}
+                >
+                  📌
+                </button>
                 <button
                   className="ordner__remove"
                   title="Aus der Liste entfernen"
