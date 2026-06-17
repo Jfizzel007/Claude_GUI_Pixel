@@ -71,10 +71,6 @@ export function ToolsView(): JSX.Element {
         )}
       </section>
 
-      <section className="tools__section tools__section--soon">
-        <h3 className="tools__section-title">Skills</h3>
-        <p className="tools__empty">Skills werden im Agents/Skills-Tab verwaltet.</p>
-      </section>
     </div>
   )
 }
