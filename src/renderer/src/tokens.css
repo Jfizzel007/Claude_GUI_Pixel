@@ -14,6 +14,7 @@
   --st-run: #d9a300; /* pending / läuft */
   --st-ok: #1a8a42; /* done / erlaubt */
   --st-err: #d63a3a; /* error / abgelehnt / stop */
+  --on-accent: #fff; /* Text auf Akzent-/Aktions-Flächen (Buttons mit --st-*-Hintergrund) */
 
   /* Gedimmter Text (Zeitstempel, Carets, pending-Schritte) — bleibt per color-mix
      automatisch zum jeweiligen Theme---muted/--bg passend. */

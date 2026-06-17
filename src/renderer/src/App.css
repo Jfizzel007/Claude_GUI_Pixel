@@ -506,7 +506,7 @@ body {
 
 .warn__btn--danger {
   background: var(--st-err);
-  color: #fff;
+  color: var(--on-accent);
 }
 
 /* Permission-Prompt-Banner (über dem Composer, gehört zur laufenden Anfrage). */
@@ -538,12 +538,12 @@ body {
 
 .perm__btn--allow {
   background: var(--st-ok);
-  color: #fff;
+  color: var(--on-accent);
 }
 
 .perm__btn--deny {
   background: var(--st-err);
-  color: #fff;
+  color: var(--on-accent);
 }
 
 /* ---------- Charakter-Leiste (5.1 Player / 5.4 Sprechblasen): Mascot + Zustandsschalter ---------- */
@@ -717,7 +717,7 @@ body {
 
 .composer__btn--stop {
   background: var(--st-err);
-  color: #fff;
+  color: var(--on-accent);
 }
 
 .composer__btn--attach {
