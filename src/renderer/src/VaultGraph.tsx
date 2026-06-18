@@ -13,7 +13,7 @@ function nodeColor(area: string | undefined, dir: string, s: CSSStyleDeclaration
     const v = s.getPropertyValue(`--graph-area-${area}`).trim()
     if (v) return v
   }
-  return s.getPropertyValue(`--graph-dir-${dir || 'default'}`).trim() || '#9aa6bf'
+  return s.getPropertyValue(`--graph-dir-${dir || 'default'}`).trim() || s.getPropertyValue('--graph-area-general').trim()
 }
 
 interface Pos {
