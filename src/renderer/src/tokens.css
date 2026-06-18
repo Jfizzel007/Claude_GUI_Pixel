@@ -30,6 +30,23 @@
   --graph-node-ring: #000000;
   --graph-label-bg: rgba(255,255,255,0.85);
   --graph-label-text: #2b2d42;
+
+  /* Graph-Knoten — Area-Farben (Frontmatter area=). */
+  --graph-area-ui: #3bc9f0;
+  --graph-area-engine: #ffd23f;
+  --graph-area-art: #ff5da2;
+  --graph-area-training: #6a994e;
+  --graph-area-infra: #9b5de5;
+  --graph-area-general: #9aa6bf;
+
+  /* Graph-Knoten — Verzeichnis-Farben (Fallback nach Ordner). */
+  --graph-dir-decisions: #ffd23f;
+  --graph-dir-lessons: #ff5da2;
+  --graph-dir-entities: #3bc9f0;
+  --graph-dir-concepts: #6a994e;
+  --graph-dir-sources: #9b5de5;
+  --graph-dir-daily: #f0894b;
+  --graph-dir-default: #cfd6e6;
 }
 
 /* Dunkelmodus hellt die Status-Farben auf (gilt für jedes Theme mit .dark). */
@@ -44,6 +61,11 @@
   --graph-node-ring: #ffffff;
   --graph-label-bg: rgba(0,0,0,0.55);
   --graph-label-text: #eef1f7;
+  /* Dunkle Grün-/Grautöne auf dunklem Canvas aufhellen. */
+  --graph-area-training: #7dbf5e;
+  --graph-area-general: #b0bcd4;
+  --graph-dir-concepts: #7dbf5e;
+  --graph-dir-default: #8899b4;
 }
 
 /* ---------- Theme 1: Bunt-Chunky ---------- */
