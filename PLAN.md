@@ -633,8 +633,13 @@ Ziel: die zwei offenen Lern-Schleifen schließen, die das System sonst still ver
     verify grün (**426**), **Ehrlichkeits-Probe** (gebrochener Selektor → ✖ + Exit 1). **Adversarialer Reviewer:
     VERDICT PASS** (selbst 2 Bruch-Proben gefahren: Selektor + Escape-No-Op → je Exit 1; Datei bit-identisch
     wiederhergestellt; jede neue Invariante als ehrlich/nicht-trivial nachgewiesen). [[lessons/eval-suite-haerten-autonomie-netz]]
-  - [ ] **7.32b+ — weitere Inkremente:** Token-Badge, Job-Indikator-Leerlauf, Theme-Toggle (nur Farben), Agents/Skills,
-    Notizen; perspektivisch Invarianten, die zustandsverändernde Flows abdecken (ohne Login deterministisch).
+  - [x] **7.32b — Inkrement 2 (2026-06-18):** **15 → 21 Invarianten**. Neue `data-verify`-Haken: `catalog-agents`/
+    `catalog-skills` (CatalogView), `notizen` (NotesView), `dark-toggle` (Sidebar). Neue Checks: Agents/Skills/Notizen-
+    Tabs rendern Inhalt; **Job-Indikator im Leerlauf abwesend** (`.jobind` rendert null ohne Job); **Dark/Hell-Toggle**
+    setzt/entfernt `body.dark` + Layout bleibt (sichert das „Dark/Light = nur Paletten-Wechsel"-Versprechen). *Gate:*
+    test:ui grün (**21**), verify grün (**429**), Ehrlichkeits-Probe (gebrochener Selektor → ✖ 1/21 + Exit 1). [[lessons/eval-suite-haerten-autonomie-netz]]
+  - [ ] **7.32c+ — Rest:** Token-Badge (braucht echte Session/Login → schwer deterministisch), perspektivisch
+    zustandsverändernde Flows (Session anlegen/persistieren). Optional, wenn Bedarf.
 
 > **Empfohlene Kern-Kette (macht es einzigartig):** 7.19 → 7.20 → 7.23 → 7.24/7.21. Ergebnis: *„Ein Cockpit,
 > das jedes deiner Projekte versteht, sicher verbessert und dabei dauerhaft klüger wird — mit einer Figur, die

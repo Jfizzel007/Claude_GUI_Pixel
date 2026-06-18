@@ -102,7 +102,7 @@ export function Sidebar({
             </option>
           ))}
         </select>
-        <button type="button" className="sidebar__mode" onClick={onToggleDark} title="Hell/Dunkel umschalten">
+        <button type="button" className="sidebar__mode" data-verify="dark-toggle" onClick={onToggleDark} title="Hell/Dunkel umschalten">
           {dark ? '☀️ Hell' : '🌙 Dunkel'}
         </button>
         {/* Companion-Figur umschalten (Nonne ↔ Chibi) — neben dem Design-Wähler */}

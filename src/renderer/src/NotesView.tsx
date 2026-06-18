@@ -39,7 +39,7 @@ export function NotesView(): JSX.Element {
   }
 
   return (
-    <div className="notes">
+    <div className="notes" data-verify="notizen">
       <header className="notes__head">
         <h2 className="notes__title">✎ Notizen</h2>
         <span className="notes__status" aria-live="polite">

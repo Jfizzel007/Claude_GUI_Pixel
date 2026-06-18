@@ -62,8 +62,11 @@ try {
   const TAB_CONTENT = [
     ['gehirn', '[data-verify="gehirn"]'],
     ['werkzeuge', '[data-verify="tools"]'],
+    ['agents', '[data-verify="catalog-agents"]'],
+    ['skills', '[data-verify="catalog-skills"]'],
     ['ordner', '[data-verify="ordner"]'],
     ['todos', '[data-verify="todos"]'],
+    ['notizen', '[data-verify="notizen"]'],
     ['training', '[data-verify="training"]']
   ]
   for (const [tab, content] of TAB_CONTENT) {
@@ -104,6 +107,21 @@ try {
     { timeout: 10000 }
   ).catch(() => {})
   check('Änderungen-Panel öffnet per Toggle', (await page.getAttribute('[data-verify="chat"]', 'data-verify-changes')) === 'true')
+
+  // Invariante 16: der Hintergrund-Job-Indikator ist im Leerlauf NICHT da (rendert null ohne laufenden Job).
+  check('Job-Indikator im Leerlauf abwesend', (await page.locator('.jobind').count()) === 0)
+
+  // Invariante 17–18 (Design-Versprechen „Dark/Light = nur Paletten-Wechsel"): der Dunkel-Toggle setzt die
+  // `dark`-Klasse am <body> und das Layout (main) bleibt erhalten; zurückschalten entfernt sie wieder.
+  await page.click('[data-verify="dark-toggle"]')
+  await page.waitForFunction(() => document.body.classList.contains('dark'), null, { timeout: 10000 }).catch(() => {})
+  check(
+    'Dunkel-Toggle setzt dark + Layout bleibt',
+    (await page.evaluate(() => document.body.classList.contains('dark'))) && (await page.locator('[data-verify="main"]').count()) > 0
+  )
+  await page.click('[data-verify="dark-toggle"]')
+  await page.waitForFunction(() => !document.body.classList.contains('dark'), null, { timeout: 10000 }).catch(() => {})
+  check('Hell-Toggle entfernt dark wieder', !(await page.evaluate(() => document.body.classList.contains('dark'))))
 } finally {
   await app.close()
   try {

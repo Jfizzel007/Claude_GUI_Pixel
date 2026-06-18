@@ -84,7 +84,7 @@ export function CatalogView({ kind, onPick }: Props): JSX.Element {
   const msgs = EMPTY_MSG[kind]
 
   return (
-    <div className="catalog">
+    <div className="catalog" data-verify={`catalog-${kind}`}>
       <header className="catalog__head">
         <h2 className="catalog__title">{TITLE[kind]}</h2>
       </header>
