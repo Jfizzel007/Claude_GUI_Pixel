@@ -37,3 +37,9 @@ könnte. Darum: **mehr Eval-Abdeckung = höhere Autonomie-Decke** — Netz spann
 
 **Gate:** test:ui grün (15), verify grün (426), Ehrlichkeits-Probe Exit 1. Adversarialer Reviewer **PASS** (fuhr selbst
 2 Bruch-Proben). Siehe [[lessons/agent-native-ui-verify-playwright]], [[lessons/eval-suite-als-gate-schritt]].
+
+## Inkrement 2 (7.32b, 15 → 21)
+Agents/Skills/Notizen-Tabs rendern Inhalt (`catalog-agents`/`catalog-skills`/`notizen`), **Job-Indikator im Leerlauf
+abwesend** (`.jobind` rendert null), **Dark/Hell-Toggle** setzt/entfernt `body.dark` bei intaktem Layout (sichert das
+„nur Paletten-Wechsel"-Versprechen aus [[lessons/design-tokens-theme-system]]). Muster identisch zu Inkrement 1
+(data-verify-Haken + Bruch-Probe → Exit 1). Gate: test:ui grün (21), verify grün (429). Commit `bc737ac`.
