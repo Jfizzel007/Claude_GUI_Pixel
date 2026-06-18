@@ -1,4 +1,5 @@
 // Sidebar-Gerüst (Schritt 2.3): Navigation links + Theme-Wähler unten (User-Wunsch aus 2.1).
+import { useCompanion, toggleCompanion, COMPANIONS } from './sprite/companion'
 
 export type Tab =
   | 'dashboard'
@@ -58,6 +59,8 @@ export function Sidebar({
   dark,
   onToggleDark
 }: SidebarProps): JSX.Element {
+  const companion = useCompanion()
+  const companionLabel = COMPANIONS.find((c) => c.id === companion)?.label ?? companion
   return (
     <aside className="sidebar">
       <div className="sidebar__logo" title="Claude GUI Pixel">
@@ -101,6 +104,15 @@ export function Sidebar({
         </select>
         <button type="button" className="sidebar__mode" onClick={onToggleDark} title="Hell/Dunkel umschalten">
           {dark ? '☀️ Hell' : '🌙 Dunkel'}
+        </button>
+        {/* Companion-Figur umschalten (Nonne ↔ Chibi) — neben dem Design-Wähler */}
+        <button
+          type="button"
+          className="sidebar__mode"
+          onClick={toggleCompanion}
+          title="Companion-Figur umschalten (Nonne ↔ Chibi)"
+        >
+          🧍 {companionLabel}
         </button>
       </div>
     </aside>

@@ -6,10 +6,18 @@ import { useSpeechBubble } from './sprite/useSpeechBubble'
 import { useIdleReminder, useRecentTrouble } from './sprite/useIdleReminder'
 import { CHARACTER_STATES } from './sprite/types'
 import type { CharacterState, SpriteSheetData } from './sprite/types'
-// Companion-Figur: nun-maid (Option 3, bg-frei, 7.x). Hat nur idle → SpritePlayer fällt für andere
-// States via framesForState auf idle zurück. character-1 (7 States) bleibt als Asset erhalten.
-import sheetUrl from './assets/nun-maid.png'
-import testData from './assets/nun-maid.json'
+import { useCompanion } from './sprite/companion'
+// Beide Companion-Figuren als Assets; die Auswahl (umschaltbar in der Sidebar neben „Design") entscheidet,
+// welche gerendert wird. nun-maid läuft scale 1 (große Figur), character-1 scale 2 (kleiner Chibi).
+import nunSheet from './assets/nun-maid.png'
+import nunData from './assets/nun-maid.json'
+import c1Sheet from './assets/character-1.png'
+import c1Data from './assets/character-1.json'
+
+const COMPANION_ASSETS = {
+  'nun-maid': { sheetUrl: nunSheet, data: nunData as SpriteSheetData, scale: 1 },
+  'character-1': { sheetUrl: c1Sheet, data: c1Data as SpriteSheetData, scale: 2 }
+} as const
 
 /**
  * Charakter-Leiste (5.1 Player / 5.2 Live-Events).
@@ -21,6 +29,8 @@ import testData from './assets/nun-maid.json'
 export function SpriteDebug(): JSX.Element {
   const { state: liveState, tick } = useCharacterState()
   const mood = useMood() // 7.26a: Live-Stimmung (Erfolgs-/Fehler-Strähne)
+  const companion = useCompanion() // umschaltbare Figur (Sidebar)
+  const asset = COMPANION_ASSETS[companion]
   const [override, setOverride] = useState<CharacterState | null>(null)
 
   // Jedes echte Agent-Event verwirft den manuellen Override -> live steuert.
@@ -46,7 +56,7 @@ export function SpriteDebug(): JSX.Element {
             {activeBubble.text}
           </div>
         )}
-        <SpritePlayer sheetUrl={sheetUrl} data={testData as SpriteSheetData} state={shown} mood={mood} scale={1} />
+        <SpritePlayer sheetUrl={asset.sheetUrl} data={asset.data} state={shown} mood={mood} scale={asset.scale} />
       </div>
       <div className="sprite-debug__controls">
         {CHARACTER_STATES.map((s) => (
