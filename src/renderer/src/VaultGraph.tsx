@@ -7,27 +7,13 @@ interface Props {
   onOpen: (id: string) => void
 }
 
-// Farbe nach area (Frontmatter), Fallback nach Ordner/Typ.
-const AREA_COLOR: Record<string, string> = {
-  ui: '#3bc9f0',
-  engine: '#ffd23f',
-  art: '#ff5da2',
-  training: '#6a994e',
-  infra: '#9b5de5',
-  general: '#9aa6bf'
-}
-const DIR_COLOR: Record<string, string> = {
-  decisions: '#ffd23f',
-  lessons: '#ff5da2',
-  entities: '#3bc9f0',
-  concepts: '#6a994e',
-  sources: '#9b5de5',
-  daily: '#f0894b',
-  '': '#cfd6e6'
-}
-function nodeColor(area: string | undefined, dir: string): string {
-  if (area && AREA_COLOR[area]) return AREA_COLOR[area]
-  return DIR_COLOR[dir] ?? '#9aa6bf'
+// Farbe nach area (Frontmatter), Fallback nach Ordner/Typ — liest Design-Tokens zur Laufzeit.
+function nodeColor(area: string | undefined, dir: string, s: CSSStyleDeclaration): string {
+  if (area) {
+    const v = s.getPropertyValue(`--graph-area-${area}`).trim()
+    if (v) return v
+  }
+  return s.getPropertyValue(`--graph-dir-${dir || 'default'}`).trim() || s.getPropertyValue('--graph-area-general').trim()
 }
 
 interface Pos {
@@ -182,6 +168,14 @@ export function VaultGraph({ data, current, onOpen }: Props): JSX.Element {
     const X = (p: Pos): number => p.x * s + ox
     const Y = (p: Pos): number => p.y * s + oy
 
+    const rStyle = getComputedStyle(document.body)
+    const gEdgeActive = rStyle.getPropertyValue('--graph-edge-active').trim()
+    const gEdgeDim = rStyle.getPropertyValue('--graph-edge-dim').trim()
+    const gEdgeBase = rStyle.getPropertyValue('--graph-edge-base').trim()
+    const gNodeRing = rStyle.getPropertyValue('--graph-node-ring').trim()
+    const gLabelBg = rStyle.getPropertyValue('--graph-label-bg').trim()
+    const gLabelText = rStyle.getPropertyValue('--graph-label-text').trim()
+
     const hl = hovered
     const hlSet = hl ? neighbors.get(hl) ?? new Set<string>() : null
 
@@ -191,7 +185,7 @@ export function VaultGraph({ data, current, onOpen }: Props): JSX.Element {
       const b = layout[e.target]
       if (!a || !b) continue
       const active = hl && (e.source === hl || e.target === hl)
-      ctx.strokeStyle = active ? 'rgba(255,255,255,0.55)' : hl ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.16)'
+      ctx.strokeStyle = active ? gEdgeActive : hl ? gEdgeDim : gEdgeBase
       ctx.lineWidth = active ? 1.6 : 1
       ctx.beginPath()
       ctx.moveTo(X(a), Y(a))
@@ -210,11 +204,11 @@ export function VaultGraph({ data, current, onOpen }: Props): JSX.Element {
       ctx.globalAlpha = dim ? 0.25 : 1
       ctx.beginPath()
       ctx.arc(X(p), Y(p), radius(nd.degree), 0, Math.PI * 2)
-      ctx.fillStyle = nodeColor(nd.area, nd.dir)
+      ctx.fillStyle = nodeColor(nd.area, nd.dir, rStyle)
       ctx.fill()
       if (isCur || isHl) {
         ctx.lineWidth = 2.5
-        ctx.strokeStyle = '#ffffff'
+        ctx.strokeStyle = gNodeRing
         ctx.stroke()
       }
       ctx.globalAlpha = 1
@@ -235,10 +229,10 @@ export function VaultGraph({ data, current, onOpen }: Props): JSX.Element {
       const label = nd.name.length > 22 ? nd.name.slice(0, 21) + '…' : nd.name
       const tx = X(p)
       const ty = Y(p) + radius(nd.degree) + 3
-      ctx.fillStyle = 'rgba(0,0,0,0.55)'
+      ctx.fillStyle = gLabelBg
       const w = ctx.measureText(label).width
       ctx.fillRect(tx - w / 2 - 3, ty - 1, w + 6, 14)
-      ctx.fillStyle = '#eef1f7'
+      ctx.fillStyle = gLabelText
       ctx.fillText(label, tx, ty)
     }
   }, [data, layout, transform, hovered, current, size, neighbors])
