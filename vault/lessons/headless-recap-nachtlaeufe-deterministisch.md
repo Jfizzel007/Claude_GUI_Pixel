@@ -41,3 +41,16 @@ kaputtem `perStep`-Eintrag (`[null,'x',42,{…}]` → Länge 1, kein Throw).
 
 **Gate:** verify grün (422, +21), test:ui grün (10); SelfSteerView rendert live gegen die 8 echten Audits des
 heutigen Dauerlaufs. Commit `96198cb`.
+
+## 7.27c/2 — optionale Sonnet-Erzählung (Nachtrag)
+„📝 Erzählen"-Button je Nachtlauf → narrative Klartext-Zusammenfassung (On-Demand, Muster wie 7.27a `recap:generate`).
+Zwei wiederverwendbare Muster:
+- **Erzählung kostet trivial NULL Tokens** nur, wenn ALLE Guards VOR `runQuery` liegen: leerer/kein Input ·
+  bg-Slot belegt · Lauf nicht gefunden · `buildRunRecapFacts()===''` (trivial = `completed===0 && perStep.length===0`).
+  Reine Fakten-Erdung (`buildRunRecapFacts`) zuerst, LLM nur wenn es etwas zu erzählen gibt.
+- **id rein, Inhalt im Main neu lesen:** der Renderer übergibt nur die `eventsFile`-id; der Prompt wird aus der im
+  Main NEU gelesenen, normalisierten Summary gebaut (`readSelfsteerRuns(...).find(eventsFile)`). Die id fließt NUR in
+  einen String-Vergleich, NIE in eine FS-Operation → kein vom Renderer gelieferter Prompt, kein Pfad-Traversal,
+  eine Wahrheit. bgJob-Slot atomar belegt (synchroner Guard, kein `await` vor `bgJob = session`), `finally`→`endBgJob`.
+Gate: verify grün (426), test:ui grün (10). Reviewer PASS. Commit `bb462b5`. *Live-Grenze:* Erzähl-Qualität erst im
+echten Abendlauf prüfbar (braucht Login/SDK).
