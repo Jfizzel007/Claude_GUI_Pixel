@@ -15,6 +15,7 @@
     "build": "electron-vite build",
     "build:cli": "node scripts/build-cli.mjs",
     "selfsteer": "npm run build:cli && node out/cli/selfsteer-cli.cjs",
+    "selfsteer:batch": "npm run build:cli && node scripts/selfsteer-batch.mjs",
     "preview": "node scripts/launch.mjs preview",
     "typecheck:node": "tsc --noEmit -p tsconfig.node.json --composite false",
     "typecheck:web": "tsc --noEmit -p tsconfig.web.json --composite false",

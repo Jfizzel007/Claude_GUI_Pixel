@@ -1,0 +1,13 @@
+# Backlog-Treiber-Ziele (eine Zeile = ein fokussierter, einzeln verifizierbarer Self-Steering-Lauf).
+# Zeilen mit # sind Kommentare. Reihenfolge = Abarbeitungsreihenfolge. Editierbar.
+# Jedes Ziel sollte chirurgisch + gate-freundlich sein (verify + UI bleiben grün); kein Auto-Merge.
+# Bewusst UI/Renderer-lastig + sicher (keine Schutzpfade/Engine-Leitplanken/Secrets).
+
+Ersetze verbliebene hartkodierte Farben (Hex wie #fff/#000, rgb()/rgba()) in src/renderer/src AUSSERHALB von App.css und tokens.css durch Design-Tokens; definiere fehlende Tokens in tokens.css (Dark/Light-konsistent). Halte 'npm run verify' und die UI gruen; nutze ausschliesslich Design-Tokens; fasse keine Schutzpfade/Secrets an.
+Ergaenze fehlende aria-label/title an Icon-only-Buttons (nur ein Symbol als Inhalt) in den Renderer-Views (src/renderer/src/*.tsx), damit sie eine Beschriftung fuer Screenreader/Tooltip haben. Chirurgisch, halte 'npm run verify' und die UI gruen.
+Pruefe in src/renderer/src auf interaktive Elemente (<div onClick> o. ae.), die noch NICHT tastaturbedienbar sind (kein role/tabIndex/onKeyDown), und mache sie bedienbar (Enter/Space), ohne Doppel-Trigger bei verschachtelten Buttons. Halte 'npm run verify' und die UI gruen.
+Stelle sicher, dass ALLE CSS-Animationen/Transitions in src/renderer/src/App.css von der bestehenden 'prefers-reduced-motion: reduce'-Regel erfasst werden; ergaenze fehlende Faelle. Halte 'npm run verify' und die UI gruen.
+Verbessere die Leerzustaende in den Renderer-Views, die noch rohen Text statt einer freundlichen, gestylten 'noch nichts da'-Meldung zeigen (gleiches Muster wie .catalog__empty/.todos__empty, nur Design-Tokens). Halte 'npm run verify' und die UI gruen.
+Ergaenze knappe JSDoc-Kommentare (Zweck in einem Satz) fuer exportierte Funktionen in src/main, die noch keinen Kommentar haben — rein additiv, keine Logikaenderung. Halte 'npm run verify' gruen.
+Vereinheitliche die deutschen UI-Texte in den Renderer-Views auf konsistente Schreibweise (z. B. Bindestriche, Anfuehrungszeichen), wo es uneinheitlich ist — rein kosmetisch, keine Funktionsaenderung. Halte 'npm run verify' und die UI gruen.
+Ersetze verbliebene Inline-`style={{...}}`-Farb-/Abstandswerte in src/renderer/src/*.tsx durch CSS-Klassen mit Design-Tokens, wo sinnvoll. Chirurgisch, halte 'npm run verify' und die UI gruen.
