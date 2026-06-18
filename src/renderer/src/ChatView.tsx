@@ -737,6 +737,7 @@ export function ChatView({
                       <button
                         className="diffpanel__discard"
                         title="Diese Datei zurücknehmen (auf letzten Commit)"
+                        aria-label="Diese Datei zurücknehmen (auf letzten Commit)"
                         onClick={(e) => {
                           e.stopPropagation()
                           setConfirmDiscard(f.path)
@@ -968,6 +969,7 @@ export function ChatView({
           onClick={handlePickImages}
           disabled={running}
           title="Bild anhängen (der Agent sieht es; pixellab-meister kann daraus Richtungen/Animation machen)"
+          aria-label="Bild anhängen (der Agent sieht es; pixellab-meister kann daraus Richtungen/Animation machen)"
         >
           📎
         </button>
