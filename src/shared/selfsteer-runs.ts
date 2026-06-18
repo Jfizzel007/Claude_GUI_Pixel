@@ -121,6 +121,34 @@ export function formatRunFacts(s: RunSummary): string {
 }
 
 /**
+ * 7.27c/2: kompakter, FAKTISCHER Text-Block EINES Laufs als Erdung für die optionale Sonnet-Erzählung
+ * (nur Fakten aus der Summary, nichts erfunden). Trivial (nichts verifiziert UND keine Schritte) → ''
+ * → die UI/IPC ruft dann KEIN LLM auf (Probe „nichts passiert"). `diffStat` wird gekappt. Rein/testbar.
+ */
+export function buildRunRecapFacts(s: RunSummary): string {
+  if (s.completed === 0 && s.perStep.length === 0) return ''
+  const lines: string[] = [
+    `Ziel: ${s.goal}`,
+    `Repo: ${s.repo} (Basis-Branch ${s.baseBranch})`,
+    `Ausgang: ${runOutcomeMeta(s.outcome).label}`,
+    `Verifizierte Schritte: ${s.completed}`
+  ]
+  if (s.verdict && s.verdict !== 'unknown') lines.push(`Reviewer-Urteil: ${s.verdict.toUpperCase()}`)
+  if (s.reason) lines.push(`Ende-Grund: ${s.reason}`)
+  if (s.applyBlocked) lines.push(`Auto-Merge blockiert: ${s.applyBlocked}`)
+  if (s.applyErr) lines.push(`Apply-Fehler: ${s.applyErr}`)
+  if (s.perStep.length > 0) {
+    lines.push('Schritte:')
+    for (const p of s.perStep) {
+      const v = p.verdict && p.verdict !== 'unknown' ? ` (${p.verdict.toUpperCase()})` : ''
+      lines.push(`- [${p.outcome}${v}] ${p.title}`)
+    }
+  }
+  if (s.diffStat.trim()) lines.push(`Diff (Anfang):\n${s.diffStat.slice(0, 4000)}`)
+  return lines.join('\n')
+}
+
+/**
  * Batch-Überblick über mehrere Läufe (z. B. „was lief letzte Nacht"). Leer → '' (UI zeigt Leerzustand).
  * Beispiel: „8 Läufe · 5 mit Ergebnis (0 gemergt) · 3 ohne · 9 Schritte verifiziert". Rein/testbar.
  */

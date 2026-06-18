@@ -77,7 +77,8 @@ const api: ExposedApi = {
     lessons: (): Promise<BrainEntry[]> => ipcRenderer.invoke(IPC.brainLessons)
   },
   recap: {
-    generate: (transcript: string): Promise<string> => ipcRenderer.invoke(IPC.recapGenerate, transcript)
+    generate: (transcript: string): Promise<string> => ipcRenderer.invoke(IPC.recapGenerate, transcript),
+    selfsteer: (eventsFile: string): Promise<string> => ipcRenderer.invoke(IPC.recapSelfsteer, eventsFile)
   },
   pixellab: {
     status: (): Promise<PixelLabStatus> => ipcRenderer.invoke(IPC.pixellabStatus),

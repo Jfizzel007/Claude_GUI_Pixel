@@ -537,9 +537,15 @@ Ziel: die zwei offenen Lern-Schleifen schließen, die das System sonst still ver
       SelfSteerView rendert live gegen die 8 echten Audits. **Adversarialer Reviewer: FAIL→Fix→abgesichert** (perStep
       ließ Nicht-Objekt-Einträge durch → `formatRunFacts` (pro Lauf unbedingt) hätte die Sektion bei EINER kaputten Datei
       gecrasht; gefixt: Element-Filter + Regressionstest). [[lessons/headless-recap-nachtlaeufe-deterministisch]]
-    - [ ] **7.27c/2 — Optionale Sonnet-Erzählung pro Lauf** (Muster wie 7.27a): „📝 Erzählen"-Button je Nachtlauf →
-      narrative Klartext-Zusammenfassung (Fakten geerdet, On-Demand, kein Auto-Aufruf). *Probe:* leerer/trivialer Lauf
-      → keine Erzählung, kein LLM-Call.
+    - [x] **7.27c/2 — Optionale Sonnet-Erzählung pro Lauf (2026-06-18):** reine `buildRunRecapFacts(summary)`
+      ([selfsteer-runs.ts](src/shared/selfsteer-runs.ts), Fakten-Block als LLM-Erdung; trivial → '') + IPC
+      `recap:selfsteer` ([ipc.ts](src/main/ipc.ts), Eingabe = eventsFile-id → Summary im Main NEU gelesen,
+      bgJob-gated, Sonnet, nur aus Fakten) + „📝 Erzählen"-Button je Nachtlauf in [SelfSteerView.tsx](src/renderer/src/SelfSteerView.tsx)
+      (On-Demand, Busy-Lock, Retry bei ''). **Probe (im Code):** alle 4 Früh-Returns (kein/leerer eventsFile · bg-Slot
+      belegt · Lauf nicht gefunden · trivial) liegen VOR `runQuery` → triviale Erzählung kostet null Tokens. *Gate:*
+      verify grün (**426**), test:ui grün (10). **Adversarialer Reviewer: VERDICT PASS** (kein-LLM-bei-trivial auf der
+      ganzen Kette bestätigt, Slot atomar, eventsFile fließt nur in String-Match [kein FS/Traversal], kein UI-Doppel-
+      Trigger). *Live-Grenze:* Erzähl-Qualität im echten Lauf (Login) erst beim Abendlauf prüfbar. [[lessons/headless-recap-nachtlaeufe-deterministisch]]
 
 #### Block D — Daily-Driver-Politur (Pflicht, kein Moat — aus `Verbesserungen.md` + 7.12-Folge-Ideen)
 

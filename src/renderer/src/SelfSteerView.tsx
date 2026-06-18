@@ -85,6 +85,8 @@ export function SelfSteerView(): JSX.Element {
   const [expanded, setExpanded] = useState<number | null>(null) // 7.17: aufgeklappter Verlauf-Eintrag
   const [runs, setRuns] = useState<RunSummary[]>([]) // 7.27c: Headless-Audits (Nachtläufe)
   const [runOpen, setRunOpen] = useState<number | null>(null) // 7.27c: aufgeklappter Nachtlauf
+  const [narratives, setNarratives] = useState<Record<string, string>>({}) // 7.27c/2: Erzählung je eventsFile
+  const [narrating, setNarrating] = useState<string | null>(null) // 7.27c/2: welcher Lauf wird gerade erzählt
   const [target, setTarget] = useState<SelfSteerTarget | null>(null) // 7.23: Ziel-Repo (Projekt vs. GUI)
   const [advising, setAdvising] = useState(false) // 7.25: Vorschlags-Modus läuft (read-only Berater)
   // G5.4: Mehrschritt-Loop (Ziel → Plan → Schritte).
@@ -117,6 +119,18 @@ export function SelfSteerView(): JSX.Element {
   // 7.27c: Headless-Audits (Nachtläufe) laden — getrennt vom In-App-Verlauf.
   async function loadRuns(): Promise<void> {
     setRuns(await window.api.selfsteer.runs())
+  }
+
+  // 7.27c/2: einen Nachtlauf per Sonnet erzählen lassen (On-Demand, kostenlos sonst). '' = trivial/Slot belegt.
+  async function narrateRun(eventsFile: string): Promise<void> {
+    if (narrating) return
+    setNarrating(eventsFile)
+    try {
+      const text = await window.api.recap.selfsteer(eventsFile)
+      setNarratives((m) => ({ ...m, [eventsFile]: text }))
+    } finally {
+      setNarrating(null)
+    }
   }
 
   function toggleAutoApply(): void {
@@ -950,6 +964,34 @@ export function SelfSteerView(): JSX.Element {
                       <div className="selfsteer__runs-facts">{formatRunFacts(r)}</div>
                       {open && hasDetail && (
                         <div className="selfsteer__hist-detail">
+                          {/* 7.27c/2: optionale Sonnet-Erzählung (On-Demand) */}
+                          {narratives[r.eventsFile] !== undefined ? (
+                            narratives[r.eventsFile] ? (
+                              <p className="selfsteer__runs-story">{narratives[r.eventsFile]}</p>
+                            ) : (
+                              <div className="selfsteer__runs-narrate">
+                                <span className="selfsteer__runs-facts">
+                                  Keine Erzählung verfügbar (evtl. läuft gerade ein anderer Job).
+                                </span>
+                                <button
+                                  className="selfsteer__btn"
+                                  disabled={narrating !== null}
+                                  onClick={() => void narrateRun(r.eventsFile)}
+                                >
+                                  Erneut
+                                </button>
+                              </div>
+                            )
+                          ) : (
+                            <button
+                              className="selfsteer__btn"
+                              disabled={narrating !== null}
+                              onClick={() => void narrateRun(r.eventsFile)}
+                              title="Diesen Lauf in Klartext erzählen (Sonnet, On-Demand)"
+                            >
+                              {narrating === r.eventsFile ? '… erzählt' : '📝 Erzählen'}
+                            </button>
+                          )}
                           {r.perStep.length > 0 && (
                             <ol className="selfsteer__hist-steps">
                               {r.perStep.map((s, j) => (

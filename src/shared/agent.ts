@@ -563,6 +563,7 @@ export interface BrainApi {
 /** 7.27a: Session-Recap — erzählende Zusammenfassung des Verlaufs (LLM, Sonnet). Leer → '' (kein Aufruf). */
 export interface RecapApi {
   generate: (transcript: string) => Promise<string> // '' bei zu wenig Substanz / belegtem Slot
+  selfsteer: (eventsFile: string) => Promise<string> // 7.27c/2: Nachtlauf erzählen (per Audit-id); '' trivial/belegt
 }
 
 /** 7.29b: Status eines laufenden Hintergrund-Jobs (für den tab-übergreifenden Indikator). null = keiner läuft. */
@@ -638,6 +639,7 @@ export const IPC = {
   lessonsSave: 'lessons:save',
   brainLessons: 'brain:lessons',
   recapGenerate: 'recap:generate',
+  recapSelfsteer: 'recap:selfsteer',
   jobsStatus: 'jobs:status',
   jobsStop: 'jobs:stop',
   pixellabStatus: 'pixellab:status',

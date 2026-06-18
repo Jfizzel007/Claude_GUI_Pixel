@@ -16,6 +16,7 @@ import {
 import type { WritebackStub } from './brain'
 import * as brainfs from './brain-fs'
 import { readSelfsteerRuns } from './selfsteer-runs-fs'
+import { buildRunRecapFacts } from '../shared/selfsteer-runs'
 import type { RunSummary } from '../shared/selfsteer-runs'
 import type {
   AdviseResult,
@@ -637,6 +638,44 @@ export function registerAgentIpc(window: BrowserWindow): void {
         canUseTool: allowAll,
         disabledTools: READ_ONLY_DISABLED,
         model: 'claude-sonnet-4-6' // 7.27a: Recap-Qualität > Haiku, On-Demand → vernachlässigbarer Verbrauch
+      })
+    } finally {
+      session.abort.abort()
+      endBgJob(session)
+    }
+    return text.trim()
+  })
+
+  // 7.27c/2: einen Nachtlauf (Headless-Audit) erzählen. Eingabe = eventsFile-id; die Summary wird im Main NEU
+  // gelesen (eine Wahrheit, kein vom Renderer gelieferter Prompt). Fakten via reiner buildRunRecapFacts → trivial
+  // ('' ) ODER belegter bg-Slot → KEIN LLM-Aufruf. Sonst Sonnet, nur aus den Fakten (nichts erfinden).
+  ipcMain.handle(IPC.recapSelfsteer, async (_event, eventsFile: unknown): Promise<string> => {
+    if (typeof eventsFile !== 'string' || eventsFile.trim() === '') return ''
+    if (bgJob) return '' // ein Hintergrund-Lauf blockiert den bg-Slot — kein Parallel-Call
+    const run = readSelfsteerRuns(appRepoRoot()).find((r) => r.eventsFile === eventsFile)
+    if (!run) return ''
+    const facts = buildRunRecapFacts(run)
+    if (!facts) return '' // trivial („nichts passiert") → kein LLM
+    const prompt =
+      'Fasse diesen autonomen Self-Steering-Lauf (Code-Selbstverbesserung im Hintergrund) in 2–4 Sätzen auf ' +
+      'DEUTSCH zusammen: WAS war das Ziel, WAS wurde umgesetzt/verifiziert, was wurde verworfen/blockiert und warum. ' +
+      'SACHLICH und NUR aus den Fakten — nichts erfinden, keine Wertung. Wenn nichts verifiziert wurde, sag das klar.' +
+      '\n\nFAKTEN:\n' + facts.slice(0, 12000)
+    const session: Session = { abort: new AbortController(), stopped: false }
+    const allowAll: CanUseTool = (_t, input) => Promise.resolve({ behavior: 'allow', updatedInput: input })
+    bgJob = session
+    let text = ''
+    try {
+      await runQuery(prompt, {
+        onEvent: (event) => {
+          if (!session.stopped && event.kind === 'text') text += event.text
+        },
+        abortController: session.abort,
+        cwd: currentCwd,
+        permissionMode: 'bypassPermissions',
+        canUseTool: allowAll,
+        disabledTools: READ_ONLY_DISABLED,
+        model: 'claude-sonnet-4-6' // wie 7.27a: On-Demand-Erzählung → vernachlässigbarer Verbrauch
       })
     } finally {
       session.abort.abort()

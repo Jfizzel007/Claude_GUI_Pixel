@@ -5,6 +5,7 @@ import {
   summarizeRuns,
   failedStepCount,
   runOutcomeMeta,
+  buildRunRecapFacts,
   type RunSummary
 } from './selfsteer-runs'
 
@@ -156,6 +157,38 @@ describe('summarizeRuns (Batch)', () => {
     expect(summarizeRuns([make({ outcome: 'applied', completed: 1 })])).toBe(
       '1 Lauf · 1 mit Ergebnis (1 gemergt) · 0 ohne · 1 Schritt verifiziert'
     )
+  })
+})
+
+describe('buildRunRecapFacts (7.27c/2 — LLM-Erdung)', () => {
+  it('trivial (nichts verifiziert, keine Schritte) → leer (kein LLM-Call)', () => {
+    expect(buildRunRecapFacts(make({ outcome: 'discarded', completed: 0, perStep: [] }))).toBe('')
+  })
+
+  it('enthält Ziel, Ausgang, Schritte + Reviewer-Urteil', () => {
+    const s = make({
+      outcome: 'awaiting-review',
+      completed: 1,
+      verdict: 'pass',
+      perStep: [{ title: 'Token statt Hex', outcome: 'passed', verdict: 'pass', attempts: 1 }],
+      diffStat: 'diff --git a/x b/x'
+    })
+    const txt = buildRunRecapFacts(s)
+    expect(txt).toContain('Ziel: Test-Ziel')
+    expect(txt).toContain('Verifizierte Schritte: 1')
+    expect(txt).toContain('Reviewer-Urteil: PASS')
+    expect(txt).toContain('Token statt Hex')
+    expect(txt).toContain('Diff (Anfang):')
+  })
+
+  it('discarded MIT gescheiterten Schritten ist nicht trivial', () => {
+    const s = make({ outcome: 'gatefail', completed: 0, perStep: [{ title: 'x', outcome: 'failed', attempts: 1 }] })
+    expect(buildRunRecapFacts(s)).not.toBe('')
+  })
+
+  it('nennt blockierten Auto-Merge', () => {
+    const s = make({ outcome: 'awaiting-review', completed: 1, applyBlocked: 'Diff berührt Secrets' })
+    expect(buildRunRecapFacts(s)).toContain('Auto-Merge blockiert: Diff berührt Secrets')
   })
 })
 
