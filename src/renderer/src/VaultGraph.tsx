@@ -182,6 +182,14 @@ export function VaultGraph({ data, current, onOpen }: Props): JSX.Element {
     const X = (p: Pos): number => p.x * s + ox
     const Y = (p: Pos): number => p.y * s + oy
 
+    const rStyle = getComputedStyle(document.documentElement)
+    const gEdgeActive = rStyle.getPropertyValue('--graph-edge-active').trim()
+    const gEdgeDim = rStyle.getPropertyValue('--graph-edge-dim').trim()
+    const gEdgeBase = rStyle.getPropertyValue('--graph-edge-base').trim()
+    const gNodeRing = rStyle.getPropertyValue('--graph-node-ring').trim()
+    const gLabelBg = rStyle.getPropertyValue('--graph-label-bg').trim()
+    const gLabelText = rStyle.getPropertyValue('--graph-label-text').trim()
+
     const hl = hovered
     const hlSet = hl ? neighbors.get(hl) ?? new Set<string>() : null
 
@@ -191,7 +199,7 @@ export function VaultGraph({ data, current, onOpen }: Props): JSX.Element {
       const b = layout[e.target]
       if (!a || !b) continue
       const active = hl && (e.source === hl || e.target === hl)
-      ctx.strokeStyle = active ? 'rgba(255,255,255,0.55)' : hl ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.16)'
+      ctx.strokeStyle = active ? gEdgeActive : hl ? gEdgeDim : gEdgeBase
       ctx.lineWidth = active ? 1.6 : 1
       ctx.beginPath()
       ctx.moveTo(X(a), Y(a))
@@ -214,7 +222,7 @@ export function VaultGraph({ data, current, onOpen }: Props): JSX.Element {
       ctx.fill()
       if (isCur || isHl) {
         ctx.lineWidth = 2.5
-        ctx.strokeStyle = '#ffffff'
+        ctx.strokeStyle = gNodeRing
         ctx.stroke()
       }
       ctx.globalAlpha = 1
@@ -235,10 +243,10 @@ export function VaultGraph({ data, current, onOpen }: Props): JSX.Element {
       const label = nd.name.length > 22 ? nd.name.slice(0, 21) + '…' : nd.name
       const tx = X(p)
       const ty = Y(p) + radius(nd.degree) + 3
-      ctx.fillStyle = 'rgba(0,0,0,0.55)'
+      ctx.fillStyle = gLabelBg
       const w = ctx.measureText(label).width
       ctx.fillRect(tx - w / 2 - 3, ty - 1, w + 6, 14)
-      ctx.fillStyle = '#eef1f7'
+      ctx.fillStyle = gLabelText
       ctx.fillText(label, tx, ty)
     }
   }, [data, layout, transform, hovered, current, size, neighbors])

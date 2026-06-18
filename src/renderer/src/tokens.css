@@ -22,6 +22,14 @@
 
   /* Schattenfarbe für Tiefenschatten (z. B. Sidebar-Schatten). */
   --shadow-strong: color-mix(in srgb, #000 25%, transparent);
+
+  /* Graph-Canvas-Chrome (VaultGraph — Kanten, Knoten-Ring, Labels). */
+  --graph-edge-active: rgba(0,0,0,0.55);
+  --graph-edge-dim: rgba(0,0,0,0.06);
+  --graph-edge-base: rgba(0,0,0,0.16);
+  --graph-node-ring: #000000;
+  --graph-label-bg: rgba(255,255,255,0.85);
+  --graph-label-text: #2b2d42;
 }
 
 /* Dunkelmodus hellt die Status-Farben auf (gilt für jedes Theme mit .dark). */
@@ -30,6 +38,12 @@
   --st-ok: #4ac76e;
   --st-err: #ff7a7a;
   --shadow-strong: color-mix(in srgb, #000 40%, transparent);
+  --graph-edge-active: rgba(255,255,255,0.55);
+  --graph-edge-dim: rgba(255,255,255,0.06);
+  --graph-edge-base: rgba(255,255,255,0.16);
+  --graph-node-ring: #ffffff;
+  --graph-label-bg: rgba(0,0,0,0.55);
+  --graph-label-text: #eef1f7;
 }
 
 /* ---------- Theme 1: Bunt-Chunky ---------- */
