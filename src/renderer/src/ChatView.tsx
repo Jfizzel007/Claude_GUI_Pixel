@@ -582,6 +582,7 @@ export function ChatView({
         </label>
         <button
           className="app__term-btn"
+          data-verify="chat-sessions-toggle"
           onClick={() => {
             setShowSessions((value) => !value)
             void refreshSessions()
@@ -593,6 +594,7 @@ export function ChatView({
         </button>
         <button
           className="app__term-btn"
+          data-verify="chat-changes-toggle"
           onClick={toggleDiff}
           aria-pressed={showDiff}
           title="Änderungen im Arbeitsordner (Diff) ansehen / zurücknehmen"

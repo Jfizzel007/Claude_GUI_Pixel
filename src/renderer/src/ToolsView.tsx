@@ -70,7 +70,7 @@ export function ToolsView(): JSX.Element {
   }
 
   return (
-    <div className="tools">
+    <div className="tools" data-verify="tools">
       <header className="tools__head">
         <h2 className="tools__title">🧰 Werkzeuge</h2>
         <p className="tools__hint">

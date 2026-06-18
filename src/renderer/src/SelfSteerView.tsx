@@ -908,7 +908,7 @@ export function SelfSteerView(): JSX.Element {
         )}
 
         {/* 7.27c: Nachtläufe — Headless-Audits (.selfsteer-runs) der CLI menschenlesbar (Fakten, kostenlos). */}
-        <div className="selfsteer__section">
+        <div className="selfsteer__section" data-verify="selfsteer-runs">
           <div className="selfsteer__section-title">
             Nachtläufe
             <button

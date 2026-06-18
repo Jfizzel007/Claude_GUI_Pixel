@@ -51,7 +51,7 @@ export function TodosView(): JSX.Element {
   }
 
   return (
-    <div className="todos">
+    <div className="todos" data-verify="todos">
       <header className="todos__head">
         <h2 className="todos__title">☑ TODOs</h2>
         <p className="todos__hint">Einträge bleiben nach einem Neustart erhalten.</p>

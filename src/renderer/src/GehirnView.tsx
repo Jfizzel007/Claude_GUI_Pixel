@@ -283,7 +283,7 @@ export function GehirnView(): JSX.Element {
   // Leerer Zustand: kein Vault gewählt.
   if (!root) {
     return (
-      <div className="gehirn gehirn--empty">
+      <div className="gehirn gehirn--empty" data-verify="gehirn">
         <p className="gehirn__empty-hint">
           Wähle einen Obsidian-Vault-Ordner, um deine Notizen hier zu lesen.
         </p>
@@ -295,7 +295,7 @@ export function GehirnView(): JSX.Element {
   }
 
   return (
-    <div className="gehirn">
+    <div className="gehirn" data-verify="gehirn">
       {/* Kopfzeile */}
       <div className="gehirn__head">
         <button type="button" className="gehirn__choose-btn" onClick={() => void chooseVault()}>

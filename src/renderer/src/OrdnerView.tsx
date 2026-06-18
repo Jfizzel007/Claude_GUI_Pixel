@@ -147,7 +147,7 @@ export function OrdnerView({ onOpened }: { onOpened: () => void }): JSX.Element 
   const sorted = sortProjects(projects)
 
   return (
-    <div className="catalog">
+    <div className="catalog" data-verify="ordner">
       <header className="catalog__head">
         <h2 className="catalog__title">📁 Ordner</h2>
         <button className="ordner__add" onClick={() => void addProject()}>

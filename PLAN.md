@@ -615,6 +615,27 @@ Ziel: die zwei offenen Lern-Schleifen schließen, die das System sonst still ver
     gestylt (war Rohtext). Ladeindikatoren bereits flächig vorhanden (Catalog/Tools/Recap/Lessons/Diff/Gehirn). verify
     grün (401), test:ui grün (10, = data-verify-Eval), adversarialer Review FAIL→Fix→PASS (Keydown-Bubble-Race behoben).
 
+### Richtung G5 — „Netz vor Autonomie" (das Sicherheitsnetz ausbauen, BEVOR die Autonomie-Leiter höher klettert)
+
+> **Leitsatz (bestätigt):** Self-Steering ist genau so vertrauenswürdig, wie der Gate eine Regression *fangen würde*.
+> Mehr Autonomie braucht daher zuerst ein **stärkeres Netz** (mehr Eval-Abdeckung), nicht mehr Freiheit.
+> Self-Steering bleibt ein **Werkzeug, kein Zwang**: kleine, scharf umrissene, gate-abgedeckte, UI/renderer-sichere
+> Änderungen → delegierbar; Architektur/Visuelles/Engine-Leitplanken → Mensch (Schutzpfade blocken Auto-Merge by design).
+
+- [~] 7.32 **Eval-Suite ausbauen** (Voraussetzung für mehr Self-Steering-Autonomie) — die `data-verify`/Playwright-
+  Suite (7.18/7.24) deckt mehr der echten App ab, damit „Gate grün" mehr bedeutet (fängt Assembly-/Integrations-Regress,
+  den reine Unit-Tests verpassen) + sichert die Daily-Driver-Features.
+  - [x] **7.32a — Inkrement 1 (2026-06-18):** **10 → 15 Invarianten** in [ui-verify.mjs](scripts/ui-verify.mjs):
+    Nav-Invarianten GEHÄRTET (statt nur „Tab-Attribut flippte" jetzt „Tab flippte UND View-Kerninhalt via
+    `data-verify` da") für gehirn/werkzeuge/ordner/todos/training; Nachtläufe-Sektion rendert (7.27c abgesichert);
+    Verlauf-Drawer öffnet per Toggle **+ Escape schließt** (sichert 7.31b); Änderungen/Diff-Panel öffnet. `data-verify`-
+    Haken an 6 View-Wurzeln (jeder Render-Zweig) + 2 Chat-Toggles + Nachtläufe-Sektion. *Gate:* test:ui grün (**15**),
+    verify grün (**426**), **Ehrlichkeits-Probe** (gebrochener Selektor → ✖ + Exit 1). **Adversarialer Reviewer:
+    VERDICT PASS** (selbst 2 Bruch-Proben gefahren: Selektor + Escape-No-Op → je Exit 1; Datei bit-identisch
+    wiederhergestellt; jede neue Invariante als ehrlich/nicht-trivial nachgewiesen). [[lessons/eval-suite-haerten-autonomie-netz]]
+  - [ ] **7.32b+ — weitere Inkremente:** Token-Badge, Job-Indikator-Leerlauf, Theme-Toggle (nur Farben), Agents/Skills,
+    Notizen; perspektivisch Invarianten, die zustandsverändernde Flows abdecken (ohne Login deterministisch).
+
 > **Empfohlene Kern-Kette (macht es einzigartig):** 7.19 → 7.20 → 7.23 → 7.24/7.21. Ergebnis: *„Ein Cockpit,
 > das jedes deiner Projekte versteht, sicher verbessert und dabei dauerhaft klüger wird — mit einer Figur, die
 > sich erinnert."* Politur (Block D) parallel/dazwischen nach Bedarf. Danach: G5-Self-Steering-Endausbau bzw.

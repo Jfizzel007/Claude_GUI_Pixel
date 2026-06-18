@@ -719,7 +719,7 @@ export function TrainingView(): JSX.Element {
   // Leerer Zustand: noch keine Spezialisten vorhanden.
   if (specialists.length === 0) {
     return (
-      <div className="training">
+      <div className="training" data-verify="training">
         <nav className="training__list" aria-label="Spezialisten">
           <h2 className="training__list-title">★ Training</h2>
         </nav>
@@ -731,7 +731,7 @@ export function TrainingView(): JSX.Element {
   }
 
   return (
-    <div className="training">
+    <div className="training" data-verify="training">
       {/* Linke Spalte: Spezialisten-Liste */}
       <nav className="training__list" aria-label="Spezialisten">
         <h2 className="training__list-title">★ Training</h2>

@@ -53,19 +53,57 @@ try {
   // Invariante 5 (7.23): Self-Steering zeigt eine Ziel-Repo-Anzeige (Projekt vs. GUI).
   check('Self-Steering zeigt das Ziel-Repo', (await page.locator('.selfsteer__target').count()) > 0)
 
-  // Invariante 6 (7.24): die Shell-Navigation funktioniert für jeden Haupt-Tab (kein Crash, Tab schaltet um).
-  for (const tab of ['gehirn', 'werkzeuge', 'todos', 'dashboard']) {
+  // Invariante 6 (7.27c): die Nachtläufe-Sektion (Headless-Audits) rendert ohne Crash — auch mit echten Audits
+  // im Repo (genau der Pfad, der bei einer kaputten Audit-Datei früher die ganze Sektion gerissen hätte).
+  check('Self-Steering zeigt die Nachtläufe-Sektion', (await page.locator('[data-verify="selfsteer-runs"]').count()) > 0)
+
+  // Invarianten 7–11 (7.24-Ausbau): Navigation schaltet nicht nur das Tab-Attribut um, sondern die View RENDERT
+  // ihren Kerninhalt (fängt „Tab öffnet, aber View crasht/leer" — was reine Unit-Tests prinzipiell verpassen).
+  const TAB_CONTENT = [
+    ['gehirn', '[data-verify="gehirn"]'],
+    ['werkzeuge', '[data-verify="tools"]'],
+    ['ordner', '[data-verify="ordner"]'],
+    ['todos', '[data-verify="todos"]'],
+    ['training', '[data-verify="training"]']
+  ]
+  for (const [tab, content] of TAB_CONTENT) {
     await page.click(`[data-verify="tab-${tab}"]`)
-    await page.waitForFunction(
-      (t) => document.querySelector('[data-verify="main"]')?.getAttribute('data-verify-tab') === t,
-      tab,
-      { timeout: 10000 }
-    ).catch(() => {})
-    check(`Navigation zu Tab "${tab}"`, (await page.getAttribute('[data-verify="main"]', 'data-verify-tab')) === tab)
+    await page.waitForSelector(content, { timeout: 10000 }).catch(() => {})
+    const tabOk = (await page.getAttribute('[data-verify="main"]', 'data-verify-tab')) === tab
+    const contentOk = (await page.locator(content).count()) > 0
+    check(`Tab "${tab}" rendert Inhalt`, tabOk && contentOk)
   }
 
-  // Invariante 7: der Chat (Dashboard) ist nach der Navigation wieder sichtbar/gemountet.
+  // Invariante 12: zurück zum Dashboard → der Chat ist wieder sichtbar/gemountet.
+  await page.click('[data-verify="tab-dashboard"]')
+  await page.waitForSelector('[data-verify="chat"]', { timeout: 10000 }).catch(() => {})
   check('Chat nach Navigation vorhanden', (await page.locator('[data-verify="chat"]').count()) > 0)
+
+  // Invariante 13–14 (Daily-Driver): der Verlauf-Drawer öffnet per Toggle UND Escape schließt ihn wieder
+  // (sichert die 7.31b-Escape-Logik + die Multi-Turn-/Persistenz-UI gegen stille Regressionen).
+  await page.click('[data-verify="chat-sessions-toggle"]')
+  await page.waitForFunction(
+    () => document.querySelector('[data-verify="chat"]')?.getAttribute('data-verify-sessions') === 'true',
+    null,
+    { timeout: 10000 }
+  ).catch(() => {})
+  check('Verlauf-Drawer öffnet per Toggle', (await page.getAttribute('[data-verify="chat"]', 'data-verify-sessions')) === 'true')
+  await page.keyboard.press('Escape')
+  await page.waitForFunction(
+    () => document.querySelector('[data-verify="chat"]')?.getAttribute('data-verify-sessions') === 'false',
+    null,
+    { timeout: 10000 }
+  ).catch(() => {})
+  check('Escape schließt den Verlauf-Drawer', (await page.getAttribute('[data-verify="chat"]', 'data-verify-sessions')) === 'false')
+
+  // Invariante 15 (Daily-Driver): das Änderungen/Diff-Panel öffnet per Toggle (7.12).
+  await page.click('[data-verify="chat-changes-toggle"]')
+  await page.waitForFunction(
+    () => document.querySelector('[data-verify="chat"]')?.getAttribute('data-verify-changes') === 'true',
+    null,
+    { timeout: 10000 }
+  ).catch(() => {})
+  check('Änderungen-Panel öffnet per Toggle', (await page.getAttribute('[data-verify="chat"]', 'data-verify-changes')) === 'true')
 } finally {
   await app.close()
   try {
