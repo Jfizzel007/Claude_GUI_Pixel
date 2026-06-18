@@ -608,7 +608,7 @@ export function SelfSteerView(): JSX.Element {
         <div className="selfsteer__taskbar">
           <textarea
             className="selfsteer__task"
-            placeholder="Größeres ZIEL — die GUI plant Schritte und arbeitet sie ab. z. B. 'Ergänze app-brain um eine Seite zu den Self-Steering-Stufen und verlinke sie im Index'"
+            placeholder={`Größeres ZIEL — die GUI plant Schritte und arbeitet sie ab. z. B. „Ergänze app-brain um eine Seite zu den Self-Steering-Stufen und verlinke sie im Index"`}
             value={goal}
             onChange={(e) => setGoal(e.target.value)}
             disabled={busy || phase === 'planreview' || phase === 'review' || phase === 'applied'}
