@@ -182,7 +182,7 @@ export function VaultGraph({ data, current, onOpen }: Props): JSX.Element {
     const X = (p: Pos): number => p.x * s + ox
     const Y = (p: Pos): number => p.y * s + oy
 
-    const rStyle = getComputedStyle(document.documentElement)
+    const rStyle = getComputedStyle(document.body)
     const gEdgeActive = rStyle.getPropertyValue('--graph-edge-active').trim()
     const gEdgeDim = rStyle.getPropertyValue('--graph-edge-dim').trim()
     const gEdgeBase = rStyle.getPropertyValue('--graph-edge-base').trim()
