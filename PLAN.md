@@ -526,10 +526,20 @@ Ziel: die zwei offenen Lern-Schleifen schließen, die das System sonst still ver
     hat bewusst **kein `Task`-Tool** (keine parallelen Subagenten), keine `subagent_*`-Events, kein `character-2`-Asset.
     Eine Crew ohne echtes Substrat wäre Fassade. Kommt natürlich mit **echter Parallelität** (7.29 Hintergrund-Jobs /
     Training-/Self-Steering-Pipelines). *(Vault markiert Charakter 2 ohnehin als „später".)*
-  - [ ] **7.27c — Recap für Headless-Läufe (Idee/Backlog):** den Session-Recap (7.27a) auch auf den `.selfsteer-runs`-
-    Audit-Trail (Events-JSONL + Summary-JSON, 7.25b) anwenden → die GUI „erzählt" auch **Nachtläufe** in Klartext, nicht
-    nur Chat-Sessions. *Bezug:* Audit-Trail morgens menschenlesbar zusammengefasst (was hat der autonome Lauf gemacht,
-    was wurde verifiziert/verworfen). Pure Fakten aus dem Summary (kostenlos) + optionale Sonnet-Erzählung wie 7.27a.
+  - **7.27c — Recap für Headless-Läufe:** den Session-Recap (7.27a) auch auf den `.selfsteer-runs`-Audit-Trail
+    (Summary-JSON, 7.25b) anwenden → die GUI „erzählt" auch **Nachtläufe** in Klartext, nicht nur Chat-Sessions.
+    - [x] **7.27c/1 — Deterministische Nachtläufe-Liste (2026-06-18):** reines Shared-Modul
+      [selfsteer-runs.ts](src/shared/selfsteer-runs.ts) (`RunSummary` + `normalizeRunSummary`/`formatRunFacts`/
+      `summarizeRuns`/`runOutcomeMeta`, 17 Tests) + electron-freier Reader [selfsteer-runs-fs.ts](src/main/selfsteer-runs-fs.ts)
+      (`readSelfsteerRuns`, best-effort, neueste zuerst, 5 Tests) + IPC `selfsteer:runs` (read-only) + Sektion „Nachtläufe"
+      in [SelfSteerView.tsx](src/renderer/src/SelfSteerView.tsx) (Batch-Summary + per-Lauf-Fakten, aufklappbar perStep/
+      diffStat, Leerzustand, Design-Tokens). **Kostenlos/kein LLM.** *Gate:* verify grün (**422**), test:ui grün (10) —
+      SelfSteerView rendert live gegen die 8 echten Audits. **Adversarialer Reviewer: FAIL→Fix→abgesichert** (perStep
+      ließ Nicht-Objekt-Einträge durch → `formatRunFacts` (pro Lauf unbedingt) hätte die Sektion bei EINER kaputten Datei
+      gecrasht; gefixt: Element-Filter + Regressionstest). [[lessons/headless-recap-nachtlaeufe-deterministisch]]
+    - [ ] **7.27c/2 — Optionale Sonnet-Erzählung pro Lauf** (Muster wie 7.27a): „📝 Erzählen"-Button je Nachtlauf →
+      narrative Klartext-Zusammenfassung (Fakten geerdet, On-Demand, kein Auto-Aufruf). *Probe:* leerer/trivialer Lauf
+      → keine Erzählung, kein LLM-Call.
 
 #### Block D — Daily-Driver-Politur (Pflicht, kein Moat — aus `Verbesserungen.md` + 7.12-Folge-Ideen)
 
