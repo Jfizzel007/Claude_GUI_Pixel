@@ -179,7 +179,7 @@ export function OrdnerView({ onOpened }: { onOpened: () => void }): JSX.Element 
 
       {sorted.length === 0 ? (
         <p className="catalog__empty">
-          {`Noch keine Projekte. Lege oben mit „+ Projekt hinzufügen“ einen an — der Agent greift dann auf dessen Dateien (CLAUDE.md, PLAN.md, Gehirn …) zu.`}
+          {`Noch keine Projekte. Lege oben mit „+ Projekt hinzufügen" einen an — der Agent greift dann auf dessen Dateien (CLAUDE.md, PLAN.md, Gehirn …) zu.`}
         </p>
       ) : (
         <ul className="catalog__list">
