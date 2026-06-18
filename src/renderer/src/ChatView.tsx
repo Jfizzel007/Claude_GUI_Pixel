@@ -697,10 +697,10 @@ export function ChatView({
           <div className="diffpanel">
             <div className="diffpanel__head">
               <span className="diffpanel__title" title={cwd}>± Änderungen — {cwd || '…'}</span>
-              <button className="diffpanel__btn" onClick={() => void refreshChanges()} title="Aktualisieren">
+              <button className="diffpanel__btn" onClick={() => void refreshChanges()} title="Aktualisieren" aria-label="Aktualisieren">
                 ⟳
               </button>
-              <button className="diffpanel__btn" onClick={() => setShowDiff(false)} title="Schließen">
+              <button className="diffpanel__btn" onClick={() => setShowDiff(false)} title="Schließen" aria-label="Schließen">
                 ✕
               </button>
             </div>
@@ -737,6 +737,7 @@ export function ChatView({
                       <button
                         className="diffpanel__discard"
                         title="Diese Datei zurücknehmen (auf letzten Commit)"
+                        aria-label="Diese Datei zurücknehmen (auf letzten Commit)"
                         onClick={(e) => {
                           e.stopPropagation()
                           setConfirmDiscard(f.path)
@@ -777,10 +778,10 @@ export function ChatView({
           <div className="diffpanel">
             <div className="diffpanel__head">
               <span className="diffpanel__title">💡 Erkenntnisse merken</span>
-              <button className="diffpanel__btn" onClick={() => void suggestLessons()} title="Erneut vorschlagen" disabled={lessonBusy}>
+              <button className="diffpanel__btn" onClick={() => void suggestLessons()} title="Erneut vorschlagen" aria-label="Erneut vorschlagen" disabled={lessonBusy}>
                 ⟳
               </button>
-              <button className="diffpanel__btn" onClick={() => setShowLessons(false)} title="Schließen">
+              <button className="diffpanel__btn" onClick={() => setShowLessons(false)} title="Schließen" aria-label="Schließen">
                 ✕
               </button>
             </div>
@@ -837,10 +838,10 @@ export function ChatView({
           <div className="diffpanel">
             <div className="diffpanel__head">
               <span className="diffpanel__title">📝 Session-Recap</span>
-              <button className="diffpanel__btn" onClick={() => void generateRecap()} title="Neu zusammenfassen" disabled={recapBusy}>
+              <button className="diffpanel__btn" onClick={() => void generateRecap()} title="Neu zusammenfassen" aria-label="Neu zusammenfassen" disabled={recapBusy}>
                 ⟳
               </button>
-              <button className="diffpanel__btn" onClick={() => setShowRecap(false)} title="Schließen">
+              <button className="diffpanel__btn" onClick={() => setShowRecap(false)} title="Schließen" aria-label="Schließen">
                 ✕
               </button>
             </div>
@@ -968,6 +969,7 @@ export function ChatView({
           onClick={handlePickImages}
           disabled={running}
           title="Bild anhängen (der Agent sieht es; pixellab-meister kann daraus Richtungen/Animation machen)"
+          aria-label="Bild anhängen (der Agent sieht es; pixellab-meister kann daraus Richtungen/Animation machen)"
         >
           📎
         </button>
