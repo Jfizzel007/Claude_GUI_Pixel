@@ -412,7 +412,7 @@ Ziel: die zwei offenen Lern-Schleifen schließen, die das System sonst still ver
 
 #### Block B — Universeller, sicherer Selbstumbau (der Moat von Phase 3 einlösen)
 
-- [~] 7.23 **Self-Steering auf Fremd-Projekte** (die Killer-Kombi) — Worktree + Gate + Reviewer + Rollback +
+- [x] 7.23 **Self-Steering auf Fremd-Projekte** (die Killer-Kombi) — Worktree + Gate + Reviewer + Rollback +
   Audit (7.14–7.17) auf das **gewählte Projekt** generalisieren (dessen Gehirn ist via 7.19 geladen). Das Gate
   je Projekt aus dessen `package.json`/Config ableiten (nicht hart `npm run verify`); Schutzpfade/Secrets-Guards
   bleiben. *Gate:* an einem zweiten Repo einen kleinen Schritt durchlaufen lassen → Worktree-Lauf, Gate, Diff,

@@ -1,0 +1,169 @@
+import { describe, it, expect } from 'vitest'
+import {
+  normalizeRunSummary,
+  formatRunFacts,
+  summarizeRuns,
+  failedStepCount,
+  runOutcomeMeta,
+  type RunSummary
+} from './selfsteer-runs'
+
+function make(over: Partial<RunSummary>): RunSummary {
+  return {
+    when: '2026-06-18T08:00:00.000Z',
+    goal: 'Test-Ziel',
+    repo: 'C:\\repo',
+    baseBranch: 'main',
+    branch: null,
+    outcome: 'discarded',
+    completed: 0,
+    stoppedAt: null,
+    reason: null,
+    verdict: null,
+    gated: null,
+    applied: false,
+    applyErr: null,
+    applyBlocked: null,
+    perStep: [],
+    eventsFile: 'x.events.jsonl',
+    diffStat: '',
+    ...over
+  }
+}
+
+describe('normalizeRunSummary (7.27c)', () => {
+  it('akzeptiert eine vollständige Audit-Summary', () => {
+    const raw = make({ outcome: 'awaiting-review', completed: 2, branch: 'self-steer/x', verdict: 'pass', gated: true })
+    const n = normalizeRunSummary(raw)
+    expect(n).not.toBeNull()
+    expect(n?.outcome).toBe('awaiting-review')
+    expect(n?.completed).toBe(2)
+    expect(n?.verdict).toBe('pass')
+  })
+
+  it('lehnt Nicht-Objekte / fehlendes goal|when ab (kaputte Datei → null)', () => {
+    expect(normalizeRunSummary(null)).toBeNull()
+    expect(normalizeRunSummary('x')).toBeNull()
+    expect(normalizeRunSummary({ when: '2026', goal: '' })).toBeNull()
+    expect(normalizeRunSummary({ goal: 'g' })).toBeNull() // when fehlt
+  })
+
+  it('füllt fehlende Felder defensiv mit Defaults', () => {
+    const n = normalizeRunSummary({ when: '2026-06-18T08:00:00Z', goal: 'g' })
+    expect(n).not.toBeNull()
+    expect(n?.outcome).toBe('discarded') // unbekanntes outcome → discarded
+    expect(n?.completed).toBe(0)
+    expect(n?.baseBranch).toBe('main')
+    expect(n?.perStep).toEqual([])
+    expect(n?.applied).toBe(false)
+  })
+
+  it('filtert kaputte perStep-Elemente (kein Crash der Sektion)', () => {
+    const n = normalizeRunSummary({
+      when: 'w',
+      goal: 'g',
+      outcome: 'awaiting-review',
+      completed: 1,
+      perStep: [null, 'x', 42, { title: 'echt', outcome: 'passed', verdict: 'pass', attempts: 1 }]
+    })
+    expect(n?.perStep).toHaveLength(1)
+    // failedStepCount/formatRunFacts dürfen danach NICHT crashen
+    expect(() => failedStepCount(n!)).not.toThrow()
+    expect(() => formatRunFacts(n!)).not.toThrow()
+  })
+
+  it('ignoriert unbekanntes outcome/verdict', () => {
+    const n = normalizeRunSummary({ when: 'w', goal: 'g', outcome: 'bogus', verdict: 'maybe', completed: -5 })
+    expect(n?.outcome).toBe('discarded')
+    expect(n?.verdict).toBeNull()
+    expect(n?.completed).toBe(0) // negativ → 0
+  })
+})
+
+describe('failedStepCount', () => {
+  it('zählt nur gescheiterte Schritte', () => {
+    const s = make({
+      perStep: [
+        { title: 'a', outcome: 'passed', verdict: 'pass', attempts: 1 },
+        { title: 'b', outcome: 'failed', attempts: 1 },
+        { title: 'c', outcome: 'passed', verdict: 'pass', attempts: 1 }
+      ]
+    })
+    expect(failedStepCount(s)).toBe(1)
+  })
+})
+
+describe('formatRunFacts (deterministisch)', () => {
+  it('applied → gemergt', () => {
+    expect(formatRunFacts(make({ outcome: 'applied', applied: true, completed: 3 }))).toBe('3 Schritte gemergt nach main')
+  })
+
+  it('awaiting-review → verifiziert + Review-Verdict + Branch liegt', () => {
+    const s = make({ outcome: 'awaiting-review', completed: 2, branch: 'self-steer/x', verdict: 'pass' })
+    expect(formatRunFacts(s)).toBe('2 Schritte verifiziert · Review PASS · Branch liegt bereit (nicht gemergt)')
+  })
+
+  it('awaiting-review zeigt blockierten Auto-Merge', () => {
+    const s = make({ outcome: 'awaiting-review', completed: 1, verdict: 'pass', applyBlocked: 'Diff berührt Secrets' })
+    expect(formatRunFacts(s)).toContain('Auto-Merge blockiert: Diff berührt Secrets')
+  })
+
+  it('discarded → nichts verifiziert (+ Grund)', () => {
+    expect(formatRunFacts(make({ outcome: 'discarded', reason: 'Decider: fertig' }))).toBe(
+      'nichts verifiziert (Decider: fertig)'
+    )
+    expect(formatRunFacts(make({ outcome: 'discarded' }))).toBe('nichts verifiziert')
+  })
+
+  it('gatefail → Gate rot', () => {
+    expect(formatRunFacts(make({ outcome: 'gatefail' }))).toBe('Gate rot — nichts angewandt')
+  })
+
+  it('hängt fehlgeschlagene Schritte an', () => {
+    const s = make({
+      outcome: 'awaiting-review',
+      completed: 2,
+      verdict: 'pass',
+      perStep: [
+        { title: 'a', outcome: 'passed', verdict: 'pass', attempts: 1 },
+        { title: 'b', outcome: 'failed', attempts: 1 }
+      ]
+    })
+    expect(formatRunFacts(s)).toContain('1 Schritt fehlgeschlagen')
+  })
+
+  it('Singular/Plural korrekt', () => {
+    expect(formatRunFacts(make({ outcome: 'applied', completed: 1 }))).toBe('1 Schritt gemergt nach main')
+  })
+})
+
+describe('summarizeRuns (Batch)', () => {
+  it('leer → leerer String', () => {
+    expect(summarizeRuns([])).toBe('')
+  })
+
+  it('zählt Ergebnis/gemergt/ohne/Schritte korrekt', () => {
+    const runs = [
+      make({ outcome: 'awaiting-review', completed: 3 }),
+      make({ outcome: 'applied', completed: 2 }),
+      make({ outcome: 'discarded', completed: 0 }),
+      make({ outcome: 'gatefail', completed: 0 })
+    ]
+    expect(summarizeRuns(runs)).toBe('4 Läufe · 2 mit Ergebnis (1 gemergt) · 2 ohne · 5 Schritte verifiziert')
+  })
+
+  it('Singular bei einem Lauf', () => {
+    expect(summarizeRuns([make({ outcome: 'applied', completed: 1 })])).toBe(
+      '1 Lauf · 1 mit Ergebnis (1 gemergt) · 0 ohne · 1 Schritt verifiziert'
+    )
+  })
+})
+
+describe('runOutcomeMeta', () => {
+  it('liefert Symbol+Label je Outcome', () => {
+    expect(runOutcomeMeta('applied').icon).toBe('✓')
+    expect(runOutcomeMeta('awaiting-review').icon).toBe('◷')
+    expect(runOutcomeMeta('gatefail').icon).toBe('⚠')
+    expect(runOutcomeMeta('discarded').icon).toBe('✗')
+  })
+})

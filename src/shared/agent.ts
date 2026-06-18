@@ -2,6 +2,9 @@
 // (vault/concepts/agent-event-mapping.md). Wächst mit (Tool-Events folgen in 1.2 etc.).
 // PURE Typen/Konstanten, KEIN Node-/Electron-Import — von main, preload und renderer nutzbar.
 
+// 7.27c: nur als Typ (Zyklus wird beim Kompilieren gelöscht); selfsteer-runs.ts importiert SelfSteerStepRecord von hier.
+import type { RunSummary } from './selfsteer-runs'
+
 export type AgentStatus = 'thinking' | 'idle'
 
 /**
@@ -523,6 +526,7 @@ export interface SelfSteerApi {
   target: () => Promise<SelfSteerTarget> // 7.23: welches Repo ist Ziel (gewähltes Projekt vs. GUI selbst)
   restart: () => Promise<void> // app.relaunch()
   history: () => Promise<SelfSteerHistoryEntry[]> // G5.2: Verlauf der Selbst-Änderungen
+  runs: () => Promise<RunSummary[]> // 7.27c: Headless-Audits (Nachtläufe) als lesbare Summaries
   onEvent: (cb: (e: SelfSteerEvent) => void) => () => void
 }
 
@@ -695,5 +699,6 @@ export const IPC = {
   selfsteerTarget: 'selfsteer:target',
   selfsteerRestart: 'selfsteer:restart',
   selfsteerHistory: 'selfsteer:history',
+  selfsteerRuns: 'selfsteer:runs',
   selfsteerEvent: 'selfsteer:event'
 } as const

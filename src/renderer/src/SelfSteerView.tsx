@@ -5,6 +5,8 @@ import type {
   SelfSteerHistoryEntry,
   SelfSteerTarget
 } from '../../shared/agent'
+import type { RunSummary } from '../../shared/selfsteer-runs'
+import { formatRunFacts, runOutcomeMeta, summarizeRuns } from '../../shared/selfsteer-runs'
 import { DiffView } from './DiffView'
 
 type Phase =
@@ -81,6 +83,8 @@ export function SelfSteerView(): JSX.Element {
   const [pushed, setPushed] = useState(false)
   const [history, setHistory] = useState<SelfSteerHistoryEntry[]>([])
   const [expanded, setExpanded] = useState<number | null>(null) // 7.17: aufgeklappter Verlauf-Eintrag
+  const [runs, setRuns] = useState<RunSummary[]>([]) // 7.27c: Headless-Audits (Nachtläufe)
+  const [runOpen, setRunOpen] = useState<number | null>(null) // 7.27c: aufgeklappter Nachtlauf
   const [target, setTarget] = useState<SelfSteerTarget | null>(null) // 7.23: Ziel-Repo (Projekt vs. GUI)
   const [advising, setAdvising] = useState(false) // 7.25: Vorschlags-Modus läuft (read-only Berater)
   // G5.4: Mehrschritt-Loop (Ziel → Plan → Schritte).
@@ -108,6 +112,11 @@ export function SelfSteerView(): JSX.Element {
 
   async function loadHistory(): Promise<void> {
     setHistory(await window.api.selfsteer.history())
+  }
+
+  // 7.27c: Headless-Audits (Nachtläufe) laden — getrennt vom In-App-Verlauf.
+  async function loadRuns(): Promise<void> {
+    setRuns(await window.api.selfsteer.runs())
   }
 
   function toggleAutoApply(): void {
@@ -156,6 +165,7 @@ export function SelfSteerView(): JSX.Element {
   // Live-Events des Laufs (Builder-/Reviewer-Stream + Gate-Ausgabe). Verlauf + Ziel-Repo initial laden.
   useEffect(() => {
     void loadHistory()
+    void loadRuns() // 7.27c: Nachtläufe (Headless-Audits)
     void window.api.selfsteer.target().then(setTarget) // 7.23: welches Repo ist Ziel?
     return window.api.selfsteer.onEvent((e: SelfSteerEvent) => {
       if (e.kind === 'agent') {
@@ -882,6 +892,85 @@ export function SelfSteerView(): JSX.Element {
             </ul>
           </div>
         )}
+
+        {/* 7.27c: Nachtläufe — Headless-Audits (.selfsteer-runs) der CLI menschenlesbar (Fakten, kostenlos). */}
+        <div className="selfsteer__section">
+          <div className="selfsteer__section-title">
+            Nachtläufe
+            <button
+              className="selfsteer__hist-undo"
+              onClick={() => void loadRuns()}
+              title="Audits neu laden"
+              aria-label="Nachtläufe neu laden"
+            >
+              ⟳
+            </button>
+          </div>
+          {runs.length === 0 ? (
+            <p className="selfsteer__empty">
+              Noch keine Headless-Läufe. Starte einen über <code>npm run selfsteer:batch</code> bzw.{' '}
+              <code>selfsteer-cli</code> — die Audits erscheinen hier zum Morgen-Review.
+            </p>
+          ) : (
+            <>
+              <div className="selfsteer__runs-summary">{summarizeRuns(runs)}</div>
+              <ul className="selfsteer__hist">
+                {runs.map((r, i) => {
+                  const meta = runOutcomeMeta(r.outcome)
+                  const hasDetail = r.perStep.length > 0 || !!r.diffStat
+                  const open = runOpen === i
+                  return (
+                    <li key={r.eventsFile || i} className="selfsteer__hist-item">
+                      <div
+                        className="selfsteer__hist-row"
+                        role={hasDetail ? 'button' : undefined}
+                        tabIndex={hasDetail ? 0 : undefined}
+                        aria-expanded={hasDetail ? open : undefined}
+                        onClick={() => hasDetail && setRunOpen(open ? null : i)}
+                        onKeyDown={(e) => {
+                          if (e.currentTarget !== e.target) return
+                          if (hasDetail && (e.key === 'Enter' || e.key === ' ')) {
+                            e.preventDefault()
+                            setRunOpen(open ? null : i)
+                          }
+                        }}
+                        style={hasDetail ? { cursor: 'pointer' } : undefined}
+                      >
+                        <span className="selfsteer__hist-caret" aria-hidden="true">
+                          {hasDetail ? (open ? '▾' : '▸') : ''}
+                        </span>
+                        <span className={meta.cls} title={meta.label}>
+                          {meta.icon}
+                        </span>
+                        <span className="selfsteer__hist-task" title={r.goal}>
+                          {r.goal}
+                        </span>
+                        <span className="selfsteer__hist-time">{new Date(r.when).toLocaleString('de-DE')}</span>
+                      </div>
+                      <div className="selfsteer__runs-facts">{formatRunFacts(r)}</div>
+                      {open && hasDetail && (
+                        <div className="selfsteer__hist-detail">
+                          {r.perStep.length > 0 && (
+                            <ol className="selfsteer__hist-steps">
+                              {r.perStep.map((s, j) => (
+                                <li key={j} className={s.outcome === 'passed' ? 'selfsteer__ok' : 'selfsteer__fail'}>
+                                  {s.outcome === 'passed' ? '✓' : '✖'} {s.title}
+                                  {s.verdict && s.verdict !== 'unknown' && ` · ${s.verdict.toUpperCase()}`}
+                                  {s.attempts && s.attempts > 1 ? ` · ${s.attempts} Versuche` : ''}
+                                </li>
+                              ))}
+                            </ol>
+                          )}
+                          {r.diffStat && <DiffView diff={r.diffStat} />}
+                        </div>
+                      )}
+                    </li>
+                  )
+                })}
+              </ul>
+            </>
+          )}
+        </div>
       </div>
 
       {/* Aktionsleiste — IMMER sichtbar (fixe Fußzeile, unabhängig von der Inhaltshöhe) */}

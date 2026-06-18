@@ -1,0 +1,138 @@
+// 7.27c: Headless-Self-Steering-Audits (Nachtläufe) menschenlesbar machen. Die CLI (selfsteer-cli.ts)
+// schreibt je Lauf eine Summary-JSON nach `.selfsteer-runs/`; hier liegen der gemeinsame Typ + die REINEN
+// Formatter (electron-frei, unit-testbar) — analog zu transcript.ts (7.27a) für Chat-Sessions. Deterministisch
+// + kostenlos (kein LLM); die optionale Sonnet-Erzählung folgt in 7.27c/2.
+
+import type { SelfSteerStepRecord } from './agent'
+
+/** Ausgang eines Headless-Laufs (Summary-`outcome` der CLI). */
+export type RunOutcome = 'applied' | 'awaiting-review' | 'discarded' | 'gatefail'
+
+/**
+ * Abschluss-Summary eines Headless-Laufs (`.selfsteer-runs/<stamp>-<id>.json`). Spiegelt das von
+ * selfsteer-cli.ts geschriebene Objekt; optionale Felder, weil ältere/teilweise Dateien vorkommen können.
+ */
+export interface RunSummary {
+  when: string // ISO-Zeitstempel des Abschlusses
+  goal: string
+  repo: string
+  baseBranch: string
+  branch: string | null
+  outcome: RunOutcome
+  completed: number // verifizierte Schritte
+  stoppedAt: number | null
+  reason: string | null
+  verdict: 'pass' | 'fail' | 'unknown' | null
+  gated: boolean | null
+  applied: boolean
+  applyErr: string | null
+  applyBlocked: string | null
+  perStep: SelfSteerStepRecord[]
+  eventsFile: string
+  diffStat: string
+}
+
+const OUTCOMES: RunOutcome[] = ['applied', 'awaiting-review', 'discarded', 'gatefail']
+
+/**
+ * Rohes JSON (z. B. aus einer Audit-Datei) defensiv zu einer `RunSummary` normalisieren. Fehlende Felder
+ * bekommen sichere Defaults; ist `goal`/`when` unbrauchbar oder kein Objekt → null (Datei überspringen).
+ * Rein/testbar — der FS-Reader (Main) nutzt sie, damit kaputte Dateien den Tab nie crashen.
+ */
+export function normalizeRunSummary(raw: unknown): RunSummary | null {
+  if (!raw || typeof raw !== 'object') return null
+  const o = raw as Record<string, unknown>
+  const str = (v: unknown): string => (typeof v === 'string' ? v : '')
+  const strOrNull = (v: unknown): string | null => (typeof v === 'string' && v !== '' ? v : null)
+  if (str(o.goal).trim() === '' || str(o.when).trim() === '') return null
+  const outcome = OUTCOMES.includes(o.outcome as RunOutcome) ? (o.outcome as RunOutcome) : 'discarded'
+  const verdict =
+    o.verdict === 'pass' || o.verdict === 'fail' || o.verdict === 'unknown' ? (o.verdict as RunSummary['verdict']) : null
+  return {
+    when: str(o.when),
+    goal: str(o.goal),
+    repo: str(o.repo),
+    baseBranch: str(o.baseBranch) || 'main',
+    branch: strOrNull(o.branch),
+    outcome,
+    completed: typeof o.completed === 'number' && o.completed >= 0 ? Math.floor(o.completed) : 0,
+    stoppedAt: typeof o.stoppedAt === 'number' ? o.stoppedAt : null,
+    reason: strOrNull(o.reason),
+    verdict,
+    gated: typeof o.gated === 'boolean' ? o.gated : null,
+    applied: o.applied === true,
+    applyErr: strOrNull(o.applyErr),
+    applyBlocked: strOrNull(o.applyBlocked),
+    // perStep-Elemente filtern: kaputte/Nicht-Objekt-Einträge (z. B. null in einer nutzer-editierten Datei)
+    // würden sonst failedStepCount/formatRunFacts crashen und die ganze Nachtläufe-Sektion abreißen.
+    perStep: Array.isArray(o.perStep)
+      ? (o.perStep.filter((p) => p !== null && typeof p === 'object') as SelfSteerStepRecord[])
+      : [],
+    eventsFile: str(o.eventsFile),
+    diffStat: str(o.diffStat)
+  }
+}
+
+/** Anzahl gescheiterter Schritte (perStep.outcome==='failed'). Rein. */
+export function failedStepCount(s: RunSummary): number {
+  return s.perStep.filter((p) => p.outcome === 'failed').length
+}
+
+/** Outcome → Symbol/Label/CSS-Klasse (UI), Muster wie SelfSteerView OUTCOME. */
+export function runOutcomeMeta(outcome: RunOutcome): { icon: string; label: string; cls: string } {
+  switch (outcome) {
+    case 'applied':
+      return { icon: '✓', label: 'gemergt', cls: 'selfsteer__ok' }
+    case 'awaiting-review':
+      return { icon: '◷', label: 'wartet auf Review (Branch liegt)', cls: 'selfsteer__wait' }
+    case 'gatefail':
+      return { icon: '⚠', label: 'Gate rot — nichts angewandt', cls: 'selfsteer__fail' }
+    default:
+      return { icon: '✗', label: 'verworfen (nichts verifiziert)', cls: 'selfsteer__muted' }
+  }
+}
+
+/**
+ * Deterministische Fakten-Zeile EINES Laufs (immer korrekt, kostenlos) — erdet später die optionale
+ * Sonnet-Erzählung. Beispiele:
+ *   „2 Schritte verifiziert · Review PASS · Branch liegt bereit (nicht gemergt)"
+ *   „3 Schritte gemergt nach main"
+ *   „nichts verifiziert (Decider: fertig)"
+ *   „Gate rot — nichts angewandt"
+ * Rein/testbar.
+ */
+export function formatRunFacts(s: RunSummary): string {
+  const failed = failedStepCount(s)
+  const failNote = failed > 0 ? ` · ${failed} Schritt${failed === 1 ? '' : 'e'} fehlgeschlagen` : ''
+  const stepWord = (n: number): string => `${n} Schritt${n === 1 ? '' : 'e'}`
+
+  if (s.outcome === 'applied') {
+    return `${stepWord(s.completed)} gemergt nach ${s.baseBranch}${failNote}`
+  }
+  if (s.outcome === 'awaiting-review') {
+    const verdict = s.verdict && s.verdict !== 'unknown' ? ` · Review ${s.verdict.toUpperCase()}` : ''
+    const blocked = s.applyBlocked ? ` · Auto-Merge blockiert: ${s.applyBlocked}` : ''
+    return `${stepWord(s.completed)} verifiziert${verdict} · Branch liegt bereit (nicht gemergt)${failNote}${blocked}`
+  }
+  if (s.outcome === 'gatefail') {
+    return `Gate rot — nichts angewandt${s.reason ? ` (${s.reason})` : ''}${failNote}`
+  }
+  return `nichts verifiziert${s.reason ? ` (${s.reason})` : ''}${failNote}`
+}
+
+/**
+ * Batch-Überblick über mehrere Läufe (z. B. „was lief letzte Nacht"). Leer → '' (UI zeigt Leerzustand).
+ * Beispiel: „8 Läufe · 5 mit Ergebnis (0 gemergt) · 3 ohne · 9 Schritte verifiziert". Rein/testbar.
+ */
+export function summarizeRuns(runs: RunSummary[]): string {
+  if (runs.length === 0) return ''
+  const withResult = runs.filter((r) => r.completed > 0).length
+  const merged = runs.filter((r) => r.outcome === 'applied').length
+  const totalSteps = runs.reduce((n, r) => n + r.completed, 0)
+  const empty = runs.length - withResult
+  return (
+    `${runs.length} ${runs.length === 1 ? 'Lauf' : 'Läufe'} · ` +
+    `${withResult} mit Ergebnis (${merged} gemergt) · ${empty} ohne · ` +
+    `${totalSteps} Schritt${totalSteps === 1 ? '' : 'e'} verifiziert`
+  )
+}

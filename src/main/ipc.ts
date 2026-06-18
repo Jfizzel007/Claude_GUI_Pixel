@@ -15,6 +15,8 @@ import {
 } from './brain'
 import type { WritebackStub } from './brain'
 import * as brainfs from './brain-fs'
+import { readSelfsteerRuns } from './selfsteer-runs-fs'
+import type { RunSummary } from '../shared/selfsteer-runs'
 import type {
   AdviseResult,
   AgentEvent,
@@ -1377,6 +1379,10 @@ export function registerAgentIpc(window: BrowserWindow): void {
   ipcMain.handle(IPC.selfsteerHistory, (): SelfSteerHistoryEntry[] =>
     selfsteer.readHistory(selfSteerHistoryFile)
   )
+
+  // 7.27c: Headless-Audits (Nachtläufe) der CLI liegen im GUI-Repo unter .selfsteer-runs/ → lesbare Summaries
+  // für den Self-Steering-Tab. Best-effort: kein Ordner/kaputte Datei → übersprungen (kein Crash).
+  ipcMain.handle(IPC.selfsteerRuns, (): RunSummary[] => readSelfsteerRuns(appRepoRoot()))
 
   ipcMain.handle(IPC.selfsteerRestart, (): void => {
     if (app.isPackaged) {

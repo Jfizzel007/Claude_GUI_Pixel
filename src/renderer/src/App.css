@@ -2909,6 +2909,39 @@ body {
 .selfsteer__fail {
   color: var(--c-red);
 }
+/* 7.27c: Nachtlauf-Outcomes (wartet/verworfen) + Fakten-Zeile + Batch-Summary + Leerzustand */
+.selfsteer__wait {
+  color: var(--c-cyan);
+}
+.selfsteer__muted {
+  color: var(--text-dim);
+}
+.selfsteer__runs-summary {
+  padding: 6px 10px;
+  font-size: 12px;
+  color: var(--text-dim);
+}
+.selfsteer__runs-facts {
+  margin: 0 0 6px 30px;
+  font-size: 11px;
+  color: var(--text-dim);
+  line-height: 1.4;
+}
+.selfsteer__empty {
+  margin: 8px 10px;
+  padding: 12px 14px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+  background: var(--panel2);
+  border: 1px dashed var(--outline);
+  border-radius: var(--radius);
+}
+.selfsteer__empty code {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--c-cyan);
+}
 .selfsteer__log {
   max-height: 240px;
   overflow-y: auto;
