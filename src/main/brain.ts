@@ -250,6 +250,7 @@ export function parseBrainIndexEntries(text: string): BrainEntry[] {
   return out
 }
 
+/** Fehler-Notiz aus Abbruchgrund und gescheiterten Schritt-Titeln — Lerngrundlage für den Fehler-Stub. */
 export function buildFailNote(reason: string | undefined, failedStepTitles: string[]): string {
   const parts: string[] = []
   if (reason && reason.trim()) parts.push(reason.trim())

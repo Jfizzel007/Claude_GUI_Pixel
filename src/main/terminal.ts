@@ -20,6 +20,7 @@ function disposeTerminal(): void {
   term = null
 }
 
+/** Registriert die IPC-Handler für das eingebettete Terminal (Start, Input, Resize, Kill). */
 export function registerTerminalIpc(window: BrowserWindow): void {
   // Startet (oder ersetzt) das Terminal mit der Shell aus platform.ts im aktuellen Arbeitsordner.
   ipcMain.handle(IPC.terminalStart, (_event, cols: unknown, rows: unknown): void => {

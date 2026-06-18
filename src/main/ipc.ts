@@ -204,6 +204,7 @@ const disabledTools = new Set<string>(['Bash'])
 const pendingPermissions = new Map<string, (decision: PermissionDecision) => void>()
 let permissionSeq = 0
 
+/** Registriert alle IPC-Handler für Chat, Self-Steering, Training und Vault am gegebenen BrowserWindow. */
 export function registerAgentIpc(window: BrowserWindow): void {
   const sendEvent = (event: AgentEvent): void => {
     if (!window.isDestroyed()) window.webContents.send(IPC.agentEvent, event)

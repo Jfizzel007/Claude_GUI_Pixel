@@ -7,6 +7,7 @@ import type { ChatSession, ChatSessionMeta } from '../shared/agent'
 
 // Pfadsicherheit: die lokale id wird zum Dateinamen → nur unbedenkliche Zeichen erlauben (kein `.`,
 // `/`, `\` → kein Traversal, keine versteckten/Doppel-Endungen). Ungültig → null (überspringen/ablehnen).
+/** Prüft die Session-ID auf erlaubte Zeichen; gibt null zurück, wenn sie als Dateiname unsicher wäre. */
 export function sanitizeSessionId(id: unknown): string | null {
   if (typeof id !== 'string') return null
   return /^[A-Za-z0-9_-]{1,128}$/.test(id) ? id : null
