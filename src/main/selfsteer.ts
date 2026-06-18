@@ -251,6 +251,7 @@ export function finalizeLoop(p: {
  */
 export type SteerPhase = 'idle' | 'running' | 'awaiting' | 'applying'
 
+/** Erlaubte Ereignisse des Self-Steering-Zustandsautomaten (getriggert aus ipc.ts). */
 export type SteerEvent =
   | { type: 'begin' } // neuen Lauf starten (nur aus idle)
   | { type: 'subBegin' } // Gate/Review-Sub-Schritt starten (nur aus awaiting)
@@ -340,6 +341,7 @@ export function deriveGateSteps(pkgJsonText: string): string[][] {
   return steps
 }
 
+/** Referenz auf einen isolierten Git-Worktree-Lauf (Verzeichnis + Branch-Name). */
 export interface Worktree {
   dir: string
   branch: string
@@ -417,6 +419,7 @@ function removeWorktreeDir(repo: string, dir: string): void {
   }
 }
 
+/** Ergebnis eines `applyChange`-Aufrufs: Merge- und Push-Status plus Audit-SHAs für Revert. */
 export interface ApplyResult {
   merged: boolean
   pushed: boolean
