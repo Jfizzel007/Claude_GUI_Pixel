@@ -212,6 +212,7 @@ export function OrdnerView({ onOpened }: { onOpened: () => void }): JSX.Element 
                 <button
                   className={`ordner__remove ordner__pin${p.pinned ? ' ordner__pin--on' : ''}`}
                   title={p.pinned ? 'Anpinnen aufheben' : 'Anpinnen'}
+                  aria-label={p.pinned ? 'Anpinnen aufheben' : 'Anpinnen'}
                   onClick={(e) => {
                     e.stopPropagation()
                     togglePin(p.path)
@@ -222,6 +223,7 @@ export function OrdnerView({ onOpened }: { onOpened: () => void }): JSX.Element 
                 <button
                   className="ordner__remove"
                   title="Aus der Liste entfernen"
+                  aria-label="Aus der Liste entfernen"
                   onClick={(e) => {
                     e.stopPropagation()
                     removeProject(p.path)
