@@ -2,20 +2,20 @@
 // Der Umschalt-Button (Sidebar, neben „Design") und der Renderer (SpriteDebug) teilen sich diesen Zustand.
 import { useEffect, useState } from 'react'
 
-export type CompanionId = 'nun-maid' | 'character-1'
+export type CompanionId = 'character-1' | 'character-2'
 
 /** Auswahlbare Figuren (für den Umschalt-Button). Reihenfolge = Zyklus-Reihenfolge. */
 export const COMPANIONS: { id: CompanionId; label: string }[] = [
-  { id: 'nun-maid', label: 'Nonne' },
-  { id: 'character-1', label: 'Chibi' }
+  { id: 'character-1', label: 'Teufel' },
+  { id: 'character-2', label: 'Catgirl' }
 ]
 
 const KEY = 'cgp-companion'
 const EVENT = 'cgp-companion-change'
 
-/** Aktuelle Auswahl (Default nun-maid). Unbekannter/leerer Wert → Default. */
+/** Aktuelle Auswahl (Default character-1). Unbekannter/leerer Wert → Default. */
 export function getCompanion(): CompanionId {
-  return localStorage.getItem(KEY) === 'character-1' ? 'character-1' : 'nun-maid'
+  return localStorage.getItem(KEY) === 'character-2' ? 'character-2' : 'character-1'
 }
 
 /** Auswahl setzen + alle Hörer (auch andere Komponenten) benachrichtigen. */
@@ -26,7 +26,7 @@ export function setCompanion(id: CompanionId): void {
 
 /** Zur jeweils anderen Figur umschalten (2er-Zyklus). */
 export function toggleCompanion(): void {
-  setCompanion(getCompanion() === 'nun-maid' ? 'character-1' : 'nun-maid')
+  setCompanion(getCompanion() === 'character-1' ? 'character-2' : 'character-1')
 }
 
 /** Reaktiver Hook: liefert die aktuelle Auswahl, aktualisiert bei Wechsel (eigenes Event + storage). */

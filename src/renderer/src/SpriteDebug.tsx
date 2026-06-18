@@ -8,15 +8,15 @@ import { CHARACTER_STATES } from './sprite/types'
 import type { CharacterState, SpriteSheetData } from './sprite/types'
 import { useCompanion } from './sprite/companion'
 // Beide Companion-Figuren als Assets; die Auswahl (umschaltbar in der Sidebar neben „Design") entscheidet,
-// welche gerendert wird. nun-maid läuft scale 1 (große Figur), character-1 scale 2 (kleiner Chibi).
-import nunSheet from './assets/nun-maid.png'
-import nunData from './assets/nun-maid.json'
+// welche gerendert wird. Beide Chibis → scale 2. character-1 = Teufel, character-2 = Catgirl (heller Gegenpart).
 import c1Sheet from './assets/character-1.png'
 import c1Data from './assets/character-1.json'
+import c2Sheet from './assets/character-2.png'
+import c2Data from './assets/character-2.json'
 
 const COMPANION_ASSETS = {
-  'nun-maid': { sheetUrl: nunSheet, data: nunData as SpriteSheetData, scale: 1 },
-  'character-1': { sheetUrl: c1Sheet, data: c1Data as SpriteSheetData, scale: 2 }
+  'character-1': { sheetUrl: c1Sheet, data: c1Data as SpriteSheetData, scale: 2 },
+  'character-2': { sheetUrl: c2Sheet, data: c2Data as SpriteSheetData, scale: 2 }
 } as const
 
 /**
