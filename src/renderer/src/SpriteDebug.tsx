@@ -6,8 +6,10 @@ import { useSpeechBubble } from './sprite/useSpeechBubble'
 import { useIdleReminder, useRecentTrouble } from './sprite/useIdleReminder'
 import { CHARACTER_STATES } from './sprite/types'
 import type { CharacterState, SpriteSheetData } from './sprite/types'
-import sheetUrl from './assets/character-1.png'
-import testData from './assets/character-1.json'
+// Companion-Figur: nun-maid (Option 3, bg-frei, 7.x). Hat nur idle → SpritePlayer fällt für andere
+// States via framesForState auf idle zurück. character-1 (7 States) bleibt als Asset erhalten.
+import sheetUrl from './assets/nun-maid.png'
+import testData from './assets/nun-maid.json'
 
 /**
  * Charakter-Leiste (5.1 Player / 5.2 Live-Events).
@@ -44,7 +46,7 @@ export function SpriteDebug(): JSX.Element {
             {activeBubble.text}
           </div>
         )}
-        <SpritePlayer sheetUrl={sheetUrl} data={testData as SpriteSheetData} state={shown} mood={mood} scale={2} />
+        <SpritePlayer sheetUrl={sheetUrl} data={testData as SpriteSheetData} state={shown} mood={mood} scale={1} />
       </div>
       <div className="sprite-debug__controls">
         {CHARACTER_STATES.map((s) => (

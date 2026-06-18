@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { tagFrames, selectFrameIndex } from './sprite/frame-select'
+import { framesForState, selectFrameIndex } from './sprite/frame-select'
 import type { CharacterState, SpriteSheetData } from './sprite/types'
 import type { Mood } from './sprite/mood-state'
 
@@ -24,7 +24,7 @@ export function SpritePlayer({ sheetUrl, data, state, scale = 3, mood = 'neutral
   const rafRef = useRef<number>(0)
 
   // Canvas-Größe aus dem ersten Frame des aktuellen Tags (oder frames[0])
-  const frames = tagFrames(data, state)
+  const frames = framesForState(data, state)
   const frameSize = frames.length > 0 ? frames[0].frame : (data.frames[0]?.frame ?? { x: 0, y: 0, w: 32, h: 32 })
   const canvasW = frameSize.w * scale
   const canvasH = frameSize.h * scale
@@ -54,7 +54,7 @@ export function SpritePlayer({ sheetUrl, data, state, scale = 3, mood = 'neutral
 
       if (imgReadyRef.current && imgRef.current) {
         const elapsed = now - startRef.current
-        const currentFrames = tagFrames(data, state)
+        const currentFrames = framesForState(data, state)
         const i = selectFrameIndex(currentFrames, elapsed)
         const f = currentFrames[i]
         if (f) {

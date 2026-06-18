@@ -13,6 +13,16 @@ export function tagFrames(data: SpriteSheetData, state: string): SpriteFrame[] {
 }
 
 /**
+ * Frames für einen Zustand mit Fallback auf `idle`, wenn der Tag fehlt. Für Sheets, die nur eine
+ * idle-Animation haben (z. B. importierte Einzelfiguren wie nun-maid), damit think/read/… nicht
+ * leer rendern. Fehlt auch `idle`, kommt das leere Array (kein Crash).
+ */
+export function framesForState(data: SpriteSheetData, state: string): SpriteFrame[] {
+  const f = tagFrames(data, state)
+  return f.length > 0 ? f : tagFrames(data, 'idle')
+}
+
+/**
  * Wählt den Frame-Index (0-basiert, innerhalb von `frames`) anhand der verstrichenen Zeit.
  * Loop: nach der Gesamtdauer beginnt die Animation von vorne.
  * Leerarray → 0. Gesamtdauer ≤ 0 → 0.

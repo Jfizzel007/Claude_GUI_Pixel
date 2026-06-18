@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { tagFrames, selectFrameIndex } from './frame-select'
+import { tagFrames, framesForState, selectFrameIndex } from './frame-select'
 import type { SpriteSheetData, SpriteFrame } from './types'
 
 // Minimales Test-Sheet: 3 Tags mit je 2-4 Frames
@@ -42,6 +42,27 @@ describe('tagFrames', () => {
 
   it('gibt leeres Array für leeren String zurück', () => {
     expect(tagFrames(sheet, '')).toEqual([])
+  })
+})
+
+describe('framesForState (Idle-Fallback)', () => {
+  it('bekannter State → dessen Frames (kein Fallback)', () => {
+    expect(framesForState(sheet, 'walk')).toHaveLength(2)
+    expect(framesForState(sheet, 'walk')[0].frame.x).toBe(64)
+  })
+
+  it('fehlender State → Fallback auf idle', () => {
+    const f = framesForState(sheet, 'think') // gibt es nicht
+    expect(f).toHaveLength(2)
+    expect(f[0].frame.x).toBe(0) // = idle-Frames
+  })
+
+  it('fehlender State UND kein idle → leeres Array (kein Crash)', () => {
+    const noIdle: SpriteSheetData = {
+      frames: [{ frame: { x: 0, y: 0, w: 8, h: 8 }, duration: 100 }],
+      meta: { frameTags: [{ name: 'walk', from: 0, to: 0 }] }
+    }
+    expect(framesForState(noIdle, 'think')).toEqual([])
   })
 })
 
