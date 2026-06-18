@@ -851,7 +851,7 @@ export function ChatView({
         )}
 
         <div className="transcript" ref={transcriptRef}>
-          {items.length === 0 && <p className="hint">Stelle Claude eine Frage…</p>}
+          {items.length === 0 && <p className="chat__empty">Stelle Claude eine Frage…</p>}
           {items.map((item) =>
             item.type === 'tool' ? (
               <ToolBlock key={item.id} item={item} />

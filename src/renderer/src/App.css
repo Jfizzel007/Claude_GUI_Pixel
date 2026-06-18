@@ -151,8 +151,15 @@ body {
   padding: 12px;
 }
 
-.hint {
+.chat__empty {
+  margin: 0;
+  padding: 12px 14px;
   color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+  background: var(--panel2);
+  border: 1px dashed var(--outline);
+  border-radius: var(--radius);
 }
 
 .msg {
