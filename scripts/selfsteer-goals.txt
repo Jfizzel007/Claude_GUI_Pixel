@@ -1,13 +1,16 @@
 # Backlog-Treiber-Ziele (eine Zeile = ein fokussierter, einzeln verifizierbarer Self-Steering-Lauf).
 # Zeilen mit # sind Kommentare. Reihenfolge = Abarbeitungsreihenfolge. Editierbar.
-# Jedes Ziel sollte chirurgisch + gate-freundlich sein (verify + UI bleiben grün); kein Auto-Merge.
-# Bewusst UI/Renderer-lastig + sicher (keine Schutzpfade/Engine-Leitplanken/Secrets).
+# Jedes Ziel chirurgisch + gate-freundlich (verify + UI gruen); KEIN Auto-Merge; keine Schutzpfade/Secrets/Engine-Leitplanken.
+# Frische Liste (2026-06-18) — die zuverlaessig produktiven zuerst.
 
-Ersetze verbliebene hartkodierte Farben (Hex wie #fff/#000, rgb()/rgba()) in src/renderer/src AUSSERHALB von App.css und tokens.css durch Design-Tokens; definiere fehlende Tokens in tokens.css (Dark/Light-konsistent). Halte 'npm run verify' und die UI gruen; nutze ausschliesslich Design-Tokens; fasse keine Schutzpfade/Secrets an.
-Ergaenze fehlende aria-label/title an Icon-only-Buttons (nur ein Symbol als Inhalt) in den Renderer-Views (src/renderer/src/*.tsx), damit sie eine Beschriftung fuer Screenreader/Tooltip haben. Chirurgisch, halte 'npm run verify' und die UI gruen.
-Pruefe in src/renderer/src auf interaktive Elemente (<div onClick> o. ae.), die noch NICHT tastaturbedienbar sind (kein role/tabIndex/onKeyDown), und mache sie bedienbar (Enter/Space), ohne Doppel-Trigger bei verschachtelten Buttons. Halte 'npm run verify' und die UI gruen.
-Stelle sicher, dass ALLE CSS-Animationen/Transitions in src/renderer/src/App.css von der bestehenden 'prefers-reduced-motion: reduce'-Regel erfasst werden; ergaenze fehlende Faelle. Halte 'npm run verify' und die UI gruen.
-Verbessere die Leerzustaende in den Renderer-Views, die noch rohen Text statt einer freundlichen, gestylten 'noch nichts da'-Meldung zeigen (gleiches Muster wie .catalog__empty/.todos__empty, nur Design-Tokens). Halte 'npm run verify' und die UI gruen.
-Ergaenze knappe JSDoc-Kommentare (Zweck in einem Satz) fuer exportierte Funktionen in src/main, die noch keinen Kommentar haben — rein additiv, keine Logikaenderung. Halte 'npm run verify' gruen.
-Vereinheitliche die deutschen UI-Texte in den Renderer-Views auf konsistente Schreibweise (z. B. Bindestriche, Anfuehrungszeichen), wo es uneinheitlich ist — rein kosmetisch, keine Funktionsaenderung. Halte 'npm run verify' und die UI gruen.
-Ersetze verbliebene Inline-`style={{...}}`-Farb-/Abstandswerte in src/renderer/src/*.tsx durch CSS-Klassen mit Design-Tokens, wo sinnvoll. Chirurgisch, halte 'npm run verify' und die UI gruen.
+Ergaenze knappe JSDoc-Kommentare (Zweck in einem Satz) ueber exportierte Funktionen, Typen und Interfaces in src/shared/*.ts, die noch keinen Kommentar haben — rein additiv, keine Logikaenderung. Halte 'npm run verify' gruen.
+Finde reine, exportierte Funktionen in src/renderer/src/sprite/*.ts und src/shared/*.ts, die noch KEINE Unit-Tests haben (z. B. companion.ts, reminder.ts, mood-state-Helfer), und ergaenze knappe vitest-Tests fuer ihr Kernverhalten + Randfaelle. Nur Tests hinzufuegen, keinen Produktivcode aendern. Halte 'npm run verify' gruen.
+Ergaenze knappe JSDoc-Kommentare fuer exportierte Funktionen in src/renderer/src/transcript.ts und src/renderer/src/sprite/*.ts ohne Kommentar — rein additiv. Halte 'npm run verify' gruen.
+Ersetze verbliebene Inline-`style={{...}}`-Farb-/Abstandswerte in src/renderer/src/*.tsx durch CSS-Klassen mit Design-Tokens, wo sinnvoll und chirurgisch moeglich. Halte 'npm run verify' und 'npm run test:ui' gruen; nur Design-Tokens.
+Finde verbliebene hartkodierte Farben (Hex wie #fff/#000, rgb()/rgba()) in src/renderer/src AUSSERHALB von App.css und tokens.css und ersetze sie durch Design-Tokens (fehlende Tokens in tokens.css Dark/Light-konsistent ergaenzen). Halte 'npm run verify' und 'npm run test:ui' gruen.
+Ergaenze fehlende aria-label/title an interaktiven Elementen ohne sichtbare Textbeschriftung (Icon-only-Buttons o. ae.) in den Renderer-Views (src/renderer/src/*.tsx). Chirurgisch, halte 'npm run verify' und 'npm run test:ui' gruen.
+Vereinheitliche die deutschen UI-Texte in den Renderer-Views auf konsistente Schreibweise (Bindestriche, Anfuehrungszeichen „…", Auslassungspunkte), wo es uneinheitlich ist — rein kosmetisch, keine Funktionsaenderung. Halte 'npm run verify' und 'npm run test:ui' gruen.
+Verbessere Leerzustaende in Renderer-Views, die noch rohen Text statt einer freundlichen, gestylten Meldung zeigen (Muster wie .catalog__empty/.todos__empty, nur Design-Tokens). Halte 'npm run verify' und 'npm run test:ui' gruen.
+Stelle sicher, dass auch neuere CSS-Animationen/Transitions in src/renderer/src/App.css (z. B. Stimmungs-Tint, Sprechblase, Job-Indikator) von der 'prefers-reduced-motion: reduce'-Regel erfasst werden; ergaenze fehlende Faelle. Halte 'npm run verify' und 'npm run test:ui' gruen.
+Pruefe in src/renderer/src auf verbliebene interaktive Elemente (<div onClick> o. ae.) ohne Tastaturbedienung (role/tabIndex/onKeyDown) und mache sie bedienbar (Enter/Space), ohne Doppel-Trigger bei verschachtelten Buttons. Halte 'npm run verify' und 'npm run test:ui' gruen.
+Ergaenze knappe JSDoc-Kommentare fuer noch undokumentierte exportierte Funktionen in src/main/*.ts (ausser bereits dokumentierte) — rein additiv, keine Logikaenderung, keine Schutzpfade. Halte 'npm run verify' gruen.
