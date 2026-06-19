@@ -118,6 +118,7 @@ export function finalize(
  * Nur `done` + Tool-Name enthält „pixellab" (kein False-Positive auf andere `.png`-Erwähnungen). Dedupliziert. Rein.
  */
 const SPRITE_PNG_RE = /[A-Za-z]:[\\/][^\n"]*?pixellab-out[\\/][^\n"]*?\.png/g
+/** Extrahiert deduplizierte Sprite-PNG-Pfade aus einem abgeschlossenen pixellab-Tool-Item. */
 export function parseSpritePaths(item: ToolItem): string[] {
   if (item.state !== 'done' || !item.name.toLowerCase().includes('pixellab')) return []
   return [...new Set(item.result.match(SPRITE_PNG_RE) ?? [])]
