@@ -1,5 +1,5 @@
 // Tests für training.ts (Schritt 6.3/6.4) — parseStats + parseProgress + parseRequest, rein/testbar.
-import { describe, it, expect, afterEach } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
@@ -46,6 +46,9 @@ describe('clampSize', () => {
 
 describe('readPixelLabKey', () => {
   let dir = ''
+  beforeEach(() => {
+    delete process.env.PIXELLAB_API_KEY
+  })
   afterEach(() => {
     if (dir) fs.rmSync(dir, { recursive: true, force: true })
     dir = ''
