@@ -645,6 +645,18 @@ Ziel: die zwei offenen Lern-Schleifen schließen, die das System sonst still ver
   - [ ] **7.32d — Rest (optional):** Token-Badge braucht eine echte LLM-Session/Login → headless nicht
     deterministisch testbar; zurückgestellt bis Bedarf.
 
+- [x] **G5 Self-Steering-Endausbau** (2026-06-20) — die GUI verbessert sich **autonom + zeitgesteuert + live
+  beobachtbar**, Default **strukturell kein Auto-Merge**. **G5.0** reine Bausteine (`isSafeAutoGoal`,
+  `autoLoopContinue`, `normalizeSchedule`/`isScheduleDue`, `buildAutoSessionRecap`). **G5.1** autonome
+  Ziel-Wahl (read-only Decider + `isSafeAutoGoal`-Filter + „Auto-Ziel"-Button). **G5.2** Auto-Loop
+  (`runAutoSession`, no-merge, live, `autoSession`-Sperre, Start/Stop). **G5.3** Scheduler
+  (`schedule:get/set/tick` + `userData/selfsteer-schedule.json` + Heartbeat in `App.tsx` + Zeitplan-UI +
+  Reentrancy; ehrlich nur bei offener App). **G5.4** Auto-/Scheduler-Läufe schreiben `.selfsteer-runs`-Audit
+  (`openAutoRunAudit`) → Nachtläufe-Sektion + Recap. **Befund:** Auto-Loop ist GUI-self-scoped (Fremd-Repos →
+  korrekt `DONE`; manuelle Modi laufen gegen jedes Projekt) [[lessons/auto-loop-ist-gui-self-scoped]]. *Gate:*
+  verify grün (**465**), test:ui grün (**23**); G5.3 + G5.4 adversarial reviewt → **VERDICT PASS**; Scheduler
+  live ausgelöst. [[decisions/g5-auto-loop-scheduler]] — schließt [[decisions/self-steering-gui-endstate]].
+
 > **Empfohlene Kern-Kette (macht es einzigartig):** 7.19 → 7.20 → 7.23 → 7.24/7.21. Ergebnis: *„Ein Cockpit,
 > das jedes deiner Projekte versteht, sicher verbessert und dabei dauerhaft klüger wird — mit einer Figur, die
 > sich erinnert."* Politur (Block D) parallel/dazwischen nach Bedarf. Danach: G5-Self-Steering-Endausbau bzw.
