@@ -40,6 +40,19 @@ Live-Beobachtungen beim Bearbeiten echter Fremd-Projekte über die GUI (Self-Ste
 - **Optionaler, eng gegateter Shell-Zugang** für den Self-Steering-Builder im isolierten Worktree, damit
   er projekteigene Verify-Skripte/Engines ausführen kann (Sicherheits-Entscheidung — bewusst offen).
 
+## 🛡️ Test 2 (2026-06-20): voller Loop „Einzelschritt" → Reviewer ist das Netz
+Auftrag: `DIAGNOSE.md` mit Godot-Root-Cause schreiben (echte Datei-Änderung → Loop läuft durch).
+- **Voller Zyklus lief:** Builder schrieb die Datei → **Gate ✓ grün** (trivial, reine Doku, kein Code) →
+  **Reviewer ✗ FAIL** → Apply/Verwerfen-Entscheidung.
+- **Schlüssel-Befund:** Auf einem Nicht-npm-Projekt ist der **Gate quasi wirkungslos** (nichts zu
+  verifizieren) → **der adversariale Reviewer (Doer≠Judge) ist dort das EIGENTLICHE Sicherheitsnetz.**
+  Und er trägt: er fing einen **fachlichen Domänen-Fehler** im Doku-Inhalt — der Builder empfahl als P0
+  `--display-driver headless` ZUSÄTZLICH zu `--headless`, was in **Godot 4 ein No-op** ist (`--headless`
+  impliziert bereits `--display-driver headless --audio-driver Dummy`). → **Verworfen** (keine falsche
+  Diagnose committen). Validierte Reste: `--verbose`, `try/catch`, `$env:GODOT` setzen.
+- **Merksatz:** Builder-Output (auch Doku) ist NICHT automatisch korrekt — der Reviewer-FAIL ist ein
+  Feature, kein Defekt. Auf Fremd-Projekten ohne Gate: **Review immer laufen lassen, FAIL ernst nehmen.**
+
 ## 🎮 Konkreter Test-Payload (IDLE Game / Godot) — die Diagnose selbst
 - Kein defekter MCP — **es existiert gar kein Godot-MCP**; `.mcp.json` deklariert nur `pixellab`.
 - Godot-Steuerung läuft **nur** über `tools/verify.ps1`/`run.ps1`; Binary via `$env:GODOT` oder
