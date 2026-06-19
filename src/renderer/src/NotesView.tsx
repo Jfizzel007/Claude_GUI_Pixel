@@ -51,7 +51,7 @@ export function NotesView(): JSX.Element {
         className="notes__area"
         value={text}
         onChange={(e) => handleChange(e.target.value)}
-        placeholder="Markdown-Notizen …"
+        placeholder="Markdown-Notizen…"
         spellCheck={false}
       />
     </div>

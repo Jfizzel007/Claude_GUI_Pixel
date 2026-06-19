@@ -361,7 +361,7 @@ export function SelfSteerView(): JSX.Element {
   async function advise(): Promise<void> {
     if (busy || advising) return
     setAdvising(true)
-    setMessage('💡 Berater liest das Projekt (read-only) …')
+    setMessage('💡 Berater liest das Projekt (read-only)…')
     const r = await window.api.selfsteer.advise(mode === 'loop' ? goal : task)
     setAdvising(false)
     if (r.status === 'step') {
@@ -522,7 +522,7 @@ export function SelfSteerView(): JSX.Element {
           {mode === 'single' && (
             <label
               className="selfsteer__autorow"
-              title="Auto-Anwenden: Bei Reviewer-PASS und ohne Schutzpfade automatisch übernehmen (abbrechbarer Countdown-Neustart). FAIL/unklar und Schutzdateien (selfsteer.ts, ipc.ts, package.json, .env, …) bleiben IMMER manuell."
+              title="Auto-Anwenden: Bei Reviewer-PASS und ohne Schutzpfade automatisch übernehmen (abbrechbarer Countdown-Neustart). FAIL/unklar und Schutzdateien (selfsteer.ts, ipc.ts, package.json, .env,…) bleiben IMMER manuell."
             >
               <span className="selfsteer__autolabel">Auto-Anwenden bei PASS</span>
               <button
@@ -614,7 +614,7 @@ export function SelfSteerView(): JSX.Element {
                 disabled={advising || busy}
                 title="Read-only: der Berater schlägt den nächsten Schritt vor (führt NICHTS aus, füllt nur das Feld)"
               >
-                {advising ? '💡 …' : '💡 Vorschlag'}
+                {advising ? '💡…' : '💡 Vorschlag'}
               </button>
               <button
                 className="selfsteer__btn selfsteer__btn--primary"
@@ -800,7 +800,7 @@ export function SelfSteerView(): JSX.Element {
               ✓ Übernommen auf <strong>main</strong>
               {pushed ? ' + gepusht' : ' (Push fehlgeschlagen — manuell pushen)'}.{' '}
               {countdown !== null
-                ? `Neustart in ${countdown}s …`
+                ? `Neustart in ${countdown}s…`
                 : 'Für Main-Prozess-Änderungen ist ein Neustart nötig (Renderer aktualisiert sich per HMR).'}
             </div>
           </div>
@@ -1044,7 +1044,7 @@ export function SelfSteerView(): JSX.Element {
           )}
           {phase === 'review' &&
             (autoApplying ? (
-              <span className="selfsteer__autobusy">🤖 Auto-Anwenden läuft …</span>
+              <span className="selfsteer__autobusy">🤖 Auto-Anwenden läuft…</span>
             ) : (
               <>
                 <button className="selfsteer__btn selfsteer__btn--primary" onClick={() => void apply()}>

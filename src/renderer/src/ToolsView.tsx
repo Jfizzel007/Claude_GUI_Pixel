@@ -64,7 +64,7 @@ export function ToolsView(): JSX.Element {
 
   // 7.30b: PixelLab-Statuszeile (Guthaben / kein Key / Abruf-Fehler).
   function pixelLabStatusLine(): string {
-    if (pl === null) return 'Guthaben wird geladen …'
+    if (pl === null) return 'Guthaben wird geladen…'
     if (!pl.hasKey) return '🔒 Kein PixelLab-API-Key (.mcp.json oder PIXELLAB_API_KEY) — Funktionen deaktiviert.'
     if (pl.error) return `⚠ Guthaben nicht abrufbar: ${pl.error}`
     return `Guthaben: ≈ $${(pl.balanceUsd ?? 0).toFixed(2)}`
