@@ -4,8 +4,10 @@ import type { ToolUse } from '../../shared/agent'
 // (Text ↔ Tool-Reihenfolge, Schließen offener Bubbles, Endzustände) ohne GUI unit-testbar ist.
 // Alle Funktionen sind rein: prev -> next; neue ids kommen als Parameter (React liefert sie).
 
+/** Lebenszyklus-Zustand einer Assistenten-Nachricht (Streaming → Endzustand). */
 export type MessageState = 'streaming' | 'done' | 'error' | 'aborted'
 
+/** Textnachricht im Verlauf (Nutzer oder Assistent). */
 export interface MessageItem {
   type: 'message'
   id: string
