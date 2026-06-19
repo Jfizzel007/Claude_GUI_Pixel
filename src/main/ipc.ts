@@ -22,6 +22,8 @@ import type {
   AdviseResult,
   AgentEvent,
   ApplyResultMsg,
+  AutoGoalRecord,
+  AutoSessionResult,
   CatalogEntry,
   ChatSession,
   ChatSessionMeta,
@@ -93,6 +95,9 @@ interface Session {
 // (Worktree-Exklusivität + 7.15-Zustandsautomat bleiben das Sicherheitsnetz für Self-Steering).
 let chatJob: Session | null = null
 let bgJob: Session | null = null
+// G5.2: läuft eine autonome Auto-Session (mehrere Ziele nacheinander)? Hält den bgJob-Slot durchgehend; diese
+// Sperre schließt zusätzlich die kurze idle-Lücke zwischen zwei Zielen (manuelle Starts → busy bis Session-Ende).
+let autoSession: Session | null = null
 
 // 1.3: Arbeitsordner — Startwert ist der Home-Ordner des Benutzers.
 let currentCwd = app.getPath('home')
@@ -825,7 +830,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
 
   ipcMain.handle(IPC.selfsteerStart, async (_event, task: unknown): Promise<SelfSteerStartResult> => {
     if (typeof task !== 'string' || task.trim() === '') return { status: 'error', message: 'Leere Aufgabe.' }
-    if (bgJob) return { status: 'busy' }
+    if (bgJob || autoSession) return { status: 'busy' }
     const repo = targetRepo() // 7.23: gewähltes Projekt (cwd) bzw. GUI-Fallback
     if (!repo) return { status: 'norepo', message: 'Kein Git-Repo gefunden (Ordner mit .git wählen).' }
     if (!selfsteer.isClean(repo)) {
@@ -935,7 +940,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
     IPC.selfsteerStartLoop,
     async (_event, goal: unknown, rawSteps: unknown): Promise<LoopResult> => {
       if (typeof goal !== 'string' || goal.trim() === '') return { status: 'error', reason: 'Leeres Ziel.' }
-      if (bgJob) return { status: 'busy' }
+      if (bgJob || autoSession) return { status: 'busy' }
       const repo = targetRepo() // 7.23: gewähltes Projekt (cwd) bzw. GUI-Fallback
       if (!repo) return { status: 'norepo' }
       if (!selfsteer.isClean(repo)) {
@@ -1104,7 +1109,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
   // ── G5.5 Autonomer Loop: Decider entscheidet jeden Schritt; Selbstkorrektur (1×); Cap 8; manueller Apply ──
   ipcMain.handle(IPC.selfsteerStartAgentic, async (_event, goal: unknown): Promise<LoopResult> => {
     if (typeof goal !== 'string' || goal.trim() === '') return { status: 'error', reason: 'Leeres Ziel.' }
-    if (bgJob) return { status: 'busy' }
+    if (bgJob || autoSession) return { status: 'busy' }
     const repo = targetRepo() // 7.23: gewähltes Projekt (cwd) bzw. GUI-Fallback
     if (!repo) return { status: 'norepo' }
     if (!selfsteer.isClean(repo)) {
@@ -1281,6 +1286,101 @@ export function registerAgentIpc(window: BrowserWindow): void {
       session.abort.abort()
       endBgJob(session)
     }
+  })
+
+  // G5.2: AUTONOMER Auto-Loop — der Decider wählt nacheinander sichere Ziele und arbeitet sie ab (Worktree →
+  // Gate → Reviewer), live im SelfSteerView. KEIN Auto-Merge: verifizierte Ziele bleiben als Branch zum Review,
+  // erfolglose werden verworfen. Harte Caps (maxGoals + Zeitbudget), Stop via jobs.stop(). Hält den bgJob-Slot
+  // durchgehend; pro Ziel ein begin→…→reset-Zyklus. `applyChange` wird hier NIE aufgerufen (strukturell no-merge).
+  ipcMain.handle(IPC.selfsteerStartAuto, async (_event, optsRaw: unknown): Promise<AutoSessionResult> => {
+    if (bgJob || autoSession) return { status: 'busy', goals: [] }
+    const repo = targetRepo()
+    if (!repo) return { status: 'norepo', goals: [] }
+    if (!selfsteer.isClean(repo)) return { status: 'dirty', goals: [] }
+    const o = (optsRaw && typeof optsRaw === 'object' ? optsRaw : {}) as { maxGoals?: unknown; minutes?: unknown }
+    const clamp = (v: unknown, lo: number, hi: number, def: number): number => {
+      const n = typeof v === 'number' && Number.isFinite(v) ? Math.floor(v) : def
+      return Math.max(lo, Math.min(hi, n))
+    }
+    const maxGoals = clamp(o.maxGoals, 1, 20, 3)
+    const minutes = clamp(o.minutes, 1, 240, 30)
+    const guiRepo = appRepoRoot() ?? repo
+    const builder = loadAgentDefinition(app.getPath('home'), guiRepo, 'builder')
+    const reviewer = loadAgentDefinition(app.getPath('home'), guiRepo, 'reviewer')
+    const decider = loadAgentDefinition(app.getPath('home'), guiRepo, 'decider')
+    const session: Session = { abort: new AbortController(), stopped: false }
+    autoSession = session
+    startBgJob(session, { kind: 'selfsteer', label: `Auto-Verbessern (≤${maxGoals} Ziele)`, since: Date.now() })
+    const deadline = Date.now() + minutes * 60_000
+    const goals: AutoGoalRecord[] = []
+    let lastGoalWasDone = false
+    let reason: string | undefined
+    try {
+      while (
+        selfsteer.autoLoopContinue(
+          { stopped: session.stopped, deadline, goalsDone: goals.length, maxGoals, lastGoalWasDone },
+          Date.now()
+        )
+      ) {
+        // 1) autonom ein sicheres Ziel wählen (read-only; gemeinsame Session → Stop wirkt)
+        const choice = await chooseAutoGoal(repo, session)
+        if (session.stopped) { reason = 'Gestoppt.'; break }
+        if (choice.done || !choice.goal) { lastGoalWasDone = true; reason = 'Kein sicheres Ziel mehr offen.'; break }
+        const goal = choice.goal
+        sendSelfSteer({ kind: 'autoGoal', index: goals.length + 1, goal })
+        // 2) ein Ziel abarbeiten — begin → Loop → record → reset. KEIN Merge.
+        if (!steerDispatch({ type: 'begin' })) { reason = 'Zustand belegt.'; break }
+        const baseBranch = selfsteer.currentBranch(repo)
+        const id = Date.now().toString(36).slice(-6)
+        let wt: { dir: string; branch: string }
+        try {
+          wt = selfsteer.prepareWorktree(repo, goal, id)
+        } catch {
+          steerDispatch({ type: 'reset' })
+          goals.push({ goal, completed: 0 })
+          continue
+        }
+        selfSteer = { repo, dir: wt.dir, branch: wt.branch, task: goal, steps: 0, baseBranch }
+        let completed = 0
+        try {
+          const outcome = await runAgenticLoop({
+            repo, worktreeDir: wt.dir, branch: wt.branch, baseBranch, goal,
+            core: readAppBrainCore(),
+            reviewerBrain: readBrainContext(wt.dir),
+            builder, reviewer, decider,
+            builderDisabled: BUILDER_DISABLED,
+            readOnlyDisabled: READ_ONLY_DISABLED,
+            session,
+            onEvent: sendSelfSteer,
+            deadline
+          })
+          selfsteer.resetHard(wt.dir, outcome.lastGoodRef)
+          completed = outcome.completed
+          if (selfsteer.autoLoopDispositionAfterGoal({ completed }) === 'discard') {
+            writeBrainStub({
+              kind: 'selfsteer',
+              title: goal,
+              outcome: outcome.gateOk === false ? 'gatefail' : 'discarded',
+              note: buildFailNote(outcome.reason, outcome.perStep.filter((s) => s.outcome === 'failed').map((s) => s.title))
+            })
+            selfsteer.discard(repo, wt.dir, wt.branch)
+          } else {
+            // verifiziert → Branch BEHALTEN (kein Merge), Worktree freigeben
+            selfsteer.keepBranchReleaseWorktree(repo, wt.dir)
+          }
+        } catch {
+          try { selfsteer.discard(repo, wt.dir, wt.branch) } catch { /* Rest bleibt im Temp */ }
+        }
+        selfSteer = null
+        steerDispatch({ type: 'reset' })
+        goals.push({ goal, completed })
+      }
+    } finally {
+      session.abort.abort()
+      endBgJob(session)
+      autoSession = null
+    }
+    return { status: session.stopped ? 'stopped' : 'done', goals, reason }
   })
 
   ipcMain.handle(IPC.selfsteerGate, async (): Promise<GateResult> => {

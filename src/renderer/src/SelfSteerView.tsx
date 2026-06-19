@@ -5,8 +5,9 @@ import type {
   SelfSteerHistoryEntry,
   SelfSteerTarget
 } from '../../shared/agent'
+import type { AutoGoalRecord } from '../../shared/agent'
 import type { RunSummary } from '../../shared/selfsteer-runs'
-import { formatRunFacts, runOutcomeMeta, summarizeRuns } from '../../shared/selfsteer-runs'
+import { buildAutoSessionRecap, formatRunFacts, runOutcomeMeta, summarizeRuns } from '../../shared/selfsteer-runs'
 import { DiffView } from './DiffView'
 
 type Phase =
@@ -89,6 +90,12 @@ export function SelfSteerView(): JSX.Element {
   const [narrating, setNarrating] = useState<string | null>(null) // 7.27c/2: welcher Lauf wird gerade erzählt
   const [target, setTarget] = useState<SelfSteerTarget | null>(null) // 7.23: Ziel-Repo (Projekt vs. GUI)
   const [advising, setAdvising] = useState(false) // 7.25: Vorschlags-Modus läuft (read-only Berater)
+  // G5.2: autonomer Auto-Loop (Decider wählt Ziele, no-merge, live).
+  const [autoRunning, setAutoRunning] = useState(false)
+  const [autoCurrentGoal, setAutoCurrentGoal] = useState<{ index: number; goal: string } | null>(null)
+  const [autoResult, setAutoResult] = useState<AutoGoalRecord[] | null>(null)
+  const [autoMaxGoals, setAutoMaxGoals] = useState(3)
+  const [autoMinutes, setAutoMinutes] = useState(30)
   // G5.4: Mehrschritt-Loop (Ziel → Plan → Schritte).
   const [mode, setMode] = useState<'single' | 'loop'>(() =>
     localStorage.getItem('cgp-selfsteer-mode') === 'loop' ? 'loop' : 'single'
@@ -215,6 +222,11 @@ export function SelfSteerView(): JSX.Element {
           setVerdict(null)
         }
         if (e.verdict) setVerdict(e.verdict)
+      } else if (e.kind === 'autoGoal') {
+        // G5.2: der Auto-Loop hat autonom das nächste Ziel gewählt → Live-Anzeige + Schritt-Tracker leeren.
+        setAutoCurrentGoal({ index: e.index, goal: e.goal })
+        setSteps([])
+        setStepStatus([])
       }
     })
   }, [])
@@ -242,6 +254,7 @@ export function SelfSteerView(): JSX.Element {
   }
 
   const busy =
+    autoRunning || // G5.2: während der Auto-Session sind manuelle Starts gesperrt (Handler blocken ohnehin)
     phase === 'running' ||
     phase === 'gating' ||
     phase === 'reviewing' ||
@@ -403,6 +416,36 @@ export function SelfSteerView(): JSX.Element {
     } else {
       setMessage('Auto-Ziel-Fehler: ' + r.message)
     }
+  }
+
+  // G5.2: autonomen Auto-Loop starten — der Decider wählt nacheinander sichere Ziele und arbeitet sie ab
+  // (live unten), KEIN Auto-Merge. Stop jederzeit. Ergebnis: Branches zum Review.
+  async function startAuto(): Promise<void> {
+    if (busy || autoRunning) return
+    setAutoRunning(true)
+    setAutoResult(null)
+    setAutoCurrentGoal(null)
+    setMessage('🤖 Auto-Verbessern läuft — der Decider wählt sichere Ziele und arbeitet sie ab (KEIN Merge).')
+    const r = await window.api.selfsteer.startAuto({ maxGoals: autoMaxGoals, minutes: autoMinutes })
+    setAutoRunning(false)
+    setAutoCurrentGoal(null)
+    if (r.status === 'busy') setMessage('Es läuft gerade etwas — bitte warten.')
+    else if (r.status === 'norepo') setMessage('Kein Git-Repo im Arbeitsordner gewählt.')
+    else if (r.status === 'dirty') setMessage('Der Live-Ordner hat uncommittete Änderungen — erst committen/stashen.')
+    else {
+      setAutoResult(r.goals)
+      setMessage(
+        (r.status === 'stopped' ? '⏹ Auto-Verbessern gestoppt. ' : '✓ Auto-Verbessern fertig. ') +
+          (buildAutoSessionRecap(r.goals) || 'Kein Ziel bearbeitet.')
+      )
+    }
+    void loadRuns()
+    void loadHistory()
+  }
+
+  function stopAuto(): void {
+    void window.api.jobs.stop()
+    setMessage('⏹ Stoppe nach dem aktuellen Schritt…')
   }
 
   async function start(): Promise<void> {
@@ -596,6 +639,57 @@ export function SelfSteerView(): JSX.Element {
               : '⚠ Kein Git-Repo im Arbeitsordner gewählt'}
           </span>
         )}
+        {/* G5.2: Auto-Verbessern — autonomer Loop (Decider wählt sichere Ziele), KEIN Merge, live. */}
+        <div className="selfsteer__auto">
+          <div className="selfsteer__auto-banner">
+            🤖 Auto-Verbessern: die GUI wählt selbst sichere Ziele und arbeitet sie ab —{' '}
+            <strong>kein Auto-Merge</strong>, verifizierte Ziele bleiben als Branch zum Review.
+          </div>
+          {autoRunning ? (
+            <div className="selfsteer__auto-row">
+              <span className="selfsteer__auto-live">
+                {autoCurrentGoal ? `▶ Ziel ${autoCurrentGoal.index}: ${autoCurrentGoal.goal}` : 'Wähle Ziel…'}
+              </span>
+              <button className="selfsteer__btn" onClick={stopAuto}>
+                ⏹ Stop
+              </button>
+            </div>
+          ) : (
+            <div className="selfsteer__auto-row">
+              <label className="selfsteer__auto-cfg">
+                Ziele
+                <input
+                  type="number"
+                  min={1}
+                  max={20}
+                  value={autoMaxGoals}
+                  onChange={(e) => setAutoMaxGoals(Math.max(1, Math.min(20, Number(e.target.value) || 3)))}
+                />
+              </label>
+              <label className="selfsteer__auto-cfg">
+                Minuten
+                <input
+                  type="number"
+                  min={1}
+                  max={240}
+                  value={autoMinutes}
+                  onChange={(e) => setAutoMinutes(Math.max(1, Math.min(240, Number(e.target.value) || 30)))}
+                />
+              </label>
+              <button
+                className="selfsteer__btn selfsteer__btn--primary"
+                onClick={() => void startAuto()}
+                disabled={busy}
+                title="Der Decider wählt nacheinander sichere Ziele aus dem Backlog und arbeitet sie ab — kein Auto-Merge."
+              >
+                🤖 Auto-Verbessern starten
+              </button>
+            </div>
+          )}
+          {autoResult && (
+            <div className="selfsteer__auto-result">{buildAutoSessionRecap(autoResult) || 'Kein Ziel bearbeitet.'}</div>
+          )}
+        </div>
         {/* G5.4: Modus-Umschalter */}
         <div className="selfsteer__modes" role="tablist">
           <button
@@ -650,7 +744,7 @@ export function SelfSteerView(): JSX.Element {
               <button
                 className="selfsteer__btn selfsteer__btn--primary"
                 onClick={() => void start()}
-                disabled={!task.trim() || advising}
+                disabled={!task.trim() || advising || busy}
               >
                 Start
               </button>
@@ -675,7 +769,7 @@ export function SelfSteerView(): JSX.Element {
               <button
                 className="selfsteer__btn selfsteer__btn--primary"
                 onClick={() => void runAgentic()}
-                disabled={!goal.trim()}
+                disabled={!goal.trim() || busy}
               >
                 ▶ Autonom starten
               </button>

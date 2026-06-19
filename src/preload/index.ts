@@ -13,6 +13,7 @@ import type {
   PermissionMode,
   AdviseResult,
   ApplyResultMsg,
+  AutoSessionResult,
   GateResult,
   BgJobStatus,
   BrainEntry,
@@ -208,6 +209,8 @@ const api: ExposedApi = {
     startAgentic: (goal: string): Promise<LoopResult> => ipcRenderer.invoke(IPC.selfsteerStartAgentic, goal),
     advise: (goal: string): Promise<AdviseResult> => ipcRenderer.invoke(IPC.selfsteerAdvise, goal),
     autoGoal: (): Promise<AdviseResult> => ipcRenderer.invoke(IPC.selfsteerAutoGoal),
+    startAuto: (opts: { maxGoals: number; minutes: number }): Promise<AutoSessionResult> =>
+      ipcRenderer.invoke(IPC.selfsteerStartAuto, opts),
     gate: (): Promise<GateResult> => ipcRenderer.invoke(IPC.selfsteerGate),
     review: (): Promise<ReviewResult> => ipcRenderer.invoke(IPC.selfsteerReview),
     diff: (): Promise<string> => ipcRenderer.invoke(IPC.selfsteerDiff),

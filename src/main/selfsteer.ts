@@ -590,6 +590,14 @@ export function discard(repo: string, dir: string, branch: string): void {
 }
 
 /**
+ * G5: nach einem verifizierten Auto-Loop-Ziel den Worktree freigeben, den **Branch aber BEHALTEN** (zum
+ * Review). Kein Merge — der Branch bleibt zur manuellen Sichtung liegen (Default no-merge des Auto-Loops).
+ */
+export function keepBranchReleaseWorktree(repo: string, dir: string): void {
+  removeWorktreeDir(repo, dir)
+}
+
+/**
  * Führt das Gate im Worktree aus — die Schritte werden aus dem `package.json` des Ziel-Projekts abgeleitet
  * (`deriveGateSteps`: verify → build, je falls vorhanden). 7.23: funktioniert so auch für Fremd-Projekte.
  * Kein Skript → `{ ok:true, gated:false }` mit klarem Hinweis (kein Crash; Reviewer + manueller Apply bleiben).

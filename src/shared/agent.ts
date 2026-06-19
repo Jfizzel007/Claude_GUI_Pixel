@@ -460,6 +460,8 @@ export type SelfSteerEvent =
       verdict?: 'pass' | 'fail' | 'unknown'
       attempt?: number // G5.5: Korrektur-Versuch (1 = Erstversuch, 2 = nach Selbstkorrektur)
     }
+  // G5.2: welches autonom gewählte Ziel der Auto-Loop GERADE abarbeitet (für die Live-Anzeige).
+  | { kind: 'autoGoal'; index: number; goal: string }
 
 /** Ergebnis des Planners (G5.4): das Ziel in konkrete Schritte zerlegt (≤5). */
 export interface PlanResult {
@@ -551,6 +553,7 @@ export interface SelfSteerApi {
   startAgentic: (goal: string) => Promise<LoopResult> // G5.5: autonomer Loop (Decider + Selbstkorrektur)
   advise: (goal: string) => Promise<AdviseResult> // 7.25: Vorschlags-Modus (read-only Berater, keine Ausführung)
   autoGoal: () => Promise<AdviseResult> // G5.1: Decider wählt AUTONOM ein sicheres Ziel aus dem Backlog (read-only)
+  startAuto: (opts: { maxGoals: number; minutes: number }) => Promise<AutoSessionResult> // G5.2: autonomer Auto-Loop (mehrere Ziele, KEIN Merge)
   gate: () => Promise<GateResult> // npm run verify + build im Worktree
   review: () => Promise<ReviewResult> // G5.2: Reviewer-Agent (Doer≠Judge) prüft den Diff
   diff: () => Promise<string> // unified diff main..branch
@@ -729,6 +732,7 @@ export const IPC = {
   selfsteerStartAgentic: 'selfsteer:start-agentic',
   selfsteerAdvise: 'selfsteer:advise',
   selfsteerAutoGoal: 'selfsteer:auto-goal',
+  selfsteerStartAuto: 'selfsteer:start-auto',
   selfsteerGate: 'selfsteer:gate',
   selfsteerReview: 'selfsteer:review',
   selfsteerDiff: 'selfsteer:diff',
