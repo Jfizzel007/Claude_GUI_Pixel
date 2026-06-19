@@ -53,6 +53,22 @@ Auftrag: `DIAGNOSE.md` mit Godot-Root-Cause schreiben (echte Datei-Änderung →
 - **Merksatz:** Builder-Output (auch Doku) ist NICHT automatisch korrekt — der Reviewer-FAIL ist ein
   Feature, kein Defekt. Auf Fremd-Projekten ohne Gate: **Review immer laufen lassen, FAIL ernst nehmen.**
 
+## 💬 Test 3 (2026-06-20): dieselbe Diagnose im Dashboard-Chat — klar überlegen
+- **Chat-Modus liefert die DEUTLICH bessere Diagnose** als der Self-Steering-Loop: er las **breiter +
+  iterativ** (v. a. den Test-Harness `run_tests.gd` + alle `src/**/*.gd` — genau der Knackpunkt), kein
+  Loop-Stop, vermied den `--headless`-No-op-Fehler, und bot an, den Fix gleich umzusetzen.
+- **Bestätigt die Regel hart: Diagnose/Analyse → Chat, NICHT der Mehrschritt-Loop.**
+- **Modus-Unterschied (wichtig):** Chat editiert die **Live-Dateien direkt** (kein Worktree, kein
+  Reviewer, kein Apply-Gate) → schnell, aber ohne Review-Disziplin. Self-Steering isoliert im Worktree +
+  Reviewer + Apply. Für echte Fixes mit Review/Commit → Self-Steering; für Verstehen → Chat. Beide können
+  Godot nicht ausführen (kein Shell) → Verifikation bleibt beim Menschen.
+- **Echte Godot-Root-Cause (für IDLE Game wertvoll):** das verify-Gate ist unzuverlässig, weil das
+  Erfolgssignal nichts garantiert — ① `run_tests.gd` lädt nur `test_*.gd` → Compile-Fehler in `src/`
+  bleiben grün (`quit(0)`); ② Runtime-Fehler in Tests verschluckt (`inst.call` bricht nicht ab → passed);
+  ③ `$LASTEXITCODE` bei GUI-Binary stale. **Godot exit-codet Script-/Parse-Fehler NICHT mit ≠0** →
+  Output auf Marker scannen. Fix-Prio: P0 `verify.ps1` Output erfassen+scannen, P1 `run_tests.gd` alle
+  `src/`-Skripte aktiv `reload()`-kompilieren, P2 Console-Binary erzwingen.
+
 ## 🎮 Konkreter Test-Payload (IDLE Game / Godot) — die Diagnose selbst
 - Kein defekter MCP — **es existiert gar kein Godot-MCP**; `.mcp.json` deklariert nur `pixellab`.
 - Godot-Steuerung läuft **nur** über `tools/verify.ps1`/`run.ps1`; Binary via `$env:GODOT` oder
