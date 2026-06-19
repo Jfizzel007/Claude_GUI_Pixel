@@ -5,6 +5,7 @@
 // 7.27c: nur als Typ (Zyklus wird beim Kompilieren gelöscht); selfsteer-runs.ts importiert SelfSteerStepRecord von hier.
 import type { RunSummary } from './selfsteer-runs'
 
+/** Zustand des Agenten: denkt gerade nach (`thinking`) oder wartet auf Eingabe (`idle`). */
 export type AgentStatus = 'thinking' | 'idle'
 
 /**
@@ -55,6 +56,7 @@ export function addUsage(a: SessionUsage, b: SessionUsage): SessionUsage {
 /** Endergebnis eines agent:send-Aufrufs (Rückgabe der invoke-Promise). */
 export type SendStatus = 'done' | 'error' | 'aborted' | 'busy'
 
+/** Rückgabe von `agent:send`: finaler Status + optionale Fehlermeldung. */
 export interface SendResult {
   status: SendStatus
   error?: string
@@ -104,6 +106,7 @@ export interface ChatSessionMeta {
   cwd?: string // Arbeitsordner zum Zeitpunkt der Session (informativ)
   usage?: SessionUsage // 7.30a: kumulierter Token-/Kosten-Verbrauch der Session (für Wiederanzeige nach Reload)
 }
+/** Vollständige Chat-Session: Kopfdaten aus `ChatSessionMeta` + opak serialisierter Verlauf (`items`). */
 export interface ChatSession extends ChatSessionMeta {
   items: unknown[]
 }
@@ -122,6 +125,7 @@ export interface ChangedFile {
   status: 'modified' | 'added' | 'deleted' | 'untracked' | 'renamed'
   staged: boolean
 }
+/** Ergebnis von `git:changes`: ob ein Repo vorliegt und welche Dateien geändert sind. */
 export interface GitChangesResult {
   isRepo: boolean
   files: ChangedFile[]
@@ -143,6 +147,7 @@ export type ChooseFolderResult =
   | { status: 'busy'; cwd: string } // laufende Query -> Wechsel verweigert
   | { status: 'notfound'; cwd: string } // Pfad existiert nicht (mehr) -> cwd unverändert
 
+/** Arbeitsordner-API: aktuellen Pfad abfragen, per Dialog wählen oder direkt setzen. */
 export interface FolderApi {
   get: () => Promise<string>
   choose: () => Promise<ChooseFolderResult>
@@ -153,6 +158,7 @@ export interface FolderApi {
 /** Permission-Modus der Session — steuert, ob/wie vor Tool-Ausführungen gefragt wird. */
 export type PermissionMode = 'default' | 'acceptEdits' | 'plan' | 'bypassPermissions'
 
+/** Antwort der UI auf eine `PermissionRequest`: Tool-Ausführung erlauben oder verweigern. */
 export type PermissionDecision = 'allow' | 'deny'
 
 /** Anfrage des Hauptprozesses an die UI: darf dieses (mutierende) Tool laufen? `id` korreliert die Antwort. */
@@ -163,6 +169,7 @@ export interface PermissionRequest {
   title?: string
 }
 
+/** Permission-Gate-API: Modus lesen/setzen + eingehende Tool-Freigabe-Anfragen verwalten. */
 export interface PermissionApi {
   get: () => Promise<PermissionMode>
   set: (mode: PermissionMode) => Promise<void>
@@ -585,6 +592,7 @@ export interface PixelLabExportResult {
   dest?: string
   error?: string
 }
+/** PixelLab-API: Status + Key-Guthaben abfragen, erzeugtes Sprite laden oder per Dialog exportieren. */
 export interface PixelLabApi {
   status: () => Promise<PixelLabStatus>
   readPng: (path: string) => Promise<string> // 7.30c: erzeugtes Sprite als data-URL für die Chat-Vorschau ('' = nicht lesbar)
@@ -604,6 +612,7 @@ export interface JobsApi {
   stop: () => Promise<void> // bricht den laufenden Hintergrund-Job ab (Self-Steering/Training)
 }
 
+/** Gesamte via `contextBridge` exponierte API: Sammlung aller Sub-APIs für den Renderer. */
 export interface ExposedApi {
   agent: AgentApi
   sessions: SessionsApi
