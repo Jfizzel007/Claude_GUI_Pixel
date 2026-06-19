@@ -2877,6 +2877,42 @@ body {
   font-size: 12px;
   color: var(--text);
 }
+/* G5.3: Zeitplan-Sektion (Scheduler) */
+.selfsteer__schedule {
+  margin: 8px 0;
+  padding: 8px 10px;
+  border: var(--ow) solid var(--outline);
+  border-radius: var(--radius);
+  background: var(--panel2);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.selfsteer__sched-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text);
+}
+.selfsteer__sched-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.selfsteer__sched-hint {
+  font-size: 11px;
+  color: var(--text-dim);
+  line-height: 1.4;
+}
+.selfsteer__sched-hint code {
+  font-family: var(--font-mono, monospace);
+  background: var(--panel);
+  border: var(--ow) solid var(--outline);
+  border-radius: 4px;
+  padding: 0 4px;
+}
 /* G5.3: Auto-Anwenden-Schalter im Kopf */
 .selfsteer__headrow {
   display: flex;

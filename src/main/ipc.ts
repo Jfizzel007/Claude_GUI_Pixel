@@ -24,6 +24,7 @@ import type {
   ApplyResultMsg,
   AutoGoalRecord,
   AutoSessionResult,
+  ScheduleConfig,
   CatalogEntry,
   ChatSession,
   ChatSessionMeta,
@@ -828,6 +829,22 @@ export function registerAgentIpc(window: BrowserWindow): void {
   // G5.2: Verlauf außerhalb des Repos (userData) — darf den clean-Guard nicht verschmutzen.
   const selfSteerHistoryFile = path.join(app.getPath('userData'), 'self-steer-history.json')
 
+  // G5.3: Zeitplan-Konfig persistent in userData (überlebt Neustarts). Lesen/Schreiben immer durch
+  // normalizeSchedule (Clamping) → kaputte/teilweise Datei → sichere Defaults statt Crash.
+  const scheduleFile = path.join(app.getPath('userData'), 'selfsteer-schedule.json')
+  const readSchedule = (): ScheduleConfig => {
+    try {
+      return selfsteer.normalizeSchedule(JSON.parse(fs.readFileSync(scheduleFile, 'utf8')))
+    } catch {
+      return selfsteer.normalizeSchedule({})
+    }
+  }
+  const writeSchedule = (raw: unknown): ScheduleConfig => {
+    const cfg = selfsteer.normalizeSchedule(raw)
+    fs.writeFileSync(scheduleFile, JSON.stringify(cfg, null, 2), 'utf8')
+    return cfg
+  }
+
   ipcMain.handle(IPC.selfsteerStart, async (_event, task: unknown): Promise<SelfSteerStartResult> => {
     if (typeof task !== 'string' || task.trim() === '') return { status: 'error', message: 'Leere Aufgabe.' }
     if (bgJob || autoSession) return { status: 'busy' }
@@ -1295,28 +1312,23 @@ export function registerAgentIpc(window: BrowserWindow): void {
     }
   })
 
-  // G5.2: AUTONOMER Auto-Loop — der Decider wählt nacheinander sichere Ziele und arbeitet sie ab (Worktree →
+  // G5.2/G5.3: AUTONOMER Auto-Loop — der Decider wählt nacheinander sichere Ziele und arbeitet sie ab (Worktree →
   // Gate → Reviewer), live im SelfSteerView. KEIN Auto-Merge: verifizierte Ziele bleiben als Branch zum Review,
   // erfolglose werden verworfen. Harte Caps (maxGoals + Zeitbudget), Stop via jobs.stop(). Hält den bgJob-Slot
   // durchgehend; pro Ziel ein begin→…→reset-Zyklus. `applyChange` wird hier NIE aufgerufen (strukturell no-merge).
-  ipcMain.handle(IPC.selfsteerStartAuto, async (_event, optsRaw: unknown): Promise<AutoSessionResult> => {
+  // Als Funktion (nicht nur Handler), damit der Scheduler-Tick (G5.3) EXAKT denselben Lauf-Body wiederverwendet.
+  async function runAutoSession(maxGoals: number, minutes: number): Promise<AutoSessionResult> {
     if (bgJob || autoSession) return { status: 'busy', goals: [] }
     const repo = targetRepo()
     if (!repo) return { status: 'norepo', goals: [] }
     if (!selfsteer.isClean(repo)) return { status: 'dirty', goals: [] }
-    const o = (optsRaw && typeof optsRaw === 'object' ? optsRaw : {}) as { maxGoals?: unknown; minutes?: unknown }
-    const clamp = (v: unknown, lo: number, hi: number, def: number): number => {
-      const n = typeof v === 'number' && Number.isFinite(v) ? Math.floor(v) : def
-      return Math.max(lo, Math.min(hi, n))
-    }
-    const maxGoals = clamp(o.maxGoals, 1, 20, 3)
-    const minutes = clamp(o.minutes, 1, 240, 30)
     const guiRepo = appRepoRoot() ?? repo
     const builder = loadAgentDefinition(app.getPath('home'), guiRepo, 'builder')
     const reviewer = loadAgentDefinition(app.getPath('home'), guiRepo, 'reviewer')
     const decider = loadAgentDefinition(app.getPath('home'), guiRepo, 'decider')
     const session: Session = { abort: new AbortController(), stopped: false }
     autoSession = session
+    sendSelfSteer({ kind: 'autoSession', running: true }) // G5.3: Live-Anzeige (auch für Scheduler-Läufe)
     startBgJob(session, { kind: 'selfsteer', label: `Auto-Verbessern (≤${maxGoals} Ziele)`, since: Date.now() })
     const deadline = Date.now() + minutes * 60_000
     const goals: AutoGoalRecord[] = []
@@ -1388,12 +1400,43 @@ export function registerAgentIpc(window: BrowserWindow): void {
         steerDispatch({ type: 'reset' })
         goals.push({ goal, completed })
       }
+    } catch (e) {
+      // robust: der Loop darf NIE nach außen werfen (Scheduler ruft fire-and-forget) → End-Event sicher feuern.
+      reason = reason ?? (e instanceof Error ? e.message : 'Fehler im Auto-Lauf')
     } finally {
       session.abort.abort()
       endBgJob(session)
       autoSession = null
     }
-    return { status: session.stopped ? 'stopped' : 'done', goals, reason }
+    const result: AutoSessionResult = { status: session.stopped ? 'stopped' : 'done', goals, reason }
+    sendSelfSteer({ kind: 'autoSession', running: false, goals }) // G5.3: Lauf-Ende → Live-Anzeige zurücksetzen
+    return result
+  }
+
+  ipcMain.handle(IPC.selfsteerStartAuto, async (_event, optsRaw: unknown): Promise<AutoSessionResult> => {
+    const o = (optsRaw && typeof optsRaw === 'object' ? optsRaw : {}) as { maxGoals?: unknown; minutes?: unknown }
+    const clampOpt = (v: unknown, lo: number, hi: number, def: number): number => {
+      const n = typeof v === 'number' && Number.isFinite(v) ? Math.floor(v) : def
+      return Math.max(lo, Math.min(hi, n))
+    }
+    return runAutoSession(clampOpt(o.maxGoals, 1, 20, 3), clampOpt(o.minutes, 1, 240, 30))
+  })
+
+  // G5.3: Zeitplan lesen/speichern + Heartbeat-Tick. Der Tick wird vom Renderer per setInterval gepingt
+  // (NUR bei offener App — ehrlicher Hinweis in der UI; echte Nachtläufe = `npm run selfsteer:batch`).
+  // Reentrancy: ein laufender Auto-Lauf hält bgJob/autoSession → Tick überspringt; lastRun wird VOR dem
+  // Start persistiert → dichte Ticks lösen keinen Doppelstart aus.
+  ipcMain.handle(IPC.selfsteerScheduleGet, async (): Promise<ScheduleConfig> => readSchedule())
+  ipcMain.handle(IPC.selfsteerScheduleSet, async (_e, raw: unknown): Promise<ScheduleConfig> => writeSchedule(raw))
+  ipcMain.handle(IPC.selfsteerScheduleTick, async (): Promise<{ ran: boolean }> => {
+    if (bgJob || autoSession) return { ran: false } // ein Lauf hält bereits den Slot → Tick überspringen
+    const cfg = readSchedule()
+    if (!selfsteer.isScheduleDue(cfg, Date.now())) return { ran: false }
+    const repo = targetRepo()
+    if (!repo || !selfsteer.isClean(repo)) return { ran: false } // kein/dirty Repo → nicht starten (kein lastRun-Reset)
+    writeSchedule({ ...cfg, lastRun: Date.now() }) // ZUERST lastRun setzen (Doppelstart-Schutz), dann starten
+    void runAutoSession(cfg.maxGoals, cfg.timeBudgetMinutes).catch(() => {}) // fire-and-forget; Events streamen
+    return { ran: true }
   })
 
   ipcMain.handle(IPC.selfsteerGate, async (): Promise<GateResult> => {

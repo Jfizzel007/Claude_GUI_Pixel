@@ -39,6 +39,14 @@ function App(): JSX.Element {
     localStorage.setItem('cgp-dark', dark ? '1' : '0')
   }, [theme, dark])
 
+  // G5.3: Scheduler-Heartbeat — pingt den Tick, solange die App offen ist (egal welcher Tab). Der Main-Handler
+  // startet NUR einen fälligen Auto-Lauf (Zeitplan aktiv + Intervall verstrichen + Repo sauber) und ist sonst
+  // no-op. Ehrlich: läuft nur bei offener App (echte Nachtläufe = `npm run selfsteer:batch`).
+  useEffect(() => {
+    const id = setInterval(() => void window.api.selfsteer.scheduleTick().catch(() => {}), 60_000)
+    return () => clearInterval(id)
+  }, [])
+
   return (
     <div className="app">
       {/* 7.29b/7.31b: Hintergrund-Job-Indikator als schmaler Streifen GANZ OBEN (in Flow → überlappt nie das

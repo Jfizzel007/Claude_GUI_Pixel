@@ -5,7 +5,7 @@ import type {
   SelfSteerHistoryEntry,
   SelfSteerTarget
 } from '../../shared/agent'
-import type { AutoGoalRecord } from '../../shared/agent'
+import type { AutoGoalRecord, ScheduleConfig } from '../../shared/agent'
 import type { RunSummary } from '../../shared/selfsteer-runs'
 import { buildAutoSessionRecap, formatRunFacts, runOutcomeMeta, summarizeRuns } from '../../shared/selfsteer-runs'
 import { DiffView } from './DiffView'
@@ -96,6 +96,8 @@ export function SelfSteerView(): JSX.Element {
   const [autoResult, setAutoResult] = useState<AutoGoalRecord[] | null>(null)
   const [autoMaxGoals, setAutoMaxGoals] = useState(3)
   const [autoMinutes, setAutoMinutes] = useState(30)
+  // G5.3: Zeitplan (persistent in userData) — Heartbeat in App.tsx tickt nur bei offener App.
+  const [schedule, setSchedule] = useState<ScheduleConfig | null>(null)
   // G5.4: Mehrschritt-Loop (Ziel → Plan → Schritte).
   const [mode, setMode] = useState<'single' | 'loop'>(() =>
     localStorage.getItem('cgp-selfsteer-mode') === 'loop' ? 'loop' : 'single'
@@ -188,6 +190,7 @@ export function SelfSteerView(): JSX.Element {
     void loadHistory()
     void loadRuns() // 7.27c: Nachtläufe (Headless-Audits)
     void window.api.selfsteer.target().then(setTarget) // 7.23: welches Repo ist Ziel?
+    void window.api.selfsteer.scheduleGet().then(setSchedule) // G5.3: Zeitplan-Konfig laden
     return window.api.selfsteer.onEvent((e: SelfSteerEvent) => {
       if (e.kind === 'agent') {
         reduceEvent(setItems, e.event)
@@ -227,6 +230,19 @@ export function SelfSteerView(): JSX.Element {
         setAutoCurrentGoal({ index: e.index, goal: e.goal })
         setSteps([])
         setStepStatus([])
+      } else if (e.kind === 'autoSession') {
+        // G5.3: Lebenszyklus — so zeigt die Live-Anzeige auch vom Scheduler ausgelöste Läufe (nicht nur manuell).
+        if (e.running) {
+          setAutoRunning(true)
+          setAutoResult(null)
+          setAutoCurrentGoal(null)
+        } else {
+          setAutoRunning(false)
+          setAutoCurrentGoal(null)
+          if (e.goals) setAutoResult(e.goals)
+          void loadHistory()
+          void loadRuns()
+        }
       }
     })
   }, [])
@@ -447,6 +463,12 @@ export function SelfSteerView(): JSX.Element {
   function stopAuto(): void {
     void window.api.jobs.stop()
     setMessage('⏹ Stoppe nach dem aktuellen Schritt…')
+  }
+
+  // G5.3: Zeitplan ändern — Main clampt + persistiert, das geclampte Ergebnis fließt zurück in den State.
+  async function updateSchedule(patch: Partial<ScheduleConfig>): Promise<void> {
+    if (!schedule) return
+    setSchedule(await window.api.selfsteer.scheduleSet({ ...schedule, ...patch }))
   }
 
   async function start(): Promise<void> {
@@ -691,6 +713,58 @@ export function SelfSteerView(): JSX.Element {
             <div className="selfsteer__auto-result">{buildAutoSessionRecap(autoResult) || 'Kein Ziel bearbeitet.'}</div>
           )}
         </div>
+        {/* G5.3: Zeitplan — automatisch alle N Minuten verbessern (nur bei offener App). */}
+        {schedule && (
+          <div className="selfsteer__schedule" data-verify="selfsteer-schedule">
+            <label className="selfsteer__sched-toggle">
+              <input
+                type="checkbox"
+                checked={schedule.enabled}
+                onChange={(e) => void updateSchedule({ enabled: e.target.checked })}
+              />
+              ⏰ Zeitplan: automatisch in Abständen verbessern
+            </label>
+            <div className="selfsteer__sched-row">
+              <label className="selfsteer__auto-cfg">
+                Intervall (Min)
+                <input
+                  type="number"
+                  min={5}
+                  max={1440}
+                  value={schedule.intervalMinutes}
+                  disabled={!schedule.enabled}
+                  onChange={(e) => void updateSchedule({ intervalMinutes: Number(e.target.value) || 60 })}
+                />
+              </label>
+              <label className="selfsteer__auto-cfg">
+                Budget (Min)
+                <input
+                  type="number"
+                  min={1}
+                  max={240}
+                  value={schedule.timeBudgetMinutes}
+                  disabled={!schedule.enabled}
+                  onChange={(e) => void updateSchedule({ timeBudgetMinutes: Number(e.target.value) || 30 })}
+                />
+              </label>
+              <label className="selfsteer__auto-cfg">
+                Ziele
+                <input
+                  type="number"
+                  min={1}
+                  max={20}
+                  value={schedule.maxGoals}
+                  disabled={!schedule.enabled}
+                  onChange={(e) => void updateSchedule({ maxGoals: Number(e.target.value) || 3 })}
+                />
+              </label>
+            </div>
+            <div className="selfsteer__sched-hint">
+              ⚠ Läuft nur, solange die App geöffnet ist. Für echte Nachtläufe ohne offene App:{' '}
+              <code>npm run selfsteer:batch</code>.
+            </div>
+          </div>
+        )}
         {/* G5.4: Modus-Umschalter */}
         <div className="selfsteer__modes" role="tablist">
           <button

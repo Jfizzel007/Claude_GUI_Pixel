@@ -14,6 +14,7 @@ import type {
   AdviseResult,
   ApplyResultMsg,
   AutoSessionResult,
+  ScheduleConfig,
   GateResult,
   BgJobStatus,
   BrainEntry,
@@ -211,6 +212,10 @@ const api: ExposedApi = {
     autoGoal: (): Promise<AdviseResult> => ipcRenderer.invoke(IPC.selfsteerAutoGoal),
     startAuto: (opts: { maxGoals: number; minutes: number }): Promise<AutoSessionResult> =>
       ipcRenderer.invoke(IPC.selfsteerStartAuto, opts),
+    scheduleGet: (): Promise<ScheduleConfig> => ipcRenderer.invoke(IPC.selfsteerScheduleGet),
+    scheduleSet: (cfg: ScheduleConfig): Promise<ScheduleConfig> =>
+      ipcRenderer.invoke(IPC.selfsteerScheduleSet, cfg),
+    scheduleTick: (): Promise<{ ran: boolean }> => ipcRenderer.invoke(IPC.selfsteerScheduleTick),
     gate: (): Promise<GateResult> => ipcRenderer.invoke(IPC.selfsteerGate),
     review: (): Promise<ReviewResult> => ipcRenderer.invoke(IPC.selfsteerReview),
     diff: (): Promise<string> => ipcRenderer.invoke(IPC.selfsteerDiff),

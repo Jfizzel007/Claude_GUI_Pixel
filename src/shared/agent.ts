@@ -462,6 +462,9 @@ export type SelfSteerEvent =
     }
   // G5.2: welches autonom gewählte Ziel der Auto-Loop GERADE abarbeitet (für die Live-Anzeige).
   | { kind: 'autoGoal'; index: number; goal: string }
+  // G5.3: Lebenszyklus der Auto-Session (running=true beim Start, false am Ende mit Ergebnis) — so zeigt
+  // die Live-Anzeige auch vom Scheduler ausgelöste Läufe identisch zu manuell gestarteten.
+  | { kind: 'autoSession'; running: boolean; goals?: AutoGoalRecord[] }
 
 /** Ergebnis des Planners (G5.4): das Ziel in konkrete Schritte zerlegt (≤5). */
 export interface PlanResult {
@@ -554,6 +557,9 @@ export interface SelfSteerApi {
   advise: (goal: string) => Promise<AdviseResult> // 7.25: Vorschlags-Modus (read-only Berater, keine Ausführung)
   autoGoal: () => Promise<AdviseResult> // G5.1: Decider wählt AUTONOM ein sicheres Ziel aus dem Backlog (read-only)
   startAuto: (opts: { maxGoals: number; minutes: number }) => Promise<AutoSessionResult> // G5.2: autonomer Auto-Loop (mehrere Ziele, KEIN Merge)
+  scheduleGet: () => Promise<ScheduleConfig> // G5.3: Zeitplan lesen (geclampt)
+  scheduleSet: (cfg: ScheduleConfig) => Promise<ScheduleConfig> // G5.3: Zeitplan speichern (geclampt, persistiert)
+  scheduleTick: () => Promise<{ ran: boolean }> // G5.3: Heartbeat — startet fälligen Auto-Lauf (nur bei offener App)
   gate: () => Promise<GateResult> // npm run verify + build im Worktree
   review: () => Promise<ReviewResult> // G5.2: Reviewer-Agent (Doer≠Judge) prüft den Diff
   diff: () => Promise<string> // unified diff main..branch
@@ -733,6 +739,9 @@ export const IPC = {
   selfsteerAdvise: 'selfsteer:advise',
   selfsteerAutoGoal: 'selfsteer:auto-goal',
   selfsteerStartAuto: 'selfsteer:start-auto',
+  selfsteerScheduleGet: 'selfsteer:schedule:get',
+  selfsteerScheduleSet: 'selfsteer:schedule:set',
+  selfsteerScheduleTick: 'selfsteer:schedule:tick',
   selfsteerGate: 'selfsteer:gate',
   selfsteerReview: 'selfsteer:review',
   selfsteerDiff: 'selfsteer:diff',

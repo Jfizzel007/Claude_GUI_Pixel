@@ -57,6 +57,11 @@ try {
   // im Repo (genau der Pfad, der bei einer kaputten Audit-Datei früher die ganze Sektion gerissen hätte).
   check('Self-Steering zeigt die Nachtläufe-Sektion', (await page.locator('[data-verify="selfsteer-runs"]').count()) > 0)
 
+  // Invariante (G5.3): die Zeitplan-Sektion (Scheduler) rendert (async via scheduleGet) — Beleg, dass der
+  // Auto-Lauf einen Zeitplan-Trigger hat (Heartbeat nur bei offener App).
+  await page.waitForSelector('[data-verify="selfsteer-schedule"]', { timeout: 10000 }).catch(() => {})
+  check('Self-Steering zeigt die Zeitplan-Sektion', (await page.locator('[data-verify="selfsteer-schedule"]').count()) > 0)
+
   // Invarianten 7–11 (7.24-Ausbau): Navigation schaltet nicht nur das Tab-Attribut um, sondern die View RENDERT
   // ihren Kerninhalt (fängt „Tab öffnet, aber View crasht/leer" — was reine Unit-Tests prinzipiell verpassen).
   const TAB_CONTENT = [
