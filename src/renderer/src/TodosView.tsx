@@ -62,7 +62,7 @@ export function TodosView(): JSX.Element {
           ref={inputRef}
           className="todos__input"
           type="text"
-          placeholder="Neue Aufgabe …"
+          placeholder="Neue Aufgabe…"
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter') add() }}

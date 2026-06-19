@@ -32,7 +32,7 @@ function SpritePreview({ path }: { path: string }): JSX.Element {
         <span className="sprite-export__name" title={path}>
           {path.split(/[\\/]/).pop()}
         </span>
-        <button className="sprite-export__btn" onClick={() => void doExport()} title="Sprite speichern unter …">
+        <button className="sprite-export__btn" onClick={() => void doExport()} title="Sprite speichern unter…">
           💾 Exportieren
         </button>
         {msg && <span className="sprite-export__msg">{msg}</span>}
