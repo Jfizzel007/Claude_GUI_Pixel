@@ -436,7 +436,8 @@ export function SelfSteerView(): JSX.Element {
       setAutoResult(r.goals)
       setMessage(
         (r.status === 'stopped' ? '⏹ Auto-Verbessern gestoppt. ' : '✓ Auto-Verbessern fertig. ') +
-          (buildAutoSessionRecap(r.goals) || 'Kein Ziel bearbeitet.')
+          (buildAutoSessionRecap(r.goals) || 'Kein Ziel bearbeitet.') +
+          (r.reason ? ` — ${r.reason}` : '')
       )
     }
     void loadRuns()

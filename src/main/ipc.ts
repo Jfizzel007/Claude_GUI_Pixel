@@ -1239,19 +1239,26 @@ export function registerAgentIpc(window: BrowserWindow): void {
   // EIN kleines, gate-verifizierbares, SICHERES Ziel — oder DONE. Dreifaches Netz: Prompt-Verbotsliste +
   // reiner `isSafeAutoGoal`-Nachfilter (+ später No-Merge/Apply-Guards). Der Aufrufer hält den bgJob-Slot
   // (G5.1-Handler unten bzw. der Auto-Loop in G5.2) → diese Funktion verwaltet den Slot NICHT selbst.
-  async function chooseAutoGoal(repo: string, session: Session): Promise<{ done: boolean; goal?: string }> {
+  async function chooseAutoGoal(repo: string, session: Session): Promise<{ done: boolean; goal?: string; rejected?: string }> {
     const decider = loadAgentDefinition(app.getPath('home'), appRepoRoot() ?? repo, 'decider')
     const status = selfsteer.isClean(repo) ? '(sauber)' : '(uncommittete Änderungen vorhanden)'
     const prompt =
       'Du bist BERATER (read-only) und wählst das EINE nächste, AUTONOM ausführbare Verbesserungs-Ziel für ' +
       'diese Codebase. Lies `PLAN.md`, `Verbesserungen.md`, das Projekt-Gehirn `vault/` und `git status`. ' +
-      'Wähle ein KLEINES, chirurgisches, per Gate (`npm run verify` + `npm run test:ui`) verifizierbares Ziel — ' +
-      'bevorzugt Renderer-UI-Politur, fehlende Unit-Tests, JSDoc, Doku, Text-/Token-Konsistenz. ' +
-      'VERBOTEN (niemals wählen): alles an Self-Steering-/Engine-/IPC-/Permission-/SDK-Code; Schutzpfade ' +
-      '(selfsteer*, ipc.ts, platform.ts, agent.ts, brain-fs, preload, package.json, .mcp.json, tsconfig, ' +
-      'electron.vite); Secrets/.env; sowie alles, was nicht headless per Gate verifizierbar ist. ' +
-      'Wenn nichts Sicheres + Sinnvolles offen ist, gib exakt `DONE` aus (nichts erfinden!). ' +
-      'Gib NUR EINE Zeile aus: das Ziel als kurze Anweisung, oder `DONE`.' +
+      'Suche KONKRET nach offenen, sicheren Aufgaben — prüfe per Grep/Read, dass sie WIRKLICH noch offen sind ' +
+      '(nicht schon erledigt!) — in dieser Reihenfolge:\n' +
+      '1) reine/exportierte Funktionen in src/shared oder src/renderer/src/sprite OHNE Unit-Test → Test ergänzen;\n' +
+      '2) exportierte Funktionen/Typen in src/shared oder src/renderer OHNE JSDoc → knappe JSDoc ergänzen;\n' +
+      '3) hartkodierte Farben (#hex/rgb) oder Inline-style-Farb-/Abstandswerte im Renderer → Design-Tokens;\n' +
+      '4) interaktive Elemente ohne aria-label/title im Renderer → ergänzen;\n' +
+      '5) uneinheitliche deutsche UI-Texte (Bindestriche/Anführungszeichen) → vereinheitlichen;\n' +
+      '6) rohe Leerzustände in Renderer-Views → freundlich/gestylt (Token-Muster).\n' +
+      'Wähle das ERSTE, das nachweislich noch offen ist. Das Ziel MUSS per Gate (`npm run verify` + ' +
+      '`npm run test:ui`) verifizierbar sein. VERBOTEN (niemals wählen): Self-Steering-/Engine-/IPC-/Permission-/' +
+      'SDK-Code; Schutzpfade (selfsteer*, ipc.ts, platform.ts, agent.ts, brain-fs, preload, package.json, ' +
+      '.mcp.json, tsconfig, electron.vite); Secrets/.env. Formuliere das Ziel OHNE diese verbotenen Wörter. ' +
+      'Wenn nach echter Prüfung nichts Sicheres + Offenes da ist, gib exakt `DONE` aus (nichts erfinden!). ' +
+      'Gib NUR EINE Zeile aus: das Ziel als kurze, konkrete Anweisung, oder `DONE`.' +
       `\n\nArbeitsbaum: ${status}`
     const allowAll: CanUseTool = (_t, input) => Promise.resolve({ behavior: 'allow', updatedInput: input })
     let text = ''
@@ -1269,7 +1276,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
     })
     const d = selfsteer.parseNextStep(text)
     if (d.done || !d.step) return { done: true }
-    if (!selfsteer.isSafeAutoGoal(d.step)) return { done: true } // unsicheres Ziel → wie „nichts Sicheres offen"
+    if (!selfsteer.isSafeAutoGoal(d.step)) return { done: true, rejected: d.step } // unsicher → Grund mitgeben
     return { done: false, goal: d.step }
   }
 
@@ -1325,7 +1332,13 @@ export function registerAgentIpc(window: BrowserWindow): void {
         // 1) autonom ein sicheres Ziel wählen (read-only; gemeinsame Session → Stop wirkt)
         const choice = await chooseAutoGoal(repo, session)
         if (session.stopped) { reason = 'Gestoppt.'; break }
-        if (choice.done || !choice.goal) { lastGoalWasDone = true; reason = 'Kein sicheres Ziel mehr offen.'; break }
+        if (choice.done || !choice.goal) {
+          lastGoalWasDone = true
+          reason = choice.rejected
+            ? `Decider-Vorschlag war unsicher (verworfen): „${choice.rejected}"`
+            : 'Kein sicheres, offenes Ziel gefunden.'
+          break
+        }
         const goal = choice.goal
         sendSelfSteer({ kind: 'autoGoal', index: goals.length + 1, goal })
         // 2) ein Ziel abarbeiten — begin → Loop → record → reset. KEIN Merge.
