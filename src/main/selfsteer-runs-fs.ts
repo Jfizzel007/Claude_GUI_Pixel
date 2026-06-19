@@ -7,6 +7,52 @@ import { normalizeRunSummary, type RunSummary } from '../shared/selfsteer-runs'
 
 export const RUNS_DIR = '.selfsteer-runs'
 
+/** G5.4: ein offener Audit-Schreiber für EINEN Auto-/Scheduler-Lauf (Events-Stream + Abschluss-Summary). */
+export interface AutoRunAudit {
+  eventsFile: string // Basename der Events-JSONL (= `eventsFile` in der Summary → Recap-Link)
+  appendEvent: (e: unknown) => void // ein Event an die JSONL anhängen (best-effort)
+  finalize: (summary: Record<string, unknown>) => void // Abschluss-Summary schreiben (best-effort)
+}
+
+/**
+ * G5.4: einen In-Process-Auto-/Scheduler-Lauf in `<appRoot>/.selfsteer-runs/` protokollieren — analog zur
+ * Headless-CLI, damit diese Läufe in der Nachtläufe-Sektion (+ Recap) erscheinen. STRIKT best-effort: jeder
+ * FS-Fehler wird verschluckt (ein kaputter Audit darf den autonomen Lauf NIE abbrechen). `appRoot=null` →
+ * No-op-Schreiber. Der Ordner ist gitignored → verschmutzt den clean-Guard nicht.
+ */
+export function openAutoRunAudit(appRoot: string | null, stamp: string, id: string): AutoRunAudit {
+  const dir = appRoot ? join(appRoot, RUNS_DIR) : null
+  const eventsFile = `${stamp}-${id}.events.jsonl`
+  const eventsPath = dir ? join(dir, eventsFile) : null
+  const summaryPath = dir ? join(dir, `${stamp}-${id}.json`) : null
+  if (dir) {
+    try {
+      fs.mkdirSync(dir, { recursive: true })
+    } catch {
+      // best-effort
+    }
+  }
+  return {
+    eventsFile,
+    appendEvent: (e) => {
+      if (!eventsPath) return
+      try {
+        fs.appendFileSync(eventsPath, JSON.stringify(e) + '\n')
+      } catch {
+        // best-effort
+      }
+    },
+    finalize: (summary) => {
+      if (!summaryPath) return
+      try {
+        fs.writeFileSync(summaryPath, JSON.stringify(summary, null, 2))
+      } catch {
+        // best-effort
+      }
+    }
+  }
+}
+
 /**
  * Alle Lauf-Summaries unter `<appRoot>/.selfsteer-runs/*.json` (NICHT die `*.events.jsonl`), neueste zuerst.
  * Best-effort: fehlender Ordner / kaputte oder unvollständige JSONs werden still übersprungen (kein Crash).

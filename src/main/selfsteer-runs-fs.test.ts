@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import * as fs from 'fs'
 import * as os from 'os'
 import { join } from 'path'
-import { readSelfsteerRuns, RUNS_DIR } from './selfsteer-runs-fs'
+import { readSelfsteerRuns, openAutoRunAudit, RUNS_DIR } from './selfsteer-runs-fs'
 
 let root: string
 let runsDir: string
@@ -62,5 +62,47 @@ describe('readSelfsteerRuns (7.27c)', () => {
       })
     }
     expect(readSelfsteerRuns(root, 3)).toHaveLength(3)
+  })
+})
+
+describe('openAutoRunAudit (G5.4)', () => {
+  it('schreibt Events-JSONL + Summary, die readSelfsteerRuns wieder liest', () => {
+    const audit = openAutoRunAudit(root, '2026-06-20T10-00-00-000Z', 'abc123')
+    audit.appendEvent({ kind: 'phase', phase: 'running' })
+    audit.appendEvent({ kind: 'step', index: 1, title: 'Test ergänzen' })
+    audit.finalize({
+      when: '2026-06-20T10:05:00.000Z',
+      goal: 'JSDoc ergänzen',
+      outcome: 'awaiting-review',
+      completed: 1,
+      eventsFile: audit.eventsFile
+    })
+    const runs = readSelfsteerRuns(root)
+    expect(runs).toHaveLength(1)
+    expect(runs[0].goal).toBe('JSDoc ergänzen')
+    expect(runs[0].eventsFile).toBe(audit.eventsFile)
+    const lines = fs.readFileSync(join(runsDir, audit.eventsFile), 'utf8').trim().split('\n')
+    expect(lines).toHaveLength(2)
+    expect(JSON.parse(lines[0]).phase).toBe('running')
+  })
+
+  it('appRoot=null → No-op-Schreiber (kein Crash, schreibt nichts)', () => {
+    const audit = openAutoRunAudit(null, '2026-06-20T10-00-00-000Z', 'xyz')
+    expect(() => {
+      audit.appendEvent({ kind: 'phase', phase: 'running' })
+      audit.finalize({ when: 'x', goal: 'y', outcome: 'discarded' })
+    }).not.toThrow()
+    expect(readSelfsteerRuns(root)).toEqual([])
+  })
+
+  it('legt den .selfsteer-runs-Ordner bei Bedarf selbst an', () => {
+    const fresh = fs.mkdtempSync(join(os.tmpdir(), 'cgp-audit-'))
+    try {
+      const audit = openAutoRunAudit(fresh, '2026-06-20T11-00-00-000Z', 'def456')
+      audit.finalize({ when: '2026-06-20T11:00:00.000Z', goal: 'frisch', outcome: 'discarded' })
+      expect(readSelfsteerRuns(fresh)).toHaveLength(1)
+    } finally {
+      fs.rmSync(fresh, { recursive: true, force: true })
+    }
   })
 })

@@ -15,7 +15,7 @@ import {
 } from './brain'
 import type { WritebackStub } from './brain'
 import * as brainfs from './brain-fs'
-import { readSelfsteerRuns } from './selfsteer-runs-fs'
+import { readSelfsteerRuns, openAutoRunAudit } from './selfsteer-runs-fs'
 import { buildRunRecapFacts } from '../shared/selfsteer-runs'
 import type { RunSummary } from '../shared/selfsteer-runs'
 import type {
@@ -1357,6 +1357,10 @@ export function registerAgentIpc(window: BrowserWindow): void {
         if (!steerDispatch({ type: 'begin' })) { reason = 'Zustand belegt.'; break }
         const baseBranch = selfsteer.currentBranch(repo)
         const id = Date.now().toString(36).slice(-6)
+        // G5.4: Audit pro Ziel in appRepoRoot/.selfsteer-runs (wie die Headless-CLI) → erscheint in der
+        // Nachtläufe-Sektion + Recap. Best-effort: FS-Fehler brechen den autonomen Lauf nie ab.
+        const stamp = new Date().toISOString().replace(/[:.]/g, '-')
+        const audit = openAutoRunAudit(appRepoRoot(), stamp, id)
         let wt: { dir: string; branch: string }
         try {
           wt = selfsteer.prepareWorktree(repo, goal, id)
@@ -1376,12 +1380,13 @@ export function registerAgentIpc(window: BrowserWindow): void {
             builderDisabled: BUILDER_DISABLED,
             readOnlyDisabled: READ_ONLY_DISABLED,
             session,
-            onEvent: sendSelfSteer,
+            onEvent: (e) => { audit.appendEvent(e); sendSelfSteer(e) },
             deadline
           })
           selfsteer.resetHard(wt.dir, outcome.lastGoodRef)
           completed = outcome.completed
-          if (selfsteer.autoLoopDispositionAfterGoal({ completed }) === 'discard') {
+          const disposition = selfsteer.autoLoopDispositionAfterGoal({ completed })
+          if (disposition === 'discard') {
             writeBrainStub({
               kind: 'selfsteer',
               title: goal,
@@ -1393,6 +1398,31 @@ export function registerAgentIpc(window: BrowserWindow): void {
             // verifiziert → Branch BEHALTEN (kein Merge), Worktree freigeben
             selfsteer.keepBranchReleaseWorktree(repo, wt.dir)
           }
+          // G5.4: Abschluss-Summary (kein Auto-Merge → applied immer false; Diff nur für behaltene Branches).
+          // Der Diff wird DEFENSIV ermittelt: ein Fehler hier darf NICHT in den inneren catch fallen (der
+          // würde sonst einen bereits behaltenen Branch verwerfen) — der Audit beeinflusst das Ergebnis nie.
+          const kept = disposition === 'keep-branch'
+          let diffStat = ''
+          if (kept) {
+            try { diffStat = selfsteer.getDiff(repo, wt.branch, baseBranch).slice(0, 20000) } catch { /* Audit ohne Diff */ }
+          }
+          audit.finalize({
+            when: new Date().toISOString(),
+            goal, repo, baseBranch,
+            branch: kept ? wt.branch : null,
+            outcome: kept ? 'awaiting-review' : outcome.gateOk === false ? 'gatefail' : 'discarded',
+            completed: outcome.completed,
+            stoppedAt: outcome.stoppedAt ?? null,
+            reason: outcome.reason ?? null,
+            verdict: outcome.verdict ?? null,
+            gated: outcome.gated ?? null,
+            applied: false,
+            applyErr: null,
+            applyBlocked: null,
+            perStep: outcome.perStep,
+            eventsFile: audit.eventsFile,
+            diffStat
+          })
         } catch {
           try { selfsteer.discard(repo, wt.dir, wt.branch) } catch { /* Rest bleibt im Temp */ }
         }
