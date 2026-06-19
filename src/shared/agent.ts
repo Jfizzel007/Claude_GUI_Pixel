@@ -550,6 +550,7 @@ export interface SelfSteerApi {
   startLoop: (goal: string, steps: string[]) => Promise<LoopResult> // G5.4: Schritte sequentiell abarbeiten
   startAgentic: (goal: string) => Promise<LoopResult> // G5.5: autonomer Loop (Decider + Selbstkorrektur)
   advise: (goal: string) => Promise<AdviseResult> // 7.25: Vorschlags-Modus (read-only Berater, keine Ausführung)
+  autoGoal: () => Promise<AdviseResult> // G5.1: Decider wählt AUTONOM ein sicheres Ziel aus dem Backlog (read-only)
   gate: () => Promise<GateResult> // npm run verify + build im Worktree
   review: () => Promise<ReviewResult> // G5.2: Reviewer-Agent (Doer≠Judge) prüft den Diff
   diff: () => Promise<string> // unified diff main..branch
@@ -727,6 +728,7 @@ export const IPC = {
   selfsteerStartLoop: 'selfsteer:start-loop',
   selfsteerStartAgentic: 'selfsteer:start-agentic',
   selfsteerAdvise: 'selfsteer:advise',
+  selfsteerAutoGoal: 'selfsteer:auto-goal',
   selfsteerGate: 'selfsteer:gate',
   selfsteerReview: 'selfsteer:review',
   selfsteerDiff: 'selfsteer:diff',

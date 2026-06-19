@@ -382,6 +382,29 @@ export function SelfSteerView(): JSX.Element {
     }
   }
 
+  // G5.1: autonome Ziel-Wahl — der Decider wählt SELBST ein sicheres, gate-verifizierbares Ziel aus dem
+  // Backlog (PLAN/Verbesserungen/vault/git), read-only. Füllt nur das Feld — führt NICHTS aus.
+  async function pickAutoGoal(): Promise<void> {
+    if (busy || advising) return
+    setAdvising(true)
+    setMessage('🤖 Decider wählt autonom ein sicheres Ziel aus dem Backlog (read-only)…')
+    const r = await window.api.selfsteer.autoGoal()
+    setAdvising(false)
+    if (r.status === 'step') {
+      if (mode === 'single') setTask(r.step)
+      else setGoal(r.step)
+      setMessage('🤖 Auto-Ziel übernommen — prüfen + Start. (Es wurde NICHTS ausgeführt.)')
+    } else if (r.status === 'done') {
+      setMessage('🤖 Decider: kein sicheres, offenes Ziel gefunden.')
+    } else if (r.status === 'busy') {
+      setMessage('Es läuft gerade etwas — bitte warten.')
+    } else if (r.status === 'norepo') {
+      setMessage('Kein Git-Repo im Arbeitsordner gewählt.')
+    } else {
+      setMessage('Auto-Ziel-Fehler: ' + r.message)
+    }
+  }
+
   async function start(): Promise<void> {
     if (!task.trim() || busy) return
     setItems([])
@@ -615,6 +638,14 @@ export function SelfSteerView(): JSX.Element {
                 title="Read-only: der Berater schlägt den nächsten Schritt vor (führt NICHTS aus, füllt nur das Feld)"
               >
                 {advising ? '💡…' : '💡 Vorschlag'}
+              </button>
+              <button
+                className="selfsteer__btn"
+                onClick={() => void pickAutoGoal()}
+                disabled={advising || busy}
+                title="Autonom: der Decider wählt selbst ein sicheres Ziel aus dem Backlog (read-only, füllt nur das Feld)"
+              >
+                {advising ? '🤖…' : '🤖 Auto-Ziel'}
               </button>
               <button
                 className="selfsteer__btn selfsteer__btn--primary"

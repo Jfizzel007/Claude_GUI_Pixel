@@ -1230,6 +1230,59 @@ export function registerAgentIpc(window: BrowserWindow): void {
     return d.done || !d.step ? { status: 'done' } : { status: 'step', step: d.step }
   })
 
+  // G5.1: autonome Ziel-Wahl. Der Decider (read-only) wählt aus dem Backlog (PLAN/Verbesserungen/vault/git)
+  // EIN kleines, gate-verifizierbares, SICHERES Ziel — oder DONE. Dreifaches Netz: Prompt-Verbotsliste +
+  // reiner `isSafeAutoGoal`-Nachfilter (+ später No-Merge/Apply-Guards). Der Aufrufer hält den bgJob-Slot
+  // (G5.1-Handler unten bzw. der Auto-Loop in G5.2) → diese Funktion verwaltet den Slot NICHT selbst.
+  async function chooseAutoGoal(repo: string, session: Session): Promise<{ done: boolean; goal?: string }> {
+    const decider = loadAgentDefinition(app.getPath('home'), appRepoRoot() ?? repo, 'decider')
+    const status = selfsteer.isClean(repo) ? '(sauber)' : '(uncommittete Änderungen vorhanden)'
+    const prompt =
+      'Du bist BERATER (read-only) und wählst das EINE nächste, AUTONOM ausführbare Verbesserungs-Ziel für ' +
+      'diese Codebase. Lies `PLAN.md`, `Verbesserungen.md`, das Projekt-Gehirn `vault/` und `git status`. ' +
+      'Wähle ein KLEINES, chirurgisches, per Gate (`npm run verify` + `npm run test:ui`) verifizierbares Ziel — ' +
+      'bevorzugt Renderer-UI-Politur, fehlende Unit-Tests, JSDoc, Doku, Text-/Token-Konsistenz. ' +
+      'VERBOTEN (niemals wählen): alles an Self-Steering-/Engine-/IPC-/Permission-/SDK-Code; Schutzpfade ' +
+      '(selfsteer*, ipc.ts, platform.ts, agent.ts, brain-fs, preload, package.json, .mcp.json, tsconfig, ' +
+      'electron.vite); Secrets/.env; sowie alles, was nicht headless per Gate verifizierbar ist. ' +
+      'Wenn nichts Sicheres + Sinnvolles offen ist, gib exakt `DONE` aus (nichts erfinden!). ' +
+      'Gib NUR EINE Zeile aus: das Ziel als kurze Anweisung, oder `DONE`.' +
+      `\n\nArbeitsbaum: ${status}`
+    const allowAll: CanUseTool = (_t, input) => Promise.resolve({ behavior: 'allow', updatedInput: input })
+    let text = ''
+    await runQuery(prompt, {
+      onEvent: (event) => {
+        if (!session.stopped && event.kind === 'text') text += event.text
+      },
+      abortController: session.abort,
+      cwd: repo,
+      permissionMode: 'bypassPermissions',
+      canUseTool: allowAll,
+      disabledTools: READ_ONLY_DISABLED,
+      agent: decider ?? undefined,
+      appBrainCore: readBrainContext(repo)
+    })
+    const d = selfsteer.parseNextStep(text)
+    if (d.done || !d.step) return { done: true }
+    if (!selfsteer.isSafeAutoGoal(d.step)) return { done: true } // unsicheres Ziel → wie „nichts Sicheres offen"
+    return { done: false, goal: d.step }
+  }
+
+  ipcMain.handle(IPC.selfsteerAutoGoal, async (): Promise<AdviseResult> => {
+    if (bgJob) return { status: 'busy' }
+    const repo = targetRepo()
+    if (!repo) return { status: 'norepo' }
+    const session: Session = { abort: new AbortController(), stopped: false }
+    bgJob = session
+    try {
+      const r = await chooseAutoGoal(repo, session)
+      return r.done || !r.goal ? { status: 'done' } : { status: 'step', step: r.goal }
+    } finally {
+      session.abort.abort()
+      endBgJob(session)
+    }
+  })
+
   ipcMain.handle(IPC.selfsteerGate, async (): Promise<GateResult> => {
     // 7.15: Gate ist ein Sub-Schritt — nur aus awaiting; awaiting→running sperrt parallelen Apply/Review.
     if (!selfSteer || !steerDispatch({ type: 'subBegin' })) return { ok: false }
