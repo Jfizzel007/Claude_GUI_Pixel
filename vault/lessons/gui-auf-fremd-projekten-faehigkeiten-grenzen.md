@@ -1,0 +1,50 @@
+---
+area: engine
+tags: [selfsteer, fremd-projekt, grenzen, godot, loop-mechanik]
+---
+# GUI auf Fremd-Projekten — Fähigkeiten, Grenzen, Verbesserungen (laufend)
+
+Live-Beobachtungen beim Bearbeiten echter Fremd-Projekte über die GUI (Self-Steering + Chat).
+**Laufendes Dokument** — bei jedem neuen Projekt-Test ergänzen. Erster Test: `IDLE Game` (Godot 4),
+2026-06-20, sichere Kopie ohne Remote.
+
+## ✅ Was funktioniert (live belegt)
+- **Tiefes Projekt-Verständnis ohne Vorwissen:** Planner zerlegte „warum greift der Godot-Tool nicht?"
+  in einen domänen-richtigen 5-Schritte-Plan; Builder las `project.godot`/`tools/*.ps1` und fand
+  korrekt `embed_subwindows`, `per_pixel_transparency`, `gl_compatibility`, Main Scene, Binary-Discovery.
+- **Echte, brauchbare Diagnose:** Kernbefund war korrekt + konkret (s. u.). Das ist der eigentliche Wert.
+- **Sicheres Substrat:** isolierter Worktree, kein Auto-Merge, kein Push → risikolos auf der Kopie.
+
+## ❌ Harte Grenzen (live bestätigt — MERKEN)
+1. **Kein Shell/Bash in den GUI-Agenten** → Godot/`verify.ps1`/MCP können **nicht ausgeführt** werden.
+   Die GUI **liest + reasoned + schreibt Code**, **verifiziert aber nicht empirisch** (das machst DU).
+2. **Kein `package.json` → kein ableitbares Gate** (`npm run verify`) → Änderungen werden **nicht
+   auto-verifiziert**; Diff selbst prüfen vor dem Merge. Schwächeres Netz als auf der GUI selbst.
+3. **Loop-Mechanik-Falle (wichtig):** Die Self-Steering-Schleife ist für **ÄNDERUNGEN** gebaut. Ein
+   reiner **Lese-/Diagnose-Schritt** schreibt nur in den Text-Stream → **kein Diff** → der Loop wertet
+   „Builder hat nichts geändert" als **Fehlschlag** und **stoppt** (live: Schritt 1 ✗, „nichts angewandt").
+   Die Diagnose war inhaltlich top — sie fiel nur durchs Raster, weil nichts committet werden konnte.
+
+## 📏 Praxis-Regeln (daraus abgeleitet)
+- **Reine Diagnose/Analyse → Chat (Dashboard)**, NICHT der Mehrschritt-Loop.
+- **Loop nur für Änderungen.** Soll ein Schritt etwas „festhalten/dokumentieren", ihn explizit eine
+  **Datei schreiben** lassen (z. B. „schreibe Befund nach `DIAGNOSE.md`") → Diff entsteht → Schritt zählt.
+- Fremd-Projekt sicher aufsetzen: **Kopie + `git remote remove origin`** (Ordner-Kopie allein schützt
+  das Remote NICHT — `.git` wandert mit). Vgl. [[lessons/auto-loop-ist-gui-self-scoped]].
+
+## 💡 Verbesserungs-Ideen für die GUI (Backlog, aus diesem Test geboren)
+- **Diagnose-/Read-only-Lauf-Modus**, der einen geschriebenen Report ODER die Text-Analyse als
+  Erfolg wertet (statt „kein Diff = Fehlschlag" → Loop-Stop).
+- **Custom-Gate für Fremd-Projekte:** konfigurierbarer Verify-Befehl (z. B. `tools/verify.ps1`), damit
+  Nicht-npm-Projekte mit eigenem Skript ein echtes Gate bekommen (braucht aber Shell).
+- **Optionaler, eng gegateter Shell-Zugang** für den Self-Steering-Builder im isolierten Worktree, damit
+  er projekteigene Verify-Skripte/Engines ausführen kann (Sicherheits-Entscheidung — bewusst offen).
+
+## 🎮 Konkreter Test-Payload (IDLE Game / Godot) — die Diagnose selbst
+- Kein defekter MCP — **es existiert gar kein Godot-MCP**; `.mcp.json` deklariert nur `pixellab`.
+- Godot-Steuerung läuft **nur** über `tools/verify.ps1`/`run.ps1`; Binary via `$env:GODOT` oder
+  Glob in `%USERPROFILE%\Downloads\`.
+- Scheitert `verify.ps1`, dann an: (1) `$env:GODOT` ungesetzt **und** keine `…_console.exe` in Downloads;
+  (2) Binary ist „nicht-console"-Variante → kein stdout; (3) fehlendes `.mcp.json` (nur Art-Workflows betroffen).
+- **Nächster Schritt für den Menschen (GUI kann's nicht):** `echo $env:GODOT` + Downloads auf
+  `…console.exe` prüfen → ggf. `$env:GODOT` setzen / Console-Build laden.
