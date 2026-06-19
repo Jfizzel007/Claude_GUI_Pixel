@@ -517,6 +517,32 @@ export type UndoResult =
   | { status: 'norepo' }
   | { status: 'error'; message: string }
 
+/**
+ * G5: Konfiguration des autonomen Auto-Laufs/Zeitplans. In `userData/selfsteer-schedule.json` persistiert.
+ * `intervalMinutes` = Abstand zwischen Auto-Läufen; `timeBudgetMinutes` = Zeitbudget je Auto-Session;
+ * `maxGoals` = max. Ziele je Session; `lastRun` = letzter Start (ms) bzw. null. Werte werden geclampt.
+ */
+export interface ScheduleConfig {
+  enabled: boolean
+  intervalMinutes: number
+  timeBudgetMinutes: number
+  maxGoals: number
+  lastRun: number | null
+}
+
+/** G5: ein autonom gewähltes + abgearbeitetes Ziel einer Auto-Session (für den Abschluss-Report). */
+export interface AutoGoalRecord {
+  goal: string
+  completed: number // verifizierte Schritte (0 = nichts → kein Branch)
+}
+
+/** G5: Ergebnis einer Auto-Session (mehrere Ziele nacheinander, KEIN Auto-Merge). */
+export interface AutoSessionResult {
+  status: 'done' | 'stopped' | 'busy' | 'norepo' | 'dirty'
+  goals: AutoGoalRecord[]
+  reason?: string
+}
+
 /** Self-Steering-API (G5.1): die App ändert ihren eigenen Code isoliert + mit Freigabe. */
 export interface SelfSteerApi {
   start: (task: string) => Promise<SelfSteerStartResult> // Worktree + Builder-Lauf + commit

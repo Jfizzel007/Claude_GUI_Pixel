@@ -6,6 +6,7 @@ import {
   failedStepCount,
   runOutcomeMeta,
   buildRunRecapFacts,
+  buildAutoSessionRecap,
   type RunSummary
 } from './selfsteer-runs'
 
@@ -198,5 +199,24 @@ describe('runOutcomeMeta', () => {
     expect(runOutcomeMeta('awaiting-review').icon).toBe('◷')
     expect(runOutcomeMeta('gatefail').icon).toBe('⚠')
     expect(runOutcomeMeta('discarded').icon).toBe('✗')
+  })
+})
+
+describe('buildAutoSessionRecap (G5)', () => {
+  it('leer → ""', () => {
+    expect(buildAutoSessionRecap([])).toBe('')
+  })
+  it('betont 0 gemergt + zählt Branches/Schritte', () => {
+    const r = buildAutoSessionRecap([
+      { goal: 'a', completed: 3 },
+      { goal: 'b', completed: 0 },
+      { goal: 'c', completed: 2 }
+    ])
+    expect(r).toBe('3 Ziele · 2 mit verifizierten Branches · 5 Schritte · 0 gemergt (zum Review)')
+  })
+  it('Singular bei einem Ziel/Schritt', () => {
+    expect(buildAutoSessionRecap([{ goal: 'x', completed: 1 }])).toBe(
+      '1 Ziel · 1 mit verifizierten Branches · 1 Schritt · 0 gemergt (zum Review)'
+    )
   })
 })

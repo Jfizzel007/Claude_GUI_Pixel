@@ -8,7 +8,7 @@ import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
 import { linkNodeModules, unlinkNodeModules } from './platform'
-import type { LoopResult, SelfSteerHistoryEntry } from '../shared/agent'
+import type { LoopResult, ScheduleConfig, SelfSteerHistoryEntry } from '../shared/agent'
 
 /** Branch-/Ordner-Slug aus einer Aufgabenbeschreibung (Umlaute → ascii, Rest → kebab). */
 export function slugify(s: string): string {
@@ -232,6 +232,77 @@ export function finalizeLoop(p: {
     discard: false,
     result: { status: p.stoppedAt ? 'stopped' : 'done', stoppedAt: p.stoppedAt, reason: p.reason, completed: p.completed }
   }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// G5: Reine Steuer-/Sicherheits-Funktionen für den autonomen Auto-Lauf (Decider wählt Ziel → Loop → Branch,
+// KEIN Auto-Merge). Handler in ipc.ts treiben die Seiteneffekte; diese Funktionen bleiben rein/testbar.
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * G5: Darf der Auto-Loop dieses autonom gewählte Ziel ausführen? Lehnt leere Ziele und solche ab, die auf
+ * Schutzpfade/Engine/Permissions/Build/Secrets zielen — dreifaches Netz (Decider-Prompt + DIESER Filter +
+ * No-Merge/Apply-Guards). Bewusst eng auf eindeutige Gefahrenbegriffe; renderer-/test-/doc-Ziele bleiben erlaubt.
+ */
+export function isSafeAutoGoal(goal: unknown): boolean {
+  if (typeof goal !== 'string') return false
+  const g = goal.toLowerCase().trim()
+  if (g === '') return false
+  const forbidden = [
+    'selfsteer', 'self-steer', 'ipc.ts', 'platform.ts', 'agent.ts', 'brain-fs', 'preload',
+    'package.json', 'package-lock', '.mcp.json', '.env', 'electron.vite', 'tsconfig',
+    'secret', 'api key', 'api-key', 'apikey', 'permission', 'canusetool', 'bypass',
+    'leitplanke', 'guard', 'schutzpfad', 'protected', 'auto-merge', 'auto merge',
+    'sdk', 'runquery', 'main-prozess', 'main process', 'hauptprozess'
+  ]
+  return !forbidden.some((t) => g.includes(t))
+}
+
+/**
+ * G5: Was tun mit dem Worktree nach einem Auto-Ziel? `completed > 0` → Branch behalten (zum Review),
+ * sonst verwerfen. NIE `'merge'` — der Auto-Loop merged strukturell nie (Leitsatz). Rein/testbar.
+ */
+export function autoLoopDispositionAfterGoal(o: { completed: number }): 'keep-branch' | 'discard' {
+  return o.completed > 0 ? 'keep-branch' : 'discard'
+}
+
+/**
+ * G5: Soll der Auto-Loop nach einem Ziel weiterlaufen? Stop bei: User-Stop · Zeitbudget erschöpft ·
+ * maxGoals erreicht · Decider sagte `DONE`. Zeit injiziert. Rein/testbar.
+ */
+export function autoLoopContinue(
+  s: { stopped: boolean; deadline?: number; goalsDone: number; maxGoals: number; lastGoalWasDone: boolean },
+  now: number
+): boolean {
+  if (s.stopped) return false
+  if (budgetExhausted(s.deadline, now)) return false
+  if (s.goalsDone >= s.maxGoals) return false
+  if (s.lastGoalWasDone) return false
+  return true
+}
+
+const clampInt = (v: unknown, lo: number, hi: number, def: number): number => {
+  const n = typeof v === 'number' && Number.isFinite(v) ? Math.floor(v) : def
+  return Math.max(lo, Math.min(hi, n))
+}
+
+/** G5: Zeitplan-Konfig defensiv normalisieren (Clamping). Kaputt/teilweise → sichere Defaults. Rein/testbar. */
+export function normalizeSchedule(raw: unknown): ScheduleConfig {
+  const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>
+  return {
+    enabled: o.enabled === true,
+    intervalMinutes: clampInt(o.intervalMinutes, 5, 1440, 60),
+    timeBudgetMinutes: clampInt(o.timeBudgetMinutes, 1, 240, 30),
+    maxGoals: clampInt(o.maxGoals, 1, 20, 3),
+    lastRun: typeof o.lastRun === 'number' && Number.isFinite(o.lastRun) ? o.lastRun : null
+  }
+}
+
+/** G5: Ist ein geplanter Auto-Lauf fällig? Nur wenn aktiviert und Intervall seit `lastRun` verstrichen. Rein. */
+export function isScheduleDue(cfg: ScheduleConfig, now: number): boolean {
+  if (!cfg.enabled) return false
+  if (cfg.lastRun === null) return true
+  return now - cfg.lastRun >= cfg.intervalMinutes * 60_000
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

@@ -3,7 +3,7 @@
 // Formatter (electron-frei, unit-testbar) — analog zu transcript.ts (7.27a) für Chat-Sessions. Deterministisch
 // + kostenlos (kein LLM); die optionale Sonnet-Erzählung folgt in 7.27c/2.
 
-import type { SelfSteerStepRecord } from './agent'
+import type { AutoGoalRecord, SelfSteerStepRecord } from './agent'
 
 /** Ausgang eines Headless-Laufs (Summary-`outcome` der CLI). */
 export type RunOutcome = 'applied' | 'awaiting-review' | 'discarded' | 'gatefail'
@@ -162,5 +162,20 @@ export function summarizeRuns(runs: RunSummary[]): string {
     `${runs.length} ${runs.length === 1 ? 'Lauf' : 'Läufe'} · ` +
     `${withResult} mit Ergebnis (${merged} gemergt) · ${empty} ohne · ` +
     `${totalSteps} Schritt${totalSteps === 1 ? '' : 'e'} verifiziert`
+  )
+}
+
+/**
+ * G5: Abschluss-Zeile einer autonomen Auto-Session. Betont bewusst „0 gemergt" (Default no-merge —
+ * verifizierte Ziele liegen als Branch zum Review). Leer → '' (UI zeigt nichts). Rein/testbar.
+ */
+export function buildAutoSessionRecap(perGoal: AutoGoalRecord[]): string {
+  if (perGoal.length === 0) return ''
+  const withBranch = perGoal.filter((g) => g.completed > 0).length
+  const steps = perGoal.reduce((n, g) => n + g.completed, 0)
+  return (
+    `${perGoal.length} Ziel${perGoal.length === 1 ? '' : 'e'} · ` +
+    `${withBranch} mit verifizierten Branches · ` +
+    `${steps} Schritt${steps === 1 ? '' : 'e'} · 0 gemergt (zum Review)`
   )
 }

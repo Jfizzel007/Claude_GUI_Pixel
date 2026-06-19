@@ -29,7 +29,12 @@ import {
   deriveGateSteps,
   repoToplevel,
   currentBranch,
-  runGate
+  runGate,
+  isSafeAutoGoal,
+  autoLoopDispositionAfterGoal,
+  autoLoopContinue,
+  normalizeSchedule,
+  isScheduleDue
 } from './selfsteer'
 import type { SteerPhase } from './selfsteer'
 import type { SelfSteerHistoryEntry } from '../shared/agent'
@@ -672,5 +677,81 @@ describe('isClean (Temp-Git-Repo)', () => {
     expect(isClean(dir)).toBe(true)
     fs.writeFileSync(path.join(dir, 'stub.md'), 'geändert')
     expect(isClean(dir)).toBe(false)
+  })
+})
+
+// ─── G5: reine Auto-Lauf-/Scheduler-Funktionen ──────────────────────────────
+describe('isSafeAutoGoal (G5)', () => {
+  it('erlaubt renderer-/test-/doc-Ziele', () => {
+    expect(isSafeAutoGoal('Tooltip im Werkzeuge-Tab ergänzen')).toBe(true)
+    expect(isSafeAutoGoal('Unit-Tests für transcript.ts ergänzen')).toBe(true)
+    expect(isSafeAutoGoal('Leerzustand in der Notizen-View verbessern')).toBe(true)
+  })
+  it('lehnt Schutzpfade/Engine/Permissions/Secrets/Build ab', () => {
+    expect(isSafeAutoGoal('selfsteer.ts refactoren')).toBe(false)
+    expect(isSafeAutoGoal('ipc.ts handler umbauen')).toBe(false)
+    expect(isSafeAutoGoal('platform.ts anpassen')).toBe(false)
+    expect(isSafeAutoGoal('package.json bump')).toBe(false)
+    expect(isSafeAutoGoal('.env auslesen')).toBe(false)
+    expect(isSafeAutoGoal('Permission-Flow ändern')).toBe(false)
+    expect(isSafeAutoGoal('Auto-Merge erlauben')).toBe(false)
+    expect(isSafeAutoGoal('SDK-Aufruf optimieren')).toBe(false)
+  })
+  it('leer/kein String → false', () => {
+    expect(isSafeAutoGoal('')).toBe(false)
+    expect(isSafeAutoGoal('   ')).toBe(false)
+    expect(isSafeAutoGoal(null)).toBe(false)
+    expect(isSafeAutoGoal(42)).toBe(false)
+  })
+})
+
+describe('autoLoopDispositionAfterGoal (G5)', () => {
+  it('completed>0 → keep-branch, sonst discard; NIE merge', () => {
+    expect(autoLoopDispositionAfterGoal({ completed: 2 })).toBe('keep-branch')
+    expect(autoLoopDispositionAfterGoal({ completed: 1 })).toBe('keep-branch')
+    expect(autoLoopDispositionAfterGoal({ completed: 0 })).toBe('discard')
+  })
+})
+
+describe('autoLoopContinue (G5)', () => {
+  const base = { stopped: false, deadline: undefined as number | undefined, goalsDone: 0, maxGoals: 3, lastGoalWasDone: false }
+  it('Happy Path → weiter', () => {
+    expect(autoLoopContinue(base, 1000)).toBe(true)
+  })
+  it('Stop-Bedingungen je einzeln → false', () => {
+    expect(autoLoopContinue({ ...base, stopped: true }, 1000)).toBe(false)
+    expect(autoLoopContinue({ ...base, deadline: 500 }, 1000)).toBe(false) // Budget erschöpft
+    expect(autoLoopContinue({ ...base, goalsDone: 3 }, 1000)).toBe(false) // maxGoals erreicht
+    expect(autoLoopContinue({ ...base, lastGoalWasDone: true }, 1000)).toBe(false) // Decider: DONE
+  })
+})
+
+describe('normalizeSchedule (G5)', () => {
+  it('kaputt/leer → sichere Defaults', () => {
+    const d = normalizeSchedule(null)
+    expect(d).toEqual({ enabled: false, intervalMinutes: 60, timeBudgetMinutes: 30, maxGoals: 3, lastRun: null })
+  })
+  it('clamped: zu klein/zu groß', () => {
+    const c = normalizeSchedule({ enabled: true, intervalMinutes: 1, timeBudgetMinutes: 9999, maxGoals: 999, lastRun: 123 })
+    expect(c.intervalMinutes).toBe(5)
+    expect(c.timeBudgetMinutes).toBe(240)
+    expect(c.maxGoals).toBe(20)
+    expect(c.enabled).toBe(true)
+    expect(c.lastRun).toBe(123)
+  })
+})
+
+describe('isScheduleDue (G5)', () => {
+  const cfg = { enabled: true, intervalMinutes: 60, timeBudgetMinutes: 30, maxGoals: 3, lastRun: null }
+  it('deaktiviert → nie fällig', () => {
+    expect(isScheduleDue({ ...cfg, enabled: false }, 1_000_000)).toBe(false)
+  })
+  it('nie gelaufen + aktiviert → fällig', () => {
+    expect(isScheduleDue(cfg, 1_000_000)).toBe(true)
+  })
+  it('vor/nach Intervall', () => {
+    const last = 1_000_000
+    expect(isScheduleDue({ ...cfg, lastRun: last }, last + 59 * 60_000)).toBe(false)
+    expect(isScheduleDue({ ...cfg, lastRun: last }, last + 60 * 60_000)).toBe(true)
   })
 })
