@@ -41,6 +41,7 @@ export function ToolsView(): JSX.Element {
           type="button"
           role="switch"
           aria-checked={locked ? false : tool.enabled}
+          aria-label={`${tool.label} umschalten`}
           disabled={locked}
           className={`tools__switch${tool.enabled && !locked ? ' tools__switch--on' : ''}`}
           onClick={() => {

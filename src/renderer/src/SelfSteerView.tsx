@@ -528,6 +528,7 @@ export function SelfSteerView(): JSX.Element {
               <button
                 type="button"
                 role="switch"
+                aria-label="Automatisch anwenden umschalten"
                 aria-checked={autoApply}
                 className={`tools__switch${autoApply ? ' tools__switch--on' : ''}`}
                 onClick={toggleAutoApply}
@@ -547,6 +548,7 @@ export function SelfSteerView(): JSX.Element {
               <button
                 type="button"
                 role="switch"
+                aria-label="Autonomen Modus umschalten"
                 aria-checked={agentic}
                 className={`tools__switch${agentic ? ' tools__switch--on' : ''}`}
                 onClick={toggleAgentic}

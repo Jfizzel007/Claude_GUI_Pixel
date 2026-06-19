@@ -1,5 +1,5 @@
 // Tests für training.ts (Schritt 6.3/6.4) — parseStats + parseProgress + parseRequest, rein/testbar.
-import { describe, it, expect, afterEach } from 'vitest'
+import { describe, it, expect, afterEach, beforeEach } from 'vitest'
 import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
@@ -46,10 +46,16 @@ describe('clampSize', () => {
 
 describe('readPixelLabKey', () => {
   let dir = ''
+  let savedKey: string | undefined
+  beforeEach(() => {
+    savedKey = process.env.PIXELLAB_API_KEY
+    delete process.env.PIXELLAB_API_KEY
+  })
   afterEach(() => {
     if (dir) fs.rmSync(dir, { recursive: true, force: true })
     dir = ''
-    delete process.env.PIXELLAB_API_KEY
+    if (savedKey !== undefined) process.env.PIXELLAB_API_KEY = savedKey
+    else delete process.env.PIXELLAB_API_KEY
   })
   it('liest aus .mcp.json (Bearer-Präfix entfernt)', () => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cgp-mcp-'))
