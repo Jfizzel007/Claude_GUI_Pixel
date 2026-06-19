@@ -638,8 +638,12 @@ Ziel: die zwei offenen Lern-Schleifen schließen, die das System sonst still ver
     Tabs rendern Inhalt; **Job-Indikator im Leerlauf abwesend** (`.jobind` rendert null ohne Job); **Dark/Hell-Toggle**
     setzt/entfernt `body.dark` + Layout bleibt (sichert das „Dark/Light = nur Paletten-Wechsel"-Versprechen). *Gate:*
     test:ui grün (**21**), verify grün (**429**), Ehrlichkeits-Probe (gebrochener Selektor → ✖ 1/21 + Exit 1). [[lessons/eval-suite-haerten-autonomie-netz]]
-  - [ ] **7.32c+ — Rest:** Token-Badge (braucht echte Session/Login → schwer deterministisch), perspektivisch
-    zustandsverändernde Flows (Session anlegen/persistieren). Optional, wenn Bedarf.
+  - [x] **7.32c — Inkrement 3 (2026-06-19):** **21 → 22 Invarianten** — **Session-Persistenz** headless abgesichert:
+    Session via `window.api.sessions.save` injiziert → App **reload** → erscheint im Verlauf-Drawer (`.sessions__item`)
+    → wieder entfernt (kein Reststand). Sichert das „Sessions überleben Neustart"-Versprechen ohne Login. *Gate:*
+    test:ui grün (**22**), Ehrlichkeits-Probe (gebrochener Titel → ✖ 1/22 + Exit 1). [[lessons/eval-suite-haerten-autonomie-netz]]
+  - [ ] **7.32d — Rest (optional):** Token-Badge braucht eine echte LLM-Session/Login → headless nicht
+    deterministisch testbar; zurückgestellt bis Bedarf.
 
 > **Empfohlene Kern-Kette (macht es einzigartig):** 7.19 → 7.20 → 7.23 → 7.24/7.21. Ergebnis: *„Ein Cockpit,
 > das jedes deiner Projekte versteht, sicher verbessert und dabei dauerhaft klüger wird — mit einer Figur, die

@@ -2,6 +2,15 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-19 — Eval-Netz 15→22 (7.32b/c) + 2. Companion (Catgirl) + langer Self-Steering-Lauf
+- **7.32b** Eval 15→21: Agents/Skills/Notizen-Tabs, Job-Indikator-Leerlauf, Dark/Hell-Toggle. **7.32c** Eval 21→22:
+  Session-**Persistenz** headless (save→reload→Drawer→remove). Je Bruch-Probe → Exit 1. [[lessons/eval-suite-haerten-autonomie-netz]]
+- **Figuren:** Nonne verworfen; **Catgirl als character-2** im exakten character-1-Stil (via `create_character_state`
+  von DevilGirl), 7 Animationen, größen-gematcht; Umschalter Teufel↔Catgirl. [[lessons/figuren-konsistent-pixellab]]
+- **Langer Self-Steering-Lauf** (~58 min, 11 Ziele): 6 Branches gemergt (+150 Test-Zeilen, JSDoc, aria, Leerzustände,
+  dt. Texte). Agent fand+fixte autonom einen **env-abhängigen Test**. [[lessons/test-darf-nicht-von-ambient-env-abhaengen]]
+- Gate je grün: verify 448, test:ui 22.
+
 ## 2026-06-17 — 7.31b UI-Politur (Tastatur + Leerzustand) → 7.31 + Block D KOMPLETT
 - **7.31b:** Tastatur-Bedienbarkeit: 3 klickbare `div`-Zeilen (Sessions-Item, Diff-Datei, SelfSteer-Verlauf) →
   echte Tastatur-Buttons (`role`/`tabIndex`/`onKeyDown` Enter+Space); **Escape** schließt Overlay-Panels (ChatView

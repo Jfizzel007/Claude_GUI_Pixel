@@ -43,3 +43,10 @@ Agents/Skills/Notizen-Tabs rendern Inhalt (`catalog-agents`/`catalog-skills`/`no
 abwesend** (`.jobind` rendert null), **Dark/Hell-Toggle** setzt/entfernt `body.dark` bei intaktem Layout (sichert das
 „nur Paletten-Wechsel"-Versprechen aus [[lessons/design-tokens-theme-system]]). Muster identisch zu Inkrement 1
 (data-verify-Haken + Bruch-Probe → Exit 1). Gate: test:ui grün (21), verify grün (429). Commit `bc737ac`.
+
+## Inkrement 3 (7.32c, 21 → 22)
+**Session-Persistenz** headless abgesichert (erstes „zustandsveränderndes" Eval): im Test eine Session via
+`window.api.sessions.save(...)` injizieren → `page.reload()` → Verlauf-Drawer öffnen → prüfen, dass der Eintrag
+(`.sessions__item-title`) da ist → wieder `remove`-n (kein Reststand; fremder `--user-data-dir` ohnehin isoliert).
+Sichert „Sessions überleben Neustart" ohne Login. Muster: State über `window.api` injizieren statt LLM/Login.
+Gate: test:ui grün (22), Bruch-Probe → ✖ 1/22 + Exit 1.

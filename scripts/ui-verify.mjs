@@ -122,6 +122,22 @@ try {
   await page.click('[data-verify="dark-toggle"]')
   await page.waitForFunction(() => !document.body.classList.contains('dark'), null, { timeout: 10000 }).catch(() => {})
   check('Hell-Toggle entfernt dark wieder', !(await page.evaluate(() => document.body.classList.contains('dark'))))
+
+  // Invariante 22 (Daily-Driver-Persistenz, 7.32c): eine gespeicherte Chat-Session überlebt einen Reload und
+  // erscheint im Verlauf-Drawer (deterministisch ohne Login — Session via window.api.sessions.save injiziert,
+  // dann App neu geladen → aus userData neu gelistet). Danach wieder entfernt (kein Reststand).
+  const evalSid = 'eval-persist-test'
+  await page.evaluate(
+    (id) => window.api.sessions.save({ id, title: 'EVAL Persist Test', createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z', items: [] }),
+    evalSid
+  )
+  await page.reload()
+  await page.waitForSelector('[data-verify="main"]', { timeout: 30000 })
+  await page.click('[data-verify="chat-sessions-toggle"]')
+  await page.waitForSelector('.sessions__item', { timeout: 10000 }).catch(() => {})
+  const persisted = await page.locator('.sessions__item-title', { hasText: 'EVAL Persist Test' }).count()
+  check('Gespeicherte Session überlebt Reload (Persistenz)', persisted > 0)
+  await page.evaluate((id) => window.api.sessions.remove(id), evalSid)
 } finally {
   await app.close()
   try {
