@@ -2412,8 +2412,13 @@ body {
 
 .training__chart-empty {
   margin: 0;
-  font-size: 13px;
+  padding: 12px 14px;
   color: var(--muted);
+  font-size: 13px;
+  font-style: italic;
+  background: var(--panel2);
+  border: 1px dashed var(--outline);
+  border-radius: var(--radius);
 }
 
 /* Gehirn-Viewer */
@@ -3175,8 +3180,14 @@ body {
   white-space: pre;
 }
 .diff--empty {
-  padding: 12px;
+  margin: 0;
+  padding: 12px 14px;
   color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+  background: var(--panel2);
+  border: 1px dashed var(--outline);
+  border-radius: var(--radius);
 }
 .diff__ctx {
   color: color-mix(in srgb, var(--term-text) 75%, transparent);
