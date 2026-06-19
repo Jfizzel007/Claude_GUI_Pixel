@@ -9,3 +9,5 @@ ist (kompoundierendes Lernen). Abruf: erst hier schauen, dann nur die 1–3 rele
 - [[doer-not-judge]] — wer etwas baut, darf es nicht selbst bewerten → Doer ≠ Judge (getrennte Läufe/Personen)
 - [[leitplanke-als-code]] — eine Regel ist erst eine, wenn getesteter Code sie erzwingt (nicht Prompt/Doku)
 - [[index-first-retrieval]] — bei Wissen erst die Karte (Index) laden, dann gezielt 1–3 Seiten — nie alles
+- [[godot-headless-beendet-sich-bei-script-parse-feh]] — Godot --headless beendet sich bei Script-/Parse-Fehlern NICHT mit Exit≠0
+- [[test-harness-muss-src-skripte-aktiv-kompilieren]] — Test-Harness muss src/-Skripte aktiv kompilieren

@@ -69,6 +69,20 @@ Auftrag: `DIAGNOSE.md` mit Godot-Root-Cause schreiben (echte Datei-Änderung →
   Output auf Marker scannen. Fix-Prio: P0 `verify.ps1` Output erfassen+scannen, P1 `run_tests.gd` alle
   `src/`-Skripte aktiv `reload()`-kompilieren, P2 Console-Binary erzwingen.
 
+## 🏆 Test 4 (2026-06-20): Self-Steering „Einzelschritt" implementiert den Fix → Reviewer PASS
+Auftrag: P0+P1 in `tools/verify.ps1` + `tests/run_tests.gd` umsetzen (korrekter Change → voller Zyklus).
+- **Gate ✓ grün** (trivial) → **Reviewer ✓ PASS** mit **tiefer, domänenbewusster** Prüfung:
+  rekursiver `_list_gd_files` + `reload(true)`-Compile-Check korrekt; LASTEXITCODE nicht überschrieben;
+  Regex trifft echte Fehler ohne benigne Headless-Meldungen rot zu färben; Fallback sauber.
+- **Capability-Highlight:** Der **memory-gestützte Reviewer (7.21) zog die PROJEKT-EIGENE Lesson**
+  `[[class-name-in-headless-tests]]` aus dem IDLE-Game-Vault und prüfte gezielt den class_name-Cache-
+  False-Positive (würde headless ohne `.godot` fälschlich failen) → korrekt als sicher befunden
+  (preload/Duck-Typing statt globalem class_name). **Der Reviewer nutzt das Gehirn des Fremd-Projekts.**
+- **Fazit der Serie:** Diagnose→Chat, Umsetzung→Self-Steering (Worktree+Reviewer+Commit) funktioniert
+  end-to-end auf einem echten Fremd-Projekt. Auf Nicht-npm: Reviewer = Netz, Verifikation (verify.ps1
+  ausführen + Bruch-Probe rot) bleibt beim Menschen. **Die GUI hat einen echten Gate-Bug im Spiel
+  diagnostiziert UND gefixt.**
+
 ## 🎮 Konkreter Test-Payload (IDLE Game / Godot) — die Diagnose selbst
 - Kein defekter MCP — **es existiert gar kein Godot-MCP**; `.mcp.json` deklariert nur `pixellab`.
 - Godot-Steuerung läuft **nur** über `tools/verify.ps1`/`run.ps1`; Binary via `$env:GODOT` oder
