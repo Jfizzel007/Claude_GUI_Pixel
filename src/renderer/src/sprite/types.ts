@@ -2,6 +2,7 @@
 
 export type CharacterState = 'idle' | 'think' | 'read' | 'write' | 'tool' | 'success' | 'failure'
 
+/** Alle gültigen Zustände eines Charakters als geordnetes Array. */
 export const CHARACTER_STATES: CharacterState[] = [
   'idle',
   'think',
