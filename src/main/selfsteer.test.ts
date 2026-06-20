@@ -27,6 +27,9 @@ import {
   markReverted,
   clampSnapshot,
   deriveGateSteps,
+  resolveGate,
+  normalizeGateConfig,
+  gateForRepo,
   repoToplevel,
   currentBranch,
   runGate,
@@ -594,6 +597,62 @@ describe('7.23 Fremd-Repo: applyChange/revert auf master + runGate-Ableitung (Te
     )
     const res = await runGate(repo, () => {})
     expect(res).toEqual({ ok: true, gated: true })
+  })
+
+  it('runGate: Custom-Befehl exit 0 → {ok:true, gated:true} (Nicht-npm-Projekt)', async () => {
+    repo = fs.mkdtempSync(path.join(os.tmpdir(), 'cgp-fr-')) // kein package.json
+    const res = await runGate(repo, () => {}, 'node -e "process.exit(0)"')
+    expect(res).toEqual({ ok: true, gated: true })
+  })
+
+  it('runGate: Custom-Befehl exit 1 → {ok:false, gated:true}', async () => {
+    repo = fs.mkdtempSync(path.join(os.tmpdir(), 'cgp-fr-'))
+    const res = await runGate(repo, () => {}, 'node -e "process.exit(1)"')
+    expect(res).toEqual({ ok: false, gated: true })
+  })
+
+  it('runGate: npm-`verify` hat Vorrang vor Custom-Befehl', async () => {
+    repo = fs.mkdtempSync(path.join(os.tmpdir(), 'cgp-fr-'))
+    fs.writeFileSync(
+      path.join(repo, 'package.json'),
+      JSON.stringify({ name: 'x', scripts: { verify: 'node -e "process.exit(0)"' } })
+    )
+    // Custom-Befehl würde scheitern — wird aber ignoriert, weil npm-verify greift → grün.
+    const res = await runGate(repo, () => {}, 'node -e "process.exit(1)"')
+    expect(res).toEqual({ ok: true, gated: true })
+  })
+})
+
+describe('Custom-Gate (CG.0): resolveGate / normalizeGateConfig / gateForRepo', () => {
+  it('resolveGate: npm-`verify` hat Vorrang (kein Custom-Override)', () => {
+    const pkg = JSON.stringify({ scripts: { verify: 'x' } })
+    expect(resolveGate(pkg, 'powershell -File tools/verify.ps1')).toEqual({ kind: 'npm', steps: [['run', 'verify']] })
+  })
+  it('resolveGate: kein npm + Custom-Befehl → kind custom', () => {
+    expect(resolveGate('', 'powershell -File tools/verify.ps1')).toEqual({
+      kind: 'custom',
+      command: 'powershell -File tools/verify.ps1'
+    })
+  })
+  it('resolveGate: kein npm + leer/null → none', () => {
+    expect(resolveGate('', null)).toEqual({ kind: 'none' })
+    expect(resolveGate('', '   ')).toEqual({ kind: 'none' })
+    expect(resolveGate('kein-json', '')).toEqual({ kind: 'none' })
+  })
+
+  it('normalizeGateConfig: behält nur string→nicht-leer-string', () => {
+    expect(
+      normalizeGateConfig({ '/a': 'cmd a', '/b': '', '/c': 42, '': 'x', '/d': 'cmd d' })
+    ).toEqual({ '/a': 'cmd a', '/d': 'cmd d' })
+    expect(normalizeGateConfig(null)).toEqual({})
+    expect(normalizeGateConfig('kaputt')).toEqual({})
+  })
+
+  it('gateForRepo: Lookup, leer/fehlend → null', () => {
+    const cfg = { '/repo/a': 'cmd a', '/repo/b': '   ' }
+    expect(gateForRepo(cfg, '/repo/a')).toBe('cmd a')
+    expect(gateForRepo(cfg, '/repo/b')).toBeNull()
+    expect(gateForRepo(cfg, '/repo/x')).toBeNull()
   })
 })
 

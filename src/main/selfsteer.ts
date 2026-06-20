@@ -412,6 +412,42 @@ export function deriveGateSteps(pkgJsonText: string): string[][] {
   return steps
 }
 
+/** Custom-Gate (Fremd-Projekte): welcher Gate-Pfad gilt — npm-Skripte, ein benutzer-Befehl, oder keiner. */
+export type GatePlan =
+  | { kind: 'npm'; steps: string[][] }
+  | { kind: 'custom'; command: string }
+  | { kind: 'none' }
+
+/**
+ * Custom-Gate: entscheidet, WIE das Gate läuft. npm-`verify`/`build` (falls vorhanden) hat IMMER Vorrang —
+ * ein Custom-Befehl greift NUR als Fallback bei Nicht-npm-Projekten (kein Override des eigenen Netzes).
+ * Sonst `none`. Rein/testbar.
+ */
+export function resolveGate(pkgJsonText: string, customGate: string | null): GatePlan {
+  const steps = deriveGateSteps(pkgJsonText)
+  if (steps.length > 0) return { kind: 'npm', steps }
+  const cmd = (customGate ?? '').trim()
+  if (cmd !== '') return { kind: 'custom', command: cmd }
+  return { kind: 'none' }
+}
+
+/** Custom-Gate-Konfig defensiv normalisieren: nur string→nicht-leer-string-Einträge (repoPfad → Befehl). Rein. */
+export function normalizeGateConfig(raw: unknown): Record<string, string> {
+  const out: Record<string, string> = {}
+  if (raw && typeof raw === 'object') {
+    for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+      if (k !== '' && typeof v === 'string' && v.trim() !== '') out[k] = v
+    }
+  }
+  return out
+}
+
+/** Custom-Gate-Befehl für ein Repo nachschlagen; leer/fehlend → null. Rein. */
+export function gateForRepo(cfg: Record<string, string>, repo: string): string | null {
+  const v = cfg[repo]
+  return typeof v === 'string' && v.trim() !== '' ? v : null
+}
+
 /** Referenz auf einen isolierten Git-Worktree-Lauf (Verzeichnis + Branch-Name). */
 export interface Worktree {
   dir: string
@@ -603,21 +639,51 @@ export function keepBranchReleaseWorktree(repo: string, dir: string): void {
  * Kein Skript → `{ ok:true, gated:false }` mit klarem Hinweis (kein Crash; Reviewer + manueller Apply bleiben).
  * Streamt Ausgabe an `onOutput`. Auf Windows via `shell:true`, damit `npm.cmd` aufgelöst wird.
  */
-export function runGate(dir: string, onOutput: (s: string) => void): Promise<{ ok: boolean; gated: boolean }> {
+export function runGate(
+  dir: string,
+  onOutput: (s: string) => void,
+  customGate: string | null = null
+): Promise<{ ok: boolean; gated: boolean }> {
   let pkg = ''
   try {
     pkg = fs.readFileSync(path.join(dir, 'package.json'), 'utf8')
   } catch {
     pkg = ''
   }
-  const steps = deriveGateSteps(pkg)
-  if (steps.length === 0) {
+  const plan = resolveGate(pkg, customGate)
+  if (plan.kind === 'none') {
     onOutput(
       '\nℹ Kein verify/build-Skript im Ziel-Projekt — kein automatisches Gate. ' +
-        'Reviewer + manueller Apply bleiben das Netz (Auto-Anwenden ist hier gesperrt).\n'
+        'Reviewer + manueller Apply bleiben das Netz (Auto-Anwenden ist hier gesperrt). ' +
+        'Tipp: für Nicht-npm-Projekte einen Gate-Befehl im Self-Steering-Tab setzen.\n'
     )
     return Promise.resolve({ ok: true, gated: false })
   }
+  if (plan.kind === 'custom') {
+    // CG.1: benutzer-konfigurierter Gate-Befehl (Fremd-Projekt) — am SELBEN kontrollierten Kanal wie npm
+    // (cwd = isolierter Worktree, shell:true). Der Befehl ist menschlich getippt, nie vom Agenten gewählt.
+    const command = plan.command
+    return new Promise((resolve) => {
+      onOutput(`\n$ ${command}\n`)
+      const p = spawn(command, { cwd: dir, shell: true })
+      p.stdout?.on('data', (d) => onOutput(d.toString()))
+      p.stderr?.on('data', (d) => onOutput(d.toString()))
+      p.on('close', (code) => {
+        if (code === 0) {
+          onOutput('\n✓ Gate grün (Custom-Befehl)\n')
+          resolve({ ok: true, gated: true })
+        } else {
+          onOutput(`\n✖ Gate fehlgeschlagen (exit ${code}): ${command}\n`)
+          resolve({ ok: false, gated: true })
+        }
+      })
+      p.on('error', (e) => {
+        onOutput(`\nFehler beim Start des Gate-Befehls: ${e.message}\n`)
+        resolve({ ok: false, gated: true })
+      })
+    })
+  }
+  const steps = plan.steps
   return new Promise((resolve) => {
     let i = 0
     const next = (): void => {
