@@ -115,6 +115,10 @@ Custom-Gate (`powershell -File tools/verify.ps1`) auf der IDLE-Game-Kopie einget
   laufen. Klein, spiegelt vorhandenes Muster. (Alternativ: Import-Pass im Gate — langsamer.)
 - **Merksatz:** „Gate läuft jetzt" ≠ „Gate grün". Engine-spezifische Build-Caches (node_modules, `.godot/`)
   müssen im isolierten Worktree verfügbar sein, sonst scheitert der Gate aus Umgebungs- statt Code-Gründen.
+- **CG.5 umgesetzt + LIVE GRÜN bestätigt (2026-06-20):** `prepareWorktree` teilt jetzt `.godot/` (per
+  Junction, `WORKTREE_SHARED_DIRS`) in den Worktree. Nachtest: „Einzelschritt" (neue Doku-Datei) → Gate
+  führte `verify.ps1` aus → Godot lief durch (kein `.ctex`-Fehler) → **✓ Gate grün** + Reviewer PASS.
+  Die GUI verifiziert Godot-Fremd-Projekt-Änderungen damit **end-to-end empirisch** — Verifikationslücke ZU.
 
 ## 🎮 Konkreter Test-Payload (IDLE Game / Godot) — die Diagnose selbst
 - Kein defekter MCP — **es existiert gar kein Godot-MCP**; `.mcp.json` deklariert nur `pixellab`.

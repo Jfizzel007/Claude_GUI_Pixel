@@ -665,9 +665,11 @@ Ziel: die zwei offenen Lern-Schleifen schließen, die das System sonst still ver
   (`userData/selfsteer-gates.json`) + IPC + Verkabelung (4 Gate-Stellen, CLI unverändert) · **CG.3** UI-Sektion
   (nur Fremd-Projekt) + Eval-Invariante 24 · **CG.4** Doku. Sicherheit: Befehl menschlich getippt (kein
   Agent-Pfad), Builder bleibt shell-frei, Auto-Anwenden opt-in. *Gate:* verify grün (**473**), test:ui grün
-  (**24**); adversarialer Reviewer **VERDICT PASS**. (Voller GUI-Live-Test an der IDLE-Game-Kopie:
-  Gate-Befehl eintragen → Einzelschritt → Gate läuft jetzt WIRKLICH, Bruch-Probe rot — durch den User.)
-  [[decisions/custom-gate-fremd-projekte]] · [[lessons/gui-auf-fremd-projekten-faehigkeiten-grenzen]]
+  (**24**); adversarialer Reviewer **VERDICT PASS**. **CG.5:** `prepareWorktree` teilt zusätzlich
+  Godots `.godot/`-Import-Cache (`WORKTREE_SHARED_DIRS`), sonst scheitern Godot-Worktree-Gates am
+  fehlenden `.ctex`-Cache. **GUI-Live-Test (IDLE-Game-Kopie) bestätigt:** Gate führt `verify.ps1` aus →
+  Godot läuft durch → **✓ Gate grün** + Reviewer PASS → GUI verifiziert Godot-Fremd-Projekt-Änderungen
+  end-to-end. [[decisions/custom-gate-fremd-projekte]] · [[lessons/gui-auf-fremd-projekten-faehigkeiten-grenzen]]
 
 > **Empfohlene Kern-Kette (macht es einzigartig):** 7.19 → 7.20 → 7.23 → 7.24/7.21. Ergebnis: *„Ein Cockpit,
 > das jedes deiner Projekte versteht, sicher verbessert und dabei dauerhaft klüger wird — mit einer Figur, die
