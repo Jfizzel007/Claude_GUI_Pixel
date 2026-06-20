@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { formatGateToolResult, STEER_TOOL_IDS } from './steer-tools'
+import { formatGateToolResult, formatProbeToolResult, STEER_TOOL_IDS } from './steer-tools'
 
 describe('FP.3: formatGateToolResult', () => {
   it('grün → Verdikt GRÜN + Ausgabe', () => {
@@ -32,5 +32,38 @@ describe('FP.3: formatGateToolResult', () => {
 
   it('STEER_TOOL_IDS enthält run_gate', () => {
     expect(STEER_TOOL_IDS).toContain('mcp__steer__run_gate')
+  })
+})
+
+describe('Builder-Exec Stufe 1: formatProbeToolResult', () => {
+  it('ran + ok → lief durch + Ausgabe', () => {
+    const r = formatProbeToolResult({ ok: true, ran: true, output: 'chain_ok=True' })
+    expect(r).toContain('lief durch')
+    expect(r).toContain('--- Probe-Ausgabe ---')
+    expect(r).toContain('chain_ok=True')
+  })
+
+  it('ran + nicht ok → exit ≠ 0 Hinweis (nicht zwingend Bug)', () => {
+    const r = formatProbeToolResult({ ok: false, ran: true, output: 'KeyError: date' })
+    expect(r).toContain('exit ≠ 0')
+    expect(r).toContain('KeyError')
+  })
+
+  it('nicht ran → kein Probe-Befehl konfiguriert, kein Ausgabe-Block', () => {
+    const r = formatProbeToolResult({ ok: true, ran: false, output: '' })
+    expect(r).toContain('KEIN Probe-Befehl')
+    expect(r).not.toContain('--- Probe-Ausgabe ---')
+  })
+
+  it('lange Ausgabe wird auf das ENDE gekürzt', () => {
+    const long = 'A'.repeat(20000) + 'WICHTIG_AM_ENDE'
+    const r = formatProbeToolResult({ ok: false, ran: true, output: long })
+    expect(r).toContain('WICHTIG_AM_ENDE')
+    expect(r).toContain('…(Anfang gekürzt)')
+    expect(r.length).toBeLessThan(9000)
+  })
+
+  it('STEER_TOOL_IDS enthält run_probe', () => {
+    expect(STEER_TOOL_IDS).toContain('mcp__steer__run_probe')
   })
 })
