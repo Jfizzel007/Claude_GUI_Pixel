@@ -24,8 +24,9 @@
 - [x] **`prefers-reduced-motion` respektieren** — Self-Steering-Lauf 2026-06-17 (App.css).
 - [x] **Fehlende Farb-Tokens + `#fff`/Diff → Tokens** — Self-Steering-Läufe 2026-06-17: `App.css` jetzt **0 hartkodierte Farben** (`--text-dim`, `--on-accent`, `--shadow-strong`, `var(--c-*)`).
 - [x] **ToolsView-Platzhaltertexte raus** — Self-Steering-Lauf 2026-06-17.
+- [x] **Reviewer-FAIL-Grund persistieren + anzeigen** — `reviewNote` an `perStep`/`RunSummary`/`SelfSteerHistoryEntry`; `normalizeRunSummary` whitelistet es; ausklappbarer Block in Verlauf + Nachtläufen (`data-verify`); Round-Trip-Tests; Self-Steering-Läufe 2026-06-20 (`6b3ac1a`+`a003d34`, verify 540 / test:ui 26). [[lessons/selfsteer-reviewer-grund-nicht-persistiert]]
 
-**Noch offen (Quick-Wins):** CSP setzen · `usage.usd` durchreichen (Kostenanzeige) · SpriteDebug hinter DEV-Flag · Score-Fallback-50 abschaffen + objektive `0.6·objektiv + 0.4·Judge`-Metrik · PixelLab-Key rotieren + auf env · app-brain nachziehen + Roh-Zeilen/toten Link fixen · **Reviewer-FAIL-Grund persistieren** (Feld `reviewNote` an `perStep`/`RunSummary` + Whitelist-Parser + auch bei `awaiting-review`/gestoppt schreiben; heute nur live im UI → für Triage/Lernen verloren; Datenprojekt-Test 2026-06-20) → [[lessons/selfsteer-reviewer-grund-nicht-persistiert]].
+**Noch offen (Quick-Wins):** CSP setzen · `usage.usd` durchreichen (Kostenanzeige) · SpriteDebug hinter DEV-Flag · Score-Fallback-50 abschaffen + objektive `0.6·objektiv + 0.4·Judge`-Metrik · PixelLab-Key rotieren + auf env · app-brain nachziehen + Roh-Zeilen/toten Link fixen.
 
 ---
 
