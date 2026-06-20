@@ -8,6 +8,13 @@ Live-Beobachtungen beim Bearbeiten echter Fremd-Projekte über die GUI (Self-Ste
 **Laufendes Dokument** — bei jedem neuen Projekt-Test ergänzen. Erster Test: `IDLE Game` (Godot 4),
 2026-06-20, sichere Kopie ohne Remote.
 
+## 🧭 Gesamt-Fazit (nach 4 Läufen IDLE Game / Godot, 2026-06-20)
+Die GUI hat einen **echten Gate-Bug im fremden Spiel diagnostiziert + gefixt** — komplett, sicher,
+reviewt. Bewährte Arbeitsteilung: **Diagnose → Chat** (tief/iterativ), **Umsetzung → Self-Steering**
+(Worktree + Reviewer + Commit, no-merge bis Freigabe). **Verifikation bleibt beim Menschen** (kein Shell).
+Größte Hebel-Verbesserung wäre ein **Custom-Gate + eng gegateter Shell-Zugang für Fremd-Projekte**
+(dann könnte die GUI das projekteigene `verify.ps1` selbst ausführen → schließt die Verifikationslücke).
+
 ## ✅ Was funktioniert (live belegt)
 - **Tiefes Projekt-Verständnis ohne Vorwissen:** Planner zerlegte „warum greift der Godot-Tool nicht?"
   in einen domänen-richtigen 5-Schritte-Plan; Builder las `project.godot`/`tools/*.ps1` und fand
