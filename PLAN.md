@@ -657,6 +657,18 @@ Ziel: die zwei offenen Lern-Schleifen schließen, die das System sonst still ver
   verify grün (**465**), test:ui grün (**23**); G5.3 + G5.4 adversarial reviewt → **VERDICT PASS**; Scheduler
   live ausgelöst. [[decisions/g5-auto-loop-scheduler]] — schließt [[decisions/self-steering-gui-endstate]].
 
+- [x] **Custom-Gate für Fremd-Projekte** (2026-06-20) — schließt die im Godot-Praxistest gefundene
+  Verifikationslücke: auf **Nicht-npm-Projekten** war das Gate wirkungslos. Jetzt pro Repo konfigurierbarer
+  Gate-Befehl (z. B. `powershell -File tools/verify.ps1`), den `runGate` als **Fallback** (npm hat Vorrang) am
+  **bestehenden, kontrollierten Kanal** im isolierten Worktree ausführt. **CG.0** reine Funktionen
+  (`resolveGate`/`normalizeGateConfig`/`gateForRepo`) · **CG.1** `runGate(…, customGate?)` · **CG.2** Persistenz
+  (`userData/selfsteer-gates.json`) + IPC + Verkabelung (4 Gate-Stellen, CLI unverändert) · **CG.3** UI-Sektion
+  (nur Fremd-Projekt) + Eval-Invariante 24 · **CG.4** Doku. Sicherheit: Befehl menschlich getippt (kein
+  Agent-Pfad), Builder bleibt shell-frei, Auto-Anwenden opt-in. *Gate:* verify grün (**473**), test:ui grün
+  (**24**); adversarialer Reviewer **VERDICT PASS**. (Voller GUI-Live-Test an der IDLE-Game-Kopie:
+  Gate-Befehl eintragen → Einzelschritt → Gate läuft jetzt WIRKLICH, Bruch-Probe rot — durch den User.)
+  [[decisions/custom-gate-fremd-projekte]] · [[lessons/gui-auf-fremd-projekten-faehigkeiten-grenzen]]
+
 > **Empfohlene Kern-Kette (macht es einzigartig):** 7.19 → 7.20 → 7.23 → 7.24/7.21. Ergebnis: *„Ein Cockpit,
 > das jedes deiner Projekte versteht, sicher verbessert und dabei dauerhaft klüger wird — mit einer Figur, die
 > sich erinnert."* Politur (Block D) parallel/dazwischen nach Bedarf. Danach: G5-Self-Steering-Endausbau bzw.

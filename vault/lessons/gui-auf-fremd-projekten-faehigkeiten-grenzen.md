@@ -14,6 +14,10 @@ reviewt. Bewährte Arbeitsteilung: **Diagnose → Chat** (tief/iterativ), **Umse
 (Worktree + Reviewer + Commit, no-merge bis Freigabe). **Verifikation bleibt beim Menschen** (kein Shell).
 Größte Hebel-Verbesserung wäre ein **Custom-Gate + eng gegateter Shell-Zugang für Fremd-Projekte**
 (dann könnte die GUI das projekteigene `verify.ps1` selbst ausführen → schließt die Verifikationslücke).
+**→ UMGESETZT (2026-06-20, CG.0–CG.4, [[decisions/custom-gate-fremd-projekte]]):** pro Fremd-Projekt ein
+konfigurierbarer Gate-Befehl, den `runGate` am bestehenden Kanal (isolierter Worktree) ausführt — npm hat
+Vorrang, Befehl ist menschlich getippt (Builder bleibt shell-frei), Auto-Anwenden bleibt opt-in. Damit kann
+die GUI Fremd-Projekt-Änderungen erstmals **selbst empirisch verifizieren**. Die Verifikationslücke ist zu.
 
 ## ✔️ Validierung (2026-06-20, manuell via PowerShell ausgeführt) — Fix BEWIESEN
 Godot `v4.6.3 console` in Downloads gefunden (Auto-Suche von `verify.ps1` greift). Kette belegt:
