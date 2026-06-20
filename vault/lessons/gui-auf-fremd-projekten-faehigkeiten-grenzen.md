@@ -102,6 +102,20 @@ Auftrag: P0+P1 in `tools/verify.ps1` + `tests/run_tests.gd` umsetzen (korrekter 
   ausführen + Bruch-Probe rot) bleibt beim Menschen. **Die GUI hat einen echten Gate-Bug im Spiel
   diagnostiziert UND gefixt.**
 
+## 🧪 Test 5 (2026-06-20): Custom-Gate live — Feature wirkt, neuer Worktree-Befund
+Custom-Gate (`powershell -File tools/verify.ps1`) auf der IDLE-Game-Kopie eingetragen → „Einzelschritt".
+- **Feature bewiesen:** Der Gate-Block führte `verify.ps1` WIRKLICH aus (Godot lief im isolierten Worktree) —
+  vorher „kein Gate". Die Custom-Gate-Verkabelung greift end-to-end.
+- **Echtes Rot aus UMGEBUNGSGRUND (kein Code-Bug):** `ERROR: Unable to open res://.godot/imported/…ctex`.
+  Der frische **Git-Worktree hat Godots Import-Cache (`.godot/imported/*.ctex`) nicht** (generiert + gitignored
+  → nicht im Worktree). Godot kann importierte Ressourcen headless nicht laden → verify rot. = Kandidat P2 der
+  Erst-Diagnose, klassischer Godot-Headless-Stolperstein.
+- **Folge-Verbesserung (Kandidat CG.5):** in `prepareWorktree` den `.godot/`-Cache des Ziel-Repos in den
+  Worktree teilen (analog zur bestehenden `node_modules`-Junction `linkNodeModules`) → Godot-Worktree-Gates
+  laufen. Klein, spiegelt vorhandenes Muster. (Alternativ: Import-Pass im Gate — langsamer.)
+- **Merksatz:** „Gate läuft jetzt" ≠ „Gate grün". Engine-spezifische Build-Caches (node_modules, `.godot/`)
+  müssen im isolierten Worktree verfügbar sein, sonst scheitert der Gate aus Umgebungs- statt Code-Gründen.
+
 ## 🎮 Konkreter Test-Payload (IDLE Game / Godot) — die Diagnose selbst
 - Kein defekter MCP — **es existiert gar kein Godot-MCP**; `.mcp.json` deklariert nur `pixellab`.
 - Godot-Steuerung läuft **nur** über `tools/verify.ps1`/`run.ps1`; Binary via `$env:GODOT` oder
