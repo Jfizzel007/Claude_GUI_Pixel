@@ -103,6 +103,9 @@ export function SelfSteerView(): JSX.Element {
   // CG: Custom-Gate-Befehl des aktiven Repos (Nicht-npm-Fremd-Projekte). '' = keiner.
   const [gateCmd, setGateCmd] = useState('')
   const [gateSaved, setGateSaved] = useState(false)
+  // Builder-Exec Stufe 1: read-only Probe-Befehl des aktiven Repos ('' = keiner).
+  const [probeCmd, setProbeCmd] = useState('')
+  const [probeSaved, setProbeSaved] = useState(false)
   // FP.7: Apply-Modus des aktiven Repos — 'merge' (Default) oder 'pr' (Branch pushen + Draft-PR, main unberührt).
   const [applyMode, setApplyMode] = useState<'merge' | 'pr'>('merge')
   // G5.4: Mehrschritt-Loop (Ziel → Plan → Schritte).
@@ -236,6 +239,7 @@ export function SelfSteerView(): JSX.Element {
     void window.api.selfsteer.target().then(setTarget) // 7.23: welches Repo ist Ziel?
     void window.api.selfsteer.scheduleGet().then(setSchedule) // G5.3: Zeitplan-Konfig laden
     void window.api.selfsteer.gateConfigGet().then(setGateCmd) // CG: Custom-Gate-Befehl laden
+    void window.api.selfsteer.probeConfigGet().then(setProbeCmd) // Builder-Exec Stufe 1: Probe-Befehl laden
     void window.api.selfsteer.applyModeGet().then(setApplyMode) // FP.7: Apply-Modus laden
     return window.api.selfsteer.onEvent((e: SelfSteerEvent) => {
       if (e.kind === 'agent') {
@@ -524,6 +528,13 @@ export function SelfSteerView(): JSX.Element {
     window.setTimeout(() => setGateSaved(false), 2000)
   }
 
+  // Builder-Exec Stufe 1: read-only Probe-Befehl fürs aktive Repo speichern (leer = löschen).
+  async function saveProbe(): Promise<void> {
+    setProbeCmd(await window.api.selfsteer.probeConfigSet(probeCmd))
+    setProbeSaved(true)
+    window.setTimeout(() => setProbeSaved(false), 2000)
+  }
+
   async function start(): Promise<void> {
     if (!task.trim() || busy) return
     setItems([])
@@ -761,6 +772,33 @@ export function SelfSteerView(): JSX.Element {
             <div className="selfsteer__gatecfg-hint">
               ⚠ Läuft bei jedem Gate im <strong>isolierten Worktree</strong> — nur vertrauenswürdige Befehle.
               Exit 0 = grün. Nur aktiv, wenn das Projekt kein npm-<code>verify</code>/<code>build</code> hat.
+            </div>
+          </div>
+        )}
+        {/* Builder-Exec Stufe 1: read-only Probe-Befehl — gilt für JEDES Projekt (auch GUI selbst), damit der
+            Builder sein NEUES Verhalten selbst prüfen kann (das Gate prüft nur Bestehendes). */}
+        {target && target.path && (
+          <div className="selfsteer__gatecfg" data-verify="selfsteer-probe-config">
+            <label className="selfsteer__gatecfg-label">
+              🔬 Probe-Befehl (Builder, read-only)
+              <input
+                className="selfsteer__gatecfg-input"
+                type="text"
+                placeholder="z. B. python Workflow/db_health.py --days 7"
+                value={probeCmd}
+                onChange={(e) => setProbeCmd(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') void saveProbe()
+                }}
+              />
+            </label>
+            <button className="selfsteer__btn" onClick={() => void saveProbe()}>
+              {probeSaved ? '✓ Gespeichert' : 'Speichern'}
+            </button>
+            <div className="selfsteer__gatecfg-hint">
+              🔬 Läuft <strong>read-only im isolierten Worktree</strong> — nur vertrauenswürdige Befehle. Der
+              Builder kann damit sein NEU hinzugefügtes Verhalten selbst prüfen (das Gate prüft nur Bestehendes).
+              Verändert nichts an Gate/Anwenden.
             </div>
           </div>
         )}

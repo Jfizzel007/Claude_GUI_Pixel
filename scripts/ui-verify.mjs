@@ -85,6 +85,10 @@ try {
   // Invariante (FP.7): der Apply-Modus-Schalter (Merge ↔ PR) ist sichtbar, sobald ein Ziel-Repo da ist.
   check('Self-Steering zeigt den Apply-Modus-Schalter (PR)', (await page.locator('[data-verify="selfsteer-apply-mode"]').count()) > 0)
 
+  // Invariante (Builder-Exec Stufe 1): die Probe-Befehl-Sektion ist sichtbar, sobald ein Ziel-Repo da ist
+  // (anders als die Gate-Config gilt der read-only Probe für JEDES Projekt, auch das GUI-Eigenprojekt).
+  check('Self-Steering zeigt die Probe-Befehl-Sektion', (await page.locator('[data-verify="selfsteer-probe-config"]').count()) > 0)
+
   // Invariante (reviewNote): ein Verlauf-Eintrag mit Reviewer-Text zeigt nach dem Aufklappen den
   // ausklappbaren „Reviewer-Text"-Block (data-verify="reviewer-note") mit dem persistierten Text.
   // Die History wurde vor dem Start mit einem reviewNote-Eintrag GESEEDET (der Block rendert nur bedingt).
