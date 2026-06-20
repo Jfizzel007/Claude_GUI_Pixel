@@ -98,6 +98,9 @@ export function SelfSteerView(): JSX.Element {
   const [autoMinutes, setAutoMinutes] = useState(30)
   // G5.3: Zeitplan (persistent in userData) — Heartbeat in App.tsx tickt nur bei offener App.
   const [schedule, setSchedule] = useState<ScheduleConfig | null>(null)
+  // CG: Custom-Gate-Befehl des aktiven Repos (Nicht-npm-Fremd-Projekte). '' = keiner.
+  const [gateCmd, setGateCmd] = useState('')
+  const [gateSaved, setGateSaved] = useState(false)
   // G5.4: Mehrschritt-Loop (Ziel → Plan → Schritte).
   const [mode, setMode] = useState<'single' | 'loop'>(() =>
     localStorage.getItem('cgp-selfsteer-mode') === 'loop' ? 'loop' : 'single'
@@ -191,6 +194,7 @@ export function SelfSteerView(): JSX.Element {
     void loadRuns() // 7.27c: Nachtläufe (Headless-Audits)
     void window.api.selfsteer.target().then(setTarget) // 7.23: welches Repo ist Ziel?
     void window.api.selfsteer.scheduleGet().then(setSchedule) // G5.3: Zeitplan-Konfig laden
+    void window.api.selfsteer.gateConfigGet().then(setGateCmd) // CG: Custom-Gate-Befehl laden
     return window.api.selfsteer.onEvent((e: SelfSteerEvent) => {
       if (e.kind === 'agent') {
         reduceEvent(setItems, e.event)
@@ -471,6 +475,13 @@ export function SelfSteerView(): JSX.Element {
     setSchedule(await window.api.selfsteer.scheduleSet({ ...schedule, ...patch }))
   }
 
+  // CG: Custom-Gate-Befehl fürs aktive Repo speichern (leer = löschen). Main trimmt + persistiert.
+  async function saveGate(): Promise<void> {
+    setGateCmd(await window.api.selfsteer.gateConfigSet(gateCmd))
+    setGateSaved(true)
+    window.setTimeout(() => setGateSaved(false), 2000)
+  }
+
   async function start(): Promise<void> {
     if (!task.trim() || busy) return
     setItems([])
@@ -661,6 +672,31 @@ export function SelfSteerView(): JSX.Element {
                 : `📦 Ziel: ${target.name} (Fremd-Projekt)`
               : '⚠ Kein Git-Repo im Arbeitsordner gewählt'}
           </span>
+        )}
+        {/* CG: Custom-Gate-Befehl — nur für Fremd-Projekte (die GUI selbst nutzt ihren npm-Gate). */}
+        {target && target.path && !target.isGui && (
+          <div className="selfsteer__gatecfg" data-verify="selfsteer-gate-config">
+            <label className="selfsteer__gatecfg-label">
+              🔧 Gate-Befehl (Fremd-Projekt)
+              <input
+                className="selfsteer__gatecfg-input"
+                type="text"
+                placeholder="z. B. powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify.ps1"
+                value={gateCmd}
+                onChange={(e) => setGateCmd(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') void saveGate()
+                }}
+              />
+            </label>
+            <button className="selfsteer__btn" onClick={() => void saveGate()}>
+              {gateSaved ? '✓ Gespeichert' : 'Speichern'}
+            </button>
+            <div className="selfsteer__gatecfg-hint">
+              ⚠ Läuft bei jedem Gate im <strong>isolierten Worktree</strong> — nur vertrauenswürdige Befehle.
+              Exit 0 = grün. Nur aktiv, wenn das Projekt kein npm-<code>verify</code>/<code>build</code> hat.
+            </div>
+          </div>
         )}
         {/* G5.2: Auto-Verbessern — autonomer Loop (Decider wählt sichere Ziele), KEIN Merge, live. */}
         <div className="selfsteer__auto">

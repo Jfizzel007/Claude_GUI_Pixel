@@ -2913,6 +2913,45 @@ body {
   border-radius: 4px;
   padding: 0 4px;
 }
+/* CG: Custom-Gate-Befehl-Sektion (Fremd-Projekte) */
+.selfsteer__gatecfg {
+  margin: 8px 0;
+  padding: 8px 10px;
+  border: var(--ow) solid var(--outline);
+  border-radius: var(--radius);
+  background: var(--panel2);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.selfsteer__gatecfg-label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--text);
+}
+.selfsteer__gatecfg-input {
+  padding: 4px 6px;
+  font-family: var(--font-mono, monospace);
+  font-size: 12px;
+  color: var(--text);
+  background: var(--panel);
+  border: var(--ow) solid var(--outline);
+  border-radius: 6px;
+}
+.selfsteer__gatecfg-hint {
+  font-size: 11px;
+  color: var(--text-dim);
+  line-height: 1.4;
+}
+.selfsteer__gatecfg-hint code {
+  font-family: var(--font-mono, monospace);
+  background: var(--panel);
+  border: var(--ow) solid var(--outline);
+  border-radius: 4px;
+  padding: 0 4px;
+}
 /* G5.3: Auto-Anwenden-Schalter im Kopf */
 .selfsteer__headrow {
   display: flex;

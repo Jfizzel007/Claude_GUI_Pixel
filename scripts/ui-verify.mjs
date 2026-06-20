@@ -62,6 +62,13 @@ try {
   await page.waitForSelector('[data-verify="selfsteer-schedule"]', { timeout: 10000 }).catch(() => {})
   check('Self-Steering zeigt die Zeitplan-Sektion', (await page.locator('[data-verify="selfsteer-schedule"]').count()) > 0)
 
+  // Invariante (CG): die Custom-Gate-Sektion erscheint GENAU DANN, wenn das Ziel ein Fremd-Projekt ist
+  // (beim GUI-Eigenprojekt ausgeblendet, da npm-Gate gilt). Testet die Fremd-only-Bedingung robust.
+  await page.waitForSelector('.selfsteer__target', { timeout: 10000 }).catch(() => {})
+  const isForeignTarget = (await page.locator('.selfsteer__target--foreign').count()) > 0
+  const gateCfgCount = await page.locator('[data-verify="selfsteer-gate-config"]').count()
+  check('Custom-Gate-Sektion genau dann, wenn Fremd-Projekt', isForeignTarget === (gateCfgCount > 0))
+
   // Invarianten 7–11 (7.24-Ausbau): Navigation schaltet nicht nur das Tab-Attribut um, sondern die View RENDERT
   // ihren Kerninhalt (fängt „Tab öffnet, aber View crasht/leer" — was reine Unit-Tests prinzipiell verpassen).
   const TAB_CONTENT = [
