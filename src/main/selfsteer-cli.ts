@@ -228,7 +228,8 @@ async function main(): Promise<void> {
     applyBlocked: applyBlocked || null,
     perStep: outcome.perStep,
     eventsFile: path.basename(eventsPath),
-    diffStat: diff.slice(0, 20000)
+    diffStat: diff.slice(0, 20000),
+    reviewNote: outcome.reviewNote ?? null
   }
   fs.writeFileSync(summaryPath, JSON.stringify(summary, null, 2))
   log(`\n📋 Audit-Summary: ${summaryPath}`)

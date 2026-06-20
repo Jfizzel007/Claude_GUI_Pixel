@@ -31,6 +31,7 @@ export interface RunSummary {
   eventsFile: string
   diffStat: string
   usage?: SessionUsage // FP.8: Token-/Kosten-Verbrauch des Laufs (Max-Abo: Verbrauchs-Indikator)
+  reviewNote?: string // letzter vollständiger Reviewer-Text des Laufs (für Audit/Anzeige)
 }
 
 /** FP.8: rohes Usage-Objekt defensiv normalisieren; alles ungültig → undefined (kein Anzeige-Block). Rein. */
@@ -89,7 +90,8 @@ export function normalizeRunSummary(raw: unknown): RunSummary | null {
       : [],
     eventsFile: str(o.eventsFile),
     diffStat: str(o.diffStat),
-    usage: normalizeUsage(o.usage)
+    usage: normalizeUsage(o.usage),
+    reviewNote: typeof o.reviewNote === 'string' && o.reviewNote !== '' ? o.reviewNote : undefined
   }
 }
 
