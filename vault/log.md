@@ -2,6 +2,13 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-20 (3) — FP.2 Sprach-adaptiver Decider
+- **FP.2 fertig** (`/next`): reine `buildDeciderPrompt({isGui, profile, status})` in selfsteer.ts — GUI-Modus = bisherige 6-Punkt-Checkliste + npm-Gate + Engine-Verbote (wortidentisch, Regressionsschutz); Fremd-Modus = generische stack-passende Ziele (Tests/Docstrings/TODO/Lint/Doku) + Profil-abgeleiteter Gate-Satz + Stack-Zeile, OHNE GUI-Pfade. `chooseAutoGoal` nutzt sie (`isGui=repo===appRepoRoot()`, `brainfs.readProjectProfile`). decider.md generalisiert (Fremd-Projekt-Konventionen).
+- **Sicherheitsnetz unberührt** (Reviewer-bestätigt): `isSafeAutoGoal`/`PROTECTED_PATHS`/`touchesSecrets`/no-merge/Reviewer-PASS unverändert — der Prompt erweitert nur die Ziel-FINDUNG. forbiddenCommon (Secrets/Lockfiles/CI) ist im Prompt sogar strenger als vorher.
+- **Follow-up notiert:** `isSafeAutoGoal`/`PROTECTED_PATHS` sind weiter GUI-zentriert → Fremd-Manifeste (Cargo.toml/go.mod/pyproject) nicht im Nachfilter; bis zur Generalisierung schützen no-merge + manueller Apply (menschliche Verantwortung).
+- Gate: verify grün (**505**, +3 Tests). Adversarialer Reviewer **VERDICT PASS**.
+- **Nächster Schritt:** FP.3 (verifizierender Builder: gegateter run_gate-MCP, kein offenes Shell).
+
 ## 2026-06-20 (2) — FP.1 Projekt-Profil-Detektor (Stufe-2-Wurzel)
 - **FP.1 fertig** (`/next`): `src/main/project-profile.ts` — reine `detectProjectProfile` (erkennt JS/TS/Python/Rust/Go/Godot/CMake/Maven/Gradle/Make: Sprache/Framework/Manifest/Gate-Vorschlag) + `formatProfileForContext`, **27 Tests** (Detektor an `builder`/Sonnet delegiert).
 - Injektion im **geteilten** `brain-fs.readBrainContext` → das Profil steht VOR jedem Gehirn-Kontext, **eine Wahrheit GUI + Headless-CLI** (nicht nur ipc-Wrapper); aus dem übergebenen cwd (Reviewer = Worktree). +2 brain-fs-Tests.

@@ -1277,24 +1277,12 @@ export function registerAgentIpc(window: BrowserWindow): void {
   async function chooseAutoGoal(repo: string, session: Session): Promise<{ done: boolean; goal?: string; rejected?: string }> {
     const decider = loadAgentDefinition(app.getPath('home'), appRepoRoot() ?? repo, 'decider')
     const status = selfsteer.isClean(repo) ? '(sauber)' : '(uncommittete Änderungen vorhanden)'
-    const prompt =
-      'Du bist BERATER (read-only) und wählst das EINE nächste, AUTONOM ausführbare Verbesserungs-Ziel für ' +
-      'diese Codebase. Lies `PLAN.md`, `Verbesserungen.md`, das Projekt-Gehirn `vault/` und `git status`. ' +
-      'Suche KONKRET nach offenen, sicheren Aufgaben — prüfe per Grep/Read, dass sie WIRKLICH noch offen sind ' +
-      '(nicht schon erledigt!) — in dieser Reihenfolge:\n' +
-      '1) reine/exportierte Funktionen in src/shared oder src/renderer/src/sprite OHNE Unit-Test → Test ergänzen;\n' +
-      '2) exportierte Funktionen/Typen in src/shared oder src/renderer OHNE JSDoc → knappe JSDoc ergänzen;\n' +
-      '3) hartkodierte Farben (#hex/rgb) oder Inline-style-Farb-/Abstandswerte im Renderer → Design-Tokens;\n' +
-      '4) interaktive Elemente ohne aria-label/title im Renderer → ergänzen;\n' +
-      '5) uneinheitliche deutsche UI-Texte (Bindestriche/Anführungszeichen) → vereinheitlichen;\n' +
-      '6) rohe Leerzustände in Renderer-Views → freundlich/gestylt (Token-Muster).\n' +
-      'Wähle das ERSTE, das nachweislich noch offen ist. Das Ziel MUSS per Gate (`npm run verify` + ' +
-      '`npm run test:ui`) verifizierbar sein. VERBOTEN (niemals wählen): Self-Steering-/Engine-/IPC-/Permission-/' +
-      'SDK-Code; Schutzpfade (selfsteer*, ipc.ts, platform.ts, agent.ts, brain-fs, preload, package.json, ' +
-      '.mcp.json, tsconfig, electron.vite); Secrets/.env. Formuliere das Ziel OHNE diese verbotenen Wörter. ' +
-      'Wenn nach echter Prüfung nichts Sicheres + Offenes da ist, gib exakt `DONE` aus (nichts erfinden!). ' +
-      'Gib NUR EINE Zeile aus: das Ziel als kurze, konkrete Anweisung, oder `DONE`.' +
-      `\n\nArbeitsbaum: ${status}`
+    // FP.2: adaptiver Prompt — GUI-Checkliste fürs Eigen-Repo, sonst generische, stack-passende Ziele (Profil).
+    const prompt = selfsteer.buildDeciderPrompt({
+      isGui: repo === appRepoRoot(),
+      profile: brainfs.readProjectProfile(repo),
+      status
+    })
     const allowAll: CanUseTool = (_t, input) => Promise.resolve({ behavior: 'allow', updatedInput: input })
     let text = ''
     await runQuery(prompt, {

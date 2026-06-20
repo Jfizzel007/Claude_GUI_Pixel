@@ -6,16 +6,16 @@ import * as fs from 'fs'
 import { join } from 'path'
 import type { BrainLayer } from './brain'
 import { composeBrainContext, resolveProjectBrain } from './brain'
-import { detectProjectProfile, formatProfileForContext } from './project-profile'
+import { detectProjectProfile, formatProfileForContext, type ProjectProfile } from './project-profile'
 
-/** FP.1: heuristisches Projekt-Profil des `cwd` (Sprache/Framework/Gate-Vorschlag) als kurzer Markdown-Block.
- * Liest nur das Top-Level-Listing + den package.json-Inhalt (Rest per Präsenz). best-effort, '' bei kein Treffer. */
-function readProfileBlock(cwd: string): string {
+/** FP.1: heuristisches Projekt-Profil des `cwd` (Top-Level-Listing + package.json-Inhalt; Rest per Präsenz).
+ * best-effort: FS-Fehler → leeres Profil. Wird vom Gehirn-Kontext (FP.1) UND vom Decider (FP.2) genutzt. */
+export function readProjectProfile(cwd: string): ProjectProfile {
   let files: string[] = []
   try {
     files = fs.readdirSync(cwd)
   } catch {
-    return ''
+    return { languages: [], frameworks: [], manifest: '', gateHints: [] }
   }
   const manifests: Record<string, string> = {}
   if (files.includes('package.json')) {
@@ -25,7 +25,12 @@ function readProfileBlock(cwd: string): string {
       /* best-effort */
     }
   }
-  return formatProfileForContext(detectProjectProfile({ files, manifests }))
+  return detectProjectProfile({ files, manifests })
+}
+
+/** FP.1: das Profil als kurzer Markdown-Block für den Gehirn-Kontext ('' bei kein Treffer). */
+function readProfileBlock(cwd: string): string {
+  return formatProfileForContext(readProjectProfile(cwd))
 }
 
 /** Erster lesbarer Kandidat `<root>/<...rel>` → Inhalt, sonst '' (best-effort, fehlerrobust). */

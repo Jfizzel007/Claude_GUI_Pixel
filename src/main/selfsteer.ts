@@ -9,6 +9,7 @@ import * as os from 'os'
 import * as path from 'path'
 import { linkDir, unlinkDir } from './platform'
 import type { LoopResult, ScheduleConfig, SelfSteerHistoryEntry } from '../shared/agent'
+import type { ProjectProfile } from './project-profile'
 
 /** Branch-/Ordner-Slug aus einer Aufgabenbeschreibung (Umlaute → ascii, Rest → kebab). */
 export function slugify(s: string): string {
@@ -256,6 +257,66 @@ export function isSafeAutoGoal(goal: unknown): boolean {
     'sdk', 'runquery', 'main-prozess', 'main process', 'hauptprozess'
   ]
   return !forbidden.some((t) => g.includes(t))
+}
+
+/**
+ * FP.2: Decider-Prompt für die autonome Ziel-Wahl — ADAPTIV. Auf der GUI selbst die bewährte GUI-Checkliste
+ * (src/shared, Renderer, Design-Tokens, npm-Gate); auf Fremd-Projekten generische, stack-passende Ziel-Klassen
+ * + ein aus dem Projekt-Profil abgeleiteter Gate-Satz, damit der Decider nicht „am Projekt vorbei" sucht und
+ * sofort DONE gibt. Das Sicherheitsnetz (isSafeAutoGoal-Nachfilter + PROTECTED_PATHS + Gate + Reviewer) bleibt
+ * davon UNBERÜHRT — dieser Prompt erweitert nur die Ziel-FINDUNG, nicht die Apply-Rechte. Rein/testbar.
+ */
+export function buildDeciderPrompt(opts: { isGui: boolean; profile: ProjectProfile | null; status: string }): string {
+  const { isGui, profile, status } = opts
+  const head =
+    'Du bist BERATER (read-only) und wählst das EINE nächste, AUTONOM ausführbare Verbesserungs-Ziel für ' +
+    'dieses Projekt. Lies `PLAN.md`/`Verbesserungen.md` (falls vorhanden), `CLAUDE.md`, das Projekt-Gehirn ' +
+    '`vault/` und `git status`. Suche KONKRET nach offenen, sicheren Aufgaben — prüfe per Grep/Read, dass sie ' +
+    'WIRKLICH noch offen sind (nicht schon erledigt!) — in dieser Reihenfolge:\n'
+
+  const guiChecklist =
+    '1) reine/exportierte Funktionen in src/shared oder src/renderer/src/sprite OHNE Unit-Test → Test ergänzen;\n' +
+    '2) exportierte Funktionen/Typen in src/shared oder src/renderer OHNE JSDoc → knappe JSDoc ergänzen;\n' +
+    '3) hartkodierte Farben (#hex/rgb) oder Inline-style-Farb-/Abstandswerte im Renderer → Design-Tokens;\n' +
+    '4) interaktive Elemente ohne aria-label/title im Renderer → ergänzen;\n' +
+    '5) uneinheitliche deutsche UI-Texte (Bindestriche/Anführungszeichen) → vereinheitlichen;\n' +
+    '6) rohe Leerzustände in Renderer-Views → freundlich/gestylt (Token-Muster).\n'
+
+  const genericChecklist =
+    '1) öffentliche/exportierte Funktionen OHNE Test → einen Test im Test-Framework DIESES Projekts ergänzen;\n' +
+    '2) öffentliche Funktionen/Typen OHNE Doku-Kommentar (JSDoc/Docstring je Sprache) → knapp ergänzen;\n' +
+    '3) klar + lokal umsetzbare `TODO`/`FIXME`-Kommentare → erledigen (nur wenn eindeutig + sicher);\n' +
+    '4) kleine, lokale Stil-/Lint-Verstöße → glätten, OHNE Verhalten zu ändern;\n' +
+    '5) offensichtliche Doku-Lücken zu vorhandenem Code (README/Kommentare) → ergänzen.\n' +
+    'Nutze die Konventionen DIESES Projekts (Sprache/Framework siehe unten), nicht die einer anderen Codebase.\n'
+
+  const gate = isGui
+    ? 'Das Ziel MUSS per Gate (`npm run verify` + `npm run test:ui`) verifizierbar sein. '
+    : profile && profile.gateHints.length > 0
+      ? `Das Ziel MUSS verifizierbar sein — das Projekt prüft vermutlich mit: ${profile.gateHints.join(' / ')} (bzw. dem gesetzten Custom-Gate-Befehl). `
+      : 'Das Ziel sollte verifizierbar sein; existiert kein automatischer Gate, sind Reviewer + sichtbarer Effekt das Netz — wähle nur Ziele mit eindeutig prüfbarem Ergebnis. '
+
+  const forbiddenCommon =
+    'VERBOTEN (niemals wählen): Secrets/Credentials (`.env*`, Tokens, API-Keys); Paket-Manifeste + Lockfiles ' +
+    '(package.json, Cargo.toml, go.mod, pyproject.toml, *.lock); CI-/Build-/Tooling-Config (`.github`, ' +
+    'Dockerfile, tsconfig, electron.vite, Makefile); DB-Migrationen/Schema. '
+  const forbiddenGui =
+    'Zusätzlich tabu: Self-Steering-/Engine-/IPC-/Permission-/SDK-Code (selfsteer*, ipc.ts, platform.ts, ' +
+    'agent.ts, brain-fs, preload). '
+  const forbidden =
+    forbiddenCommon + (isGui ? forbiddenGui : '') + 'Formuliere das Ziel OHNE diese verbotenen Wörter/Pfade. '
+
+  const tail =
+    'Wähle das ERSTE, das nachweislich noch offen ist. Wenn nach echter Prüfung nichts Sicheres + Offenes da ' +
+    'ist, gib exakt `DONE` aus (nichts erfinden!). Gib NUR EINE Zeile aus: das Ziel als kurze, konkrete ' +
+    'Anweisung, oder `DONE`.'
+
+  const stackLine =
+    !isGui && profile && (profile.languages.length > 0 || profile.frameworks.length > 0)
+      ? `\n\nProjekt-Stack (heuristisch): ${[...profile.languages, ...profile.frameworks].join(', ')}.`
+      : ''
+
+  return head + (isGui ? guiChecklist : genericChecklist) + gate + forbidden + tail + `\n\nArbeitsbaum: ${status}` + stackLine
 }
 
 /**

@@ -28,8 +28,10 @@ entscheidest du den **nächsten** — oder dass das Ziel **erreicht** ist.
 - **Keinen erledigten Schritt wiederholen.** Wurde ein Schritt verworfen (taucht nicht im Diff auf, obwohl er
   „dran" war), wähle einen **anderen Weg** oder erkläre das Ziel für erreicht, statt dich festzubeißen.
 - **So wenige Schritte wie möglich.** Lieber früh `DONE` als künstlich strecken. Im Zweifel: Ziel klein halten.
-- Konventionen respektieren (TypeScript strict, Design-Tokens, OS-Weiche nur in `platform.ts`, Renderer ohne
-  Node-Zugriff). Niemals Schritte an Secrets (`.env*`, `.mcp.json`) vorschlagen.
+- Konventionen respektieren. **Auf der GUI selbst:** TypeScript strict, Design-Tokens, OS-Weiche nur in
+  `platform.ts`, Renderer ohne Node-Zugriff. **Auf einem Fremd-Projekt:** die Konventionen + den Stack DIESES
+  Projekts (siehe „Projekt-Profil" im Kontext bzw. dessen `CLAUDE.md`), nicht die der GUI. Niemals Schritte an
+  Secrets (`.env*`, Tokens), Paket-Manifesten/Lockfiles oder CI-/Build-Config vorschlagen.
 
 ## Ausgabe — PFLICHT
 **Nur eine Zeile**: `DONE` **oder** der nächste Schritt. Keine Einleitung, keine Begründung, keine Liste.

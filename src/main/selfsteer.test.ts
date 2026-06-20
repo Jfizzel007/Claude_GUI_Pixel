@@ -30,6 +30,7 @@ import {
   resolveGate,
   normalizeGateConfig,
   gateForRepo,
+  buildDeciderPrompt,
   repoToplevel,
   currentBranch,
   runGate,
@@ -653,6 +654,40 @@ describe('Custom-Gate (CG.0): resolveGate / normalizeGateConfig / gateForRepo', 
     expect(gateForRepo(cfg, '/repo/a')).toBe('cmd a')
     expect(gateForRepo(cfg, '/repo/b')).toBeNull()
     expect(gateForRepo(cfg, '/repo/x')).toBeNull()
+  })
+})
+
+describe('FP.2: buildDeciderPrompt (adaptiv GUI vs. Fremd-Projekt)', () => {
+  const emptyProfile = { languages: [], frameworks: [], manifest: '', gateHints: [] }
+
+  it('GUI-Modus: GUI-Checkliste + npm-Gate + Engine-Verbote + DONE', () => {
+    const p = buildDeciderPrompt({ isGui: true, profile: null, status: '(sauber)' })
+    expect(p).toContain('src/shared') // GUI-spezifische Checkliste
+    expect(p).toContain('npm run test:ui') // GUI-Gate
+    expect(p).toContain('selfsteer*') // Engine-Schutzpfade nur im GUI-Modus
+    expect(p).toContain('DONE')
+    expect(p).toContain('Arbeitsbaum: (sauber)')
+    expect(p).not.toContain('Projekt-Stack') // keine Stack-Zeile für die GUI
+  })
+
+  it('Fremd-Modus (Python/pytest): generische Checkliste + Profil-Gate + Stack, KEINE GUI-Pfade', () => {
+    const profile = { languages: ['Python'], frameworks: [], manifest: 'pyproject.toml', gateHints: ['pytest'] }
+    const p = buildDeciderPrompt({ isGui: false, profile, status: '(sauber)' })
+    expect(p).toContain('Docstring') // generische Checkliste
+    expect(p).toContain('pytest') // Gate aus Profil-Hint
+    expect(p).toContain('Projekt-Stack (heuristisch): Python.') // Stack-Zeile
+    expect(p).toContain('DONE')
+    expect(p).not.toContain('src/shared') // KEINE GUI-Checkliste
+    expect(p).not.toContain('npm run test:ui') // KEIN GUI-Gate
+    expect(p).not.toContain('selfsteer*') // KEINE GUI-Engine-Verbote
+    expect(p).toContain('Secrets/Credentials') // universelles Sicherheitsnetz bleibt
+  })
+
+  it('Fremd-Modus ohne Profil/Gate-Hint: „kein automatischer Gate"-Hinweis', () => {
+    const p = buildDeciderPrompt({ isGui: false, profile: emptyProfile, status: '(uncommittete Änderungen vorhanden)' })
+    expect(p).toContain('kein automatischer Gate')
+    expect(p).toContain('Arbeitsbaum: (uncommittete Änderungen vorhanden)')
+    expect(p).not.toContain('Projekt-Stack') // leeres Profil → keine Stack-Zeile
   })
 })
 
