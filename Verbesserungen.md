@@ -25,6 +25,8 @@
 - [x] **Fehlende Farb-Tokens + `#fff`/Diff → Tokens** — Self-Steering-Läufe 2026-06-17: `App.css` jetzt **0 hartkodierte Farben** (`--text-dim`, `--on-accent`, `--shadow-strong`, `var(--c-*)`).
 - [x] **ToolsView-Platzhaltertexte raus** — Self-Steering-Lauf 2026-06-17.
 - [x] **Reviewer-FAIL-Grund persistieren + anzeigen** — `reviewNote` an `perStep`/`RunSummary`/`SelfSteerHistoryEntry`; `normalizeRunSummary` whitelistet es; ausklappbarer Block in Verlauf + Nachtläufen (`data-verify`); Round-Trip-Tests; Self-Steering-Läufe 2026-06-20 (`6b3ac1a`+`a003d34`, verify 540 / test:ui 26). [[lessons/selfsteer-reviewer-grund-nicht-persistiert]]
+- [x] **Self-Steering-Lauf als Text kopieren + einklappbare Sektionen** — `buildRunReportMd` + 📋-Button (Live + Verlauf/Nachtläufe), `<details>`-Sektionen (Builder/Gate/Reviewer/Diff); 2026-06-20 (`10275bc`+`94d5a57`).
+- [x] **Builder-Exec Stufe 1 (`run_probe`)** — gegateter read-only Probe-Befehl für den Builder (Selbst-Verifikation des neuen Verhaltens; Gate prüft nur Bestehendes); `createSteerMcp` auch im inline-Loop; rein informativ, Bash gesperrt, Reviewer PASS; 2026-06-21 (`2d2b745`→`3642be8`, verify 552 / test:ui 29). [[lessons/builder-exec-stufe1-run-probe]]
 
 **Noch offen (Quick-Wins):** CSP setzen · `usage.usd` durchreichen (Kostenanzeige) · SpriteDebug hinter DEV-Flag · Score-Fallback-50 abschaffen + objektive `0.6·objektiv + 0.4·Judge`-Metrik · PixelLab-Key rotieren + auf env · app-brain nachziehen + Roh-Zeilen/toten Link fixen.
 

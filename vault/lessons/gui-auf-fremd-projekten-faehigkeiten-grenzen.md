@@ -58,6 +58,9 @@ Shell-Zugang hat — die GUI-INTERNEN Agenten weiterhin nicht; Grenze bleibt.)
   Nicht-npm-Projekte mit eigenem Skript ein echtes Gate bekommen (braucht aber Shell).
 - **Optionaler, eng gegateter Shell-Zugang** für den Self-Steering-Builder im isolierten Worktree, damit
   er projekteigene Verify-Skripte/Engines ausführen kann (Sicherheits-Entscheidung — bewusst offen).
+  **→ Stufe 1 UMGESETZT (2026-06-21, [[lessons/builder-exec-stufe1-run-probe]]):** `run_probe` — EIN
+  human-konfigurierter **read-only** Befehl pro Repo, den der Builder im Worktree ausführen kann (kein offenes
+  Shell; Bash bleibt gesperrt; rein informativ). Stufe 2 (beliebige Befehle mit Pro-Befehl-Freigabe) bleibt offen.
 
 ## 🛡️ Test 2 (2026-06-20): voller Loop „Einzelschritt" → Reviewer ist das Netz
 Auftrag: `DIAGNOSE.md` mit Godot-Root-Cause schreiben (echte Datei-Änderung → Loop läuft durch).
