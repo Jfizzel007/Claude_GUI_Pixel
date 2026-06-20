@@ -11,3 +11,4 @@ ist (kompoundierendes Lernen). Abruf: erst hier schauen, dann nur die 1–3 rele
 - [[index-first-retrieval]] — bei Wissen erst die Karte (Index) laden, dann gezielt 1–3 Seiten — nie alles
 - [[godot-headless-beendet-sich-bei-script-parse-feh]] — Godot --headless beendet sich bei Script-/Parse-Fehlern NICHT mit Exit≠0
 - [[test-harness-muss-src-skripte-aktiv-kompilieren]] — Test-Harness muss src/-Skripte aktiv kompilieren
+- [[review-schwere-braucht-daten-nicht-nur-code-bele]] — Code zeigt die Möglichkeit eines Bugs — für Schwere/„aktiver Schaden" die Daten prüfen
