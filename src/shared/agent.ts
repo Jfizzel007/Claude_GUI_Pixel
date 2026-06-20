@@ -534,6 +534,7 @@ export interface SelfSteerHistoryEntry {
   // 7.17 Audit-Trail (aufklappbar in der UI):
   pushed?: boolean // nach dem Merge/Push erfolgreich gepusht? ('applied' bzw. FP.7 'pr')
   prUrl?: string // FP.7: URL des erstellten Draft-PR (nur 'pr', falls gh verfügbar)
+  usage?: SessionUsage // FP.8: Token-/Kosten-Verbrauch des Laufs
   stoppedReason?: string // warum der Lauf endete (z. B. „Schritt 3: Gate rot.")
   perStep?: SelfSteerStepRecord[] // Schritt-für-Schritt-Ergebnis (Mehrschritt-Loop)
   diffSnapshot?: string // angewandter/verworfener Diff (gekürzt)

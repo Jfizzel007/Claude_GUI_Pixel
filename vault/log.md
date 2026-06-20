@@ -2,6 +2,13 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-20 (10) — FP.8 Verbrauch pro Lauf → STUFE 2 KOMPLETT
+- **FP.8 fertig** (`/next`): Token-/Kosten-Verbrauch je Self-Steering-Lauf. Akkumulation am EINEN Funnel `sendSelfSteer` (alle Rollen: Builder/Decider/Reviewer/Korrektur, manuell+agentisch+Auto) → `selfSteer.usage`; geschrieben in History (apply/discard/PR) + Auto-Audit (`RunSummary.usage`). Reine `formatUsage`/`normalizeUsage` (+2 Tests). Anzeige im Verlauf + Nachtläufe (💸 Tokens · ~USD). Reviewer VERDICT PASS (kein Doppelzählen — ein Usage-Event/Turn; frisch pro Lauf; defensiv).
+- **🎉 STUFE 2 (Fremd-Projekt-Tauglichkeit) KOMPLETT** — FP.1–FP.8 alle [x]. Roadmap-Kernbogen damit durch.
+- README aktualisiert (FP.8 ergänzt, „Stufe 2 komplett", Backlog bereinigt).
+- Gate: verify grün (**538**), test:ui grün (**26**).
+- **Stand:** geplante Roadmap im Wesentlichen fertig. Offen nur: kleine Follow-ups + Meilenstein 8 (CachyOS, auf Eis) + bewusst geparkte/ungeplante Großfeatures. Nächste sinnvolle Schritte: Screenshots in docs/, dann „feature-complete" erklären oder CachyOS/Follow-ups.
+
 ## 2026-06-20 (9) — Ausführliche README (Workflow-recherchiert + Opus-gegengelesen)
 - **README.md komplett neu** (vorher 28 Zeilen → ausführlich, Deutsch, „korrekt + ansprechend", mit Bildern): Pitch+Badges, Was/Wofür, Funktionen im Detail (Chat/Self-Steering/Gehirn/Training/Charaktere/FP.1–FP.7), Sicherheitsmodell, ehrliche Vergleichs-Tabelle vs. Copilot/Cursor/Cline/Continue/Claude-Code-CLI, Architektur, Status/Grenzen/Roadmap, Erste Schritte.
 - **Methode:** 6-Agenten-Workflow (4 zitierte Recherchen → adversarialer Faktencheck → Synthese), dann **Opus-Gegenlesen**: Faktencheck fand nur 2 Übertreibungen (49-Frame-Maße, „260+ Tests"), beide vom Synth schon vermieden; Opus korrigierte zusätzlich veralteten Faktencheck-Punkt (PR/FP.7 ist FERTIG, nicht fehlend), Audit-Pfad (`.selfsteer-runs/`), Paket-Größe (unverifiziert raus), „B-"-Note → ehrliche Selbsteinschätzung. Verifiziert am Code: 536 Tests, Asset-Dateinamen, npm-Scripts.

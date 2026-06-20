@@ -3,7 +3,7 @@ import * as path from 'path'
 import chokidar from 'chokidar'
 import { app, dialog, ipcMain, shell } from 'electron'
 import type { BrowserWindow } from 'electron'
-import { BUILTIN_TOOLS, IPC } from '../shared/agent'
+import { BUILTIN_TOOLS, IPC, EMPTY_USAGE, addUsage } from '../shared/agent'
 import {
   buildFailNote,
   buildLessonDoc,
@@ -44,6 +44,7 @@ import type {
   ReviewResult,
   SelfSteerEvent,
   SelfSteerHistoryEntry,
+  SessionUsage,
   SelfSteerStartResult,
   SelfSteerStepRecord,
   SelfSteerTarget,
@@ -176,6 +177,7 @@ let selfSteer: {
   stoppedReason?: string // 7.17 Audit: warum der Lauf endete
   baseBranch?: string // 7.23: Basis-Branch des Ziel-Repos (main/master/…) für Diff/Merge
   gated?: boolean // 7.23: lief ein echtes Gate (verify/build)? false → kein Auto-Apply
+  usage?: SessionUsage // FP.8: Token-/Kosten-Verbrauch dieses Laufs (über sendSelfSteer aufsummiert)
 } | null = null
 
 // 7.15: expliziter Zustandsautomat des Self-Steering-LEBENSZYKLUS — getrennt von den Lauf-Daten oben.
@@ -918,6 +920,11 @@ export function registerAgentIpc(window: BrowserWindow): void {
 
   // ── G5.1 Self-Steering: App ändert eigenen Code isoliert (Worktree) + Freigabe ──
   const sendSelfSteer = (e: SelfSteerEvent): void => {
+    // FP.8: Token-/Kosten-Verbrauch des laufenden Self-Steering-Laufs aufsummieren — ALLE Rollen (Builder/
+    // Decider/Reviewer/Korrektur, manuell + agentisch + Auto) funneln ihre Agent-Events durch hier.
+    if (selfSteer && (e.kind === 'agent' || e.kind === 'review') && e.event.kind === 'usage') {
+      selfSteer.usage = addUsage(selfSteer.usage ?? EMPTY_USAGE, e.event.usage)
+    }
     if (!window.isDestroyed()) window.webContents.send(IPC.selfsteerEvent, e)
   }
   // G5.2: Verlauf außerhalb des Repos (userData) — darf den clean-Guard nicht verschmutzen.
@@ -1537,7 +1544,8 @@ export function registerAgentIpc(window: BrowserWindow): void {
             applyBlocked: null,
             perStep: outcome.perStep,
             eventsFile: audit.eventsFile,
-            diffStat
+            diffStat,
+            usage: selfSteer?.usage // FP.8: Verbrauch dieses Auto-Ziels
           })
         } catch {
           try { selfsteer.discard(repo, wt.dir, wt.branch) } catch { /* Rest bleibt im Temp */ }
@@ -1741,7 +1749,8 @@ export function registerAgentIpc(window: BrowserWindow): void {
         prUrl: pr.prUrl ?? undefined,
         stoppedReason: ss.stoppedReason,
         perStep: ss.perStep,
-        diffSnapshot: selfsteer.clampSnapshot(diff)
+        diffSnapshot: selfsteer.clampSnapshot(diff),
+        usage: ss.usage // FP.8
       })
       writeBrainStub({ kind: 'selfsteer', title: ss.task, outcome: 'applied', verdict: ss.verdict })
       selfSteer = null
@@ -1773,7 +1782,8 @@ export function registerAgentIpc(window: BrowserWindow): void {
       pushed: res.pushed, // 7.17 Audit
       stoppedReason: ss.stoppedReason,
       perStep: ss.perStep,
-      diffSnapshot: selfsteer.clampSnapshot(diff)
+      diffSnapshot: selfsteer.clampSnapshot(diff),
+      usage: ss.usage // FP.8
     })
     // 7.8: kuratierbaren Stub ins Projekt-Gehirn (best-effort; stört den Apply nicht).
     writeBrainStub({ kind: 'selfsteer', title: ss.task, outcome: 'applied', verdict: ss.verdict })
@@ -1796,7 +1806,8 @@ export function registerAgentIpc(window: BrowserWindow): void {
         ts: Date.now(),
         stoppedReason: ss.stoppedReason, // 7.17 Audit
         perStep: ss.perStep,
-        diffSnapshot: selfsteer.clampSnapshot(diff)
+        diffSnapshot: selfsteer.clampSnapshot(diff),
+        usage: ss.usage // FP.8
       })
       // 7.8: auch verworfene/gescheiterte Läufe hinterlassen eine Spur (Lerngrundlage fürs /dream).
       writeBrainStub({

@@ -116,6 +116,7 @@ Das Cockpit kann auf **beliebige Projekte** gerichtet werden, nicht nur auf sich
 - **FP.5 — Onboarding-Assistent.** Ein Banner erscheint **nur für ein nacktes Git-Repo** (kein `vault/`, keine `CLAUDE.md`, kein `.claude/`). Bietet opt-in: `vault/index.md`-Stub, `PLAN.md`-Stub, Gate-Vorschlag aus dem Profil. Bestehendes Setup wird respektiert (nie überschrieben); eine `.env`-Warnung, falls die Datei existiert, aber nicht in `.gitignore` ist.
 - **FP.6 — Codemap-MCP (read-only).** Navigation großer Repos ohne Embedding-RAG: `find_symbol` (`git grep` mit Wort-Grenzen, Symbol-Namen streng validiert gegen Regex-/Argument-Injection) und `file_imports` (Dependency-Skizze). Pfad-Traversal-geschützt, respektiert `.gitignore` (nur getrackte Dateien).
 - **FP.7 — PR-Modus.** Pro Repo opt-in: pusht den verifizierten Branch und legt einen Draft-PR an (`gh`), `main` bleibt unangetastet, kein Force-Push. Fehlt `gh`, wird trotzdem gepusht (PR dann manuell).
+- **FP.8 — Verbrauch pro Lauf.** Token-/Kosten-Verbrauch (Max-Abo-Indikator) wird je Self-Steering-/Auto-Lauf aufsummiert und im Verlauf + in den Nachtläufen angezeigt (💸 Tokens · ~USD).
 
 **Live belegt:** Auf einer Kopie eines Godot-IDLE-Spiels diagnostizierte und fixte das Cockpit einen echten Parse-Fehler im Gate (grün → rot → grün bestätigt), inklusive Custom-Gate (`verify.ps1`) und `.godot`-Cache-Junction im Worktree; der Reviewer nutzte dabei das Projekt-Gehirn.
 
@@ -197,7 +198,7 @@ Relevante Module: `src/main/index.ts` (App-Setup, Auth, CSP), `src/main/ipc.ts` 
 - **Stufe 1 (MVP), Meilensteine 0–6:** Fundament, Chat-Motor, Design-System, Tool-/Permission-Kontrolle, Vault-Gehirn, Charaktere + Sprechblasen, Training-Backend — alle mit Gate-Beweis.
 - **Autonomie-Fundament (Phase 3 & 7):** Self-Steering-Loop, Zustandsautomat, echtes Rollback, Audit-Trail, agent-native UI-Verifikation.
 - **Universelles Gehirn (3 Schichten):** integriert und live (inkl. memory-gestütztem Reviewer).
-- **Stufe 2 (Fremd-Projekt-Tauglichkeit):** FP.1–FP.7 fertig und am Godot-Test live belegt.
+- **Stufe 2 (Fremd-Projekt-Tauglichkeit): KOMPLETT.** FP.1–FP.8 fertig + gegated + reviewt, am Godot-Test live belegt.
 - **Verifikation = hart:** **536 Unit-Tests** grün (typecheck + lint + vitest), **26 UI-Invarianten** (Playwright headless, liest `data-verify`-Attribute; Bruch → Exit 1, kein Falsch-Grün). CI verifiziert + baut auf Windows **und** Ubuntu (Node 20).
 - **Packaging:** electron-builder erzeugt Windows portable + NSIS-Installer; die gepackte App startet, Chat läuft über das Max-Abo.
 
@@ -216,7 +217,7 @@ Relevante Module: `src/main/index.ts` (App-Setup, Auth, CSP), `src/main/ipc.ts` 
 - **Team-/Multi-User-Features, Sharing, Org-Audit-Logs** (explizit Einzelnutzer-Tool).
 
 ### 🗺 Backlog (priorisiert, Auszug)
-- Usage-Badge (Kosten/Tokens in der Topbar, FP.8) · spawn-Timeout für saubere Stop-Reaktion · Gehirn-Index-Größe per `/dream` reduzieren · Training-Score auf `0,6 × objektiv + 0,4 × Judge` (braucht Pixel-Diff-Parser) · optional eng gegateter Builder-Shell-Zugang (Sicherheits-Entscheidung offen) · Codemap auch dem Reviewer geben · PR-URL klickbar im Verlauf · App-Icon · CachyOS-Validierung (Meilenstein 8).
+- spawn-Timeout für saubere Stop-Reaktion · Gehirn-Index-Größe per `/dream` reduzieren · Training-Score auf `0,6 × objektiv + 0,4 × Judge` (braucht Pixel-Diff-Parser) · optional eng gegateter Builder-Shell-Zugang (Sicherheits-Entscheidung offen) · Codemap auch dem Reviewer geben · PR-URL klickbar im Verlauf · App-Icon · CachyOS-Validierung (Meilenstein 8).
 
 ---
 

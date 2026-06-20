@@ -3,7 +3,7 @@
 // Formatter (electron-frei, unit-testbar) — analog zu transcript.ts (7.27a) für Chat-Sessions. Deterministisch
 // + kostenlos (kein LLM); die optionale Sonnet-Erzählung folgt in 7.27c/2.
 
-import type { AutoGoalRecord, SelfSteerStepRecord } from './agent'
+import type { AutoGoalRecord, SelfSteerStepRecord, SessionUsage } from './agent'
 
 /** Ausgang eines Headless-Laufs (Summary-`outcome` der CLI). */
 export type RunOutcome = 'applied' | 'awaiting-review' | 'discarded' | 'gatefail'
@@ -30,6 +30,25 @@ export interface RunSummary {
   perStep: SelfSteerStepRecord[]
   eventsFile: string
   diffStat: string
+  usage?: SessionUsage // FP.8: Token-/Kosten-Verbrauch des Laufs (Max-Abo: Verbrauchs-Indikator)
+}
+
+/** FP.8: rohes Usage-Objekt defensiv normalisieren; alles ungültig → undefined (kein Anzeige-Block). Rein. */
+export function normalizeUsage(raw: unknown): SessionUsage | undefined {
+  if (!raw || typeof raw !== 'object') return undefined
+  const o = raw as Record<string, unknown>
+  const n = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : 0)
+  const u = { inputTokens: n(o.inputTokens), outputTokens: n(o.outputTokens), costUsd: n(o.costUsd) }
+  return u.inputTokens === 0 && u.outputTokens === 0 && u.costUsd === 0 ? undefined : u
+}
+
+/** FP.8: Usage menschenlesbar (Tokens + geschätzte USD); leer/Null → '' (nichts anzeigen). Rein. */
+export function formatUsage(u?: SessionUsage | null): string {
+  if (!u) return ''
+  const tok = u.inputTokens + u.outputTokens
+  if (tok === 0 && u.costUsd === 0) return ''
+  const tokStr = tok >= 1000 ? `${(tok / 1000).toFixed(1).replace(/\.0$/, '')}k` : String(tok)
+  return `${tokStr} Tokens · ~$${u.costUsd.toFixed(4)}`
 }
 
 const OUTCOMES: RunOutcome[] = ['applied', 'awaiting-review', 'discarded', 'gatefail']
@@ -69,7 +88,8 @@ export function normalizeRunSummary(raw: unknown): RunSummary | null {
       ? (o.perStep.filter((p) => p !== null && typeof p === 'object') as SelfSteerStepRecord[])
       : [],
     eventsFile: str(o.eventsFile),
-    diffStat: str(o.diffStat)
+    diffStat: str(o.diffStat),
+    usage: normalizeUsage(o.usage)
   }
 }
 

@@ -3000,6 +3000,12 @@ body {
   border-radius: 4px;
   padding: 0 4px;
 }
+/* FP.8: Token-/Kosten-Verbrauch je Lauf (Verlauf + Nachtläufe) */
+.selfsteer__hist-usage {
+  font-size: 11px;
+  color: var(--text-dim);
+  margin: 4px 0;
+}
 /* G5.3: Auto-Anwenden-Schalter im Kopf */
 .selfsteer__headrow {
   display: flex;

@@ -7,6 +7,8 @@ import {
   runOutcomeMeta,
   buildRunRecapFacts,
   buildAutoSessionRecap,
+  formatUsage,
+  normalizeUsage,
   type RunSummary
 } from './selfsteer-runs'
 
@@ -32,6 +34,22 @@ function make(over: Partial<RunSummary>): RunSummary {
     ...over
   }
 }
+
+describe('FP.8: formatUsage / normalizeUsage', () => {
+  it('formatUsage: Tokens + ~USD; leer/Null/Nuller → ""', () => {
+    expect(formatUsage({ inputTokens: 800, outputTokens: 450, costUsd: 0.042 })).toBe('1.3k Tokens · ~$0.0420')
+    expect(formatUsage({ inputTokens: 120, outputTokens: 80, costUsd: 0.001 })).toBe('200 Tokens · ~$0.0010')
+    expect(formatUsage({ inputTokens: 0, outputTokens: 0, costUsd: 0 })).toBe('')
+    expect(formatUsage(undefined)).toBe('')
+    expect(formatUsage(null)).toBe('')
+  })
+  it('normalizeUsage: defensiv, negatives/NaN → 0, alles-Null → undefined', () => {
+    expect(normalizeUsage({ inputTokens: 10, outputTokens: 5, costUsd: 0.01 })).toEqual({ inputTokens: 10, outputTokens: 5, costUsd: 0.01 })
+    expect(normalizeUsage({ inputTokens: -3, outputTokens: 'x', costUsd: NaN })).toBeUndefined()
+    expect(normalizeUsage(null)).toBeUndefined()
+    expect(normalizeUsage({ inputTokens: 0, outputTokens: 7, costUsd: 0 })).toEqual({ inputTokens: 0, outputTokens: 7, costUsd: 0 })
+  })
+})
 
 describe('normalizeRunSummary (7.27c)', () => {
   it('akzeptiert eine vollständige Audit-Summary', () => {

@@ -7,7 +7,7 @@ import type {
 } from '../../shared/agent'
 import type { AutoGoalRecord, ScheduleConfig } from '../../shared/agent'
 import type { RunSummary } from '../../shared/selfsteer-runs'
-import { buildAutoSessionRecap, formatRunFacts, runOutcomeMeta, summarizeRuns } from '../../shared/selfsteer-runs'
+import { buildAutoSessionRecap, formatRunFacts, formatUsage, runOutcomeMeta, summarizeRuns } from '../../shared/selfsteer-runs'
 import { DiffView } from './DiffView'
 
 type Phase =
@@ -1163,6 +1163,9 @@ export function SelfSteerView(): JSX.Element {
                             ))}
                           </ol>
                         )}
+                        {formatUsage(h.usage) && (
+                          <div className="selfsteer__hist-usage">💸 {formatUsage(h.usage)}</div>
+                        )}
                         {h.diffSnapshot && <DiffView diff={h.diffSnapshot} />}
                       </div>
                     )}
@@ -1268,6 +1271,9 @@ export function SelfSteerView(): JSX.Element {
                                 </li>
                               ))}
                             </ol>
+                          )}
+                          {formatUsage(r.usage) && (
+                            <div className="selfsteer__hist-usage">💸 {formatUsage(r.usage)}</div>
                           )}
                           {r.diffStat && <DiffView diff={r.diffStat} />}
                         </div>
