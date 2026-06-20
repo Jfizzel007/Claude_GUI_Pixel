@@ -2,6 +2,12 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-20 (5) — FP.4 Diagnose-/Report-Schritt im autonomen Loop
+- **FP.4 fertig** (`/next`): Decider darf einen Schritt mit `REPORT:` markieren = reine Analyse → Builder schreibt eine Notiz NUR nach `.steer-notes/`, kein Code-Gate, zählt als bestanden. Löst die „Loop-Falle" (reine Diagnose = kein Diff = Abbruch) aus dem Godot-Praxistest. Pure `parseReportStep`/`reportPathViolations` (`REPORT_DIR`) + git `changedFilesSince`; +6 Tests.
+- **Whitelist als getesteter Code erzwungen** (Reviewer fuhr empirische git-Angriffsproben: Path-Traversal `.steer-notes/../src`, rename Note→Code, delete, Lookalike `.steer-notesX/` — alle gefangen): Verstoß → nicht bestanden → `resetHard` verwirft den Commit. Reiner Report setzt `gated` nicht → kann nie auto-gemergt werden. Code-Gate für Code-Schritte unverändert.
+- Gate: verify grün (**516**, +6 Tests). Adversarialer Reviewer **VERDICT PASS**.
+- **Nächster Schritt:** FP.5 (Onboarding-Assistent für neue Fremd-Projekte).
+
 ## 2026-06-20 (4) — FP.3 Verifizierender Builder (gegateter run_gate-MCP)
 - **FP.3 fertig** (`/next`): NEU `src/main/steer-tools.ts` — eng gefasstes In-process-MCP `mcp__steer__run_gate`, das NUR den projekt-aufgelösten Gate-Befehl (`selfsteer.runGate`) im aktuellen Worktree ausführt → der autonome Builder verifiziert + korrigiert seine Änderung SELBST im Loop, ohne offenes Shell. Pure `formatGateToolResult` (5 Tests).
 - **Sicherheit (Reviewer-bestätigt):** Tool-Schema `{}` + `worktreeDir`/`customGate` per Closure fixiert → Argument-Schmuggel strukturell ausgeschlossen; Bash bleibt gesperrt (`BUILDER_DISABLED`); `mcpServers` nur am Builder-`runQuery` (Decider/Reviewer/Chat sehen es nicht); `customGate` menschlich gesetzt; Worktree-isoliert, no-merge unberührt; best-effort (MCP-Fehler → Loop ohne Tool weiter). [[lessons/builder-verifiziert-via-gate-tool-kein-shell]]

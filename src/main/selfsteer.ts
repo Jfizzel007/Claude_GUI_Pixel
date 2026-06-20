@@ -145,6 +145,32 @@ export function parseNextStep(text: string): { done: boolean; step?: string } {
   return firstLine ? { done: false, step: firstLine } : { done: true }
 }
 
+/** FP.4: reservierter Pfad für Report-/Diagnose-Notizen (Whitelist — ein Report-Schritt darf NUR hierher schreiben). */
+export const REPORT_DIR = '.steer-notes'
+
+/**
+ * FP.4: Erkennt einen REPORT-/Diagnose-Schritt am `REPORT:`-Präfix (case-insensitiv) und gibt den bereinigten
+ * Schritt-Text zurück. Ein Report-Schritt schreibt nur eine Notiz (kein Code) und durchläuft KEIN Code-Gate.
+ * Ohne sinnvollen Inhalt nach dem Präfix → kein Report. Rein/testbar.
+ */
+export function parseReportStep(step: string): { isReport: boolean; step: string } {
+  const m = step.match(/^\s*REPORT\s*:\s*(.+)$/i)
+  if (m && m[1].trim()) return { isReport: true, step: m[1].trim() }
+  return { isReport: false, step: step.trim() }
+}
+
+/**
+ * FP.4: Whitelist-Prüfung für Report-Schritte — gibt die geänderten Pfade zurück, die NICHT unter `.steer-notes/`
+ * liegen (= Verstoß: ein Report-Schritt hat Code/anderes angefasst). Leeres Ergebnis = sauber. Rein/testbar.
+ * Normalisiert Backslashes + führendes `./`, damit Windows-/git-Pfade gleich behandelt werden.
+ */
+export function reportPathViolations(changedPaths: string[]): string[] {
+  return changedPaths.filter((p) => {
+    const norm = p.replace(/\\/g, '/').replace(/^\.\//, '').trim()
+    return norm !== '' && norm !== REPORT_DIR && !norm.startsWith(REPORT_DIR + '/')
+  })
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // 7.14: Loop-/Übergangslogik der Self-Steering-Loops als reine, testbare Funktionen.
 // Die IPC-Handler treiben weiterhin die Seiteneffekte (runQuery/git/Events) und fragen
@@ -417,6 +443,14 @@ export function steerTransition(phase: SteerPhase, ev: SteerEvent): SteerPhase |
 /** G5.5: Netto-Diff eines Schritts über evtl. Korrektur-Commits hinweg (`ref..HEAD`), für den Reviewer. */
 export function getDiffSince(dir: string, ref: string): string {
   return git(dir, ['diff', ref, 'HEAD']).out
+}
+
+/** FP.4: geänderte Dateien (name-only) seit `ref` im Worktree — für die Report-Whitelist-Prüfung. */
+export function changedFilesSince(dir: string, ref: string): string[] {
+  return git(dir, ['diff', '--name-only', ref, 'HEAD']).out
+    .split('\n')
+    .map((s) => s.trim())
+    .filter(Boolean)
 }
 
 function git(repo: string, args: string[]): { ok: boolean; out: string; err: string } {

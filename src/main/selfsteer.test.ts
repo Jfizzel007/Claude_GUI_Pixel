@@ -31,6 +31,9 @@ import {
   normalizeGateConfig,
   gateForRepo,
   buildDeciderPrompt,
+  parseReportStep,
+  reportPathViolations,
+  REPORT_DIR,
   repoToplevel,
   currentBranch,
   runGate,
@@ -654,6 +657,33 @@ describe('Custom-Gate (CG.0): resolveGate / normalizeGateConfig / gateForRepo', 
     expect(gateForRepo(cfg, '/repo/a')).toBe('cmd a')
     expect(gateForRepo(cfg, '/repo/b')).toBeNull()
     expect(gateForRepo(cfg, '/repo/x')).toBeNull()
+  })
+})
+
+describe('FP.4: parseReportStep / reportPathViolations', () => {
+  it('parseReportStep: REPORT:-Präfix (case-insensitiv) → isReport + bereinigter Text', () => {
+    expect(parseReportStep('REPORT: Analysiere den Build-Fehler')).toEqual({ isReport: true, step: 'Analysiere den Build-Fehler' })
+    expect(parseReportStep('report:   kleingeschrieben')).toEqual({ isReport: true, step: 'kleingeschrieben' })
+    expect(parseReportStep('  REPORT :  mit Spaces ')).toEqual({ isReport: true, step: 'mit Spaces' })
+  })
+  it('parseReportStep: normaler Schritt → kein Report', () => {
+    expect(parseReportStep('Füge JSDoc zu foo.ts hinzu')).toEqual({ isReport: false, step: 'Füge JSDoc zu foo.ts hinzu' })
+  })
+  it('parseReportStep: REPORT: ohne Inhalt → kein Report', () => {
+    expect(parseReportStep('REPORT:')).toEqual({ isReport: false, step: 'REPORT:' })
+    expect(parseReportStep('REPORT:   ')).toEqual({ isReport: false, step: 'REPORT:' })
+  })
+
+  it('reportPathViolations: nur .steer-notes/ → keine Verstöße', () => {
+    expect(reportPathViolations([`${REPORT_DIR}/1-befund.md`, `${REPORT_DIR}/sub/x.md`])).toEqual([])
+    expect(reportPathViolations([REPORT_DIR])).toEqual([]) // der Ordner selbst
+  })
+  it('reportPathViolations: Code/anderes → Verstoß gemeldet', () => {
+    expect(reportPathViolations([`${REPORT_DIR}/a.md`, 'src/x.ts', 'README.md'])).toEqual(['src/x.ts', 'README.md'])
+  })
+  it('reportPathViolations: normalisiert Backslashes + führendes ./', () => {
+    expect(reportPathViolations([`./${REPORT_DIR}/a.md`, `${REPORT_DIR}\\b.md`])).toEqual([])
+    expect(reportPathViolations(['.steer-notesX/evil.ts'])).toEqual(['.steer-notesX/evil.ts']) // kein Präfix-Trick
   })
 })
 

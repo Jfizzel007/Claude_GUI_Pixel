@@ -138,7 +138,9 @@ export async function runAgenticLoop(o: RunAgenticLoopOpts): Promise<AgenticOutc
       (selfsteer.getDiff(o.repo, o.branch, o.baseBranch) || '(leer)') +
       '\n\nEntscheide den EINEN nächsten konkreten, einzeln umsetzbaren Schritt Richtung Ziel — ODER gib ' +
       'exakt `DONE` aus, wenn das Ziel vollständig erfüllt ist. Gib NUR EINE Zeile aus: entweder `DONE` ' +
-      'oder den nächsten Schritt als kurze Anweisung. Wiederhole keinen erledigten Schritt.'
+      'oder den nächsten Schritt als kurze Anweisung. Wiederhole keinen erledigten Schritt. ' +
+      'Ist der nächste sinnvolle Schritt eine reine ANALYSE/Diagnose (kein Code-Edit), präfixe ihn mit ' +
+      '`REPORT:` — er wird als Notiz unter `.steer-notes/` festgehalten und zählt als erledigt (ohne Code-Gate).'
     await runQuery(deciderPrompt, {
       onEvent: (event) => {
         if (o.session.stopped) return
@@ -163,7 +165,10 @@ export async function runAgenticLoop(o: RunAgenticLoopOpts): Promise<AgenticOutc
 
     decided += 1
     const stepNo = decided
-    const step = decision.step
+    // FP.4: REPORT:-Präfix → reiner Analyse-/Diagnose-Schritt (Notiz statt Code, kein Code-Gate).
+    const parsedStep = selfsteer.parseReportStep(decision.step)
+    const isReport = parsedStep.isReport
+    const step = parsedStep.step
     const stepBase = selfsteer.revParseHead(wtDir)
     const emit = (
       phase: 'building' | 'gating' | 'reviewing' | 'passed' | 'failed',
@@ -180,8 +185,12 @@ export async function runAgenticLoop(o: RunAgenticLoopOpts): Promise<AgenticOutc
       attemptsUsed = attempt
       // ── Builder (Erstversuch oder Korrektur) ──
       emit('building', undefined, attempt)
-      const builderPrompt =
-        attempt === 1
+      const builderPrompt = isReport
+        ? 'Du arbeitest im AUTONOMEN SELF-STEERING-MODUS (cwd = Worktree). Dies ist ein REPORT-Schritt: ' +
+          'ANALYSIERE/dokumentiere — ändere KEINEN Code. Schreibe deine Erkenntnis als Markdown ' +
+          'AUSSCHLIESSLICH nach `.steer-notes/` (z. B. `.steer-notes/' + stepNo + '-befund.md`). KEINE anderen ' +
+          'Dateien anfassen. Committe NICHT.\n\nREPORT-SCHRITT:\n' + step + '\n\nGESAMTZIEL (Kontext):\n' + o.goal
+        : attempt === 1
           ? 'Du arbeitest im AUTONOMEN SELF-STEERING-MODUS an deinem EIGENEN Code (Git-Worktree, cwd). ' +
             'Frühere Schritte sind committet — bau darauf auf. Mach NUR den folgenden Schritt — chirurgisch + ' +
             'minimal, im Stil der Codebase. Fasse KEINE Secrets an (`.env*`, `.mcp.json`). Committe NICHT. ' +
@@ -209,6 +218,24 @@ export async function runAgenticLoop(o: RunAgenticLoopOpts): Promise<AgenticOutc
       if (o.session.stopped) break
 
       const changed = selfsteer.commitWorktree(wtDir, `self-steer step ${stepNo} (try ${attempt}): ${step.slice(0, 50)}`)
+
+      // FP.4: Report-Schritt — Notiz statt Code, KEIN Code-Gate; Whitelist (.steer-notes/) wird erzwungen.
+      // Fasst er Code/anderes an, gilt er NICHT als bestanden (post-loop verwirft via resetHard).
+      if (isReport) {
+        const violations = changed
+          ? selfsteer.reportPathViolations(selfsteer.changedFilesSince(wtDir, stepBase))
+          : []
+        if (changed && violations.length === 0) {
+          ok = true
+          verdict = 'pass'
+        } else {
+          failInfo = changed
+            ? 'Report-Schritt darf nur `.steer-notes/` schreiben, hat aber anderes angefasst: ' + violations.join(', ')
+            : 'Report-Schritt hat keine Notiz geschrieben.'
+        }
+        break // Report-Schritte bekommen eine Chance (keine Korrektur-Schleife)
+      }
+
       let gateOk: boolean | undefined
       let gateOut = ''
       if (changed) {
