@@ -6,7 +6,7 @@
 import { _electron as electron } from 'playwright-core'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -19,6 +19,18 @@ function check(name, ok) {
 
 // Eigener userData-Ordner → der echte App-Zustand (Sessions/Verlauf) wird nicht berührt.
 const userDataDir = mkdtempSync(join(tmpdir(), 'cgp-uiverify-'))
+
+// Seed: ein Verlauf-Eintrag MIT reviewNote, damit die Reviewer-Text-Invariante (data-verify="reviewer-note")
+// prüfbar ist — der Block rendert nur BEDINGT (wenn ein reviewNote existiert), eine reine Presence-Invariante
+// ohne Daten würde im frischen App-Start scheitern. Datei vor dem Start in den isolierten userData-Ordner
+// schreiben → window.api.selfsteer.history() liefert sie beim Mount (Muster wie Invariante 22).
+const EVAL_REVIEW_NOTE = 'EVAL-REVIEWER-TEXT: FAIL — Beispiel-Begruendung fuer die UI-Invariante.'
+writeFileSync(
+  join(userDataDir, 'self-steer-history.json'),
+  JSON.stringify([
+    { task: 'EVAL Reviewer-Note', outcome: 'discarded', ts: 1767225600000, verdict: 'fail', reviewNote: EVAL_REVIEW_NOTE }
+  ])
+)
 
 // VSCode/Electron-Terminals vererben ELECTRON_RUN_AS_NODE=1 → Electron startet als reines Node
 // (electron.app undefined, kein Fenster) und Playwright kann nicht andocken. Nur fürs Kind entfernen.
@@ -72,6 +84,18 @@ try {
 
   // Invariante (FP.7): der Apply-Modus-Schalter (Merge ↔ PR) ist sichtbar, sobald ein Ziel-Repo da ist.
   check('Self-Steering zeigt den Apply-Modus-Schalter (PR)', (await page.locator('[data-verify="selfsteer-apply-mode"]').count()) > 0)
+
+  // Invariante (reviewNote): ein Verlauf-Eintrag mit Reviewer-Text zeigt nach dem Aufklappen den
+  // ausklappbaren „Reviewer-Text"-Block (data-verify="reviewer-note") mit dem persistierten Text.
+  // Die History wurde vor dem Start mit einem reviewNote-Eintrag GESEEDET (der Block rendert nur bedingt).
+  await page.waitForSelector('.selfsteer__hist-row', { timeout: 10000 }).catch(() => {})
+  await page.locator('.selfsteer__hist-row').first().click().catch(() => {})
+  await page.waitForSelector('[data-verify="reviewer-note"]', { timeout: 10000 }).catch(() => {})
+  const noteText = (await page.locator('[data-verify="reviewer-note"] pre').first().textContent().catch(() => '')) ?? ''
+  check(
+    'Reviewer-Text-Block rendert aus persistiertem reviewNote',
+    (await page.locator('[data-verify="reviewer-note"]').count()) > 0 && noteText.includes('EVAL-REVIEWER-TEXT')
+  )
 
   // Invarianten 7–11 (7.24-Ausbau): Navigation schaltet nicht nur das Tab-Attribut um, sondern die View RENDERT
   // ihren Kerninhalt (fängt „Tab öffnet, aber View crasht/leer" — was reine Unit-Tests prinzipiell verpassen).
