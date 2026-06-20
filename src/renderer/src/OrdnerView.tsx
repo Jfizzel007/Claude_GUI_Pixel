@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import type { OnboardingStatus } from '../../shared/agent'
 
 /** Ein gemerktes Projekt (Ordner). In localStorage persistiert. */
 interface Project {
@@ -50,9 +51,16 @@ export function OrdnerView({ onOpened }: { onOpened: () => void }): JSX.Element 
   const [activeCwd, setActiveCwd] = useState<string>('')
   const [hint, setHint] = useState<string>('')
   const [pathInput, setPathInput] = useState<string>('')
+  const [onboard, setOnboard] = useState<OnboardingStatus | null>(null)
+  const [onboardMsg, setOnboardMsg] = useState('')
+
+  async function refreshOnboard(): Promise<void> {
+    setOnboard(await window.api.project.onboardStatus())
+  }
 
   useEffect(() => {
     void window.api.folder.get().then(setActiveCwd)
+    void refreshOnboard()
   }, [])
 
   async function addProject(): Promise<void> {
@@ -74,6 +82,7 @@ export function OrdnerView({ onOpened }: { onOpened: () => void }): JSX.Element 
     })
     setHint('')
     onOpened()
+    await refreshOnboard()
   }
 
   async function openProject(path: string): Promise<void> {
@@ -95,6 +104,7 @@ export function OrdnerView({ onOpened }: { onOpened: () => void }): JSX.Element 
     })
     setHint('')
     onOpened()
+    await refreshOnboard()
   }
 
   async function loadPath(): Promise<void> {
@@ -126,6 +136,7 @@ export function OrdnerView({ onOpened }: { onOpened: () => void }): JSX.Element 
     setPathInput('')
     setHint('')
     onOpened()
+    await refreshOnboard()
   }
 
   function removeProject(path: string): void {
@@ -158,6 +169,40 @@ export function OrdnerView({ onOpened }: { onOpened: () => void }): JSX.Element 
       <p className="ordner__active">
         Aktiver Ordner: <strong>{activeCwd || '…'}</strong>
       </p>
+
+      {onboard?.applicable && (
+        <div className="ordner__onboard" data-verify="onboarding">
+          <p className="ordner__onboard-hint">
+            Dieses Projekt ist noch nicht für die GUI eingerichtet (kein <code>vault/</code>).
+            Optional einrichten — nichts wird überschrieben.
+          </p>
+          {onboard.gateSuggestion && (
+            <p className="ordner__onboard-hint">
+              Erkannter Gate-Befehl: <code>{onboard.gateSuggestion}</code>
+            </p>
+          )}
+          {onboard.envWarning && (
+            <p className="ordner__onboard-hint ordner__onboard-warn">
+              ⚠ <code>.env</code> ist nicht in <code>.gitignore</code> — vor Commits absichern.
+            </p>
+          )}
+          <button
+            className="selfsteer__btn"
+            onClick={async () => {
+              const r = await window.api.project.onboard({ createVault: true, setGate: true })
+              const parts: string[] = []
+              if (r.vaultCreated) parts.push('✓ vault/ angelegt')
+              if (r.planCreated) parts.push('+ PLAN.md')
+              if (r.gateSet) parts.push(`+ Gate-Befehl gesetzt`)
+              setOnboardMsg(parts.length > 0 ? parts.join(', ') : 'Nichts zu tun.')
+              await refreshOnboard()
+            }}
+          >
+            Projekt einrichten
+          </button>
+          {onboardMsg && <p className="ordner__onboard-hint">{onboardMsg}</p>}
+        </div>
+      )}
 
       <div className="ordner__path-row">
         <input

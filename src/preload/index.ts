@@ -15,6 +15,8 @@ import type {
   ApplyResultMsg,
   AutoSessionResult,
   ScheduleConfig,
+  OnboardingStatus,
+  OnboardingResult,
   GateResult,
   BgJobStatus,
   BrainEntry,
@@ -112,6 +114,11 @@ const api: ExposedApi = {
     get: (): Promise<string> => ipcRenderer.invoke(IPC.folderGet),
     choose: (): Promise<ChooseFolderResult> => ipcRenderer.invoke(IPC.folderChoose),
     set: (path: string): Promise<ChooseFolderResult> => ipcRenderer.invoke(IPC.folderSet, path)
+  },
+  project: {
+    onboardStatus: (): Promise<OnboardingStatus> => ipcRenderer.invoke(IPC.projectOnboardStatus),
+    onboard: (opts: { createVault: boolean; setGate: boolean }): Promise<OnboardingResult> =>
+      ipcRenderer.invoke(IPC.projectOnboard, opts)
   },
   permission: {
     get: (): Promise<PermissionMode> => ipcRenderer.invoke(IPC.permissionGet),

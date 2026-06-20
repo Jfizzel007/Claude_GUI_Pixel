@@ -2,6 +2,12 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-20 (6) — FP.5 Onboarding-Assistent für Fremd-Projekte
+- **FP.5 fertig** (`/next`): NEU `src/main/onboarding.ts` (pure `buildOnboardingStatus`/`gitignoreCoversEnv`/`vaultIndexStub`/`planStub`, 13 Tests). Banner im Ordner-Tab NUR für ein „nacktes" Fremd-Git-Repo (kein vault/ UND kein CLAUDE.md UND kein .claude/) → **bereits eingerichtetes Projekt (z. B. Prompt-Master mit CLAUDE.md/.claude) bleibt unangetastet** (direkt die User-Sorge adressiert). „Projekt einrichten" legt nur Fehlendes an (vault/index+lessons + PLAN-Stub) + setzt Gate-Vorschlag (userData); `.env`-Warnung nur Hinweis.
+- **Sicherheit (Reviewer VERDICT PASS):** Handler macht frischen server-seitigen Re-Check (`applicable` + `hasVault` + `existsSync`) VOR jedem Write → **nie überschreiben**; `CLAUDE.md` wird nie geschrieben; Gate nur in userData (nicht ins Projekt); kein Agent-Pfad. Pfade via path-API, Tokens-only CSS.
+- Gate: verify grün (**523**, +13 Tests), test:ui grün (**25**). 
+- **Nächster Schritt:** FP.6 (read-only codemap-MCP, groß) ODER FP.7/FP.8 (kleiner).
+
 ## 2026-06-20 (5) — FP.4 Diagnose-/Report-Schritt im autonomen Loop
 - **FP.4 fertig** (`/next`): Decider darf einen Schritt mit `REPORT:` markieren = reine Analyse → Builder schreibt eine Notiz NUR nach `.steer-notes/`, kein Code-Gate, zählt als bestanden. Löst die „Loop-Falle" (reine Diagnose = kein Diff = Abbruch) aus dem Godot-Praxistest. Pure `parseReportStep`/`reportPathViolations` (`REPORT_DIR`) + git `changedFilesSince`; +6 Tests.
 - **Whitelist als getesteter Code erzwungen** (Reviewer fuhr empirische git-Angriffsproben: Path-Traversal `.steer-notes/../src`, rename Note→Code, delete, Lookalike `.steer-notesX/` — alle gefangen): Verstoß → nicht bestanden → `resetHard` verwirft den Commit. Reiner Report setzt `gated` nicht → kann nie auto-gemergt werden. Code-Gate für Code-Schritte unverändert.

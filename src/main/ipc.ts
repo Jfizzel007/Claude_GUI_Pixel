@@ -16,6 +16,7 @@ import {
 import type { WritebackStub } from './brain'
 import * as brainfs from './brain-fs'
 import { readSelfsteerRuns, openAutoRunAudit } from './selfsteer-runs-fs'
+import { buildOnboardingStatus, gitignoreCoversEnv, vaultIndexStub, planStub } from './onboarding'
 import { buildRunRecapFacts } from '../shared/selfsteer-runs'
 import type { RunSummary } from '../shared/selfsteer-runs'
 import type {
@@ -25,6 +26,8 @@ import type {
   AutoGoalRecord,
   AutoSessionResult,
   ScheduleConfig,
+  OnboardingStatus,
+  OnboardingResult,
   CatalogEntry,
   ChatSession,
   ChatSessionMeta,
@@ -464,6 +467,84 @@ export function registerAgentIpc(window: BrowserWindow): void {
     }
     currentCwd = target
     return { status: 'changed', cwd: currentCwd }
+  })
+
+  // FP.5: Onboarding-Status des AKTIVEN Ordners aus dem Dateisystem sammeln (reine Entscheidung in onboarding.ts).
+  const onboardingStatusFor = (cwd: string): OnboardingStatus => {
+    const exists = (rel: string): boolean => {
+      try {
+        return fs.existsSync(path.join(cwd, rel))
+      } catch {
+        return false
+      }
+    }
+    let files: string[] = []
+    try {
+      files = fs.readdirSync(cwd)
+    } catch {
+      /* leerer Ordner-Stand */
+    }
+    let gitignore = ''
+    try {
+      gitignore = fs.readFileSync(path.join(cwd, '.gitignore'), 'utf8')
+    } catch {
+      /* keine .gitignore */
+    }
+    let pkg = ''
+    try {
+      pkg = fs.readFileSync(path.join(cwd, 'package.json'), 'utf8')
+    } catch {
+      /* kein package.json */
+    }
+    const top = selfsteer.repoToplevel(cwd)
+    const envExists = files.some((f) => f === '.env' || f.startsWith('.env.'))
+    return buildOnboardingStatus({
+      isGitRepo: top !== null,
+      isGui: top !== null && top === appRepoRoot(),
+      hasVault: exists('vault'),
+      hasClaudeMd: exists('CLAUDE.md'),
+      hasClaudeDir: exists('.claude'),
+      hasNpmGate: selfsteer.deriveGateSteps(pkg).length > 0,
+      customGateSet: customGateFor(targetRepo()) !== null,
+      gateHints: brainfs.readProjectProfile(cwd).gateHints,
+      envExists,
+      envIgnored: gitignoreCoversEnv(gitignore)
+    })
+  }
+
+  ipcMain.handle(IPC.projectOnboardStatus, async (): Promise<OnboardingStatus> => onboardingStatusFor(getCurrentCwd()))
+
+  // FP.5: NUR Fehlendes anlegen, NIE überschreiben — re-check applicable + Existenz vor jeder Aktion.
+  ipcMain.handle(IPC.projectOnboard, async (_e, optsRaw: unknown): Promise<OnboardingResult> => {
+    const cwd = getCurrentCwd()
+    const status = onboardingStatusFor(cwd)
+    const o = (optsRaw && typeof optsRaw === 'object' ? optsRaw : {}) as { createVault?: unknown; setGate?: unknown }
+    const result: OnboardingResult = { vaultCreated: false, planCreated: false, gateSet: null }
+    if (!status.applicable) return result // Schutz: nie auf gemanagte/GUI/Nicht-Repo-Ordner wirken
+    const name = path.basename(cwd)
+    if (o.createVault === true && !status.hasVault) {
+      try {
+        fs.mkdirSync(path.join(cwd, 'vault', 'lessons'), { recursive: true })
+        fs.writeFileSync(path.join(cwd, 'vault', 'index.md'), vaultIndexStub(name), 'utf8')
+        result.vaultCreated = true
+        if (!fs.existsSync(path.join(cwd, 'PLAN.md'))) {
+          fs.writeFileSync(path.join(cwd, 'PLAN.md'), planStub(name), 'utf8')
+          result.planCreated = true
+        }
+      } catch {
+        /* FS-Fehler → Teil-Ergebnis bleibt false */
+      }
+    }
+    if (o.setGate === true && status.gateSuggestion) {
+      const repo = targetRepo()
+      if (repo) {
+        const cfg = readGateConfig()
+        cfg[repo] = status.gateSuggestion
+        writeGateConfig(cfg)
+        result.gateSet = status.gateSuggestion
+      }
+    }
+    return result
   })
 
   // 1.4: Permission-Modus lesen/setzen + Antwort des Renderers auf einen Tool-Prompt.

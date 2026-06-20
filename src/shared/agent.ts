@@ -155,6 +155,30 @@ export interface FolderApi {
   set: (path: string) => Promise<ChooseFolderResult>
 }
 
+/** FP.5: Onboarding-Status des aktiven Fremd-Projekts. `applicable` nur für ein nacktes Fremd-Git-Repo
+ * (kein vault/CLAUDE.md/.claude) — vorhandenes Setup wird respektiert (kein Banner). */
+export interface OnboardingStatus {
+  applicable: boolean
+  hasVault: boolean
+  hasClaudeMd: boolean
+  hasClaudeDir: boolean
+  gateSuggestion: string | null // Vorschlag für den Custom-Gate-Befehl (aus dem Profil), sonst null
+  envWarning: boolean // `.env` existiert, ist aber nicht in `.gitignore`
+}
+
+/** FP.5: Ergebnis des Einrichtens (nur Fehlendes wird angelegt). */
+export interface OnboardingResult {
+  vaultCreated: boolean
+  planCreated: boolean
+  gateSet: string | null // gesetzter Gate-Befehl, sonst null
+}
+
+/** FP.5: Onboarding-Assistent für Fremd-Projekte (Status lesen + opt-in einrichten). */
+export interface ProjectApi {
+  onboardStatus: () => Promise<OnboardingStatus>
+  onboard: (opts: { createVault: boolean; setGate: boolean }) => Promise<OnboardingResult>
+}
+
 /** Permission-Modus der Session — steuert, ob/wie vor Tool-Ausführungen gefragt wird. */
 export type PermissionMode = 'default' | 'acceptEdits' | 'plan' | 'bypassPermissions'
 
@@ -662,6 +686,7 @@ export interface ExposedApi {
   log: LogApi
   git: GitApi
   folder: FolderApi
+  project: ProjectApi
   permission: PermissionApi
   tools: ToolsApi
   terminal: TerminalApi
@@ -699,6 +724,8 @@ export const IPC = {
   folderGet: 'folder:get',
   folderChoose: 'folder:choose',
   folderSet: 'folder:set',
+  projectOnboardStatus: 'project:onboard-status',
+  projectOnboard: 'project:onboard',
   permissionGet: 'permission:get',
   permissionSet: 'permission:set',
   permissionRequest: 'permission:request',

@@ -90,6 +90,12 @@ try {
     check(`Tab "${tab}" rendert Inhalt`, tabOk && contentOk)
   }
 
+  // Invariante FP.5: Onboarding-Sektion beim GUI-Eigenprojekt (vault/ vorhanden → nicht applicable) ABWESEND.
+  // Das letzte Tab im Loop war "training" — Ordner-Tab gezielt öffnen.
+  await page.click('[data-verify="tab-ordner"]')
+  await page.waitForSelector('[data-verify="ordner"]', { timeout: 10000 }).catch(() => {})
+  check('Onboarding-Sektion beim eingerichteten Projekt ausgeblendet', (await page.locator('[data-verify="onboarding"]').count()) === 0)
+
   // Invariante 12: zurück zum Dashboard → der Chat ist wieder sichtbar/gemountet.
   await page.click('[data-verify="tab-dashboard"]')
   await page.waitForSelector('[data-verify="chat"]', { timeout: 10000 }).catch(() => {})
