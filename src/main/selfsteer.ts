@@ -7,7 +7,7 @@ import { spawn, spawnSync } from 'child_process'
 import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
-import { linkNodeModules, unlinkNodeModules } from './platform'
+import { linkDir, unlinkDir } from './platform'
 import type { LoopResult, ScheduleConfig, SelfSteerHistoryEntry } from '../shared/agent'
 
 /** Branch-/Ordner-Slug aus einer Aufgabenbeschreibung (Umlaute → ascii, Rest → kebab). */
@@ -458,21 +458,30 @@ export interface Worktree {
  * Legt einen isolierten Worktree (+ Branch aus dem aktuellen HEAD) an und teilt node_modules per
  * Junction/Symlink (damit das Gate dort läuft). Wirft bei Fehler.
  */
+// CG.5: Build-/Cache-Verzeichnisse, die in den Worktree geteilt werden, damit das Gate dort ohne Neuaufbau
+// läuft: `node_modules` (npm-Deps) + `.godot` (Godots Import-Cache, sonst scheitern headless-Gates an
+// `res://.godot/imported/*.ctex`). Erweiterbar für weitere Engines. Junction → Godot-Schreibzugriffe landen
+// im echten (Sandbox-)Cache; das ist regenerierbar + gitignored.
+export const WORKTREE_SHARED_DIRS = ['node_modules', '.godot'] as const
+
 export function prepareWorktree(repo: string, task: string, id: string): Worktree {
   const branch = branchName(task, id)
   const dir = path.join(os.tmpdir(), 'cgp-selfsteer', `${slugify(task)}-${id}`)
-  // Stale-Rest junction-SICHER löschen: erst eine evtl. node_modules-Junction trennen, sonst würde
-  // das rekursive rmSync dem Junction folgen und das ECHTE node_modules löschen.
-  unlinkNodeModules(path.join(dir, 'node_modules'))
+  // Stale-Rest junction-SICHER löschen: erst evtl. geteilte Junctions trennen, sonst würde das rekursive
+  // rmSync der Junction folgen und das ECHTE Zielverzeichnis (node_modules/.godot) löschen.
+  for (const name of WORKTREE_SHARED_DIRS) unlinkDir(path.join(dir, name))
   fs.rmSync(dir, { recursive: true, force: true })
   fs.mkdirSync(path.dirname(dir), { recursive: true })
   const add = git(repo, ['worktree', 'add', dir, '-b', branch])
   if (!add.ok) throw new Error('git worktree add fehlgeschlagen: ' + (add.err || add.out))
-  // node_modules teilen — Gate (verify/build) braucht die Deps, der Worktree hat sie nicht.
-  try {
-    linkNodeModules(path.join(repo, 'node_modules'), path.join(dir, 'node_modules'))
-  } catch {
-    // Wenn das Linken scheitert, meldet das Gate später den fehlenden Dep-Fehler.
+  // Build-/Cache-Dirs teilen — das Gate (verify/build bzw. Custom-Gate) braucht sie, der Worktree hat sie nicht.
+  for (const name of WORKTREE_SHARED_DIRS) {
+    try {
+      const src = path.join(repo, name)
+      if (fs.existsSync(src)) linkDir(src, path.join(dir, name))
+    } catch {
+      // Linken optional — schlägt es fehl, meldet das Gate später den fehlenden Dep-/Cache-Fehler.
+    }
   }
   return { dir, branch }
 }
@@ -511,12 +520,12 @@ export function resetHard(dir: string, ref: string): void {
 }
 
 /**
- * Worktree-Ordner sicher entfernen: ZUERST die node_modules-Junction trennen (sonst folgt
- * `git worktree remove`/rmSync der Junction und löscht das ECHTE node_modules), dann den Worktree
+ * Worktree-Ordner sicher entfernen: ZUERST die geteilten Junctions (node_modules/.godot) trennen (sonst folgt
+ * `git worktree remove`/rmSync der Junction und löscht das ECHTE Zielverzeichnis), dann den Worktree
  * deregistrieren + Ordnerrest löschen.
  */
 function removeWorktreeDir(repo: string, dir: string): void {
-  unlinkNodeModules(path.join(dir, 'node_modules'))
+  for (const name of WORKTREE_SHARED_DIRS) unlinkDir(path.join(dir, name))
   git(repo, ['worktree', 'remove', '--force', dir])
   git(repo, ['worktree', 'prune'])
   try {
