@@ -201,3 +201,41 @@ export function buildAutoSessionRecap(perGoal: AutoGoalRecord[]): string {
     `${steps} Schritt${steps === 1 ? '' : 'e'} · 0 gemergt (zum Review)`
   )
 }
+
+/** Eingabe für {@link buildRunReportMd} — alle Felder optional (Live-Lauf, Verlauf-Eintrag oder Nachtlauf). */
+export interface RunReportInput {
+  goal?: string
+  outcome?: string
+  steps?: string[]
+  stepStatus?: string[]
+  perStep?: { title: string; outcome: string; verdict?: string | null }[]
+  gateOut?: string
+  verdict?: string | null
+  reviewNote?: string
+  diff?: string
+}
+
+/**
+ * Einen Self-Steering-Lauf als Markdown formatieren (zum Kopieren in die Zwischenablage statt Screenshot).
+ * Rein/testbar; leere Abschnitte werden weggelassen. Quelle: Live-Lauf, Verlauf-Eintrag oder Nachtlauf.
+ */
+export function buildRunReportMd(r: RunReportInput): string {
+  const icon = (s?: string | null): string => (s === 'passed' ? '✓' : s === 'failed' ? '✗' : '·')
+  const out: string[] = ['## Self-Steering-Lauf']
+  if (r.goal) out.push(`**Ziel:** ${r.goal}`)
+  if (r.outcome) out.push(`**Ausgang:** ${r.outcome}`)
+  if (r.perStep && r.perStep.length > 0) {
+    out.push('', '### Schritte')
+    r.perStep.forEach((s, i) =>
+      out.push(`${i + 1}. [${icon(s.outcome)}] ${s.title}${s.verdict && s.verdict !== 'unknown' ? ` (Review: ${s.verdict})` : ''}`)
+    )
+  } else if (r.steps && r.steps.length > 0) {
+    out.push('', '### Schritte')
+    r.steps.forEach((s, i) => out.push(`${i + 1}. [${icon(r.stepStatus?.[i])}] ${s}`))
+  }
+  if (r.gateOut && r.gateOut.trim()) out.push('', '### Gate', '```', r.gateOut.trim(), '```')
+  if (r.reviewNote && r.reviewNote.trim())
+    out.push('', `### Reviewer${r.verdict && r.verdict !== 'unknown' ? ` (${r.verdict})` : ''}`, r.reviewNote.trim())
+  if (r.diff && r.diff.trim()) out.push('', '### Diff', '```diff', r.diff.trim(), '```')
+  return out.join('\n')
+}

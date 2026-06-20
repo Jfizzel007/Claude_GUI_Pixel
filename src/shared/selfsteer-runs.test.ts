@@ -9,6 +9,7 @@ import {
   buildAutoSessionRecap,
   formatUsage,
   normalizeUsage,
+  buildRunReportMd,
   type RunSummary
 } from './selfsteer-runs'
 
@@ -247,5 +248,40 @@ describe('buildAutoSessionRecap (G5)', () => {
     expect(buildAutoSessionRecap([{ goal: 'x', completed: 1 }])).toBe(
       '1 Ziel · 1 mit verifizierten Branches · 1 Schritt · 0 gemergt (zum Review)'
     )
+  })
+})
+
+describe('buildRunReportMd (Quick-Win: Lauf als Text kopieren)', () => {
+  it('formatiert Ziel/Schritte/Reviewer/Diff; leere Abschnitte weg', () => {
+    const md = buildRunReportMd({
+      goal: 'Test-Ziel',
+      outcome: 'discarded',
+      perStep: [
+        { title: 'Schritt A', outcome: 'passed', verdict: 'pass' },
+        { title: 'Schritt B', outcome: 'failed' }
+      ],
+      reviewNote: 'Reviewer: FAIL, Begruendung.',
+      verdict: 'fail',
+      diff: 'diff --git a/x b/x'
+    })
+    expect(md).toContain('**Ziel:** Test-Ziel')
+    expect(md).toContain('**Ausgang:** discarded')
+    expect(md).toContain('1. [✓] Schritt A (Review: pass)')
+    expect(md).toContain('2. [✗] Schritt B')
+    expect(md).toContain('### Reviewer (fail)')
+    expect(md).toContain('Reviewer: FAIL, Begruendung.')
+    expect(md).toContain('```diff')
+    expect(md).not.toContain('### Gate') // kein gateOut übergeben
+  })
+
+  it('Live-Schritte via steps + stepStatus', () => {
+    const md = buildRunReportMd({ goal: 'g', steps: ['eins', 'zwei'], stepStatus: ['passed', 'pending'], gateOut: 'OK' })
+    expect(md).toContain('1. [✓] eins')
+    expect(md).toContain('2. [·] zwei')
+    expect(md).toContain('### Gate')
+  })
+
+  it('leerer Lauf → nur Titel', () => {
+    expect(buildRunReportMd({})).toBe('## Self-Steering-Lauf')
   })
 })

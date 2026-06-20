@@ -7,7 +7,7 @@ import type {
 } from '../../shared/agent'
 import type { AutoGoalRecord, ScheduleConfig } from '../../shared/agent'
 import type { RunSummary } from '../../shared/selfsteer-runs'
-import { buildAutoSessionRecap, formatRunFacts, formatUsage, runOutcomeMeta, summarizeRuns } from '../../shared/selfsteer-runs'
+import { buildAutoSessionRecap, buildRunReportMd, formatRunFacts, formatUsage, runOutcomeMeta, summarizeRuns } from '../../shared/selfsteer-runs'
 import { DiffView } from './DiffView'
 
 type Phase =
@@ -89,6 +89,7 @@ export function SelfSteerView(): JSX.Element {
   const [runOpen, setRunOpen] = useState<number | null>(null) // 7.27c: aufgeklappter Nachtlauf
   const [narratives, setNarratives] = useState<Record<string, string>>({}) // 7.27c/2: Erzählung je eventsFile
   const [narrating, setNarrating] = useState<string | null>(null) // 7.27c/2: welcher Lauf wird gerade erzählt
+  const [copied, setCopied] = useState<string | null>(null) // Quick-Win: zuletzt geklickter „Lauf kopieren"-Button
   const [target, setTarget] = useState<SelfSteerTarget | null>(null) // 7.23: Ziel-Repo (Projekt vs. GUI)
   const [advising, setAdvising] = useState(false) // 7.25: Vorschlags-Modus läuft (read-only Berater)
   // G5.2: autonomer Auto-Loop (Decider wählt Ziele, no-merge, live).
@@ -134,6 +135,43 @@ export function SelfSteerView(): JSX.Element {
   // 7.27c: Headless-Audits (Nachtläufe) laden — getrennt vom In-App-Verlauf.
   async function loadRuns(): Promise<void> {
     setRuns(await window.api.selfsteer.runs())
+  }
+
+  // Quick-Win: einen Lauf als Markdown in die Zwischenablage kopieren (statt Screenshot → leichter teilbar).
+  async function copyText(key: string, md: string): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(md)
+      setCopied(key)
+      window.setTimeout(() => setCopied((c) => (c === key ? null : c)), 1500)
+    } catch {
+      /* Clipboard nicht verfügbar — still ignorieren */
+    }
+  }
+  function copyLiveRun(): void {
+    void copyText(
+      'live',
+      buildRunReportMd({
+        goal,
+        steps,
+        stepStatus,
+        gateOut,
+        verdict,
+        reviewNote: reviewItems.map((it) => it.text).join('\n').trim() || undefined,
+        diff
+      })
+    )
+  }
+  function copyHistory(h: SelfSteerHistoryEntry, key: string): void {
+    void copyText(
+      key,
+      buildRunReportMd({ goal: h.task, outcome: h.outcome, perStep: h.perStep, verdict: h.verdict, reviewNote: h.reviewNote, diff: h.diffSnapshot })
+    )
+  }
+  function copyRunSummary(r: RunSummary, key: string): void {
+    void copyText(
+      key,
+      buildRunReportMd({ goal: r.goal, outcome: r.outcome, perStep: r.perStep, verdict: r.verdict, reviewNote: r.reviewNote, diff: r.diffStat })
+    )
   }
 
   // 7.27c/2: einen Nachtlauf per Sonnet erzählen lassen (On-Demand, kostenlos sonst). '' = trivial/Slot belegt.
@@ -975,6 +1013,20 @@ export function SelfSteerView(): JSX.Element {
           </div>
         )}
 
+        {/* Quick-Win: ganzen Lauf als Markdown kopieren (statt Screenshot — leichter teilbar) */}
+        {(items.length > 0 || gateOut || diff) && (
+          <div className="selfsteer__copybar">
+            <button
+              className="selfsteer__copy"
+              data-verify="selfsteer-copy"
+              onClick={() => copyLiveRun()}
+              title="Ganzen Lauf (Ziel, Schritte, Gate, Reviewer, Diff) als Markdown kopieren"
+            >
+              {copied === 'live' ? '✓ kopiert' : '📋 Lauf als Text kopieren'}
+            </button>
+          </div>
+        )}
+
         {/* Builder-Transcript */}
         {items.length > 0 && (
           <div className="selfsteer__section">
@@ -1136,6 +1188,17 @@ export function SelfSteerView(): JSX.Element {
                     </div>
                     {open && hasDetail && (
                       <div className="selfsteer__hist-detail">
+                        <button
+                          className="selfsteer__copy"
+                          data-verify="selfsteer-copy-entry"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            copyHistory(h, `entry-${i}`)
+                          }}
+                          title="Diesen Lauf als Markdown kopieren"
+                        >
+                          {copied === `entry-${i}` ? '✓ kopiert' : '📋 Kopieren'}
+                        </button>
                         {h.stoppedReason && (
                           <div>
                             <strong>Ende:</strong> {h.stoppedReason}
@@ -1240,6 +1303,17 @@ export function SelfSteerView(): JSX.Element {
                       <div className="selfsteer__runs-facts">{formatRunFacts(r)}</div>
                       {open && hasDetail && (
                         <div className="selfsteer__hist-detail">
+                          <button
+                            className="selfsteer__copy"
+                            data-verify="selfsteer-copy-entry"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              copyRunSummary(r, `run-${i}`)
+                            }}
+                            title="Diesen Lauf als Markdown kopieren"
+                          >
+                            {copied === `run-${i}` ? '✓ kopiert' : '📋 Kopieren'}
+                          </button>
                           {/* 7.27c/2: optionale Sonnet-Erzählung (On-Demand) */}
                           {narratives[r.eventsFile] !== undefined ? (
                             narratives[r.eventsFile] ? (

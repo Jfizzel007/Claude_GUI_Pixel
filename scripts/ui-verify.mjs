@@ -97,6 +97,12 @@ try {
     (await page.locator('[data-verify="reviewer-note"]').count()) > 0 && noteText.includes('EVAL-REVIEWER-TEXT')
   )
 
+  // Invariante (Quick-Win): der „Lauf kopieren"-Button erscheint im aufgeklappten Verlauf-Eintrag.
+  check(
+    'Kopieren-Button im Verlauf-Eintrag vorhanden',
+    (await page.locator('[data-verify="selfsteer-copy-entry"]').count()) > 0
+  )
+
   // Invarianten 7–11 (7.24-Ausbau): Navigation schaltet nicht nur das Tab-Attribut um, sondern die View RENDERT
   // ihren Kerninhalt (fängt „Tab öffnet, aber View crasht/leer" — was reine Unit-Tests prinzipiell verpassen).
   const TAB_CONTENT = [
