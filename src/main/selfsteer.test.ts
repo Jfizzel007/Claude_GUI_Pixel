@@ -34,6 +34,11 @@ import {
   parseReportStep,
   reportPathViolations,
   REPORT_DIR,
+  normalizeApplyMode,
+  normalizeApplyModes,
+  applyModeForRepo,
+  buildPrBody,
+  prCreateArgs,
   repoToplevel,
   currentBranch,
   runGate,
@@ -657,6 +662,43 @@ describe('Custom-Gate (CG.0): resolveGate / normalizeGateConfig / gateForRepo', 
     expect(gateForRepo(cfg, '/repo/a')).toBe('cmd a')
     expect(gateForRepo(cfg, '/repo/b')).toBeNull()
     expect(gateForRepo(cfg, '/repo/x')).toBeNull()
+  })
+})
+
+describe('FP.7: Apply-Modus (PR) — reine Funktionen', () => {
+  it('normalizeApplyMode: nur "pr" abweichend, sonst "merge"', () => {
+    expect(normalizeApplyMode('pr')).toBe('pr')
+    expect(normalizeApplyMode('merge')).toBe('merge')
+    expect(normalizeApplyMode('quatsch')).toBe('merge')
+    expect(normalizeApplyMode(undefined)).toBe('merge')
+  })
+  it('normalizeApplyModes: behält nur echte "pr"-Einträge', () => {
+    expect(normalizeApplyModes({ '/a': 'pr', '/b': 'merge', '/c': 1, '': 'pr' })).toEqual({ '/a': 'pr' })
+    expect(normalizeApplyModes(null)).toEqual({})
+  })
+  it('applyModeForRepo: Default merge', () => {
+    expect(applyModeForRepo({ '/a': 'pr' }, '/a')).toBe('pr')
+    expect(applyModeForRepo({ '/a': 'pr' }, '/x')).toBe('merge')
+  })
+  it('prCreateArgs: Draft + base/head/title/body als ARGS (kein Shell → injection-sicher)', () => {
+    const args = prCreateArgs('self-steer/x', 'main', 'titel; rm -rf', 'body $(x)')
+    expect(args).toEqual([
+      'pr', 'create', '--draft', '--base', 'main', '--head', 'self-steer/x',
+      '--title', 'titel; rm -rf', '--body', 'body $(x)'
+    ])
+    // Meta-Zeichen bleiben EIN Argument (keine Shell-Interpretation, da spawnSync ohne shell).
+    expect(args[args.indexOf('--title') + 1]).toBe('titel; rm -rf')
+  })
+  it('buildPrBody: enthält Aufgabe, Verdikt, Schritte', () => {
+    const body = buildPrBody({
+      task: 'JSDoc ergänzen',
+      verdict: 'pass',
+      perStep: [{ title: 'Test ergänzt', outcome: 'passed', attempts: 1 }]
+    })
+    expect(body).toContain('JSDoc ergänzen')
+    expect(body).toContain('PASS')
+    expect(body).toContain('✓ Test ergänzt')
+    expect(body).toContain('Kein Auto-Merge')
   })
 })
 

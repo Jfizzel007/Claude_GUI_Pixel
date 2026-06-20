@@ -46,7 +46,8 @@ const STEP_ICON: Record<StepPhase, { icon: string; cls: string }> = {
 const OUTCOME: Record<SelfSteerHistoryEntry['outcome'], { icon: string; label: string; cls: string }> = {
   applied: { icon: '✓', label: 'übernommen', cls: 'selfsteer__ok' },
   discarded: { icon: '↩', label: 'verworfen', cls: '' },
-  gatefail: { icon: '✖', label: 'Gate rot', cls: 'selfsteer__fail' }
+  gatefail: { icon: '✖', label: 'Gate rot', cls: 'selfsteer__fail' },
+  pr: { icon: '⇡', label: 'PR (Branch)', cls: 'selfsteer__ok' }
 }
 
 /** Reviewer-Verdict → Badge. */
@@ -101,6 +102,8 @@ export function SelfSteerView(): JSX.Element {
   // CG: Custom-Gate-Befehl des aktiven Repos (Nicht-npm-Fremd-Projekte). '' = keiner.
   const [gateCmd, setGateCmd] = useState('')
   const [gateSaved, setGateSaved] = useState(false)
+  // FP.7: Apply-Modus des aktiven Repos — 'merge' (Default) oder 'pr' (Branch pushen + Draft-PR, main unberührt).
+  const [applyMode, setApplyMode] = useState<'merge' | 'pr'>('merge')
   // G5.4: Mehrschritt-Loop (Ziel → Plan → Schritte).
   const [mode, setMode] = useState<'single' | 'loop'>(() =>
     localStorage.getItem('cgp-selfsteer-mode') === 'loop' ? 'loop' : 'single'
@@ -195,6 +198,7 @@ export function SelfSteerView(): JSX.Element {
     void window.api.selfsteer.target().then(setTarget) // 7.23: welches Repo ist Ziel?
     void window.api.selfsteer.scheduleGet().then(setSchedule) // G5.3: Zeitplan-Konfig laden
     void window.api.selfsteer.gateConfigGet().then(setGateCmd) // CG: Custom-Gate-Befehl laden
+    void window.api.selfsteer.applyModeGet().then(setApplyMode) // FP.7: Apply-Modus laden
     return window.api.selfsteer.onEvent((e: SelfSteerEvent) => {
       if (e.kind === 'agent') {
         reduceEvent(setItems, e.event)
@@ -545,6 +549,18 @@ export function SelfSteerView(): JSX.Element {
       setPhase('applied')
       void loadHistory()
       if (auto) startCountdown() // Countdown-Neustart (abbrechbar)
+    } else if (r.status === 'pr') {
+      // FP.7: Branch gepusht + (optional) Draft-PR; main unberührt.
+      setPushed(r.pushed)
+      setAutoApplied(auto)
+      setMessage(
+        r.prUrl
+          ? `⇡ Branch gepusht + Draft-PR erstellt: ${r.prUrl}`
+          : `⇡ Branch gepusht — PR nicht automatisch erstellt (gh?): ${r.ghErr ?? ''} — PR ggf. manuell öffnen.`
+      )
+      setPhase('applied')
+      void loadHistory()
+      if (auto) startCountdown()
     } else if (r.status === 'blocked') {
       if (!auto && r.forceable) {
         // Manueller Apply berührt Schutzdateien → bewusst bestätigen, dann erzwingen.
@@ -672,6 +688,18 @@ export function SelfSteerView(): JSX.Element {
                 : `📦 Ziel: ${target.name} (Fremd-Projekt)`
               : '⚠ Kein Git-Repo im Arbeitsordner gewählt'}
           </span>
+        )}
+        {/* FP.7: Apply-Modus pro Repo — Merge (Default) oder PR (Branch pushen + Draft-PR, main unberührt). */}
+        {target && target.path && (
+          <label className="selfsteer__applymode" data-verify="selfsteer-apply-mode">
+            <input
+              type="checkbox"
+              checked={applyMode === 'pr'}
+              onChange={async (e) => setApplyMode(await window.api.selfsteer.applyModeSet(e.target.checked ? 'pr' : 'merge'))}
+            />
+            ⇡ PR-Modus: „Anwenden“ pusht den verifizierten Branch + öffnet einen Draft-PR statt nach{' '}
+            <code>{target.isGui ? 'main' : 'main/master'}</code> zu mergen — <strong>der Basis-Branch bleibt unberührt</strong>. Braucht ein Remote + <code>gh</code>.
+          </label>
         )}
         {/* CG: Custom-Gate-Befehl — nur für Fremd-Projekte (die GUI selbst nutzt ihren npm-Gate). */}
         {target && target.path && !target.isGui && (

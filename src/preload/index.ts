@@ -231,6 +231,9 @@ const api: ExposedApi = {
     diff: (): Promise<string> => ipcRenderer.invoke(IPC.selfsteerDiff),
     apply: (auto?: boolean, force?: boolean): Promise<ApplyResultMsg> =>
       ipcRenderer.invoke(IPC.selfsteerApply, auto, force),
+    applyModeGet: (): Promise<'merge' | 'pr'> => ipcRenderer.invoke(IPC.selfsteerApplyModeGet),
+    applyModeSet: (mode: 'merge' | 'pr'): Promise<'merge' | 'pr'> =>
+      ipcRenderer.invoke(IPC.selfsteerApplyModeSet, mode),
     discard: (): Promise<void> => ipcRenderer.invoke(IPC.selfsteerDiscard),
     undo: (): Promise<UndoResult> => ipcRenderer.invoke(IPC.selfsteerUndo),
     target: (): Promise<SelfSteerTarget> => ipcRenderer.invoke(IPC.selfsteerTarget),

@@ -8,7 +8,7 @@ import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
 import { linkDir, unlinkDir } from './platform'
-import type { LoopResult, ScheduleConfig, SelfSteerHistoryEntry } from '../shared/agent'
+import type { LoopResult, ScheduleConfig, SelfSteerHistoryEntry, SelfSteerStepRecord } from '../shared/agent'
 import type { ProjectProfile } from './project-profile'
 
 /** Branch-/Ordner-Slug aus einer Aufgabenbeschreibung (Umlaute → ascii, Rest → kebab). */
@@ -684,6 +684,113 @@ export function applyChange(
  * hinterlässt eine Audit-Spur, danach normaler Push). Vorbedingungen (Repo sauber, Merge = Spitze von
  * main) prüft der Aufrufer via `canRevert`. Konflikt → `git revert --abort` (main unberührt).
  */
+// ── FP.7: Optionaler PR-Modus (Branch pushen + Draft-PR statt Merge nach main) ──────────────────────
+// Pro-Repo opt-in (Default 'merge'). Im PR-Modus bleibt `main` UNBERÜHRT — nur der verifizierte Branch geht
+// raus + ein Draft-PR (Mensch reviewt/merged getrennt). Strikt LESS invasiv als der Merge-Pfad.
+
+export type ApplyMode = 'merge' | 'pr'
+
+/** FP.7: Apply-Modus defensiv normalisieren (nur 'pr' ist abweichend; alles andere → 'merge'). Rein. */
+export function normalizeApplyMode(raw: unknown): ApplyMode {
+  return raw === 'pr' ? 'pr' : 'merge'
+}
+
+/** FP.7: Apply-Modus-Konfig (repoPfad → 'pr') defensiv normalisieren — nur echte 'pr'-Einträge behalten. Rein. */
+export function normalizeApplyModes(raw: unknown): Record<string, 'pr'> {
+  const out: Record<string, 'pr'> = {}
+  if (raw && typeof raw === 'object') {
+    for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+      if (k !== '' && v === 'pr') out[k] = 'pr'
+    }
+  }
+  return out
+}
+
+/** FP.7: Apply-Modus für ein Repo nachschlagen (Default 'merge'). Rein. */
+export function applyModeForRepo(cfg: Record<string, 'pr'>, repo: string): ApplyMode {
+  return cfg[repo] === 'pr' ? 'pr' : 'merge'
+}
+
+/** FP.7: PR-Beschreibung (Markdown) aus dem Lauf bauen — Aufgabe, Reviewer-Verdikt, Schritte, Diff-Stat. Rein. */
+export function buildPrBody(o: {
+  task: string
+  verdict?: 'pass' | 'fail' | 'unknown'
+  steps?: number
+  perStep?: SelfSteerStepRecord[]
+  diffStat?: string
+}): string {
+  const lines: string[] = [
+    '## Self-Steering-Änderung (Draft)',
+    '',
+    `**Aufgabe:** ${o.task}`,
+    `**Reviewer-Verdikt:** ${(o.verdict ?? 'unknown').toUpperCase()} (adversarialer Reviewer, Doer≠Judge)`,
+    `**Gate:** verifiziert (grün) vor dem Push.`
+  ]
+  if (o.perStep && o.perStep.length > 0) {
+    lines.push('', '### Schritte', ...o.perStep.map((s) => `- ${s.outcome === 'passed' ? '✓' : '✗'} ${s.title}`))
+  } else if (o.steps) {
+    lines.push('', `Schritte: ${o.steps}`)
+  }
+  if (o.diffStat && o.diffStat.trim()) {
+    lines.push('', '### Diff (gekürzt)', '```', o.diffStat.trim().slice(0, 4000), '```')
+  }
+  lines.push('', '_Von der GUI erzeugt (FP.7). Kein Auto-Merge — bitte prüfen + mergen._')
+  return lines.join('\n')
+}
+
+/** FP.7: `gh pr create`-Argumente (Draft) — als ARGS-Array (kein Shell) → Titel/Body/Branch injection-sicher. Rein. */
+export function prCreateArgs(branch: string, baseBranch: string, title: string, body: string): string[] {
+  return ['pr', 'create', '--draft', '--base', baseBranch, '--head', branch, '--title', title, '--body', body]
+}
+
+/** `gh` aufrufen (cwd=repo, kein Shell). Fehlt `gh` (ENOENT) → {ok:false} statt Crash. */
+function gh(repo: string, args: string[]): { ok: boolean; out: string; err: string } {
+  const r = spawnSync('gh', args, { cwd: repo, encoding: 'utf8', maxBuffer: 8 * 1024 * 1024 })
+  if (r.error) return { ok: false, out: '', err: r.error.message || String(r.error) }
+  return { ok: r.status === 0, out: r.stdout ?? '', err: r.stderr ?? '' }
+}
+
+/** FP.7: Draft-PR via gh erstellen; gibt die PR-URL zurück (best-effort — gh optional). */
+export function createDraftPr(
+  repo: string,
+  branch: string,
+  baseBranch: string,
+  title: string,
+  body: string
+): { ok: boolean; url: string | null; err: string } {
+  const r = gh(repo, prCreateArgs(branch, baseBranch, title, body))
+  if (!r.ok) return { ok: false, url: null, err: r.err || r.out || 'gh nicht verfügbar' }
+  const m = r.out.match(/https?:\/\/\S+/)
+  return { ok: true, url: m ? m[0] : null, err: '' }
+}
+
+/** Ergebnis von `applyAsPr`: Push-Status + (optional) PR-URL. */
+export interface PrApplyResult {
+  pushed: boolean
+  prUrl: string | null
+  err: string // Push-Fehler ODER (bei pushed:true) gh-Hinweis, falls der PR nicht angelegt werden konnte
+}
+
+/**
+ * FP.7 PR-Modus: den verifizierten Branch pushen (kein Force) + Draft-PR öffnen — `main` bleibt UNBERÜHRT.
+ * Push scheitert → nichts aufgeräumt (Branch/Worktree bleiben zum erneuten Versuch/Verwerfen). Push ok →
+ * Worktree entfernen, **Branch behalten** (Quelle des PR). gh fehlt/scheitert → trotzdem gepusht (PR manuell).
+ */
+export function applyAsPr(
+  repo: string,
+  branch: string,
+  dir: string,
+  baseBranch: string,
+  title: string,
+  body: string
+): PrApplyResult {
+  const p = git(repo, ['push', '-u', 'origin', branch])
+  if (!p.ok) return { pushed: false, prUrl: null, err: p.err || p.out }
+  const pr = createDraftPr(repo, branch, baseBranch, title, body)
+  removeWorktreeDir(repo, dir) // Branch BEHALTEN (PR-Quelle), nur den Worktree freigeben
+  return { pushed: true, prUrl: pr.url, err: pr.ok ? '' : pr.err }
+}
+
 export function revertMerge(repo: string, mergeSha: string): { ok: boolean; pushed: boolean; err: string } {
   const r = git(repo, ['revert', '-m', '1', '--no-edit', mergeSha])
   if (!r.ok) {

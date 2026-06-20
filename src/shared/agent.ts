@@ -463,6 +463,8 @@ export interface SelfSteerTarget {
 /** Ergebnis von `selfsteer.apply` (Merge → main + Push). `blocked` = Leitplanke gegriffen. */
 export type ApplyResultMsg =
   | { status: 'applied'; pushed: boolean }
+  // FP.7: PR-Modus — Branch gepusht + (optional) Draft-PR; `main` UNBERÜHRT. prUrl null = gh nicht verfügbar.
+  | { status: 'pr'; pushed: boolean; prUrl: string | null; ghErr?: string }
   // G5.3/Enforcement: verweigert. `forceable` = manueller Apply berührt Schutzdateien → mit
   // ausdrücklicher Bestätigung (force) erzwingbar. Secrets (.env*/.mcp.json) sind NIE forceable.
   | { status: 'blocked'; reason: string; forceable?: boolean }
@@ -519,7 +521,7 @@ export interface SelfSteerStepRecord {
 /** Ein Eintrag im Self-Steering-Verlauf (G5.2). In userData persistiert (nicht im Repo → dirtyt nichts). */
 export interface SelfSteerHistoryEntry {
   task: string
-  outcome: 'applied' | 'discarded' | 'gatefail'
+  outcome: 'applied' | 'discarded' | 'gatefail' | 'pr'
   verdict?: 'pass' | 'fail' | 'unknown'
   auto?: boolean // G5.3: automatisch angewandt (Reviewer PASS, keine Schutzpfade)
   steps?: number // G5.4: Anzahl Schritte (Mehrschritt-Loop); fehlt = Einzellauf
@@ -530,7 +532,8 @@ export interface SelfSteerHistoryEntry {
   reverted?: boolean // 7.16: dieser Apply wurde per Revert rückgängig gemacht
   repo?: string // 7.23: Ziel-Repo des Laufs (für „Rückgängig" am richtigen Repo; fehlt = GUI-Repo, alt)
   // 7.17 Audit-Trail (aufklappbar in der UI):
-  pushed?: boolean // nach dem Merge erfolgreich gepusht? (nur 'applied')
+  pushed?: boolean // nach dem Merge/Push erfolgreich gepusht? ('applied' bzw. FP.7 'pr')
+  prUrl?: string // FP.7: URL des erstellten Draft-PR (nur 'pr', falls gh verfügbar)
   stoppedReason?: string // warum der Lauf endete (z. B. „Schritt 3: Gate rot.")
   perStep?: SelfSteerStepRecord[] // Schritt-für-Schritt-Ergebnis (Mehrschritt-Loop)
   diffSnapshot?: string // angewandter/verworfener Diff (gekürzt)
@@ -590,6 +593,8 @@ export interface SelfSteerApi {
   review: () => Promise<ReviewResult> // G5.2: Reviewer-Agent (Doer≠Judge) prüft den Diff
   diff: () => Promise<string> // unified diff main..branch
   apply: (auto?: boolean, force?: boolean) => Promise<ApplyResultMsg> // merge → main + push (auto: G5.3-Guards; force: Schutzpfad-Bestätigung beim manuellen Apply)
+  applyModeGet: () => Promise<'merge' | 'pr'> // FP.7: Apply-Modus des aktiven Repos (Default merge)
+  applyModeSet: (mode: 'merge' | 'pr') => Promise<'merge' | 'pr'> // FP.7: PR-Modus pro Repo opt-in
   discard: () => Promise<void> // Worktree + Branch verwerfen (main makellos)
   undo: () => Promise<UndoResult> // 7.16: den jüngsten Apply per git revert zurücknehmen
   target: () => Promise<SelfSteerTarget> // 7.23: welches Repo ist Ziel (gewähltes Projekt vs. GUI selbst)
@@ -773,6 +778,8 @@ export const IPC = {
   selfsteerScheduleTick: 'selfsteer:schedule:tick',
   selfsteerGateConfigGet: 'selfsteer:gate-config:get',
   selfsteerGateConfigSet: 'selfsteer:gate-config:set',
+  selfsteerApplyModeGet: 'selfsteer:apply-mode:get',
+  selfsteerApplyModeSet: 'selfsteer:apply-mode:set',
   selfsteerGate: 'selfsteer:gate',
   selfsteerReview: 'selfsteer:review',
   selfsteerDiff: 'selfsteer:diff',

@@ -2,6 +2,13 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-20 (8) — FP.7 PR-Modus (Branch-Push + Draft-PR statt Merge)
+- **FP.7 fertig** (`/next`): per-Repo opt-in „PR-Modus" — „Anwenden" pusht den verifizierten Branch (kein Force) + öffnet via `gh` einen Draft-PR (Body = Aufgabe/Verdikt/Schritte/Diff), statt nach main zu mergen. **main bleibt unberührt** (strikt weniger invasiv). selfsteer.ts: `applyAsPr`/`createDraftPr`/`buildPrBody`/`prCreateArgs` + `normalizeApplyMode(s)`/`applyModeForRepo` (rein, +5 Tests). ipc: apply-mode-Config (userData) + Handler + PR-Branch im Apply-Handler NACH allen Leitplanken. agent.ts: ApplyResultMsg 'pr', History outcome 'pr'+prUrl. UI: PR-Modus-Schalter + prUrl/ghErr-Anzeige + Eval-Invariante.
+- **Sicherheit (Reviewer VERDICT PASS):** main nie berührt; Guards (Secrets/Schutzpfade/verdict/gated) greifen VOR dem PR-Zweig; kein Shell (Args-Array → keine Injection bei bösem Task-Titel); kein --force; Branch-Name aus prepareWorktree (nie modell-gewählt). Graceful: gh fehlt → trotzdem gepusht (PR manuell); Push-Fehler → awaiting, Branch/Worktree bleiben. History 'pr' ohne mergeSha → korrekt nicht undo-bar.
+- Gate: verify grün (**536**, +5 Tests), test:ui grün (**26**).
+- **Follow-ups:** prUrl in History-Detail rendern; (aus FP.6) codemap auch dem Reviewer, spawn-Timeout.
+- **Nächster Schritt:** FP.8 (Kosten-/Usage-Anzeige, klein) → letzter Stufe-2-Punkt.
+
 ## 2026-06-20 (7) — FP.6 Codemap-MCP (projektweites Code-Verständnis)
 - **FP.6 fertig** (`/next`): read-only In-process-MCP „codemap" für den Chat — `find_symbol(name)` (wo definiert/benutzt, via `git grep`, .gitignore-bewusst → schnell auf großen Repos) + `file_imports(relPath)` (Abhängigkeits-Skizze). Pure `codemap.ts` (parseGitGrep/isDefinitionLine/buildSymbolReport/extractImportLines, 8 Tests). Verkabelt analog pixellab/gehirn (mcpServers + canUseTool-Auto-Allow + disabledTools + Katalog).
 - **Sicherheit (Reviewer VERDICT PASS, empirische Proben):** Symbol-Name streng validiert `^[A-Za-z_][A-Za-z0-9_]*$` → kein Regex-/Shell-/Argument-Injection (spawnSync ohne shell, Pattern immer `\b…\b`); `file_imports` path-traversal-geschützt (resolve+startsWith); read-only, maxBuffer-Cap. Heuristik 0 Fehlklassifikationen in der Probe.

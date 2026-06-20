@@ -2979,6 +2979,27 @@ body {
   border-radius: 4px;
   padding: 0 4px;
 }
+/* FP.7: Apply-Modus-Schalter (Merge ↔ PR) */
+.selfsteer__applymode {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 8px 0;
+  padding: 8px 10px;
+  border: var(--ow) solid var(--outline);
+  border-radius: var(--radius);
+  background: var(--panel2);
+  font-size: 11px;
+  color: var(--text-dim);
+  line-height: 1.4;
+}
+.selfsteer__applymode code {
+  font-family: var(--font-mono, monospace);
+  background: var(--panel);
+  border: var(--ow) solid var(--outline);
+  border-radius: 4px;
+  padding: 0 4px;
+}
 /* G5.3: Auto-Anwenden-Schalter im Kopf */
 .selfsteer__headrow {
   display: flex;

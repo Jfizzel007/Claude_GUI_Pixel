@@ -70,6 +70,9 @@ try {
   const gateCfgCount = await page.locator('[data-verify="selfsteer-gate-config"]').count()
   check('Custom-Gate-Sektion beim GUI-Eigenprojekt ausgeblendet', targetText.includes('GUI selbst') && gateCfgCount === 0)
 
+  // Invariante (FP.7): der Apply-Modus-Schalter (Merge ↔ PR) ist sichtbar, sobald ein Ziel-Repo da ist.
+  check('Self-Steering zeigt den Apply-Modus-Schalter (PR)', (await page.locator('[data-verify="selfsteer-apply-mode"]').count()) > 0)
+
   // Invarianten 7–11 (7.24-Ausbau): Navigation schaltet nicht nur das Tab-Attribut um, sondern die View RENDERT
   // ihren Kerninhalt (fängt „Tab öffnet, aber View crasht/leer" — was reine Unit-Tests prinzipiell verpassen).
   const TAB_CONTENT = [

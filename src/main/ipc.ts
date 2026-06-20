@@ -956,6 +956,21 @@ export function registerAgentIpc(window: BrowserWindow): void {
   const customGateFor = (repo: string | null): string | null =>
     repo ? selfsteer.gateForRepo(readGateConfig(), repo) : null
 
+  // FP.7: Apply-Modus pro Repo (Default 'merge'; opt-in 'pr' = Branch pushen + Draft-PR statt main-Merge).
+  const applyModeFile = path.join(app.getPath('userData'), 'selfsteer-apply-modes.json')
+  const readApplyModes = (): Record<string, 'pr'> => {
+    try {
+      return selfsteer.normalizeApplyModes(JSON.parse(fs.readFileSync(applyModeFile, 'utf8')))
+    } catch {
+      return {}
+    }
+  }
+  const writeApplyModes = (cfg: Record<string, 'pr'>): void => {
+    fs.writeFileSync(applyModeFile, JSON.stringify(selfsteer.normalizeApplyModes(cfg), null, 2), 'utf8')
+  }
+  const applyModeFor = (repo: string | null): 'merge' | 'pr' =>
+    repo ? selfsteer.applyModeForRepo(readApplyModes(), repo) : 'merge'
+
   ipcMain.handle(IPC.selfsteerStart, async (_event, task: unknown): Promise<SelfSteerStartResult> => {
     if (typeof task !== 'string' || task.trim() === '') return { status: 'error', message: 'Leere Aufgabe.' }
     if (bgJob || autoSession) return { status: 'busy' }
@@ -1586,6 +1601,19 @@ export function registerAgentIpc(window: BrowserWindow): void {
     return cmd
   })
 
+  // FP.7: Apply-Modus des aktiven Repos lesen/setzen ('merge' default | 'pr' opt-in).
+  ipcMain.handle(IPC.selfsteerApplyModeGet, async (): Promise<'merge' | 'pr'> => applyModeFor(targetRepo()))
+  ipcMain.handle(IPC.selfsteerApplyModeSet, async (_e, mode: unknown): Promise<'merge' | 'pr'> => {
+    const repo = targetRepo()
+    if (!repo) return 'merge'
+    const m = selfsteer.normalizeApplyMode(mode)
+    const cfg = readApplyModes()
+    if (m === 'pr') cfg[repo] = 'pr'
+    else delete cfg[repo]
+    writeApplyModes(cfg)
+    return m
+  })
+
   ipcMain.handle(IPC.selfsteerGate, async (): Promise<GateResult> => {
     // 7.15: Gate ist ein Sub-Schritt — nur aus awaiting; awaiting→running sperrt parallelen Apply/Review.
     if (!selfSteer || !steerDispatch({ type: 'subBegin' })) return { ok: false }
@@ -1684,6 +1712,43 @@ export function registerAgentIpc(window: BrowserWindow): void {
     }
     // Alle Leitplanken-Checks bestanden → jetzt erst in den applying-Zustand wechseln.
     steerDispatch({ type: 'beginApply' }) // awaiting → applying (oben als awaiting verifiziert)
+
+    // FP.7: PR-Modus (pro Repo opt-in) — Branch pushen + Draft-PR statt main-Merge. `main` bleibt UNBERÜHRT
+    // (strikt weniger invasiv als Merge); dieselben Leitplanken-Checks oben gelten. Push scheitert → zurück
+    // zu awaiting (Branch bleibt). gh fehlt → trotzdem gepusht, PR-Hinweis im Ergebnis.
+    if (applyModeFor(ss.repo) === 'pr') {
+      const body = selfsteer.buildPrBody({
+        task: ss.task,
+        verdict: ss.verdict,
+        steps: ss.steps,
+        perStep: ss.perStep,
+        diffStat: diff
+      })
+      const pr = selfsteer.applyAsPr(ss.repo, ss.branch, ss.dir, ss.baseBranch ?? 'main', `self-steer: ${ss.task.slice(0, 72)}`, body)
+      if (!pr.pushed) {
+        steerDispatch({ type: 'finishApply', ok: false }) // Push fehlgeschlagen → awaiting, Branch bleibt
+        return { status: 'error', message: 'Push fehlgeschlagen: ' + pr.err }
+      }
+      selfsteer.appendHistory(selfSteerHistoryFile, {
+        task: ss.task,
+        outcome: 'pr',
+        verdict: ss.verdict,
+        auto: auto === true,
+        steps: ss.steps,
+        ts: Date.now(),
+        repo: ss.repo,
+        pushed: true,
+        prUrl: pr.prUrl ?? undefined,
+        stoppedReason: ss.stoppedReason,
+        perStep: ss.perStep,
+        diffSnapshot: selfsteer.clampSnapshot(diff)
+      })
+      writeBrainStub({ kind: 'selfsteer', title: ss.task, outcome: 'applied', verdict: ss.verdict })
+      selfSteer = null
+      steerDispatch({ type: 'finishApply', ok: true })
+      return { status: 'pr', pushed: true, prUrl: pr.prUrl, ghErr: pr.err || undefined }
+    }
+
     const res = selfsteer.applyChange(
       ss.repo,
       ss.branch,
