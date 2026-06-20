@@ -845,6 +845,23 @@ export function registerAgentIpc(window: BrowserWindow): void {
     return cfg
   }
 
+  // CG: Custom-Gate-Befehle pro Repo (Nicht-npm-Fremd-Projekte) — persistent in userData, nicht-invasiv
+  // (berührt das Fremd-Projekt nicht). Map repoPfad → Befehl; immer durch normalizeGateConfig (defensiv).
+  const gateConfigFile = path.join(app.getPath('userData'), 'selfsteer-gates.json')
+  const readGateConfig = (): Record<string, string> => {
+    try {
+      return selfsteer.normalizeGateConfig(JSON.parse(fs.readFileSync(gateConfigFile, 'utf8')))
+    } catch {
+      return {}
+    }
+  }
+  const writeGateConfig = (cfg: Record<string, string>): void => {
+    fs.writeFileSync(gateConfigFile, JSON.stringify(selfsteer.normalizeGateConfig(cfg), null, 2), 'utf8')
+  }
+  // CG: Custom-Gate-Befehl für ein Repo nachschlagen (null = keiner → runGate fällt auf npm/none zurück).
+  const customGateFor = (repo: string | null): string | null =>
+    repo ? selfsteer.gateForRepo(readGateConfig(), repo) : null
+
   ipcMain.handle(IPC.selfsteerStart, async (_event, task: unknown): Promise<SelfSteerStartResult> => {
     if (typeof task !== 'string' || task.trim() === '') return { status: 'error', message: 'Leere Aufgabe.' }
     if (bgJob || autoSession) return { status: 'busy' }
@@ -1040,7 +1057,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
           if (changed) {
             // ── Gate ──
             stepEv(stepNo, 'gating')
-            const gate = await selfsteer.runGate(wt.dir, (text) => sendSelfSteer({ kind: 'gate', text }))
+            const gate = await selfsteer.runGate(wt.dir, (text) => sendSelfSteer({ kind: 'gate', text }), customGateFor(repo))
             gateOk = gate.ok
             if (selfSteer) {
               selfSteer.gateOk = gate.ok
@@ -1171,7 +1188,8 @@ export function registerAgentIpc(window: BrowserWindow): void {
         builderDisabled: BUILDER_DISABLED, // 7.11: Builder darf Write/Edit (Worktree), aber kein Shell
         readOnlyDisabled: READ_ONLY_DISABLED, // Decider/Reviewer: read-only
         session,
-        onEvent: sendSelfSteer // Fortschritt live in den Renderer
+        onEvent: sendSelfSteer, // Fortschritt live in den Renderer
+        customGate: customGateFor(repo) // CG: Gate-Befehl für Nicht-npm-Fremd-Projekte
       })
     } finally {
       session.abort.abort()
@@ -1381,7 +1399,8 @@ export function registerAgentIpc(window: BrowserWindow): void {
             readOnlyDisabled: READ_ONLY_DISABLED,
             session,
             onEvent: (e) => { audit.appendEvent(e); sendSelfSteer(e) },
-            deadline
+            deadline,
+            customGate: customGateFor(repo)
           })
           selfsteer.resetHard(wt.dir, outcome.lastGoodRef)
           completed = outcome.completed
@@ -1469,11 +1488,27 @@ export function registerAgentIpc(window: BrowserWindow): void {
     return { ran: true }
   })
 
+  // CG: Custom-Gate-Befehl des aktiven Repos lesen/setzen (für Nicht-npm-Fremd-Projekte). Leer = löschen.
+  ipcMain.handle(IPC.selfsteerGateConfigGet, async (): Promise<string> => {
+    const repo = targetRepo()
+    return repo ? selfsteer.gateForRepo(readGateConfig(), repo) ?? '' : ''
+  })
+  ipcMain.handle(IPC.selfsteerGateConfigSet, async (_e, command: unknown): Promise<string> => {
+    const repo = targetRepo()
+    if (!repo) return ''
+    const cfg = readGateConfig()
+    const cmd = typeof command === 'string' ? command.trim() : ''
+    if (cmd === '') delete cfg[repo]
+    else cfg[repo] = cmd
+    writeGateConfig(cfg)
+    return cmd
+  })
+
   ipcMain.handle(IPC.selfsteerGate, async (): Promise<GateResult> => {
     // 7.15: Gate ist ein Sub-Schritt — nur aus awaiting; awaiting→running sperrt parallelen Apply/Review.
     if (!selfSteer || !steerDispatch({ type: 'subBegin' })) return { ok: false }
     try {
-      const res = await selfsteer.runGate(selfSteer.dir, (text) => sendSelfSteer({ kind: 'gate', text }))
+      const res = await selfsteer.runGate(selfSteer.dir, (text) => sendSelfSteer({ kind: 'gate', text }), customGateFor(selfSteer.repo))
       if (selfSteer) {
         selfSteer.gateOk = res.ok // für Verlauf-Outcome (gatefail vs. discarded)
         selfSteer.gated = res.gated // 7.23: kein echtes Gate → kein Auto-Apply

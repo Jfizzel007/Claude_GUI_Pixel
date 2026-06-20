@@ -216,6 +216,9 @@ const api: ExposedApi = {
     scheduleSet: (cfg: ScheduleConfig): Promise<ScheduleConfig> =>
       ipcRenderer.invoke(IPC.selfsteerScheduleSet, cfg),
     scheduleTick: (): Promise<{ ran: boolean }> => ipcRenderer.invoke(IPC.selfsteerScheduleTick),
+    gateConfigGet: (): Promise<string> => ipcRenderer.invoke(IPC.selfsteerGateConfigGet),
+    gateConfigSet: (command: string): Promise<string> =>
+      ipcRenderer.invoke(IPC.selfsteerGateConfigSet, command),
     gate: (): Promise<GateResult> => ipcRenderer.invoke(IPC.selfsteerGate),
     review: (): Promise<ReviewResult> => ipcRenderer.invoke(IPC.selfsteerReview),
     diff: (): Promise<string> => ipcRenderer.invoke(IPC.selfsteerDiff),

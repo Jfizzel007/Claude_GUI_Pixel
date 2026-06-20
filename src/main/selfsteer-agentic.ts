@@ -40,6 +40,7 @@ export interface RunAgenticLoopOpts {
   maxSteps?: number // Default 8
   maxCorrections?: number // Default 1
   deadline?: number // 7.25b: absoluter Zeitstempel (ms) — danach hält der Loop ZWISCHEN Schritten; undefined = kein Limit
+  customGate?: string | null // CG: Gate-Befehl für Nicht-npm-Fremd-Projekte (an runGate durchgereicht; CLI: undefined)
 }
 
 export interface AgenticOutcome {
@@ -197,10 +198,14 @@ export async function runAgenticLoop(o: RunAgenticLoopOpts): Promise<AgenticOutc
       if (changed) {
         // ── Gate ──
         emit('gating', undefined, attempt)
-        const gate = await selfsteer.runGate(wtDir, (text) => {
-          gateOut += text
-          o.onEvent({ kind: 'gate', text })
-        })
+        const gate = await selfsteer.runGate(
+          wtDir,
+          (text) => {
+            gateOut += text
+            o.onEvent({ kind: 'gate', text })
+          },
+          o.customGate ?? null
+        )
         gateOk = gate.ok
         lastGateOk = gate.ok
         lastGated = gate.gated // 7.23: kein echtes Gate → kein Auto-Apply

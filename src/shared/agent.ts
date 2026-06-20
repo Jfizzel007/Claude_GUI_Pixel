@@ -560,6 +560,8 @@ export interface SelfSteerApi {
   scheduleGet: () => Promise<ScheduleConfig> // G5.3: Zeitplan lesen (geclampt)
   scheduleSet: (cfg: ScheduleConfig) => Promise<ScheduleConfig> // G5.3: Zeitplan speichern (geclampt, persistiert)
   scheduleTick: () => Promise<{ ran: boolean }> // G5.3: Heartbeat — startet fälligen Auto-Lauf (nur bei offener App)
+  gateConfigGet: () => Promise<string> // CG: Custom-Gate-Befehl des aktiven Repos ('' = keiner)
+  gateConfigSet: (command: string) => Promise<string> // CG: Custom-Gate-Befehl fürs aktive Repo setzen (leer = löschen)
   gate: () => Promise<GateResult> // npm run verify + build im Worktree
   review: () => Promise<ReviewResult> // G5.2: Reviewer-Agent (Doer≠Judge) prüft den Diff
   diff: () => Promise<string> // unified diff main..branch
@@ -742,6 +744,8 @@ export const IPC = {
   selfsteerScheduleGet: 'selfsteer:schedule:get',
   selfsteerScheduleSet: 'selfsteer:schedule:set',
   selfsteerScheduleTick: 'selfsteer:schedule:tick',
+  selfsteerGateConfigGet: 'selfsteer:gate-config:get',
+  selfsteerGateConfigSet: 'selfsteer:gate-config:set',
   selfsteerGate: 'selfsteer:gate',
   selfsteerReview: 'selfsteer:review',
   selfsteerDiff: 'selfsteer:diff',
