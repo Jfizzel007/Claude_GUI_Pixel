@@ -923,3 +923,37 @@ export function runGate(
     next()
   })
 }
+
+/**
+ * Builder-Exec Stufe 1: führt EINEN human-konfigurierten, READ-ONLY Probe-Befehl im Worktree aus — damit der
+ * Builder sein NEU hinzugefügtes Verhalten selbst inspizieren kann (was das Gate nicht abdeckt: es prüft nur
+ * Bestehendes, ruft die neue Funktion nie auf). Anders als `runGate`: KEIN npm-Vorrang — immer genau dieser
+ * Befehl. Leer → kein Probe (`ran:false`, opt-in). Befehl ist menschlich getippt, nie vom Agenten gewählt;
+ * `cwd` = isolierter Worktree, `shell:true`. Beeinflusst NICHT Apply/Gate — rein informativ für den Builder.
+ */
+export function runProbe(
+  dir: string,
+  onOutput: (s: string) => void,
+  probeCommand: string | null
+): Promise<{ ok: boolean; ran: boolean }> {
+  const command = (probeCommand ?? '').trim()
+  if (command === '') {
+    onOutput('\nℹ Kein Probe-Befehl für dieses Repo konfiguriert (Self-Steering-Tab → „Probe-Befehl").\n')
+    return Promise.resolve({ ok: true, ran: false })
+  }
+  return new Promise((resolve) => {
+    onOutput(`\n$ ${command}\n`)
+    const p = spawn(command, { cwd: dir, shell: true })
+    p.stdout?.on('data', (d) => onOutput(d.toString()))
+    p.stderr?.on('data', (d) => onOutput(d.toString()))
+    p.on('close', (code) => {
+      if (code === 0) onOutput('\n✓ Probe ok (exit 0)\n')
+      else onOutput(`\n✖ Probe exit ${code}: ${command}\n`)
+      resolve({ ok: code === 0, ran: true })
+    })
+    p.on('error', (e) => {
+      onOutput(`\nFehler beim Start des Probe-Befehls: ${e.message}\n`)
+      resolve({ ok: false, ran: true })
+    })
+  })
+}

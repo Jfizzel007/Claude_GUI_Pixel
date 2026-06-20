@@ -42,6 +42,7 @@ import {
   repoToplevel,
   currentBranch,
   runGate,
+  runProbe,
   isSafeAutoGoal,
   autoLoopDispositionAfterGoal,
   autoLoopContinue,
@@ -639,6 +640,37 @@ describe('7.23 Fremd-Repo: applyChange/revert auf master + runGate-Ableitung (Te
     // Custom-Befehl würde scheitern — wird aber ignoriert, weil npm-verify greift → grün.
     const res = await runGate(repo, () => {}, 'node -e "process.exit(1)"')
     expect(res).toEqual({ ok: true, gated: true })
+  })
+})
+
+describe('Builder-Exec Stufe 1: runProbe (Temp-Dir)', () => {
+  let repo = ''
+  afterEach(() => {
+    if (repo) fs.rmSync(repo, { recursive: true, force: true })
+    repo = ''
+  })
+
+  it('leerer/null Probe-Befehl → {ok:true, ran:false} (opt-in, kein Crash)', async () => {
+    repo = fs.mkdtempSync(path.join(os.tmpdir(), 'cgp-pr-'))
+    expect(await runProbe(repo, () => {}, null)).toEqual({ ok: true, ran: false })
+    expect(await runProbe(repo, () => {}, '   ')).toEqual({ ok: true, ran: false })
+  })
+
+  it('Probe-Befehl exit 0 → {ok:true, ran:true}', async () => {
+    repo = fs.mkdtempSync(path.join(os.tmpdir(), 'cgp-pr-'))
+    expect(await runProbe(repo, () => {}, 'node -e "process.exit(0)"')).toEqual({ ok: true, ran: true })
+  })
+
+  it('Probe-Befehl exit 1 → {ok:false, ran:true} (Builder sieht den Fehler)', async () => {
+    repo = fs.mkdtempSync(path.join(os.tmpdir(), 'cgp-pr-'))
+    expect(await runProbe(repo, () => {}, 'node -e "process.exit(1)"')).toEqual({ ok: false, ran: true })
+  })
+
+  it('KEIN npm-Vorrang: führt auch mit package.json IMMER den Probe-Befehl aus', async () => {
+    repo = fs.mkdtempSync(path.join(os.tmpdir(), 'cgp-pr-'))
+    fs.writeFileSync(path.join(repo, 'package.json'), JSON.stringify({ scripts: { verify: 'node -e "process.exit(0)"' } }))
+    // Anders als runGate: der Probe ignoriert npm und führt exit-1 aus → ok:false.
+    expect(await runProbe(repo, () => {}, 'node -e "process.exit(1)"')).toEqual({ ok: false, ran: true })
   })
 })
 
