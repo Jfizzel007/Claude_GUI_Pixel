@@ -1081,7 +1081,8 @@ export function SelfSteerView(): JSX.Element {
                   h.stoppedReason ||
                   h.mergeSha ||
                   h.diffSnapshot ||
-                  (h.perStep && h.perStep.length)
+                  (h.perStep && h.perStep.length) ||
+                  h.reviewNote
                 )
                 const open = expanded === i
                 return (
@@ -1166,6 +1167,12 @@ export function SelfSteerView(): JSX.Element {
                         {formatUsage(h.usage) && (
                           <div className="selfsteer__hist-usage">💸 {formatUsage(h.usage)}</div>
                         )}
+                        {h.reviewNote && (
+                          <details className="selfsteer__reviewer-note" data-verify="reviewer-note">
+                            <summary>Reviewer-Text</summary>
+                            <pre>{h.reviewNote}</pre>
+                          </details>
+                        )}
                         {h.diffSnapshot && <DiffView diff={h.diffSnapshot} />}
                       </div>
                     )}
@@ -1200,7 +1207,7 @@ export function SelfSteerView(): JSX.Element {
               <ul className="selfsteer__hist">
                 {runs.map((r, i) => {
                   const meta = runOutcomeMeta(r.outcome)
-                  const hasDetail = r.perStep.length > 0 || !!r.diffStat
+                  const hasDetail = r.perStep.length > 0 || !!r.diffStat || !!r.reviewNote
                   const open = runOpen === i
                   return (
                     <li key={r.eventsFile || i} className="selfsteer__hist-item">
@@ -1271,6 +1278,12 @@ export function SelfSteerView(): JSX.Element {
                                 </li>
                               ))}
                             </ol>
+                          )}
+                          {r.reviewNote && (
+                            <details className="selfsteer__reviewer-note" data-verify="reviewer-note">
+                              <summary>Reviewer-Text</summary>
+                              <pre>{r.reviewNote}</pre>
+                            </details>
                           )}
                           {formatUsage(r.usage) && (
                             <div className="selfsteer__hist-usage">💸 {formatUsage(r.usage)}</div>

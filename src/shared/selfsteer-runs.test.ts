@@ -98,6 +98,17 @@ describe('normalizeRunSummary (7.27c)', () => {
     expect(n?.verdict).toBeNull()
     expect(n?.completed).toBe(0) // negativ → 0
   })
+
+  it('reviewNote: non-empty string bleibt erhalten; leer oder fehlend → undefined', () => {
+    const withNote = normalizeRunSummary({ when: '2026-06-18T08:00:00Z', goal: 'g', reviewNote: 'Reviewer: FAIL, Token statt Hex.' })
+    expect(withNote?.reviewNote).toBe('Reviewer: FAIL, Token statt Hex.')
+
+    const emptyNote = normalizeRunSummary({ when: '2026-06-18T08:00:00Z', goal: 'g', reviewNote: '' })
+    expect(emptyNote?.reviewNote).toBeUndefined()
+
+    const missingNote = normalizeRunSummary({ when: '2026-06-18T08:00:00Z', goal: 'g' })
+    expect(missingNote?.reviewNote).toBeUndefined()
+  })
 })
 
 describe('failedStepCount', () => {
