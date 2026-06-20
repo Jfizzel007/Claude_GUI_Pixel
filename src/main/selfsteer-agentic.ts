@@ -5,6 +5,7 @@
 // noch den Zustandsautomaten an — er gibt ein `AgenticOutcome` zurück, das der Aufrufer anwendet/finalisiert.
 import * as selfsteer from './selfsteer'
 import { runQuery } from './agent'
+import { createSteerMcp } from './steer-tools'
 import type { CanUseTool } from '@anthropic-ai/claude-agent-sdk'
 import type { SelfSteerEvent, SelfSteerStepRecord } from '../shared/agent'
 
@@ -64,6 +65,17 @@ export async function runAgenticLoop(o: RunAgenticLoopOpts): Promise<AgenticOutc
   const wtDir = o.worktreeDir
   const MAX_STEPS = o.maxSteps ?? 8
   const MAX_CORRECTIONS = o.maxCorrections ?? 1
+
+  // FP.3: eng gefasster Gate-Runner für den Builder (run_gate führt NUR den fixierten Gate-Befehl im Worktree
+  // aus → Selbst-Verifikation, kein offenes Shell). best-effort: scheitert die MCP-Erstellung, läuft der Loop
+  // ohne das Tool weiter (das nachgelagerte Loop-Gate bleibt das Netz).
+  let steerMcp: unknown
+  try {
+    steerMcp = await createSteerMcp({ worktreeDir: wtDir, customGate: o.customGate ?? null })
+  } catch {
+    steerMcp = undefined
+  }
+  const builderMcp = steerMcp ? { steer: steerMcp } : undefined
 
   let completed = 0
   let lastGoodRef = selfsteer.revParseHead(wtDir)
@@ -172,7 +184,10 @@ export async function runAgenticLoop(o: RunAgenticLoopOpts): Promise<AgenticOutc
         attempt === 1
           ? 'Du arbeitest im AUTONOMEN SELF-STEERING-MODUS an deinem EIGENEN Code (Git-Worktree, cwd). ' +
             'Frühere Schritte sind committet — bau darauf auf. Mach NUR den folgenden Schritt — chirurgisch + ' +
-            'minimal, im Stil der Codebase. Fasse KEINE Secrets an (`.env*`, `.mcp.json`). Committe NICHT.\n\n' +
+            'minimal, im Stil der Codebase. Fasse KEINE Secrets an (`.env*`, `.mcp.json`). Committe NICHT. ' +
+            'Du kannst das Tool `mcp__steer__run_gate` aufrufen, um deine Änderung im Worktree zu VERIFIZIEREN ' +
+            '(führt nur den projekteigenen Gate-Befehl aus) — prüfe damit VOR dem Abschluss, dass das Gate grün ' +
+            'ist, und korrigiere bei ROT.\n\n' +
             `SCHRITT ${stepNo}:\n${step}\n\nGESAMTZIEL (Kontext):\n${o.goal}`
           : 'KORREKTUR: Dein letzter Versuch für diesen Schritt hat die Prüfung NICHT bestanden. Behebe die ' +
             'Ursache — chirurgisch, im selben Worktree (cwd). Committe NICHT.\n\nFEHLER:\n' +
@@ -188,7 +203,8 @@ export async function runAgenticLoop(o: RunAgenticLoopOpts): Promise<AgenticOutc
         canUseTool: allowAll,
         disabledTools: o.builderDisabled, // 7.11: Builder darf Write/Edit (Worktree), aber kein Shell
         agent: o.builder ?? undefined,
-        appBrainCore: o.core
+        appBrainCore: o.core,
+        mcpServers: builderMcp // FP.3: nur der eng gefasste run_gate-Gate-Runner (kein offenes Shell)
       })
       if (o.session.stopped) break
 

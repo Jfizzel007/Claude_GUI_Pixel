@@ -2,6 +2,12 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-20 (4) — FP.3 Verifizierender Builder (gegateter run_gate-MCP)
+- **FP.3 fertig** (`/next`): NEU `src/main/steer-tools.ts` — eng gefasstes In-process-MCP `mcp__steer__run_gate`, das NUR den projekt-aufgelösten Gate-Befehl (`selfsteer.runGate`) im aktuellen Worktree ausführt → der autonome Builder verifiziert + korrigiert seine Änderung SELBST im Loop, ohne offenes Shell. Pure `formatGateToolResult` (5 Tests).
+- **Sicherheit (Reviewer-bestätigt):** Tool-Schema `{}` + `worktreeDir`/`customGate` per Closure fixiert → Argument-Schmuggel strukturell ausgeschlossen; Bash bleibt gesperrt (`BUILDER_DISABLED`); `mcpServers` nur am Builder-`runQuery` (Decider/Reviewer/Chat sehen es nicht); `customGate` menschlich gesetzt; Worktree-isoliert, no-merge unberührt; best-effort (MCP-Fehler → Loop ohne Tool weiter). [[lessons/builder-verifiziert-via-gate-tool-kein-shell]]
+- Gate: verify grün (**510**, +5 Tests). Adversarialer Reviewer **VERDICT PASS** (Sicherheits-Kernfragen alle belegt).
+- **Nächster Schritt:** FP.4 (Diagnose-/Report-Schritt als gültiger Loop-Schritt).
+
 ## 2026-06-20 (3) — FP.2 Sprach-adaptiver Decider
 - **FP.2 fertig** (`/next`): reine `buildDeciderPrompt({isGui, profile, status})` in selfsteer.ts — GUI-Modus = bisherige 6-Punkt-Checkliste + npm-Gate + Engine-Verbote (wortidentisch, Regressionsschutz); Fremd-Modus = generische stack-passende Ziele (Tests/Docstrings/TODO/Lint/Doku) + Profil-abgeleiteter Gate-Satz + Stack-Zeile, OHNE GUI-Pfade. `chooseAutoGoal` nutzt sie (`isGui=repo===appRepoRoot()`, `brainfs.readProjectProfile`). decider.md generalisiert (Fremd-Projekt-Konventionen).
 - **Sicherheitsnetz unberührt** (Reviewer-bestätigt): `isSafeAutoGoal`/`PROTECTED_PATHS`/`touchesSecrets`/no-merge/Reviewer-PASS unverändert — der Prompt erweitert nur die Ziel-FINDUNG. forbiddenCommon (Secrets/Lockfiles/CI) ist im Prompt sogar strenger als vorher.
