@@ -53,6 +53,7 @@ export interface AgenticOutcome {
   gateOk?: boolean // letztes Gate-Ergebnis (für Verlauf-Outcome)
   gated?: boolean // lief ein echtes Gate? (7.23: kein Gate → kein Auto-Apply)
   verdict?: 'pass' | 'fail' | 'unknown'
+  reviewNote?: string // letzter vollständiger Reviewer-Text des Laufs (für Audit/Anzeige)
 }
 
 /**
@@ -87,8 +88,9 @@ export async function runAgenticLoop(o: RunAgenticLoopOpts): Promise<AgenticOutc
   let lastGateOk: boolean | undefined
   let lastGated: boolean | undefined
   let lastVerdict: 'pass' | 'fail' | 'unknown' | undefined
+  let lastReviewNote: string | undefined
 
-  const runReviewer = async (diff: string): Promise<'pass' | 'fail' | 'unknown'> => {
+  const runReviewer = async (diff: string): Promise<{ verdict: 'pass' | 'fail' | 'unknown'; note: string }> => {
     let rtext = ''
     await runQuery(
       'Du bist ein ADVERSARIALER Code-Reviewer (frischer Blick, QA = Bug-Jagd). Prüfe NUR diesen Schritt-Diff ' +
@@ -110,7 +112,7 @@ export async function runAgenticLoop(o: RunAgenticLoopOpts): Promise<AgenticOutc
         appBrainCore: o.reviewerBrain // 7.21: Lessons-Karten → Diff gegen vergangene Fehler prüfen
       }
     )
-    return selfsteer.parseVerdict(rtext)
+    return { verdict: selfsteer.parseVerdict(rtext), note: rtext }
   }
 
   for (let iter = 0; iter < MAX_STEPS; iter++) {
@@ -178,6 +180,7 @@ export async function runAgenticLoop(o: RunAgenticLoopOpts): Promise<AgenticOutc
 
     let ok = false
     let verdict: 'pass' | 'fail' | 'unknown' | undefined
+    let stepReviewNote: string | undefined
     let failInfo = ''
     let attemptsUsed = 0 // 7.17 Audit: Anzahl Builder-Versuche (inkl. Korrektur)
 
@@ -255,8 +258,11 @@ export async function runAgenticLoop(o: RunAgenticLoopOpts): Promise<AgenticOutc
         if (gate.ok) {
           // ── Reviewer (Schritt-Netto-Diff seit stepBase) ──
           emit('reviewing', undefined, attempt)
-          verdict = await runReviewer(selfsteer.getDiffSince(wtDir, stepBase))
+          const reviewResult = await runReviewer(selfsteer.getDiffSince(wtDir, stepBase))
+          verdict = reviewResult.verdict
+          stepReviewNote = reviewResult.note
           lastVerdict = verdict
+          lastReviewNote = reviewResult.note
         }
       }
 
@@ -282,14 +288,14 @@ export async function runAgenticLoop(o: RunAgenticLoopOpts): Promise<AgenticOutc
     }
     if (ok) {
       emit('passed', verdict)
-      perStep.push({ title: step, outcome: 'passed', verdict, attempts: attemptsUsed })
+      perStep.push({ title: step, outcome: 'passed', verdict, attempts: attemptsUsed, reviewNote: stepReviewNote })
       doneTitles.push(step)
       lastGoodRef = selfsteer.revParseHead(wtDir)
       completed += 1
     } else {
       // Schritt nach Korrektur nicht bestanden → verwerfen; Decider entscheidet weiter.
       emit('failed', verdict)
-      perStep.push({ title: step, outcome: 'failed', verdict, attempts: attemptsUsed })
+      perStep.push({ title: step, outcome: 'failed', verdict, attempts: attemptsUsed, reviewNote: stepReviewNote })
       selfsteer.resetHard(wtDir, lastGoodRef)
     }
   }
@@ -302,6 +308,7 @@ export async function runAgenticLoop(o: RunAgenticLoopOpts): Promise<AgenticOutc
     lastGoodRef,
     gateOk: lastGateOk,
     gated: lastGated,
-    verdict: lastVerdict
+    verdict: lastVerdict,
+    reviewNote: lastReviewNote
   }
 }

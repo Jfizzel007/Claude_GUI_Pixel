@@ -508,6 +508,7 @@ export interface LoopResult {
 /** Ergebnis des Reviewer-Agents (G5.2, Doer≠Judge): adversariales Urteil vor der Freigabe. */
 export interface ReviewResult {
   verdict: 'pass' | 'fail' | 'unknown'
+  reviewNote?: string // vollständiger Reviewer-Text (für Audit/Anzeige)
 }
 
 /** 7.17 Audit: Ergebnis eines einzelnen Loop-Schritts (für den aufklappbaren Verlauf). */
@@ -516,6 +517,7 @@ export interface SelfSteerStepRecord {
   outcome: 'passed' | 'failed'
   verdict?: 'pass' | 'fail' | 'unknown'
   attempts?: number // Korrektur-Versuche (autonomer Loop); fehlt/1 = ohne Korrektur
+  reviewNote?: string // vollständiger Reviewer-Text dieses Schritts (für Audit/Anzeige)
 }
 
 /** Ein Eintrag im Self-Steering-Verlauf (G5.2). In userData persistiert (nicht im Repo → dirtyt nichts). */
@@ -537,6 +539,7 @@ export interface SelfSteerHistoryEntry {
   usage?: SessionUsage // FP.8: Token-/Kosten-Verbrauch des Laufs
   stoppedReason?: string // warum der Lauf endete (z. B. „Schritt 3: Gate rot.")
   perStep?: SelfSteerStepRecord[] // Schritt-für-Schritt-Ergebnis (Mehrschritt-Loop)
+  reviewNote?: string // letzter vollständiger Reviewer-Text des Laufs (für Audit/Anzeige)
   diffSnapshot?: string // angewandter/verworfener Diff (gekürzt)
 }
 
