@@ -128,3 +128,34 @@ Custom-Gate (`powershell -File tools/verify.ps1`) auf der IDLE-Game-Kopie einget
   (2) Binary ist „nicht-console"-Variante → kein stdout; (3) fehlendes `.mcp.json` (nur Art-Workflows betroffen).
 - **Nächster Schritt für den Menschen (GUI kann's nicht):** `echo $env:GODOT` + Downloads auf
   `…console.exe` prüfen → ggf. `$env:GODOT` setzen / Console-Build laden.
+
+---
+
+## 🎾 Test 6 (2026-06-20): Datenprojekt — riesiges Python-Projekt, Custom-Gate als Backtest-Anker
+Zweites Fremd-Projekt, **viel größer** (Python-Datenprojekt). Sichere Kopie mit **eigenem `.git`, kein
+Remote** → Self-Steering committet **lokal**, Original `Datenprojekt` bleibt unberührt (vorm
+Start belegt: `git remote -v` leer + grep „kein `.py` referenziert das Original"). Custom-Gate =
+`python verify_parity.py` (prüft 6 Backtest-Kennzahlen als Paritäts-Anker).
+
+**Befund-Phase (GUI-Chat):** GUI verstand das System ohne Vorwissen, fand 4 Schwächen — überstufte sie aber
+(🔴 aus Code-Möglichkeit ohne Daten-Beleg). Mit **Bash an** verifizierte sie die Daten **selbst**
+(`verify_parity.py` PASS, Bankroll-Kette `chain_ok`, keine Doppelbuchung) → korrekt re-klassifiziert →
+schrieb sich daraus eine Lesson. **Ausführung schließt die Verifikationslücke** (vorher war eine zweite KI nötig).
+
+**Fix-Phase (Self-Steering → dann Orchestrator direkt):** Ziel = rein additive `check_settlement_reconciliation`
+in `Workflow/db_health.py` (Fund 3, der strukturelle Kern). Verlauf:
+- Self-Steering: Step 1 (Funktion) Gate grün + Reviewer PASS; **Step 2 (Verdrahtung) Reviewer FAIL** → 2×
+  verworfen. **Der Reviewer hatte recht:** `{'error':…}`-Shape (5., nicht 4 Shapes) → `m['date']`-KeyError →
+  ganzer `db_health.py`-Lauf gecrasht (läuft nach jedem CSV-Schreibvorgang). **Gate (Parität) war blind dafür,
+  weil es die neue Funktion nicht aufruft** → eigene Lesson [[lessons/gate-blind-fuer-neue-funktion-reviewer-faengt-crash]].
+- Orchestrator baute es **gehärtet** neu (alle 5 Shapes via Codebase-Konvention `if 'error' in m`,
+  Exit-Code byte-identisch) + **empirisch verifiziert** (`--days 7`: **16/16 Bets 1:1** → [OK]; Error-Pfad
+  per monkeypatch → kein Crash; Parität PASS) + **unabhängiger Reviewer PASS** (205+/0−) → lokal committet `5a6076c`.
+
+**Neue Belege/Regeln:**
+- **Custom-Gate trägt auch auf einem riesigen Python-Projekt** (`verify_parity.py` als Anker) — Verkabelung
+  end-to-end. Wie bei Godot: der **isolierte Worktree hat nur git-getrackte Dateien** (hier waren die nötigen
+  Daten getrackt; sonst Umgebungs-Rot wie `.godot`/`node_modules`).
+- **Audit-Lücke gefunden:** der Reviewer-**Grund** stand nur live im UI, nicht in `.selfsteer-runs/` →
+  [[lessons/selfsteer-reviewer-grund-nicht-persistiert]].
+- Bestätigt erneut: **Gate schützt Bestehendes, Reviewer prüft Neues** — beide Schichten nötig.
