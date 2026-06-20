@@ -2,6 +2,14 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-20 (7) — FP.6 Codemap-MCP (projektweites Code-Verständnis)
+- **FP.6 fertig** (`/next`): read-only In-process-MCP „codemap" für den Chat — `find_symbol(name)` (wo definiert/benutzt, via `git grep`, .gitignore-bewusst → schnell auf großen Repos) + `file_imports(relPath)` (Abhängigkeits-Skizze). Pure `codemap.ts` (parseGitGrep/isDefinitionLine/buildSymbolReport/extractImportLines, 8 Tests). Verkabelt analog pixellab/gehirn (mcpServers + canUseTool-Auto-Allow + disabledTools + Katalog).
+- **Sicherheit (Reviewer VERDICT PASS, empirische Proben):** Symbol-Name streng validiert `^[A-Za-z_][A-Za-z0-9_]*$` → kein Regex-/Shell-/Argument-Injection (spawnSync ohne shell, Pattern immer `\b…\b`); `file_imports` path-traversal-geschützt (resolve+startsWith); read-only, maxBuffer-Cap. Heuristik 0 Fehlklassifikationen in der Probe.
+- **Triage-Fix:** `isDefinitionLine` war zu gierig (Aufruf am Zeilenanfang `doStuff()` galt als Definition) → Methoden-Signatur nur mit Body-/Return-Indikator (`{`/`=>`/`: Typ {`) oder Modifier. verify danach grün (531).
+- **Follow-ups notiert:** codemap auch dem autonomen Reviewer geben; `git grep` = nur getrackte Dateien; spawn-Timeout.
+- Gate: verify grün (**531**, +8 Tests).
+- **Nächster Schritt:** FP.7 (Branch-Push + Draft-PR) oder FP.8 (Kosten-Anzeige, klein).
+
 ## 2026-06-20 (6) — FP.5 Onboarding-Assistent für Fremd-Projekte
 - **FP.5 fertig** (`/next`): NEU `src/main/onboarding.ts` (pure `buildOnboardingStatus`/`gitignoreCoversEnv`/`vaultIndexStub`/`planStub`, 13 Tests). Banner im Ordner-Tab NUR für ein „nacktes" Fremd-Git-Repo (kein vault/ UND kein CLAUDE.md UND kein .claude/) → **bereits eingerichtetes Projekt (z. B. Prompt-Master mit CLAUDE.md/.claude) bleibt unangetastet** (direkt die User-Sorge adressiert). „Projekt einrichten" legt nur Fehlendes an (vault/index+lessons + PLAN-Stub) + setzt Gate-Vorschlag (userData); `.env`-Warnung nur Hinweis.
 - **Sicherheit (Reviewer VERDICT PASS):** Handler macht frischen server-seitigen Re-Check (`applicable` + `hasVault` + `existsSync`) VOR jedem Write → **nie überschreiben**; `CLAUDE.md` wird nie geschrieben; Gate nur in userData (nicht ins Projekt); kein Agent-Pfad. Pfade via path-API, Tokens-only CSS.

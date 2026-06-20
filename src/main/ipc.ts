@@ -84,6 +84,7 @@ import {
 import { generatePixflux, getBalance, isPixellabSpritePath, pngToDataUrl, readPixelLabKey, clampSize } from './pixellab'
 import { createPixellabMcp, PIXELLAB_TOOL_IDS, PIXELLAB_TOOL_CATALOG } from './pixellab-tools'
 import { createGehirnMcp, writeGlobalLesson, GEHIRN_TOOL_IDS, GEHIRN_TOOL_CATALOG } from './gehirn-tools'
+import { createCodemapMcp, CODEMAP_TOOL_IDS, CODEMAP_TOOL_CATALOG } from './codemap-tools'
 import type { BgJobStatus, BrainEntry, PixelLabExportResult, PixelLabStatus, TodoItem, TrainingProgress, TrainingRequest, TrainingSpecialist, VaultChange } from '../shared/agent'
 
 // 1.1: genau eine aktive Query. `stopped` entkoppelt die UI-Reaktion von der (trägen)
@@ -297,6 +298,13 @@ export function registerAgentIpc(window: BrowserWindow): void {
     if (lessonsDir && gehirnEnabled) {
       mcpServers.gehirn = await createGehirnMcp(lessonsDir)
     }
+    // FP.6: „codemap" (read-only Symbol-/Import-Suche) für das aktive Projekt — nur einhängen, wenn ein
+    // Git-Repo da ist UND nicht alle codemap-Tools deaktiviert sind (git grep braucht ein Repo).
+    const codemapRoot = targetRepo()
+    const codemapEnabled = CODEMAP_TOOL_IDS.some((id) => !disabledTools.has(id))
+    if (codemapRoot && codemapEnabled) {
+      mcpServers.codemap = await createCodemapMcp({ root: codemapRoot })
+    }
     const mcpServersOpt = Object.keys(mcpServers).length > 0 ? mcpServers : undefined
     if (chatJob) {
       return { status: 'busy' }
@@ -330,7 +338,11 @@ export function registerAgentIpc(window: BrowserWindow): void {
         // MCP-Tools laufen NICHT durch buildToolOptions, deshalb hier gegen disabledTools prüfen.
         // In-process-MCP-Tools (pixellab + 7.22 gehirn) auto-erlauben — aber deaktivierte wirklich sperren
         // (MCP-Tools laufen NICHT durch buildToolOptions → hier gegen disabledTools prüfen).
-        if (PIXELLAB_TOOL_IDS.includes(toolName) || GEHIRN_TOOL_IDS.includes(toolName)) {
+        if (
+          PIXELLAB_TOOL_IDS.includes(toolName) ||
+          GEHIRN_TOOL_IDS.includes(toolName) ||
+          CODEMAP_TOOL_IDS.includes(toolName)
+        ) {
           if (disabledTools.has(toolName)) {
             resolve({ behavior: 'deny', message: 'Werkzeug ist deaktiviert (Werkzeuge-Ansicht).' })
           } else {
@@ -572,7 +584,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
       enabled: !disabledTools.has(tool.id)
     })),
     // In-process-MCP (pixellab + 7.22 gehirn): echt schaltbar — canUseTool prüft disabledTools vor Auto-Allow.
-    ...[...PIXELLAB_TOOL_CATALOG, ...GEHIRN_TOOL_CATALOG].map((tool) => ({
+    ...[...PIXELLAB_TOOL_CATALOG, ...GEHIRN_TOOL_CATALOG, ...CODEMAP_TOOL_CATALOG].map((tool) => ({
       id: tool.id,
       label: tool.label,
       description: tool.description,
@@ -587,7 +599,8 @@ export function registerAgentIpc(window: BrowserWindow): void {
     const known =
       BUILTIN_TOOLS.some((tool) => tool.id === id) ||
       PIXELLAB_TOOL_IDS.includes(id) ||
-      GEHIRN_TOOL_IDS.includes(id)
+      GEHIRN_TOOL_IDS.includes(id) ||
+      CODEMAP_TOOL_IDS.includes(id)
     if (!known) return
     if (enabled) disabledTools.delete(id)
     else disabledTools.add(id)
