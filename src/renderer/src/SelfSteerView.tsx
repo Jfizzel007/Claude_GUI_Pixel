@@ -1029,8 +1029,8 @@ export function SelfSteerView(): JSX.Element {
 
         {/* Builder-Transcript */}
         {items.length > 0 && (
-          <div className="selfsteer__section">
-            <div className="selfsteer__section-title">Builder {phase === 'running' && '· arbeitet…'}</div>
+          <details className="selfsteer__section" open>
+            <summary className="selfsteer__section-title">Builder {phase === 'running' && '· arbeitet…'}</summary>
             <div className="selfsteer__log">
               {items.map((it, i) =>
                 it.kind === 'tool' ? (
@@ -1044,36 +1044,36 @@ export function SelfSteerView(): JSX.Element {
                 )
               )}
             </div>
-          </div>
+          </details>
         )}
 
         {/* Gate */}
         {(phase === 'gating' || phase === 'gatefail' || gateOut) && (
-          <div className="selfsteer__section">
-            <div className="selfsteer__section-title">
+          <details className="selfsteer__section" open>
+            <summary className="selfsteer__section-title">
               Gate (verify + build){' '}
               {phase === 'gating' && '· läuft…'}
               {phase === 'gatefail' && <span className="selfsteer__fail">✖ fehlgeschlagen</span>}
               {(phase === 'reviewing' || phase === 'review' || phase === 'applied') && (
                 <span className="selfsteer__ok">✓ grün</span>
               )}
-            </div>
+            </summary>
             <pre ref={gateRef} className="selfsteer__gate">
               {gateOut || '…'}
             </pre>
-          </div>
+          </details>
         )}
 
         {/* Reviewer (G5.2, Doer≠Judge): liest den Diff read-only und urteilt */}
         {(phase === 'reviewing' || phase === 'review') && (reviewItems.length > 0 || phase === 'reviewing') && (
-          <div className="selfsteer__section">
-            <div className="selfsteer__section-title">
+          <details className="selfsteer__section" open>
+            <summary className="selfsteer__section-title">
               Reviewer (frischer Blick){' '}
               {phase === 'reviewing' && '· prüft…'}
               {phase === 'review' && verdict && (
                 <span className={VERDICT_BADGE[verdict].cls}>{VERDICT_BADGE[verdict].text}</span>
               )}
-            </div>
+            </summary>
             <div className="selfsteer__log">
               {reviewItems.length === 0 && phase === 'reviewing' ? (
                 <div className="selfsteer__text">…</div>
@@ -1091,17 +1091,17 @@ export function SelfSteerView(): JSX.Element {
                 )
               )}
             </div>
-          </div>
+          </details>
         )}
 
         {/* Diff — bei manueller Freigabe (review) ODER zur Transparenz nach Auto-Anwenden */}
         {(phase === 'review' || (phase === 'applied' && autoApplied)) && (
-          <div className="selfsteer__section">
-            <div className="selfsteer__section-title">
+          <details className="selfsteer__section" open>
+            <summary className="selfsteer__section-title">
               {phase === 'applied' ? 'Automatisch angewandte Änderungen' : 'Änderungen (Diff) — deine Freigabe'}
-            </div>
+            </summary>
             <DiffView diff={diff} />
-          </div>
+          </details>
         )}
 
         {/* Angewandt */}

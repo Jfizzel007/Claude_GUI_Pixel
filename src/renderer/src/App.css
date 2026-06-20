@@ -3079,6 +3079,22 @@ body {
   background: var(--panel2);
   overflow: hidden;
 }
+/* v2: einklappbare Sektionen (<details>/<summary>). Titel ist flex → eigener Caret statt Standard-Dreieck. */
+details.selfsteer__section > summary.selfsteer__section-title {
+  cursor: pointer;
+  list-style: none;
+}
+details.selfsteer__section > summary.selfsteer__section-title::-webkit-details-marker {
+  display: none;
+}
+details.selfsteer__section > summary.selfsteer__section-title::before {
+  content: '▸';
+  font-size: 10px;
+  opacity: 0.7;
+}
+details.selfsteer__section[open] > summary.selfsteer__section-title::before {
+  content: '▾';
+}
 .selfsteer__section-title {
   font-size: 12px;
   font-weight: 700;
