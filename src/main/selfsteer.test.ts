@@ -441,6 +441,16 @@ describe('Audit-Trail-Felder überleben die Persistenz (7.17)', () => {
     ])
     expect(e.diffSnapshot).toContain('+x')
   })
+
+  it('appendHistory/readHistory round-trippt reviewNote', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cgp-rn-'))
+    file = path.join(dir, 'h.json')
+    appendHistory(file, { task: 'Mit Note', outcome: 'applied', ts: 1, reviewNote: 'Reviewer: PASS, alle Tests ok.' })
+    appendHistory(file, { task: 'Ohne Note', outcome: 'discarded', ts: 2 })
+    const list = readHistory(file) // neueste zuerst → [Ohne Note, Mit Note]
+    expect(list[0].reviewNote).toBeUndefined()
+    expect(list[1].reviewNote).toBe('Reviewer: PASS, alle Tests ok.')
+  })
 })
 
 describe('canRevert (7.16 — rein)', () => {
