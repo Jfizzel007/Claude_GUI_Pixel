@@ -178,6 +178,7 @@ let selfSteer: {
   baseBranch?: string // 7.23: Basis-Branch des Ziel-Repos (main/master/…) für Diff/Merge
   gated?: boolean // 7.23: lief ein echtes Gate (verify/build)? false → kein Auto-Apply
   usage?: SessionUsage // FP.8: Token-/Kosten-Verbrauch dieses Laufs (über sendSelfSteer aufsummiert)
+  reviewNote?: string // letzter vollständiger Reviewer-Text des Laufs (für Audit/Anzeige)
 } | null = null
 
 // 7.15: expliziter Zustandsautomat des Self-Steering-LEBENSZYKLUS — getrennt von den Lauf-Daten oben.
@@ -1170,6 +1171,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
           const changed = selfsteer.commitWorktree(wt.dir, `self-steer ${stepNo}/${total}: ${step.slice(0, 56)}`)
           let gateOk: boolean | undefined
           let verdict: 'pass' | 'fail' | 'unknown' | undefined
+          let stepReviewNote: string | undefined
           if (changed) {
             // ── Gate ──
             stepEv(stepNo, 'gating')
@@ -1205,20 +1207,24 @@ export function registerAgentIpc(window: BrowserWindow): void {
                 appBrainCore: readBrainContext(wt.dir) // 7.21: Lessons-Karten → Diff gegen vergangene Fehler prüfen
               })
               verdict = selfsteer.parseVerdict(rtext)
-              if (selfSteer) selfSteer.verdict = verdict
+              stepReviewNote = rtext.trim() || undefined
+              if (selfSteer) {
+                selfSteer.verdict = verdict
+                selfSteer.reviewNote = stepReviewNote
+              }
             }
           }
 
           const outcome = selfsteer.decideFixedStep(stepNo, { changed, gateOk, verdict })
           if (outcome.phase === 'failed') {
             stepEv(stepNo, 'failed', verdict)
-            perStep.push({ title: step, outcome: 'failed', verdict })
+            perStep.push({ title: step, outcome: 'failed', verdict, reviewNote: stepReviewNote })
             stoppedAt = stepNo
             reason = outcome.reason
             break
           }
           stepEv(stepNo, 'passed', verdict)
-          perStep.push({ title: step, outcome: 'passed', verdict })
+          perStep.push({ title: step, outcome: 'passed', verdict, reviewNote: stepReviewNote })
           lastGoodRef = selfsteer.revParseHead(wt.dir)
           completed = stepNo
         }
@@ -1320,6 +1326,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
       selfSteer.gateOk = outcome.gateOk
       selfSteer.gated = outcome.gated // 7.23: kein echtes Gate → kein Auto-Apply
       selfSteer.verdict = outcome.verdict
+      selfSteer.reviewNote = outcome.reviewNote
     }
 
     const fin = selfsteer.finalizeLoop({
@@ -1545,7 +1552,8 @@ export function registerAgentIpc(window: BrowserWindow): void {
             perStep: outcome.perStep,
             eventsFile: audit.eventsFile,
             diffStat,
-            usage: selfSteer?.usage // FP.8: Verbrauch dieses Auto-Ziels
+            usage: selfSteer?.usage, // FP.8: Verbrauch dieses Auto-Ziels
+            reviewNote: outcome.reviewNote ?? null
           })
         } catch {
           try { selfsteer.discard(repo, wt.dir, wt.branch) } catch { /* Rest bleibt im Temp */ }
@@ -1682,8 +1690,11 @@ export function registerAgentIpc(window: BrowserWindow): void {
       steerDispatch({ type: 'settle', hasPending: true }) // running → awaiting (Lauf bleibt zur Entscheidung)
     }
     const verdict = selfsteer.parseVerdict(text)
-    if (selfSteer) selfSteer.verdict = verdict
-    return { verdict }
+    if (selfSteer) {
+      selfSteer.verdict = verdict
+      selfSteer.reviewNote = text.trim() || undefined
+    }
+    return { verdict, reviewNote: text.trim() || undefined }
   })
 
   ipcMain.handle(IPC.selfsteerDiff, (): string =>
@@ -1750,7 +1761,8 @@ export function registerAgentIpc(window: BrowserWindow): void {
         stoppedReason: ss.stoppedReason,
         perStep: ss.perStep,
         diffSnapshot: selfsteer.clampSnapshot(diff),
-        usage: ss.usage // FP.8
+        usage: ss.usage, // FP.8
+        reviewNote: ss.reviewNote
       })
       writeBrainStub({ kind: 'selfsteer', title: ss.task, outcome: 'applied', verdict: ss.verdict })
       selfSteer = null
@@ -1783,7 +1795,8 @@ export function registerAgentIpc(window: BrowserWindow): void {
       stoppedReason: ss.stoppedReason,
       perStep: ss.perStep,
       diffSnapshot: selfsteer.clampSnapshot(diff),
-      usage: ss.usage // FP.8
+      usage: ss.usage, // FP.8
+      reviewNote: ss.reviewNote
     })
     // 7.8: kuratierbaren Stub ins Projekt-Gehirn (best-effort; stört den Apply nicht).
     writeBrainStub({ kind: 'selfsteer', title: ss.task, outcome: 'applied', verdict: ss.verdict })
@@ -1807,7 +1820,8 @@ export function registerAgentIpc(window: BrowserWindow): void {
         stoppedReason: ss.stoppedReason, // 7.17 Audit
         perStep: ss.perStep,
         diffSnapshot: selfsteer.clampSnapshot(diff),
-        usage: ss.usage // FP.8
+        usage: ss.usage, // FP.8
+        reviewNote: ss.reviewNote
       })
       // 7.8: auch verworfene/gescheiterte Läufe hinterlassen eine Spur (Lerngrundlage fürs /dream).
       writeBrainStub({
