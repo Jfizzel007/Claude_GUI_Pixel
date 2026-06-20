@@ -593,6 +593,8 @@ export interface SelfSteerApi {
   scheduleTick: () => Promise<{ ran: boolean }> // G5.3: Heartbeat — startet fälligen Auto-Lauf (nur bei offener App)
   gateConfigGet: () => Promise<string> // CG: Custom-Gate-Befehl des aktiven Repos ('' = keiner)
   gateConfigSet: (command: string) => Promise<string> // CG: Custom-Gate-Befehl fürs aktive Repo setzen (leer = löschen)
+  probeConfigGet: () => Promise<string> // Builder-Exec Stufe 1: read-only Probe-Befehl des aktiven Repos ('' = keiner)
+  probeConfigSet: (command: string) => Promise<string> // Builder-Exec Stufe 1: Probe-Befehl fürs aktive Repo setzen (leer = löschen)
   gate: () => Promise<GateResult> // npm run verify + build im Worktree
   review: () => Promise<ReviewResult> // G5.2: Reviewer-Agent (Doer≠Judge) prüft den Diff
   diff: () => Promise<string> // unified diff main..branch
@@ -782,6 +784,8 @@ export const IPC = {
   selfsteerScheduleTick: 'selfsteer:schedule:tick',
   selfsteerGateConfigGet: 'selfsteer:gate-config:get',
   selfsteerGateConfigSet: 'selfsteer:gate-config:set',
+  selfsteerProbeConfigGet: 'selfsteer:probe-config:get',
+  selfsteerProbeConfigSet: 'selfsteer:probe-config:set',
   selfsteerApplyModeGet: 'selfsteer:apply-mode:get',
   selfsteerApplyModeSet: 'selfsteer:apply-mode:set',
   selfsteerGate: 'selfsteer:gate',

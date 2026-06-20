@@ -68,6 +68,7 @@ import { listSessions, loadSession, saveSession, deleteSession } from './session
 import { isGitRepo, changedFiles, fileDiff, discardFile } from './gitwork'
 import * as selfsteer from './selfsteer'
 import { BUILDER_DISABLED, READ_ONLY_DISABLED, runAgenticLoop } from './selfsteer-agentic'
+import { createSteerMcp } from './steer-tools'
 import { log } from './logger'
 import { createVaultWatcher } from './vault-watcher'
 import {
@@ -964,6 +965,22 @@ export function registerAgentIpc(window: BrowserWindow): void {
   const customGateFor = (repo: string | null): string | null =>
     repo ? selfsteer.gateForRepo(readGateConfig(), repo) : null
 
+  // Builder-Exec Stufe 1: read-only Probe-Befehle pro Repo (Selbst-Verifikation des Builders) — persistent in
+  // userData, nicht-invasiv. Map repoPfad → Befehl; defensiv über normalizeGateConfig (generischer String-Map-Helfer).
+  const probeConfigFile = path.join(app.getPath('userData'), 'selfsteer-probes.json')
+  const readProbeConfig = (): Record<string, string> => {
+    try {
+      return selfsteer.normalizeGateConfig(JSON.parse(fs.readFileSync(probeConfigFile, 'utf8')))
+    } catch {
+      return {}
+    }
+  }
+  const writeProbeConfig = (cfg: Record<string, string>): void => {
+    fs.writeFileSync(probeConfigFile, JSON.stringify(selfsteer.normalizeGateConfig(cfg), null, 2), 'utf8')
+  }
+  const probeFor = (repo: string | null): string | null =>
+    repo ? selfsteer.gateForRepo(readProbeConfig(), repo) : null
+
   // FP.7: Apply-Modus pro Repo (Default 'merge'; opt-in 'pr' = Branch pushen + Draft-PR statt main-Merge).
   const applyModeFile = path.join(app.getPath('userData'), 'selfsteer-apply-modes.json')
   const readApplyModes = (): Record<string, 'pr'> => {
@@ -1130,6 +1147,17 @@ export function registerAgentIpc(window: BrowserWindow): void {
         verdict?: 'pass' | 'fail' | 'unknown'
       ): void => sendSelfSteer({ kind: 'step', index, total, title: steps[index - 1], phase, verdict })
 
+      // Builder-Exec Stufe 1: enges Steer-MCP (run_gate + run_probe, closure-fixiert) NUR für den Builder —
+      // kein offenes Shell. best-effort: scheitert die Erstellung, läuft der Loop ohne das Tool weiter.
+      let builderMcp: { steer: unknown } | undefined
+      try {
+        builderMcp = {
+          steer: await createSteerMcp({ worktreeDir: wt.dir, customGate: customGateFor(repo), probeCommand: probeFor(repo) })
+        }
+      } catch {
+        builderMcp = undefined
+      }
+
       // bgJob=session als LETZTE Aktion vor try → Vorbereitung kann den Slot nicht verklemmen.
       startBgJob(session, { kind: 'selfsteer', label: goal, since: Date.now() })
       try {
@@ -1160,6 +1188,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
             canUseTool: allowAllTool,
             disabledTools: BUILDER_DISABLED, // 7.11: Builder darf Write/Edit (Worktree), aber kein Shell (läuft unprompted)
             agent: builder ?? undefined,
+            mcpServers: builderMcp, // Builder-Exec Stufe 1: run_gate + run_probe (closure-fixiert, nur der Builder)
             appBrainCore: readAppBrainCore()
           })
           if (session.stopped) {
@@ -1311,7 +1340,8 @@ export function registerAgentIpc(window: BrowserWindow): void {
         readOnlyDisabled: READ_ONLY_DISABLED, // Decider/Reviewer: read-only
         session,
         onEvent: sendSelfSteer, // Fortschritt live in den Renderer
-        customGate: customGateFor(repo) // CG: Gate-Befehl für Nicht-npm-Fremd-Projekte
+        customGate: customGateFor(repo), // CG: Gate-Befehl für Nicht-npm-Fremd-Projekte
+        probeCommand: probeFor(repo) // Builder-Exec Stufe 1: read-only Probe-Befehl
       })
     } finally {
       session.abort.abort()
@@ -1511,7 +1541,8 @@ export function registerAgentIpc(window: BrowserWindow): void {
             session,
             onEvent: (e) => { audit.appendEvent(e); sendSelfSteer(e) },
             deadline,
-            customGate: customGateFor(repo)
+            customGate: customGateFor(repo),
+            probeCommand: probeFor(repo)
           })
           selfsteer.resetHard(wt.dir, outcome.lastGoodRef)
           completed = outcome.completed
@@ -1614,6 +1645,22 @@ export function registerAgentIpc(window: BrowserWindow): void {
     if (cmd === '') delete cfg[repo]
     else cfg[repo] = cmd
     writeGateConfig(cfg)
+    return cmd
+  })
+
+  // Builder-Exec Stufe 1: read-only Probe-Befehl des aktiven Repos lesen/setzen. Leer = löschen.
+  ipcMain.handle(IPC.selfsteerProbeConfigGet, async (): Promise<string> => {
+    const repo = targetRepo()
+    return repo ? selfsteer.gateForRepo(readProbeConfig(), repo) ?? '' : ''
+  })
+  ipcMain.handle(IPC.selfsteerProbeConfigSet, async (_e, command: unknown): Promise<string> => {
+    const repo = targetRepo()
+    if (!repo) return ''
+    const cfg = readProbeConfig()
+    const cmd = typeof command === 'string' ? command.trim() : ''
+    if (cmd === '') delete cfg[repo]
+    else cfg[repo] = cmd
+    writeProbeConfig(cfg)
     return cmd
   })
 

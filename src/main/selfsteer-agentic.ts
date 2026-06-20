@@ -42,6 +42,7 @@ export interface RunAgenticLoopOpts {
   maxCorrections?: number // Default 1
   deadline?: number // 7.25b: absoluter Zeitstempel (ms) — danach hält der Loop ZWISCHEN Schritten; undefined = kein Limit
   customGate?: string | null // CG: Gate-Befehl für Nicht-npm-Fremd-Projekte (an runGate durchgereicht; CLI: undefined)
+  probeCommand?: string | null // Builder-Exec Stufe 1: read-only Probe-Befehl für run_probe (selbst-Verifikation)
 }
 
 export interface AgenticOutcome {
@@ -72,7 +73,7 @@ export async function runAgenticLoop(o: RunAgenticLoopOpts): Promise<AgenticOutc
   // ohne das Tool weiter (das nachgelagerte Loop-Gate bleibt das Netz).
   let steerMcp: unknown
   try {
-    steerMcp = await createSteerMcp({ worktreeDir: wtDir, customGate: o.customGate ?? null })
+    steerMcp = await createSteerMcp({ worktreeDir: wtDir, customGate: o.customGate ?? null, probeCommand: o.probeCommand ?? null })
   } catch {
     steerMcp = undefined
   }

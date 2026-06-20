@@ -226,6 +226,9 @@ const api: ExposedApi = {
     gateConfigGet: (): Promise<string> => ipcRenderer.invoke(IPC.selfsteerGateConfigGet),
     gateConfigSet: (command: string): Promise<string> =>
       ipcRenderer.invoke(IPC.selfsteerGateConfigSet, command),
+    probeConfigGet: (): Promise<string> => ipcRenderer.invoke(IPC.selfsteerProbeConfigGet),
+    probeConfigSet: (command: string): Promise<string> =>
+      ipcRenderer.invoke(IPC.selfsteerProbeConfigSet, command),
     gate: (): Promise<GateResult> => ipcRenderer.invoke(IPC.selfsteerGate),
     review: (): Promise<ReviewResult> => ipcRenderer.invoke(IPC.selfsteerReview),
     diff: (): Promise<string> => ipcRenderer.invoke(IPC.selfsteerDiff),
