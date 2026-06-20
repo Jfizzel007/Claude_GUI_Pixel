@@ -2,6 +2,11 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-20 (9) — Ausführliche README (Workflow-recherchiert + Opus-gegengelesen)
+- **README.md komplett neu** (vorher 28 Zeilen → ausführlich, Deutsch, „korrekt + ansprechend", mit Bildern): Pitch+Badges, Was/Wofür, Funktionen im Detail (Chat/Self-Steering/Gehirn/Training/Charaktere/FP.1–FP.7), Sicherheitsmodell, ehrliche Vergleichs-Tabelle vs. Copilot/Cursor/Cline/Continue/Claude-Code-CLI, Architektur, Status/Grenzen/Roadmap, Erste Schritte.
+- **Methode:** 6-Agenten-Workflow (4 zitierte Recherchen → adversarialer Faktencheck → Synthese), dann **Opus-Gegenlesen**: Faktencheck fand nur 2 Übertreibungen (49-Frame-Maße, „260+ Tests"), beide vom Synth schon vermieden; Opus korrigierte zusätzlich veralteten Faktencheck-Punkt (PR/FP.7 ist FERTIG, nicht fehlend), Audit-Pfad (`.selfsteer-runs/`), Paket-Größe (unverifiziert raus), „B-"-Note → ehrliche Selbsteinschätzung. Verifiziert am Code: 536 Tests, Asset-Dateinamen, npm-Scripts.
+- Bewusst ehrliche Grenzen drin (kein Inline-Autocomplete, kein Codebase-Indexing/RAG, kein PR-Review-UI, kein Cloud-Fleet/Team, CachyOS auf Eis, Self-Steering nicht produktionsreif).
+
 ## 2026-06-20 (8) — FP.7 PR-Modus (Branch-Push + Draft-PR statt Merge)
 - **FP.7 fertig** (`/next`): per-Repo opt-in „PR-Modus" — „Anwenden" pusht den verifizierten Branch (kein Force) + öffnet via `gh` einen Draft-PR (Body = Aufgabe/Verdikt/Schritte/Diff), statt nach main zu mergen. **main bleibt unberührt** (strikt weniger invasiv). selfsteer.ts: `applyAsPr`/`createDraftPr`/`buildPrBody`/`prCreateArgs` + `normalizeApplyMode(s)`/`applyModeForRepo` (rein, +5 Tests). ipc: apply-mode-Config (userData) + Handler + PR-Branch im Apply-Handler NACH allen Leitplanken. agent.ts: ApplyResultMsg 'pr', History outcome 'pr'+prUrl. UI: PR-Modus-Schalter + prUrl/ghErr-Anzeige + Eval-Invariante.
 - **Sicherheit (Reviewer VERDICT PASS):** main nie berührt; Guards (Secrets/Schutzpfade/verdict/gated) greifen VOR dem PR-Zweig; kein Shell (Args-Array → keine Injection bei bösem Task-Titel); kein --force; Branch-Name aus prepareWorktree (nie modell-gewählt). Graceful: gh fehlt → trotzdem gepusht (PR manuell); Push-Fehler → awaiting, Branch/Worktree bleiben. History 'pr' ohne mergeSha → korrekt nicht undo-bar.
