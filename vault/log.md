@@ -2,6 +2,24 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-20 — G5 komplett + Fremd-Projekt-Praxistest (Godot) + Custom-Gate (CG.0–CG.5)
+- **G5 Self-Steering-Endausbau fertig:** G5.3 Scheduler (`schedule:get/set/tick` + `userData/selfsteer-schedule.json`
+  + Heartbeat in App.tsx, ehrlich nur bei offener App, Reentrancy) · G5.4 Auto-/Scheduler-Läufe schreiben
+  `.selfsteer-runs`-Audit (`openAutoRunAudit`) · G5.5 Decision + PLAN. Scheduler live ausgelöst.
+  [[decisions/g5-auto-loop-scheduler]]
+- **Befund:** autonomer Auto-Loop ist GUI-self-scoped (Fremd-Repos→DONE); manuelle Modi laufen gegen jedes Projekt.
+  [[lessons/auto-loop-ist-gui-self-scoped]]
+- **Fremd-Projekt-Test (IDLE Game/Godot, sichere Kopie ohne Remote):** Chat-Diagnose >> Loop; GUI diagnostizierte +
+  fixte einen **echten verify-Gate-Bug** (Compile-Fehler in `src/` blieben grün) — vom User grün→rot→grün verifiziert.
+  Reviewer nutzte das **Projekt-eigene** Gehirn (class_name-Cache-Falle). [[lessons/gui-auf-fremd-projekten-faehigkeiten-grenzen]]
+- **Custom-Gate (CG.0–CG.5):** pro Fremd-Projekt konfigurierbarer Gate-Befehl, den `runGate` als Fallback (npm hat
+  Vorrang) im isolierten Worktree ausführt; Befehl menschlich getippt (Builder bleibt shell-frei), Auto-Anwenden opt-in.
+  CG.5 teilt `.godot`-Import-Cache in den Worktree (`WORKTREE_SHARED_DIRS`). **Live grün bestätigt** an der IDLE-Kopie
+  → GUI verifiziert Godot-Fremd-Projekt-Änderungen end-to-end. [[decisions/custom-gate-fremd-projekte]]
+- Gate je grün: verify **473**, test:ui **24**. Adversariale Reviewer: alle VERDICT PASS.
+- **Offen / nächster Schritt:** Backlog (Builder-Shell-Zugang geparkt, 7.27b Crew, 7.32d Token-Badge, Meilenstein 8
+  auf Eis); geprüften Godot-Gate-Fix später ins **echte** IDLE-Repo übernehmen (2 Dateien). User geht Backlog morgen an.
+
 ## 2026-06-19 — Eval-Netz 15→22 (7.32b/c) + 2. Companion (Catgirl) + langer Self-Steering-Lauf
 - **7.32b** Eval 15→21: Agents/Skills/Notizen-Tabs, Job-Indikator-Leerlauf, Dark/Hell-Toggle. **7.32c** Eval 21→22:
   Session-**Persistenz** headless (save→reload→Drawer→remove). Je Bruch-Probe → Exit 1. [[lessons/eval-suite-haerten-autonomie-netz]]
