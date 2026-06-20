@@ -2,6 +2,13 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-20 (2) — FP.1 Projekt-Profil-Detektor (Stufe-2-Wurzel)
+- **FP.1 fertig** (`/next`): `src/main/project-profile.ts` — reine `detectProjectProfile` (erkennt JS/TS/Python/Rust/Go/Godot/CMake/Maven/Gradle/Make: Sprache/Framework/Manifest/Gate-Vorschlag) + `formatProfileForContext`, **27 Tests** (Detektor an `builder`/Sonnet delegiert).
+- Injektion im **geteilten** `brain-fs.readBrainContext` → das Profil steht VOR jedem Gehirn-Kontext, **eine Wahrheit GUI + Headless-CLI** (nicht nur ipc-Wrapper); aus dem übergebenen cwd (Reviewer = Worktree). +2 brain-fs-Tests.
+- Reviewer-Hinweise umgesetzt: `vue`-Substring → `'"vue"'` (Falsch-Positiv); ipc-Cache → brain-fs verlagert (#10 CLI-Konsistenz). **`resolveGate`-Auto-Vorschlag nach FP.5** verschoben (auto-erkannter Befehl braucht menschliche Freigabe).
+- Gate: verify grün (**502**). Adversarialer Reviewer **VERDICT PASS** (rein additiv, kein Leak/Crash/Race).
+- **Nächster Schritt:** FP.2 (sprach-adaptiver Decider) — baut direkt auf dem Profil auf.
+
 ## 2026-06-20 — G5 komplett + Fremd-Projekt-Praxistest (Godot) + Custom-Gate (CG.0–CG.5)
 - **G5 Self-Steering-Endausbau fertig:** G5.3 Scheduler (`schedule:get/set/tick` + `userData/selfsteer-schedule.json`
   + Heartbeat in App.tsx, ehrlich nur bei offener App, Reentrancy) · G5.4 Auto-/Scheduler-Läufe schreiben

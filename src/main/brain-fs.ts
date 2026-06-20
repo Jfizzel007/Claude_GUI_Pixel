@@ -6,6 +6,27 @@ import * as fs from 'fs'
 import { join } from 'path'
 import type { BrainLayer } from './brain'
 import { composeBrainContext, resolveProjectBrain } from './brain'
+import { detectProjectProfile, formatProfileForContext } from './project-profile'
+
+/** FP.1: heuristisches Projekt-Profil des `cwd` (Sprache/Framework/Gate-Vorschlag) als kurzer Markdown-Block.
+ * Liest nur das Top-Level-Listing + den package.json-Inhalt (Rest per Präsenz). best-effort, '' bei kein Treffer. */
+function readProfileBlock(cwd: string): string {
+  let files: string[] = []
+  try {
+    files = fs.readdirSync(cwd)
+  } catch {
+    return ''
+  }
+  const manifests: Record<string, string> = {}
+  if (files.includes('package.json')) {
+    try {
+      manifests['package.json'] = fs.readFileSync(join(cwd, 'package.json'), 'utf8')
+    } catch {
+      /* best-effort */
+    }
+  }
+  return formatProfileForContext(detectProjectProfile({ files, manifests }))
+}
 
 /** Erster lesbarer Kandidat `<root>/<...rel>` → Inhalt, sonst '' (best-effort, fehlerrobust). */
 function readFirst(roots: string[], rel: string[]): string {
@@ -133,5 +154,9 @@ export function readBrainContext(cwd: string, home: string, roots: string[]): st
   if (pb.content.trim()) {
     layers.push({ title: 'Projekt-Gehirn', index: pb.content, root: pb.root, planPath: pb.planPath })
   }
-  return composeBrainContext(readAppBrainCore(roots), layers)
+  const base = composeBrainContext(readAppBrainCore(roots), layers)
+  // FP.1: Projekt-Profil VOR den Kontext hängen (eine Wahrheit für GUI + Headless-CLI). Leeres Profil → unverändert.
+  const profile = readProfileBlock(cwd)
+  if (!profile) return base
+  return base ? `${profile}\n\n---\n\n${base}` : profile
 }

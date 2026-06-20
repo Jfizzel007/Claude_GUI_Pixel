@@ -97,6 +97,23 @@ describe('brain-fs (Temp-Ordner)', () => {
     expect(ctx).toContain('Projekt-Gehirn')
   })
 
+  it('readBrainContext: FP.1 — Projekt-Profil des cwd wird vorangestellt (GUI+CLI, eine Wahrheit)', () => {
+    // cwd mit erkennbarem Stack (package.json + electron-Dep + tsconfig) → Profil-Block erscheint VOR dem Kern.
+    write(mk(proj, 'package.json'), '{"name":"foo","dependencies":{"electron":"^31"}}')
+    write(mk(proj, 'tsconfig.json'), '{}')
+    const ctx = readBrainContext(proj, home, [appRoot])
+    expect(ctx).toContain('## Projekt-Profil (heuristisch erkannt)')
+    expect(ctx).toContain('TypeScript')
+    expect(ctx).toContain('Electron')
+    expect(ctx.indexOf('Projekt-Profil')).toBeLessThan(ctx.indexOf('Ich bin die GUI.')) // Profil VOR dem Kern
+  })
+
+  it('readBrainContext: ohne erkennbaren Stack KEIN Profil-Block (unverändert)', () => {
+    const ctx = readBrainContext(proj, home, [appRoot]) // proj leer → kein Manifest
+    expect(ctx).not.toContain('Projekt-Profil')
+    expect(ctx).toContain('Ich bin die GUI.')
+  })
+
   it('readBrainContext: fehlende Schichten werden weggelassen (nur Kern bleibt)', () => {
     const bare = fs.mkdtempSync(mk(os.tmpdir(), 'cgp-bfs-bare-'))
     try {
