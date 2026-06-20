@@ -15,6 +15,14 @@ reviewt. Bewährte Arbeitsteilung: **Diagnose → Chat** (tief/iterativ), **Umse
 Größte Hebel-Verbesserung wäre ein **Custom-Gate + eng gegateter Shell-Zugang für Fremd-Projekte**
 (dann könnte die GUI das projekteigene `verify.ps1` selbst ausführen → schließt die Verifikationslücke).
 
+## ✔️ Validierung (2026-06-20, manuell via PowerShell ausgeführt) — Fix BEWIESEN
+Godot `v4.6.3 console` in Downloads gefunden (Auto-Suche von `verify.ps1` greift). Kette belegt:
+**sauber → GRÜN (76 passed, exit 0)** · **Syntaxfehler in `src/data/rarity.gd` → ROT (Parse Error
+erkannt, exit 1)** · **per git wiederhergestellt → wieder GRÜN (exit 0)**. Vorher wäre der `src/`-Parse-
+Fehler fälschlich grün geblieben → der Fix kippt das Gate jetzt korrekt auf rot. **Echter Spiel-Bug
+diagnostiziert + gefixt + verifiziert.** (Hinweis: das Ausführen ging nur, weil der Mensch/Claude-Code
+Shell-Zugang hat — die GUI-INTERNEN Agenten weiterhin nicht; Grenze bleibt.)
+
 ## ✅ Was funktioniert (live belegt)
 - **Tiefes Projekt-Verständnis ohne Vorwissen:** Planner zerlegte „warum greift der Godot-Tool nicht?"
   in einen domänen-richtigen 5-Schritte-Plan; Builder las `project.godot`/`tools/*.ps1` und fand
