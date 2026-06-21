@@ -35,12 +35,22 @@ reagiert nur auf ihren Sprecher. Idle pro Runde kommt **gratis** über das getag
 ungetaggte `aborted` erreicht gefilterte Figuren nicht. Fix: beim Stop im Cross-Check-`finally` ein **getaggtes**
 `status:'idle'` für A+B senden → [[lessons/sprecher-filter-braucht-getaggtes-idle]].
 
+## Mehr-Runden-Debatte (umgesetzt 2026-06-21)
+Aus dem einmaligen A→B→Synthese wurde eine **echte Debatte**: N Runden je A→B (Runden-Wähler 1–3 im Chat,
+Default 2), danach die Synthese. Jede Runde bekommt die **komplette bisherige Diskussion** als Kontext
+(`crossCheckTurnPrompt(topic, transcript)` + `crossCheckTranscriptLine`), sodass A auf B's Kritik antwortet und
+B auf A's Antwort reagiert. System-Prompts debatten-tauglich (Folge-Runden gehen auf die Gegenseite ein);
+Labels „Agent A"/„Agent B". `clampRounds` (1–3) im Renderer **und** Main (Defense-in-Depth). Figuren wechseln
+automatisch pro Runde (Sprecher-Filter), Bubbles trennen pro Sprecher-Wechsel. Reviewer VERDICT PASS (Abbruch
+bei Stop/Fehler korrekt, Read-only erzwungen, kein Single-Chat-Regress).
+
 ## Bewusst offen
 - **Multi-Turn:** Cross-Check erzeugt keine fortsetzbare SDK-Session (schluckt `session`-Events) → eine normale
   Nachricht danach setzt die vorige Single-Agent-Session fort (kennt die Cross-Check-Runden nicht). Bewusst, kein Bug.
-- „Letzte Antwort gegenprüfen"-Button · Mehr-Runden-Debatte · Konvergenz→Auto-Lesson (der bestehende
-  „Lesson extrahieren"-Button deckt es vorerst ab) · externer VSCode-Agent als zweiter Diskutant.
+- „Letzte Antwort gegenprüfen"-Button · Konvergenz→Auto-Lesson (der bestehende „Lesson extrahieren"-Button
+  deckt es vorerst ab) · externer VSCode-Agent als zweiter Diskutant.
 
-*Gate: Stufe 1 verify 560/test:ui 30 (Reviewer PASS) · Stufe 2 verify 563/test:ui 31 (Reviewer FAIL→behoben).
-Commits ddab0fa→404fbb6. Verallgemeinert Doer≠Judge vom Self-Steering-Reviewer auf den Chat.*
+*Gate: Stufe 1 verify 560/test:ui 30 (Reviewer PASS) · Stufe 2 verify 563/test:ui 31 (Reviewer FAIL→behoben) ·
+Mehr-Runden-Debatte verify 564/test:ui 32 (Reviewer PASS). Commits ddab0fa→c397fde. Verallgemeinert Doer≠Judge
+vom Self-Steering-Reviewer auf den Chat.*
 Verknüpft: [[index]]
