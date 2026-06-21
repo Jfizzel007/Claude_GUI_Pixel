@@ -71,9 +71,10 @@ import { BUILDER_DISABLED, READ_ONLY_DISABLED, runAgenticLoop } from './selfstee
 import { createSteerMcp } from './steer-tools'
 import {
   crossCheckSystem,
-  crossCheckPromptA,
-  crossCheckPromptB,
+  crossCheckTurnPrompt,
   crossCheckPromptSynth,
+  crossCheckTranscriptLine,
+  clampRounds,
   type CrossCheckSpeaker
 } from '../shared/crosscheck'
 import { log } from './logger'
@@ -421,6 +422,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
       return { status: 'error', error: 'Leeres Thema.' }
     }
     const o: SendOptions = opts && typeof opts === 'object' ? (opts as SendOptions) : {}
+    const rounds = clampRounds(o.rounds) // Debatten-Runden (1–3): je Runde A→B, danach Synthese
     if (chatJob) {
       return { status: 'busy' }
     }
@@ -463,12 +465,21 @@ export function registerAgentIpc(window: BrowserWindow): void {
     }
 
     try {
-      const aText = await runTurn('a', crossCheckSystem('a'), crossCheckPromptA(topic))
+      // Debatte: N Runden je A→B; jede Runde bekommt die KOMPLETTE bisherige Diskussion als Kontext, damit
+      // jede Seite konkret auf die andere eingeht. Danach eine neutrale Synthese über die ganze Debatte.
+      let transcript = ''
+      const record = (sp: 'a' | 'b', text: string): void => {
+        if (text.trim()) transcript += (transcript ? '\n\n' : '') + crossCheckTranscriptLine(sp, text)
+      }
+      for (let round = 0; round < rounds && !session.stopped && !errored; round++) {
+        const aText = await runTurn('a', crossCheckSystem('a'), crossCheckTurnPrompt(topic, transcript))
+        record('a', aText)
+        if (session.stopped || errored) break
+        const bText = await runTurn('b', crossCheckSystem('b'), crossCheckTurnPrompt(topic, transcript))
+        record('b', bText)
+      }
       if (!session.stopped && !errored) {
-        const bText = await runTurn('b', crossCheckSystem('b'), crossCheckPromptB(topic, aText))
-        if (!session.stopped && !errored) {
-          await runTurn('synth', crossCheckSystem('synth'), crossCheckPromptSynth(topic, aText, bText))
-        }
+        await runTurn('synth', crossCheckSystem('synth'), crossCheckPromptSynth(topic, transcript))
       }
       // Genau EIN finales done — aber nicht nach einem Fehler (dort hat das error-Event den Zustand schon geschlossen).
       if (!session.stopped && !errored) sendEvent({ kind: 'done' })

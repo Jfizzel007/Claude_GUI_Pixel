@@ -83,6 +83,7 @@ export interface SendOptions {
   // 7.10: SDK-`session_id` einer fortzusetzenden Unterhaltung. Gesetzt ab der 2. Nachricht eines Chats
   // (oder beim Öffnen einer gespeicherten Session) → Multi-Turn-Kontext via `query({ resume })`.
   resumeSessionId?: string
+  rounds?: number // Zwei-Agenten-Cross-Check: Debatten-Runden (1–3, Default 2); beim normalen Chat ignoriert
 }
 
 /** Schmale, getypte Oberfläche, die der Preload via contextBridge bereitstellt. */
