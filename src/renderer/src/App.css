@@ -786,6 +786,36 @@ body {
   cursor: pointer;
   white-space: nowrap;
 }
+/* Zwei-Agenten-Cross-Check Stufe 2: zwei Figuren nebeneinander (statt der einen, solange Cross-Check an). */
+.crosscheck-stage {
+  display: flex;
+  justify-content: space-around;
+  align-items: flex-end;
+  gap: 12px;
+  padding: 8px 10px;
+  border-top: var(--ow) solid var(--outline);
+  background: var(--panel2);
+  flex-shrink: 0;
+}
+.crosscheck-fig {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.crosscheck-fig canvas {
+  image-rendering: pixelated;
+}
+.crosscheck-fig__label {
+  font-size: 10px;
+  font-weight: 700;
+}
+.crosscheck-fig--a .crosscheck-fig__label {
+  color: var(--c-cyan);
+}
+.crosscheck-fig--b .crosscheck-fig__label {
+  color: var(--c-red);
+}
 .composer__input {
   flex: 1;
   min-height: 44px;

@@ -17,6 +17,7 @@ import { ToolBlock } from './ToolBlock'
 import { DiffView } from './DiffView'
 import { TerminalPanel } from './Terminal'
 import { SpriteDebug } from './SpriteDebug'
+import { CrossCheckStage } from './CrossCheckStage'
 import MarkdownIt from 'markdown-it'
 import { appendText, finalize, finishTool, formatRecapFacts, isTrivialSession, startTool, transcriptToText } from './transcript'
 import { CROSSCHECK_SPEAKERS } from '../../shared/crosscheck'
@@ -951,7 +952,8 @@ export function ChatView({
 
       {showTerminal && <TerminalPanel />}
 
-      <SpriteDebug />
+      {/* Cross-Check-Modus: zwei Sprecher-Figuren statt der einen (Stufe 2). */}
+      {crossCheck ? <CrossCheckStage /> : <SpriteDebug />}
 
       {selectedAgent && (
         <div className="agent-badge">

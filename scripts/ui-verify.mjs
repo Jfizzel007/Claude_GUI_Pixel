@@ -197,6 +197,16 @@ try {
   const persisted = await page.locator('.sessions__item-title', { hasText: 'EVAL Persist Test' }).count()
   check('Gespeicherte Session überlebt Reload (Persistenz)', persisted > 0)
   await page.evaluate((id) => window.api.sessions.remove(id), evalSid)
+
+  // Invariante (Cross-Check Stufe 2): Toggle an (localStorage) → nach Reload erscheinen ZWEI Figuren-Canvas
+  // in der Cross-Check-Bühne (statt der einen). Geseedet, da die Bühne nur im Cross-Check-Modus rendert.
+  await page.evaluate(() => localStorage.setItem('cgp-crosscheck', '1'))
+  await page.reload()
+  await page.waitForSelector('[data-verify="main"]', { timeout: 30000 })
+  await page.waitForSelector('[data-verify="cross-check-stage"]', { timeout: 10000 }).catch(() => {})
+  const stageCanvas = await page.locator('[data-verify="cross-check-stage"] canvas').count()
+  check('Cross-Check-Modus zeigt zwei Sprecher-Figuren', stageCanvas === 2)
+  await page.evaluate(() => localStorage.setItem('cgp-crosscheck', '0'))
 } finally {
   await app.close()
   try {
