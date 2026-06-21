@@ -47,6 +47,12 @@ fehlte (nur Mehrschritt-Loop + agentic waren dran). Fix `cbfa23e`: `createSteerM
 Builder-Eingänge zählen, nicht nur der „Haupt"-Loop.** (Zudem zeigte das 📋-Copy-Format den Builder-Tool-Aufruf
 nicht → `### Builder`-Abschnitt ergänzt, `e14fb95`.)
 
+**Tiefere Tests (2026-06-21, alle live grün auf der Datenprojekt-Kopie):**
+- **(A) Output-Nutzung:** Builder liest die Probe-**Ausgabe** und meldet den echten Wert (0 Abweichungen) — nicht nur exit 0.
+- **(B) Fehler-Pfad:** Probe = `python -c "sys.exit(3)"` → Builder bekommt „Probe: exit ≠ 0" wörtlich, attribuiert korrekt (Probe-Befehl, nicht sein Code), **Lauf läuft durch, Gate grün** → rot ist rein informativ, blockiert nichts.
+- **(A2/A3) Erzwungene Fehler abgefangen:** falscher Variablenname (`recon`) → Builder liest Code → nutzt `sr`; `sr[0]` auf leerer Liste → Builder **antizipiert** den IndexError per Reasoning → `if sr:`-Guard + `.get(…, '?')`. Die literale rot→fix-Schleife feuerte **nie, weil der Builder zu kompetent ist** (fängt Fehler durch Lesen/Reasoning ab).
+- **Merksatz:** Alle **Komponenten** der Korrektur-Schleife sind einzeln belegt (Probe läuft, rot wird korrekt + nicht-blockierend empfangen [B], Builder handelt auf Output [A/A2/A3]) → das Netz greift, falls der Builder je doch falsch liegt. **Feature über alle Pfade wasserdicht.**
+
 *Gate: verify 553 + test:ui 29 grün; unabhängiger Reviewer VERDICT PASS. Commits 2d2b745→e14fb95.
 Verallgemeinert [[lessons/builder-verifiziert-via-gate-tool-kein-shell]] vom Gate-Schritt auf die Eigen-Probe.*
 Verknüpft: [[lessons/gui-auf-fremd-projekten-faehigkeiten-grenzen]] · [[index]]
