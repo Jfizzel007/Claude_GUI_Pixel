@@ -473,6 +473,13 @@ export function registerAgentIpc(window: BrowserWindow): void {
       // Genau EIN finales done — aber nicht nach einem Fehler (dort hat das error-Event den Zustand schon geschlossen).
       if (!session.stopped && !errored) sendEvent({ kind: 'done' })
     } finally {
+      // Stop mitten in einer Runde: das ungetaggte `aborted` (agentStop) erreicht die sprecher-gefilterten
+      // Figuren NICHT, und das `status:'idle'` aus runQuery wird oben geschluckt → sonst bliebe die aktive Figur
+      // im letzten Frame hängen. Darum beim Stop beide Figuren explizit idlen (PLAN 5.2: „kein Hängen").
+      if (session.stopped) {
+        sendEvent({ kind: 'status', status: 'idle', speaker: 'a' })
+        sendEvent({ kind: 'status', status: 'idle', speaker: 'b' })
+      }
       session.abort.abort()
       if (chatJob === session) chatJob = null
     }
