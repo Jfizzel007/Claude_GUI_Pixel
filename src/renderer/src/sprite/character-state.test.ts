@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { reduceCharacterState, isFlashEnd, revertTakesPriority } from './character-state'
+import { reduceCharacterState, isFlashEnd, revertTakesPriority, matchesSpeaker } from './character-state'
 import type { AgentEvent } from '../../../shared/agent'
 import type { CharacterState } from './types'
 
@@ -96,5 +96,21 @@ describe('reduceCharacterState: Lebenszyklus & Robustheit', () => {
       { kind: 'aborted' }
     ]
     for (const e of events) expect(valid).toContain(reduceCharacterState('idle', e))
+  })
+})
+
+describe('matchesSpeaker (Cross-Check-Sprecher-Filter, Stufe 2)', () => {
+  it('ohne Filter passt jedes Event (Single-Figur, wie bisher)', () => {
+    expect(matchesSpeaker({ kind: 'text', text: 'x' })).toBe(true)
+    expect(matchesSpeaker({ kind: 'done' })).toBe(true)
+  })
+  it('mit Filter nur Events dieses Sprechers', () => {
+    expect(matchesSpeaker({ kind: 'text', text: 'x', speaker: 'a' }, 'a')).toBe(true)
+    expect(matchesSpeaker({ kind: 'text', text: 'x', speaker: 'b' }, 'a')).toBe(false)
+    expect(matchesSpeaker({ kind: 'status', status: 'idle', speaker: 'b' }, 'b')).toBe(true)
+  })
+  it('ungetaggte oder speaker-lose Events passen bei gesetztem Filter nicht', () => {
+    expect(matchesSpeaker({ kind: 'text', text: 'x' }, 'a')).toBe(false) // Single-Agent-Text
+    expect(matchesSpeaker({ kind: 'done' }, 'a')).toBe(false) // done trägt keinen speaker
   })
 })

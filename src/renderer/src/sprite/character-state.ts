@@ -67,3 +67,13 @@ export function isFlashEnd(event: AgentEvent): boolean {
 export function revertTakesPriority(event: AgentEvent, revertActive: boolean): boolean {
   return revertActive && event.kind === 'status' && event.status === 'idle'
 }
+
+/**
+ * Sprecher-Filter für den Zwei-Agenten-Cross-Check (Stufe 2): ohne `filter` passt jedes Event (Single-Figur,
+ * wie bisher); mit Filter ('a'|'b'|'synth') nur Events dieses Sprechers. Single-Agent-Chat-Events tragen kein
+ * `speaker` → passen bei gesetztem Filter nicht (die gefilterten Figuren reagieren nur auf Cross-Check-Events).
+ */
+export function matchesSpeaker(event: AgentEvent, filter?: 'a' | 'b' | 'synth'): boolean {
+  if (!filter) return true
+  return 'speaker' in event && event.speaker === filter
+}
