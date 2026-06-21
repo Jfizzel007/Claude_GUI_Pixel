@@ -1,6 +1,7 @@
 # Index — Claude GUI Pixel
 
-Einstiegspunkt in den Vault. Hier die wichtigsten Seiten verlinken und aktuell halten.
+Einstiegspunkt in den Vault — **Karte, nicht Inhalt**: Slug + kurzer Haken; Detail in der jeweiligen Seite
+(Read). Kompakt halten (`/dream`), sonst greift die Kappung in `composeBrainContext`.
 
 ## Start
 - [[purpose]] — Ziel & Scope
@@ -8,118 +9,117 @@ Einstiegspunkt in den Vault. Hier die wichtigsten Seiten verlinken und aktuell h
 - [[log]] — Arbeitsprotokoll
 
 ## Entscheidungen
-- [[decisions/tech-stack-electron]] — Electron + TypeScript + Agent SDK; Wechselkriterien zu Tauri
+- [[decisions/tech-stack-electron]] — Electron+TS+Agent-SDK; Wechselkriterien zu Tauri
 - [[decisions/integration-max-abo]] — Max-Abo-Login statt API-Key; Fallback CLI-Stream-JSON
-- [[decisions/cross-platform-ein-codebase]] — ein Repo für Windows + CachyOS; platform.ts als einzige OS-Weiche
-- [[decisions/ui-framework-react]] — React im Renderer (Begründung & Wechselkriterium zu Svelte)
-- [[decisions/dependency-audit-deferral]] — npm-audit-Findings (Dev-Tooling) vorerst nicht fixen; Electron/Vite-Upgrade vor Release/M7
-- [[decisions/design-richtung-vier-themes]] — alle 4 Design-Richtungen als umschaltbare Themes (Wähler unten links); Token-Blaupause für 2.2
-- [[decisions/charakter-assets-nach-training]] — Charakter-1-Figur (5.3) + Sprechblasen (5.4) zurückgestellt; Platzhalter bleibt, echte Figur nach M6 via trainiertem Aseprite-Agent (6.3)
-- [[decisions/training-xp-konzept]] — XP/Training festgezogen: Score = objektiv + Judge (Doer≠Judge); Level = rollendes Fenster (kann sinken); Gehirn in ~/.claude/training/; Inflations-Schutz
-- [[decisions/gehirn-architektur]] — **Gehirn-Plan**: zweischichtig (zentrales Selbst-Gehirn + Projekt-Gehirn), Markdown+Wikilinks, **Retrieval statt Voll-Dump**, selbst-pflegend; Vorbild llm_wiki + ECC + Video; Roadmap G1–G5 (Self-Steering = Finale)
-- [[decisions/self-steering-gui-endstate]] — **End-Vision**: sich selbst verbessernde GUI; Zielzustand (Gehirn wirkt, Self-Steering vertrauenswürdig, Leitplanken erzwungen, Rollback, CI); „Autonomie-Leiter nicht höher als das Sicherheitsnetz"
-- [[decisions/custom-gate-fremd-projekte]] — **Custom-Gate** (umgesetzt 2026-06-20): pro Fremd-Projekt konfigurierbarer Gate-Befehl, den `runGate` am bestehenden Kanal (isolierter Worktree) ausführt; npm hat Vorrang, Befehl menschlich getippt (Builder bleibt shell-frei), Auto-Anwenden opt-in → GUI verifiziert Fremd-Projekt-Änderungen erstmals selbst; schließt die Verifikationslücke aus dem Godot-Praxistest
-- [[decisions/g5-auto-loop-scheduler]] — **G5 Endausbau** (umgesetzt 2026-06-20): autonomer Auto-Loop + Scheduler, **strukturell kein Auto-Merge** (`applyChange` nie im Auto-Pfad), in-process/live, dreifaches Ziel-Netz, ehrlicher Heartbeat (nur bei offener App), Audit pro Ziel; **GUI-self-scoped** (Fremd-Repos→DONE); schließt die End-Vision-Schleife
-- [[decisions/phase4-cockpit-reife-universelles-gehirn]] — **Phase 4 Produktrichtung** (abgenickt): universelles Werkzeug — versteht/verbessert JEDES Projekt sicher + wird projektübergreifend klüger; Moat = kompoundierendes Gedächtnis + sicherer Selbstumbau + affektive Identität; Kern-Kette 7.19→7.20→7.23→7.24/7.21 (Detail: PLAN.md Phase 4)
-- [[decisions/cockpit-daily-driver]] — **7.9 Produktrichtung** (User-abgenickt): Nordstern „GUI täglich nutzen wie VSCode+Claude Code"; Kernbefund Chat = One-Shot ohne Gedächtnis; Priorität **P1 Multi-Turn+Persistenz → P2 Bash(mit Gating) → P3 Diff → P4 Packaging**, Phase 3 danach; konkretisiert in PLAN 7.10–7.13
-
-- [[decisions/zwei-agenten-cross-check]] — **Zwei-Agenten-Cross-Check** (Stufe 1, 2026-06-21): opt-in Chat-Modus, der A (Vorschlag) → B (adversariale Gegenprüfung) → Synthese **sequentiell + read-only** fährt (Doer≠Judge im Chat); farbcodierte Sprecher-Bubbles via `speaker`-Attribut; `agentSend`-Logik in `buildChatMcp`/`makeChatCanUseTool` faktorisiert (kein Regress). **Stufe 2:** zwei Sprecher-Figuren (`CrossCheckStage`, sprecher-gefilterte Hooks). **Mehr-Runden-Debatte:** A↔B über N Runden mit voller Historie + Runden-Wähler (1–3) statt einmal A→B
+- [[decisions/cross-platform-ein-codebase]] — ein Repo Win+CachyOS; `platform.ts` einzige OS-Weiche
+- [[decisions/ui-framework-react]] — React im Renderer (Wechselkriterium zu Svelte)
+- [[decisions/dependency-audit-deferral]] — npm-audit (Dev-Tooling) vorerst nicht fixen; Upgrade vor Release/M7
+- [[decisions/design-richtung-vier-themes]] — 4 Design-Richtungen als umschaltbare Themes; Token-Blaupause
+- [[decisions/charakter-assets-nach-training]] — echte Charakter-Figur/Sprechblasen erst nach M6 (trainierter Agent)
+- [[decisions/training-xp-konzept]] — Score objektiv + Judge (Doer≠Judge); Level rollend (kann sinken); Inflations-Schutz
+- [[decisions/gehirn-architektur]] — zweischichtig (Selbst+Projekt), Markdown+Wikilinks, **Retrieval statt Voll-Dump**, Roadmap G1–G5
+- [[decisions/self-steering-gui-endstate]] — End-Vision: sich selbst verbessernde GUI; „Autonomie nie höher als das Netz"
+- [[decisions/custom-gate-fremd-projekte]] — pro Fremd-Projekt konfigurierbarer Gate-Befehl (`runGate`, npm hat Vorrang, opt-in)
+- [[decisions/g5-auto-loop-scheduler]] — G5: Auto-Loop+Scheduler, **strukturell kein Auto-Merge**, live, GUI-self-scoped
+- [[decisions/phase4-cockpit-reife-universelles-gehirn]] — Phase 4: universelles Werkzeug; Moat = kompoundierendes Gedächtnis + sicherer Selbstumbau
+- [[decisions/cockpit-daily-driver]] — 7.9: täglich nutzbar wie VSCode+CC; P1 Multi-Turn→P2 Bash→P3 Diff→P4 Packaging
+- [[decisions/zwei-agenten-cross-check]] — opt-in Chat A→B→Synthese read-only (Doer≠Judge); 2 Figuren; Mehr-Runden-Debatte; Adaptive Abschluss-Runde; Diversität A≠B (Personas+Modell/Sprecher)
 
 ## Lessons Learned
-<!-- entstehen ab der ersten Arbeitssession; mit area: ui|engine|art|training|infra|general -->
-- [[lessons/cross-check-fand-eigenen-moat-bug]] — `area: engine` · **MEILENSTEIN** (2026-06-21): der Cross-Check fand bei „größter Hebel?" einen echten Bug im Retrieval — blinder `slice(0,12000)` warf ~60 % des Index (30.535 Z, 2,5× über Limit) still weg. **System hat sich selbst diagnostiziert** (Struktur: adversarial + Repo-Zugriff + Code-Verifikation; Agenten-Details teils falsch → Orchestrator-Gegenprüfung nötig). Fix Stufe 1: `capIndexToBudget` relevanz-/positions-/header-bewusst (Query: Chat=Prompt, Cross-Check=Topic). Stufe 2 vorgemerkt: Promotions-Loop „promoted⇒retrieved"
-- [[lessons/diversitaet-vs-denkleistung-debatte]] — `area: engine` · **Cross-Check A≠B**: gegen geteilte blinde Flecken zählt **Persona-Diversität mehr als Modell-Mix** — verschiedene Modelle bringen unkorreliertere Fehler, aber das schwächere wird zum **Flaschenhals**. Regel: **beide Diskutanten aufs stärkste Modell + scharf komplementäre Denk-Linsen** (A=Pragmatiker/Macher ↔ B=Systemdenker/Skeptiker); Modell-Mix als umstellbare **Option** (empirisch testen), neutrale Rollen (Synthese/Schiedsrichter) aufs Default-Modell. „Erst Linsen variieren, Modell nur wenn beide stark bleiben"
-- [[lessons/adaptive-abschluss-runde-erzwingt-konvergenz]] — `area: engine` · **Mehr-Runden-Debatte** (live A/B-bestätigt 2026-06-21): bei FIXER Rundenzahl ist die letzte Runde die gefährlichste (beste, aber unbeantwortete Befunde → „offen" in der Synthese). **Adaptive Abschluss-Runde** (Schiedsrichter `parseConvergence` → genau 1 gezielte Runde nur auf offene Punkte → Synthese) verwandelt „ehrlich offen" in „aufgelöst". Trägt nur mit: Schiedsrichter best-effort, fail-closed Parse, max. 1 Runde, Closing-Prompt **eng skopiert** (keine neuen Themen). Prinzip: **Terminierung an Konvergenz koppeln, nicht an einen Zähler**
-- [[lessons/sprecher-filter-braucht-getaggtes-idle]] — `area: engine` · **Cross-Check Stufe 2**: wer einen Event-Strom filtert (nach `speaker`), hebelt den globalen **ungetaggten** Reset-Event (`aborted` beim Stop) aus → gefilterte Figur hängt. Regel: globale Reset-/End-Events bei aktivem Filter **explizit getaggt nachsenden**; die Stop-Sequenz prüfen, nicht nur Happy Path
-- [[lessons/vault-doku-nicht-niedrigrisiko-automerge]] — `area: engine` · **Cross-Check-Befund** (2026-06-21): „Doku/Vault = harmlos" ist falsch — der Vault ist das **kompoundierende Gedächtnis**, eine falsch auto-gemergte Lesson propagiert still in jedes Projekt (höheres Langzeit-Risiko als Code). **Vault nie auto-mergen**; kuratierbare `vault/daily/`-Stubs bleiben. Risiko-Zonen architektur-bewusst klassifizieren, nicht „Code vs. Text"
-- [[lessons/electron-run-as-node-vscode]] — `area: infra` · electron-vite-Start-Crash durch ELECTRON_RUN_AS_NODE (VSCode-Terminal)
-- [[lessons/git-commit-message-powershell]] — `area: infra` · Windows/PowerShell: Commit-Message per `git commit -F` statt `-m`
-- [[lessons/agent-sdk-integration]] — `area: engine` · Agent SDK in Electron: ESM-only via dyn. import(), Max-Abo, Streaming
-- [[lessons/stop-abort-responsiveness]] — `area: engine` · „Stop" sofort wirken lassen (UI vom SDK-Abbruch entkoppeln)
-- [[lessons/tool-events-dontask-nonblocking]] — `area: engine` · Tools ohne Permission-UI aktivieren ohne Hängen (`dontAsk` + read-only allowedTools)
-- [[lessons/permission-flow-canusetool]] — `area: engine` · Umschaltbarer Permission-Schalter: `canUseTool` (mit String-Prompt!), Modus pro Query, Write-Read-Regel, plan-Macke
-- [[lessons/node-pty-electron-windows-build]] — `area: infra` · node-pty unter Electron 31/Windows bauen: winpty/node-gyp12, Spectre, C++20 → beta + patch-package + postinstall
-- [[lessons/pty-lifecycle-strictmode-race]] — `area: engine` · Terminal-Eingabe tot: StrictMode-Doppel-Mount + invoke/send-Kanal-Race → `kill`→invoke (FIFO) + onData-Härtung
-- [[lessons/design-tokens-theme-system]] — `area: ui` · Theme-System über CSS-Tokens (4 Themes × Dark/Light; Geometrie-Tokens konstant = Layout-Gate; color-mix; @fontsource)
-- [[lessons/gui-gate-screenshot-automation-windows]] — `area: infra` · UI-Gates selbst prüfen: Electron-Fenster per PowerShell/Win32 screenshotten + Klick/SendKeys simulieren (Text über Deko, beide Paletten)
-- [[lessons/tool-gating-via-tools-not-canusetool]] — `area: engine` · Tools wirklich sperren über die `tools`-Allowlist (canUseTool greift in acceptEdits/bypass nicht); BUILTIN_TOOLS als Single Source
-- [[lessons/claude-config-katalog-lesen]] — `area: engine` · ~/.claude + Projekt-.claude lesen (agents=*.md, skills=<dir>/SKILL.md); Dedup bei cwd=home; FS-Parser electron-frei = testbar
-- [[lessons/debounced-autosave-flush-unmount]] — `area: ui` · Autosave: nur bei Nutzereingabe speichern + Flush bei Unmount (sonst Datenverlust bei Tab-Wechsel); Laden ≠ Änderung
-- [[lessons/vault-viewer-electron-sicherheit]] — `area: engine` · FS-Lesen aus Renderer path-traversal-sicher (path.resolve + startsWith(root+sep)); will-navigate + openExternal-Netz; markdown-it html:false
-- [[lessons/cjs-main-esm-dep-startfehler]] — `area: infra` · ESM-only-Dep im CJS-Main → ERR_REQUIRE_ESM (App crasht); verify/build grün trügt (System-Node v24 vs Electron-Node v20) → Main-Deps per App-Start testen; CJS-Version wählen
-- [[lessons/raf-loop-stale-closure-react]] — `area: ui` · rAF/Interval-Loop in useEffect, der props/state liest → Wert in die Deps (oder Ref), sonst friert die Animation im Erstwert ein; verify fängt's nicht
-- [[lessons/reducer-rein-aber-event-sequenz-bricht]] — `area: engine` · reiner Reducer grün, aber Live-Event-SEQUENZ (done→status:idle) bricht ihn → Sequenz-Logik als reine Helfer testen; transiente UI per Burst-Capture
-- [[lessons/aseprite-add-frame-kopiert-cel]] — `area: art` · Aseprite-MCP `add_frame` kopiert den aktiven Cel (kein Leer-Frame) → Icons auf EIN breites Canvas (x-Versatz) oder Frames vor dem Zeichnen leeren; rohe Elemente nach `apply_outline`
-- [[lessons/training-loop-v1-aseprite-meister]] — `area: training` · Trainings-Loop v1 (aseprite-meister): Gehirn in `~/.claude/{agents,training,skills}/`; Doer≠Judge + feste Rubrik; App liest live, Level sank in der Probe L3→L2 (ehrlich, kein Fake-Lernverlauf)
-- [[lessons/aseprite-agent-ceiling-und-methodik]] — `area: art` · Referenz-getriebene Methodik (Tracing/whole-script/sel-out/Hue-Shift) + 4 selbstgebaute Tools + diivi `run_lua_script`; **ehrlicher Agent-Ceiling ~56–69** über 5 Ansätze (roher Downsample konkurrenzfähig) → Profi-Figur via PixelLab/Mensch; **Selbst-Judge inflationiert (74 vs unabhängig 56)**
-- [[lessons/mcp-server-projekt-einrichten]] — `area: infra` · Lokalen MCP-Server projekt-scoped via `.mcp.json` (gitignored) einrichten: uv sync + Handshake-Test + voller uv.exe-Pfad + Reload/Bestätigen; Auto-Mode blockt Token-Eintrag (korrekt)
-- [[lessons/pixellab-rest-szene-elemente]] — `area: art` · PixelLab **REST** (`pixflux`) direkt nutzen wenn MCP fehlt; Enum „detailed **shading**" (422-Body lesen); `no_background` macht nur Einzel-Objekte transparent (Vollszene opak) → Elemente einzeln + selbst komponieren (`tools/scenery/`, Key aus Env)
-- [[lessons/selfsteer-restart-dev-weisser-screen]] — `area: infra` · `app.relaunch()` macht im electron-vite-**Dev** weißen Screen (Vite-Server stirbt mit `app.exit(0)`) → `app.isPackaged`-Weiche: Prod relaunch, Dev `webContents.reload()`; betrifft „App neu starten" + G5.3-Countdown
-- [[lessons/training-backend-runner-nicht-chat-agent]] — `area: engine` · GUI-`runQuery`-Agenten haben bewusst **kein Bash/Task/PixelLab** → schwere Orchestrierung (Training/Self-Steering) als **Main-Prozess-Pipeline**: Doer≠Judge = 2 getrennte `runQuery`, externe API im Main (`pixellab.ts`), Live via `progress.json`+Event-Kanal
-- [[lessons/leitplanke-als-code-nicht-prompt]] — `area: engine` · **„versprochen ≠ erzwungen"** schließen: Leitplanke als getesteter Code (MCP-Gating in `canUseTool`, `touchesSecrets`/Schutzpfade beim Apply, `current=session` vor `try`); widersprüchliche Audit-Befunde am Code verifizieren (Reviewer-„Bash"-Loch war Fehlbefund — `tools` lässt nur 7 Built-ins)
-- [[lessons/ci-workflow-scope-push]] — `area: infra` · `.github/workflows/*`-Push braucht **`workflow`-Token-Scope** (PAT) — sonst GitHub-Server-Reject; Workaround: Datei per GitHub-Web-Commit anlegen, dann lokal `git pull --ff-only`
-- [[lessons/in-process-mcp-chat-faehigkeiten]] — `area: engine` · Dem Chat-Agent Fähigkeiten geben via **in-process-MCP** (`createSdkMcpServer`/`tool`, zod) statt Bash: Handler im Main (Key bleibt da), `mcp__*` auto-allow im `canUseTool`; Chat-**Anhänge** als Pfad-Referenz (Agent liest per Vision); PixelLab-Input = rohes base64 (kein `data:`-Prefix)
-- [[lessons/index-first-dashboard-kontext]] — `area: engine` · **7.7 Index-First**: `composeBrainContext` (pure, src/main/brain.ts) hängt `vault/index.md` + Vault-Wurzel an die Dashboard-Anfrage (nur dort); live bestätigt — Agent zog 4 korrekte Slugs aus dem Index
-- [[lessons/chat-markdown-rendering]] — `area: ui` · Chat rendert jetzt **Markdown** (markdown-it, `html:false`, Links extern) statt rohem `<pre>`; nur Assistenten-Nachrichten; **Gotcha:** Dev-HMR übernahm die Änderung nicht → `Ctrl+R`-Reload für UI-Live-Check nötig
-- [[lessons/auto-writeback-gehirn]] — `area: engine` · **7.8 Auto-Write-back**: Self-Steering-/Trainings-Läufe schreiben einen kuratierbaren Stub nach `vault/daily/` (pure `buildWritebackStub`/`writebackStubPath`/`slugify` + dünne `writeBrainStub`, best-effort, eigener App-Vault); Training **1 Stub/Batch**; **Gotcha:** Main-Änderung braucht App-**Neustart** (HMR rebuildet Main nicht)
-- [[lessons/chat-sessions-multiturn-persistenz]] — `area: engine` · **7.10 P1**: Multi-Turn + Persistenz = dieselbe Mechanik (SDK `session_id` fangen → `resume`); `sessions.ts` (pure+dünne IO, id-Whitelist, 11 Tests) speichert Verlauf+`sdkSessionId` in `userData/sessions/`; Verlauf-Drawer (Liste/öffnen/fortsetzen); **Refs gegen Stale-Closure**; live: 4711→+3=4714, Neustart→+5=1239 resumed
-- [[lessons/bash-werkzeug-im-chat]] — `area: engine` · **7.11 P2**: `Bash` als Toggle in Werkzeuge (auto aus `BUILTIN_TOOLS`), **default aus** + permission-gated, Prompt **zeigt den Befehl**; Leitplanke: Shell NUR im prompted Chat, nie in bypass/autonom (`BUILDER_DISABLED`/`READ_ONLY_DISABLED`); live: Agent fixte .env-Warnung selbst (chmod-No-Op erkannt → icacls → „schon sicher", kein Fake); Screenshot-Gotcha: Tooltip-Fenster → größtes Fenster wählen + Cursor parken
-- [[lessons/diff-ansicht-chat-edits]] — `area: engine` · **7.12 P3**: „Änderungen"-Panel (git status des Arbeitsordners) + Diff (`DiffView` wiederverwendet) + **per-Datei zurücknehmen** (bestätigt, pfadgeprüft); `gitwork.ts` working-tree-fokussiert (pure `parseStatus` + dünne git-IO, 6 Tests inkl. echtem Temp-git-Round-Trip); **Live-Grenze:** cwd nur per nativem Dialog auf Git-Repo setzbar → with-changes-Panel review- statt live-geprüft; Folge-Idee: cwd per Pfad-Eingabe
-- [[lessons/resizeobserver-ref-conditional-mount]] — `area: ui` · ResizeObserver-Effekt (`[]`-Deps) hängt sich nie an, wenn das Ref-Element erst nach Async-Daten erscheint (Graph blieb auf 800×500) → Ref-Container IMMER rendern, Leerzustand als Kind; nur >0-Größen; nebenbei: Wikilink-Fehlzähler ignoriert jetzt Code-Beispiele
-- [[lessons/persistenz-whitelist-neues-feld]] — `area: engine` · **7.30a**: neues persistiertes Feld (`ChatSession.usage`) → MIT in den Whitelist-Parser (`parseSession`), sonst lautlos weg (Save UND Load); Round-Trip-Test Pflicht (reiner Erzeuger-Test fängt Persistenz-Verlust nicht); Reviewer fand's via echter Probe
-- [[lessons/slot-aufteilen-konsumenten-pruefen]] — `area: engine` · **7.29**: geteilten Slot/Guard aufteilen (`current` → `chatJob`+`bgJob`) → ALLE Konsumenten mit-umverdrahten (versteckter Stop-Button-Regress!); Atomarität ohne Lock = synchroner `begin` vor jedem `await` (kein Yield zwischen Check+Belegung); stiller Regress nur vom adversarialen Reviewer gefangen
-- [[lessons/test-darf-nicht-von-ambient-env-abhaengen]] — `area: infra` · Unit-Test las `process.env.PIXELLAB_API_KEY` → verify rot auf Maschinen mit gesetztem Key (MCP); Fix: env im `beforeEach` sichern+löschen, `afterEach` wiederherstellen. **Self-Steering fand+fixte den Test autonom in jedem Lauf** (Gate zwingt echte Lösung statt Mogeln)
-- [[lessons/figuren-konsistent-pixellab]] — `area: art` · **Companion-Figuren-Rezept**: neue Figur im EXAKTEN Stil = `create_character_state` von einer bestehenden Figur branchen (erbt Proportionen/Augen/Shading/Outline/Blickwinkel/Skelett) statt Text-Neu-Erfindung; 5 Seeds → wählen → 7 v3-Animationen → assemblieren (Union-Crop, UA-Header) → NEAREST size-match; character-1=DevilGirl `low top-down·basic shading·black outline·medium detail·size64`; Content-Policy blockt Freizügiges, Chibis animieren am besten
-- [[lessons/eval-suite-haerten-autonomie-netz]] — `area: infra` · **7.32a**: Eval-Suite härten = Netz für mehr Autonomie (10→15 Invarianten); Self-Steering nur so vertrauenswürdig wie der Gate Regressionen fängt → mehr Abdeckung = höhere Autonomie-Decke; Nav-Invarianten von „Tab-Flip" auf „Inhalt rendert" gehärtet; `data-verify` in JEDEN Render-Zweig; „ehrlich vs. trivial-wahr" prüfen; Pflicht-Bruch-Probe (Exit 1)
-- [[lessons/headless-recap-nachtlaeufe-deterministisch]] — `area: engine` · **7.27c/1**: Nachtläufe (`.selfsteer-runs`) lesbar — reines Shared-Modul + electron-freier Reader + IPC + UI-Sektion (kostenlos/kein LLM); Reviewer-Fund: defensive Normalisierung muss SO TIEF reichen wie der Konsument liest (perStep-Elemente ungeprüft → `formatRunFacts` **unbedingt pro Lauf** gerendert crasht ganze Sektion bei EINER kaputten Datei); unbedingt-gerenderte Pfade zuerst absichern
-- [[lessons/selfsteer-batch-treiber-dauertest]] — `area: infra` · **Dauertest**: Batch-Treiber (`selfsteer:batch`, no-apply) fährt CLI nacheinander gegen Ziel-Liste; ~53 min/8 Läufe, 0 Crashes, 3× ehrlich „nichts zu tun" (kein Pfusch), Self-Steering fand Light-Mode-Latenzbug; Budget=Decke nicht Ziel, `MAX_DRY`-Quota-Schutz; 5 Branches sequenziell `--no-ff` → Gate → merge
-- [[lessons/builder-verifiziert-via-gate-tool-kein-shell]] — `area: engine` · **FP.3**: dem autonomen Builder Ausführung geben = EIN gegatetes In-process-Tool (`mcp__steer__run_gate`, Schema `{}` + Closure-fixierter Befehl/Worktree) statt offenem Bash → Selbst-Verifikation im Loop; nur der Builder bekommt es, Bash bleibt gesperrt; „enger als Bash, nicht weiter"
-- [[lessons/builder-exec-stufe1-run-probe]] — `area: engine` · **Builder-Exec Stufe 1** (2026-06-21): zweites gegatetes Tool `mcp__steer__run_probe` — EIN human-konfigurierter **read-only** Befehl pro Repo, den der Builder im Worktree ausführt, um sein NEUES Verhalten selbst zu prüfen (das Gate prüft nur Bestehendes). Schlüssel: `createSteerMcp` jetzt AUCH im inline-Mehrschritt-Loop (nicht nur agentic) → realer Workflow profitiert. Rein informativ (kein Merge-Risiko), Bash bleibt gesperrt; Reviewer PASS, verify 552 / test:ui 29
-- [[lessons/gui-auf-fremd-projekten-faehigkeiten-grenzen]] — `area: engine` · **laufend** (Test 1: IDLE Game/Godot; Test 6: Datenprojekt): was die GUI auf Fremd-Projekten **kann** (tiefes Verständnis, echte Diagnose, Code-Edits) und **nicht** (kein Shell→Tools nicht ausführbar, kein npm-Gate→keine Auto-Verifikation, **Loop-Falle:** reiner Diagnose-Schritt→kein Diff→„nichts geändert"→Loop stoppt). Regel: Diagnose→Chat, Loop→Änderungen (Datei schreiben lassen). + Godot-Befund (kein Godot-MCP, Binary via $env:GODOT/Downloads)
-- [[lessons/gate-blind-fuer-neue-funktion-reviewer-faengt-crash]] — `area: engine` · **Datenprojekt-Test**: Custom-Gate (`verify_parity.py`) GRÜN, aber Reviewer FAIL — zu Recht. Ein Gate, das nur **Bestehendes** schützt (Parität/Regression), **ruft die neu hinzugefügte Funktion nicht auf** → Crash IN ihr bleibt unsichtbar. „Gate grün" = nichts Bestehendes kaputt, **nicht** „das Neue ist korrekt". Netz: Reviewer (liest neuen Code) + empirische Eigen-Probe (Happy **und** Error-Pfad). Grünes Gate = notwendig, nicht hinreichend
-- [[lessons/selfsteer-reviewer-grund-nicht-persistiert]] — `area: engine` · **✅ umgesetzt (2026-06-20, von der GUI selbst)**: Reviewer-FAIL-**Grund** wird jetzt persistiert + angezeigt — `reviewNote`-Feld an `perStep`/`RunSummary`/`SelfSteerHistoryEntry`, `normalizeRunSummary` whitelistet es, UI-Block (ausklappbar, `data-verify`) in Verlauf + Nachtläufen, Round-Trip-Tests. Commits `6b3ac1a`+`a003d34`, verify 540 / test:ui 26 grün. Schloss die im Datenprojekt-Test gefundene Lücke (Selbst-Verbesserung)
-- [[lessons/auto-loop-ist-gui-self-scoped]] — `area: engine` · **G5**: der **autonome** Auto-Loop ist per Design GUI-self-scoped — Decider-Checkliste (`src/shared`/`renderer`, Design-Tokens, `npm run test:ui`) findet auf Fremd-Repos nichts → korrekt `DONE` (kein Bug); die **manuellen** Modi (`startAgentic`/`startLoop`, „Einzelschritt"/„Ziel") laufen dagegen schon heute gegen `targetRepo()` = jedes aktive Projekt; „self-repo findet nichts" = meist poliert, nicht defekt; nicht wiederholen: Auto-Loop auf Fremd-Repo richten und Wirkung erwarten
-- [[lessons/event-injektion-visual-demo]] — `area: infra` · event-getriebene UI (Stimmung/Idle-Hinweis/Job-Indikator) deterministisch beweisen: synthetische IPC-Events via Playwright `_electron` + `app.evaluate(webContents.send(...))` injizieren → kein Login/LLM nötig; Skript MUSS im Repo liegen (node_modules), Wegwerf
-- [[lessons/headless-apply-zweite-engstelle]] — `area: engine` · **7.25b**: jeder NEUE Apply-Eingang (Headless-CLI `--apply`) muss DIESELBEN Leitplanken im Code erzwingen wie der GUI-Auto-Apply (Secrets nie · echtes Gate · Reviewer strikt PASS · Schutzpfade · kein force) — Reviewer fand die Lücke; Leitplanken gehören an die EINE Engstelle (`applyChange`), nicht in den Aufrufer; Autonomie nie höher als das Netz
-- [[lessons/vorschlags-modus-advisory-decider]] — `area: engine` · **7.25**: Autonomie als opt-in — Decider als read-only Berater (`selfsteerAdvise`: cwd=Ziel, READ_ONLY_DISABLED, kein Worktree/MCP, selfSteer unangetastet) schlägt nächsten Schritt vor + füllt nur das Feld; Mensch entscheidet; „nichts erfinden" via parseNextStep
-- [[lessons/eval-suite-als-gate-schritt]] — `area: infra` · **7.24**: UI-Eval (7.18) als opt-in Gate-Schritt `gate:eval` (via `deriveGateSteps`, nach build, kein Doppel-Build; Fremd-Projekte überspringen) → Self-Steering muss die UI-Invarianten grün halten; Ehrlichkeits-Kette exit1→Gate rot→main unberührt (Live-Probe bestätigt); Suite 4→10 Invarianten
-- [[lessons/self-steering-fremd-projekte]] — `area: engine` · **7.23**: Self-Steering auf JEDES Projekt — `targetRepo()` (cwd-Toplevel, GUI-Fallback), Basis-Branch parametrisiert (nicht hart `main`), Gate aus `package.json` abgeleitet (kein Gate → kein Auto-Apply), Agenten IMMER aus GUI-Repo, Undo am `entry.repo`; Fremd-`main` makellos + node_modules-Junction unzerstörbar (Reviewer-geprüft)
-- [[lessons/windows-ci-8punkt3-tmpdir-vs-git]] — `area: infra` · **CI-Fix**: Windows-CI rot — git `--show-toplevel` (Langname) vs `os.tmpdir()` (8.3-Kurzname `RUNNER~1`); `realpathSync` löst 8.3 nicht auf → Test verglich beide → rot. Fix: beide über git vergleichen. + Disziplin: CI nach Pushes prüfen
-- [[lessons/selfsteer-isclean-untracked]] — `area: engine` · **Fix**: `isClean` zählte untracked mit → der 7.8-Auto-Stub blockierte den nächsten Self-Steering-Lauf (Self-Blocking); jetzt `--untracked-files=no` (nur getrackte Änderungen blockieren, untracked sind HEAD-Worktree-sicher); per Live-Test gefunden
-- [[lessons/auto-lesson-vorschlag-ui]] — `area: ui` · **7.22c**: Chat-Button → LLM-Extraktion (`transcriptToText`→`lessons.suggest`, READ_ONLY/busy-gated) → editierbare Kandidaten → ins Projekt-/globale Gehirn (`writeVaultFile`/`writeGlobalLesson`); robustes `parseLessonCandidates` (LLM-Output tolerant), `buildLessonDoc` (DRY, byte-identisch); per-Referenz statt -Index nach await entfernen; pfad-sicher doppelt
-- [[lessons/lernen-aus-fails-stub]] — `area: engine` · **7.22b**: gescheiterte Self-Steering-Läufe (`completed===0`) hinterlassen jetzt einen Fehler-Stub (`buildFailNote` = Reason + gescheiterte Schritte) via 7.8-Infra → schließt das 7.17-Loch; Prinzip: Erfolg UND Misserfolg protokollieren, ein Stub/Lauf, gateOk vor dem Nullen lesen
-- [[lessons/merke-global-mcp-schreibtool]] — `area: engine` · **7.22**: `merke_global` (in-process-MCP) schreibt projektübergreifende Lessons nach `app-brain/lessons/` (Muster wie pixellab: pure Builder + thin IO + dyn. SDK-import; mcpServers/canUseTool/toolsList/toolsSetEnabled); **Reviewer fing Datenverlust-Bug** (Titel „index" überschrieb den Index → reservierter Slug); Reserved-Name-Kollision prüfen, nicht nur Traversal
-- [[lessons/memory-gestuetzter-reviewer]] — `area: engine` · **7.21**: Self-Steering-Reviewer bekommt die Lessons-Karten (`readBrainContext` um cwd-Param erweitert → Worktree-Kontext) + prüft Diff gegen vergangene Fehler (reviewer.md „Gehirn-Abgleich", FAIL mit Slug); nur die 3 Reviewer geändert, Index-First (nur Karten, kein Bloat), Verhaltens-Gate live-verifizierbar
-- [[lessons/globales-gehirn-schichten]] — `area: engine` · **7.20**: projektübergreifendes Gehirn als 3. Lage — globale Lessons `app-brain/lessons/` werden IMMER injiziert (gleicher App-Repo-Mechanismus wie core.md, egal welcher cwd); `composeBrainContext` auf `BrainLayer[]` (Kappung pro Schicht); Disziplin: global = destillierte Prinzipien (projektbez. nur als Evidenz); Schreib-Seite „merke_global" → 7.22
-- [[lessons/pro-projekt-gehirn-cwd]] — `area: engine` · **7.19**: Projekt-Index folgt dem cwd — reine `resolveProjectBrain` (cwd-Vault zuerst, sonst home→GUI-Heimat, sonst keiner); Selbst-Kern bleibt IMMER injiziert; Fremd-Ordner ohne Vault bekommt NICHT das GUI-Gehirn; `composeBrainContext`+PLAN-Pointer (Index-First); Entscheidung rein/testbar, IO dünn, nur Chat-Send betroffen
-- [[lessons/agent-native-ui-verify-playwright]] — `area: infra` · **7.18**: `data-verify`-Attribute (Tab/Stream/Self-Steer-Phase/Sessions/Diff + Sidebar-Tabs) + `scripts/ui-verify.mjs` startet die ECHTE App via Playwright `_electron` (kein Mock), liest headless, prüft Invarianten; Fallen: `ELECTRON_RUN_AS_NODE` fürs Kind entfernen, `playwright-core` (kein Browser-DL), `--user-data-dir`-Isolierung, ehrlich (vertippter Selektor → Exit 1); `test:ui` NICHT in verify/CI; ersetzt Screenshot-Scraping
-- [[lessons/audit-trail-perstep-aufklappbar]] — `area: engine` · **7.17**: Audit-Trail — Lauf-Daten (`perStep`/`stoppedReason`) im Loop akkumulieren → bei apply/discard persistieren (mit `pushed`/SHAs/`diffSnapshot`); reine `clampSnapshot` gegen history-Aufblähung; UI-Zeilen aufklappbar + Altdaten crashfrei; Falle: diff VOR discard lesen, `stopPropagation` am Undo-Button; offen: completed===0 ohne Eintrag
-- [[lessons/echtes-rollback-merge-abort-revert]] — `area: engine` · **7.16**: Self-Apply git-sicher — `main` makellos via Worktree-Update-zuerst + `git merge --abort` in jedem Fehlerpfad (preMergeSha-Anker); echtes Rollback via `git revert -m 1` (kein Force-Push, auditierbar) + reiner `canRevert`-Guard (nur jüngster Apply = Spitze); gegen ECHTES git getestet (Temp-Repo, Konflikt simuliert)
-- [[lessons/selfsteer-zustandsautomat]] — `area: engine` · **7.15**: ad-hoc `selfSteer`-Singleton → reiner Reducer `steerTransition` (idle/running/awaiting/applying); schließt Worktree-Leak (2. Start überschrieb wartenden Lauf) + Apply-mitten-im-Lauf; gated/reviewed bewusst in `awaiting` (frei wiederholbare Sub-Schritte); Fallen: `current` vor `begin`, begin→selfSteer synchron, Leitplanken vor `beginApply`, Deadlock-Audit (runQuery/git werfen nicht)
-- [[lessons/selfsteer-loop-logik-extrahiert]] — `area: engine` · **7.14**: Self-Steering-Loops → 5 reine Funktionen (`decideFixedStep`/`classifyAttempt`/`finalizeLoop` …); Kerntechnik: Seiteneffekte konditional sammeln, dann EINE reine Entscheidung (Short-Circuit erhalten); Fallen: `continue` entfernen, stale `verdict` (gateOk zuerst geprüft), `failed`-Event undefined=weglassen, `emptyReason` nicht vertauschen; verhaltenstreu (Reviewer PASS, 293 Tests)
-- [[lessons/packaging-electron-builder]] — `area: infra` · **7.13 P4**: electron-builder → Windows portable+NSIS (~125 MB); **Kernfix `asar: false`** (das SDK bündelt+spawnt `claude.exe`, aus asar nicht startbar); gebündelte CLI ⇒ unabhängig von globaler Installation (nur Login nötig); live: gepackte App startet + Chat-Flow OK; Gotchas: `ELECTRON_RUN_AS_NODE` entfernen, Prozessname „Claude GUI Pixel"
+<!-- area: ui|engine|art|training|infra|general -->
+- [[lessons/cross-check-fand-eigenen-moat-bug]] — engine · **MEILENSTEIN**: Cross-Check fand realen Retrieval-Bug (blinder `slice` warf ~60% Index weg); System self-diagnostiziert; Fix `capIndexToBudget`
+- [[lessons/diversitaet-vs-denkleistung-debatte]] — engine · Persona-Diversität > Modell-Mix (schwaches Modell = Flaschenhals); beide aufs stärkste Modell + komplementäre Linsen
+- [[lessons/adaptive-abschluss-runde-erzwingt-konvergenz]] — engine · letzte Runde am gefährlichsten; Schiedsrichter→1 gezielte Runde auf offene Punkte; Terminierung an Konvergenz, nicht Zähler
+- [[lessons/sprecher-filter-braucht-getaggtes-idle]] — engine · Event-Filter hebelt ungetaggten Reset (`aborted`) aus → Figur hängt; getaggtes Idle nachsenden, Stop-Sequenz prüfen
+- [[lessons/vault-doku-nicht-niedrigrisiko-automerge]] — engine · Vault = kompoundierendes Gedächtnis → **nie auto-mergen**; Risiko-Zonen architektur-bewusst, nicht „Code vs. Text"
+- [[lessons/electron-run-as-node-vscode]] — infra · electron-vite-Start-Crash durch ELECTRON_RUN_AS_NODE (VSCode-Terminal)
+- [[lessons/git-commit-message-powershell]] — infra · PowerShell: Commit-Message per `git commit -F` statt `-m`
+- [[lessons/agent-sdk-integration]] — engine · Agent SDK in Electron: ESM-only via dyn. import(), Max-Abo, Streaming
+- [[lessons/stop-abort-responsiveness]] — engine · „Stop" sofort wirken lassen (UI vom SDK-Abbruch entkoppeln)
+- [[lessons/tool-events-dontask-nonblocking]] — engine · Tools ohne Permission-UI aktivieren (`dontAsk` + read-only allowedTools)
+- [[lessons/permission-flow-canusetool]] — engine · `canUseTool` (mit String-Prompt!), Modus pro Query, Write-Read-Regel, plan-Macke
+- [[lessons/node-pty-electron-windows-build]] — infra · node-pty unter Electron 31/Win: winpty/node-gyp12, Spectre, C++20, patch-package
+- [[lessons/pty-lifecycle-strictmode-race]] — engine · Terminal tot: StrictMode-Doppel-Mount + Kanal-Race → `kill`→invoke (FIFO)
+- [[lessons/design-tokens-theme-system]] — ui · Theme über CSS-Tokens (4×Dark/Light; Geometrie-Tokens konstant = Layout-Gate)
+- [[lessons/gui-gate-screenshot-automation-windows]] — infra · UI-Gates: Electron-Fenster per PowerShell/Win32 screenshotten + Klick/SendKeys
+- [[lessons/tool-gating-via-tools-not-canusetool]] — engine · Tools sperren über `tools`-Allowlist (canUseTool greift nicht in acceptEdits/bypass)
+- [[lessons/claude-config-katalog-lesen]] — engine · ~/.claude + Projekt-.claude lesen (agents=*.md, skills=<dir>/SKILL.md); FS-Parser testbar
+- [[lessons/debounced-autosave-flush-unmount]] — ui · Autosave nur bei Eingabe + Flush bei Unmount; Laden ≠ Änderung
+- [[lessons/vault-viewer-electron-sicherheit]] — engine · FS-Lesen aus Renderer path-traversal-sicher; will-navigate+openExternal; markdown html:false
+- [[lessons/cjs-main-esm-dep-startfehler]] — infra · ESM-only-Dep im CJS-Main → ERR_REQUIRE_ESM; verify grün trügt → Main per App-Start testen
+- [[lessons/raf-loop-stale-closure-react]] — ui · rAF/Interval in useEffect: Wert in Deps/Ref, sonst friert Animation im Erstwert
+- [[lessons/reducer-rein-aber-event-sequenz-bricht]] — engine · reiner Reducer grün, aber Live-Event-Sequenz bricht ihn → Sequenz-Logik testen
+- [[lessons/aseprite-add-frame-kopiert-cel]] — art · Aseprite `add_frame` kopiert aktiven Cel → Icons auf EIN Canvas oder Frames leeren
+- [[lessons/training-loop-v1-aseprite-meister]] — training · Trainings-Loop v1; Doer≠Judge + Rubrik; Level sank ehrlich L3→L2
+- [[lessons/aseprite-agent-ceiling-und-methodik]] — art · Hand-Pixel-Ceiling ~56–69; Selbst-Judge inflationiert (74 vs 56) → Profi via PixelLab/Mensch
+- [[lessons/mcp-server-projekt-einrichten]] — infra · lokalen MCP projekt-scoped via `.mcp.json` (uv sync, voller Pfad, Reload); Auto-Mode blockt Token
+- [[lessons/pixellab-rest-szene-elemente]] — art · PixelLab REST (`pixflux`) wenn MCP fehlt; `no_background` nur Einzel-Objekte → selbst komponieren
+- [[lessons/selfsteer-restart-dev-weisser-screen]] — infra · `app.relaunch()` macht im Dev weißen Screen → `isPackaged`-Weiche (Prod relaunch, Dev reload)
+- [[lessons/training-backend-runner-nicht-chat-agent]] — engine · schwere Orchestrierung als Main-Pipeline (Doer≠Judge=2 runQuery, API im Main, Live via progress.json)
+- [[lessons/leitplanke-als-code-nicht-prompt]] — engine · „versprochen ≠ erzwungen": Leitplanke als getesteter Code; Audit-Befunde am Code verifizieren
+- [[lessons/ci-workflow-scope-push]] — infra · `.github/workflows/*`-Push braucht `workflow`-Token-Scope (PAT), sonst Reject
+- [[lessons/in-process-mcp-chat-faehigkeiten]] — engine · Chat-Fähigkeiten via in-process-MCP (Handler im Main, `mcp__*` auto-allow); Anhänge als Pfad-Ref
+- [[lessons/index-first-dashboard-kontext]] — engine · 7.7 Index-First: `composeBrainContext` hängt `vault/index.md` an Dashboard-Anfrage; live bestätigt
+- [[lessons/chat-markdown-rendering]] — ui · Chat rendert Markdown (markdown-it, html:false); Gotcha: Dev-HMR braucht Ctrl+R
+- [[lessons/auto-writeback-gehirn]] — engine · 7.8 Auto-Write-back: Self-Steering/Training → Stub nach `vault/daily/`; Main-Änderung braucht Neustart
+- [[lessons/chat-sessions-multiturn-persistenz]] — engine · 7.10 Multi-Turn+Persistenz via SDK `session_id`→resume; `sessions.ts`; Refs gegen Stale-Closure
+- [[lessons/bash-werkzeug-im-chat]] — engine · 7.11 Bash-Toggle (default aus, gated, zeigt Befehl); Shell NUR im prompted Chat, nie autonom
+- [[lessons/diff-ansicht-chat-edits]] — engine · 7.12 Änderungen-Panel (git status) + Diff + per-Datei zurücknehmen; `gitwork.ts`
+- [[lessons/resizeobserver-ref-conditional-mount]] — ui · ResizeObserver hängt nie an wenn Ref-Element erst nach Async kommt → Container immer rendern
+- [[lessons/persistenz-whitelist-neues-feld]] — engine · 7.30a neues persistiertes Feld MIT in Whitelist-Parser, sonst lautlos weg; Round-Trip-Test Pflicht
+- [[lessons/slot-aufteilen-konsumenten-pruefen]] — engine · 7.29 geteilten Slot aufteilen → ALLE Konsumenten umverdrahten; synchroner `begin` vor await
+- [[lessons/test-darf-nicht-von-ambient-env-abhaengen]] — infra · Test las `process.env` → rot mit Key; env in beforeEach sichern/löschen; Self-Steering fixte autonom
+- [[lessons/figuren-konsistent-pixellab]] — art · neue Figur via `create_character_state` von bestehender branchen (erbt Stil); 5 Seeds→7 Animationen
+- [[lessons/eval-suite-haerten-autonomie-netz]] — infra · 7.32a Eval härten = Netz für Autonomie; Nav „Inhalt rendert" statt „Tab-Flip"; Bruch-Probe Exit 1
+- [[lessons/headless-recap-nachtlaeufe-deterministisch]] — engine · 7.27c Nachtläufe lesbar; defensive Normalisierung so tief wie der Konsument liest
+- [[lessons/selfsteer-batch-treiber-dauertest]] — infra · Batch-Treiber (no-apply) gegen Ziel-Liste; 0 Crashes, 3× ehrlich „nichts zu tun"; Budget=Decke
+- [[lessons/builder-verifiziert-via-gate-tool-kein-shell]] — engine · FP.3 Builder-Ausführung = EIN gegatetes `run_gate` (Closure-fix) statt Bash; „enger als Bash"
+- [[lessons/builder-exec-stufe1-run-probe]] — engine · Builder-Exec Stufe 1: `run_probe` (read-only, pro Repo) prüft NEUES Verhalten; auch im Mehrschritt-Loop
+- [[lessons/gui-auf-fremd-projekten-faehigkeiten-grenzen]] — engine · Fremd-Projekte: kann Diagnose/Edits, nicht Shell/Gate; Loop-Falle reiner Diagnose-Schritt→stoppt
+- [[lessons/gate-blind-fuer-neue-funktion-reviewer-faengt-crash]] — engine · Gate grün ≠ Neues korrekt (ruft die neue Funktion nicht auf); Reviewer + Eigen-Probe nötig
+- [[lessons/selfsteer-reviewer-grund-nicht-persistiert]] — engine · Reviewer-FAIL-Grund persistiert (`reviewNote`); von der GUI selbst umgesetzt
+- [[lessons/auto-loop-ist-gui-self-scoped]] — engine · G5 Auto-Loop ist GUI-self-scoped (Fremd→DONE korrekt); manuelle Modi gegen jedes Projekt
+- [[lessons/event-injektion-visual-demo]] — infra · event-getriebene UI beweisen via Playwright `_electron` + webContents.send (kein Login/LLM)
+- [[lessons/headless-apply-zweite-engstelle]] — engine · 7.25b jeder Apply-Eingang dieselben Leitplanken; an die EINE Engstelle (`applyChange`)
+- [[lessons/vorschlags-modus-advisory-decider]] — engine · 7.25 Decider als read-only Berater (füllt nur Feld, Mensch entscheidet); „nichts erfinden"
+- [[lessons/eval-suite-als-gate-schritt]] — infra · 7.24 UI-Eval als opt-in `gate:eval`; Ehrlichkeits-Kette exit1→Gate rot→main unberührt
+- [[lessons/self-steering-fremd-projekte]] — engine · 7.23 Self-Steering auf jedes Projekt (`targetRepo`, Basis-Branch param, Gate aus package.json)
+- [[lessons/windows-ci-8punkt3-tmpdir-vs-git]] — infra · CI rot: git-Langname vs 8.3-Kurzname; beide über git vergleichen; CI nach Push prüfen
+- [[lessons/selfsteer-isclean-untracked]] — engine · `isClean` zählte untracked → Auto-Stub blockte Lauf; `--untracked-files=no`
+- [[lessons/auto-lesson-vorschlag-ui]] — ui · 7.22c Chat-Button → LLM-Extraktion → editierbare Lesson-Kandidaten ins Gehirn; pfad-sicher
+- [[lessons/lernen-aus-fails-stub]] — engine · 7.22b gescheiterte Läufe → Fehler-Stub (`buildFailNote`); Erfolg UND Misserfolg protokollieren
+- [[lessons/merke-global-mcp-schreibtool]] — engine · 7.22 `merke_global` schreibt globale Lessons; Reviewer fing Datenverlust (Slug „index"); Reserved-Name prüfen
+- [[lessons/memory-gestuetzter-reviewer]] — engine · 7.21 Reviewer bekommt Lessons-Karten + prüft Diff gegen vergangene Fehler (FAIL mit Slug)
+- [[lessons/globales-gehirn-schichten]] — engine · 7.20 globales Gehirn als 3. Lage (immer injiziert); `composeBrainContext` auf `BrainLayer[]`
+- [[lessons/pro-projekt-gehirn-cwd]] — engine · 7.19 Projekt-Index folgt cwd (`resolveProjectBrain`); Selbst-Kern immer; Fremd ohne Vault kriegt nicht GUI-Gehirn
+- [[lessons/agent-native-ui-verify-playwright]] — infra · 7.18 `data-verify` + `ui-verify.mjs` startet echte App (Playwright `_electron`), headless, ehrlich (Exit 1)
+- [[lessons/audit-trail-perstep-aufklappbar]] — engine · 7.17 Audit-Trail (`perStep`/SHAs/`diffSnapshot`); diff VOR discard lesen; `clampSnapshot`
+- [[lessons/echtes-rollback-merge-abort-revert]] — engine · 7.16 Self-Apply git-sicher: main makellos (Worktree-zuerst + `merge --abort`); Rollback `revert -m 1`
+- [[lessons/selfsteer-zustandsautomat]] — engine · 7.15 reiner Reducer `steerTransition` (idle/running/awaiting/applying); schließt Worktree-Leak
+- [[lessons/selfsteer-loop-logik-extrahiert]] — engine · 7.14 Loops → 5 reine Funktionen; Seiteneffekte sammeln, dann EINE reine Entscheidung
+- [[lessons/packaging-electron-builder]] — infra · 7.13 electron-builder Win portable+NSIS; Kernfix `asar: false` (SDK spawnt claude.exe)
 
 ## Entities
-<!-- Kernbausteine; wachsen organisch (chat-panel, event-mapper, sprite-player … später) -->
-- [[entities/app-claude-gui-pixel]] — `area: general` · **die App selbst** (Tabs/Systeme/Konventionen) — Keim des zentralen Selbst-Gehirns
-- [[entities/aseprite-meister]] — `area: art` · Agent für Aseprite-MCP-Pixel-Art (Hand-Pixel-Ceiling)
-- [[entities/pixellab-meister]] — `area: art` · Agent für PixelLab (MCP + REST-Fallback)
+- [[entities/app-claude-gui-pixel]] — general · die App selbst (Tabs/Systeme/Konventionen) — Keim des Selbst-Gehirns
+- [[entities/aseprite-meister]] — art · Agent für Aseprite-MCP-Pixel-Art
+- [[entities/pixellab-meister]] — art · Agent für PixelLab (MCP + REST-Fallback)
 
 ## Concepts
 - [[concepts/agent-event-mapping]] — ein Eventstrom speist Chat, Charaktere, Status
 - [[concepts/xp-training-loop]] — Training/XP: Eval-Schleife, ehrliche Grenzen, Inflations-Schutz
 
 ## Daily Notes
-<!-- Tagesnotizen unter daily/ (von /handover); Input-Schicht fürs /dream. Jüngste oben. -->
-- [[daily/2026-06-15]] — Audits → `Verbesserungen.md` · Selbst-Verbesserung **Phase 1** (Leitplanken hart, app-brain wahr, CI/CSP/Fokus) · PLAN M7/M8 · nächster Schritt: Phase 2 (Index-First + Write-back)
-- [[daily/2026-06-14]] — M5 fertig · PixelLab-Hintergrund · 3.x-Feintuning · Gehirn-Recherche + G1/G2
+<!-- Tagesnotizen unter daily/ (von /handover); Input fürs /dream. Jüngste oben. -->
+- [[daily/2026-06-21]] — Builder-Exec Stufe 1 + Cross-Check (Stufe 1/2/Debatte/Adaptive/Diversität) + Index-Kappung-Fix
+- [[daily/2026-06-15]] — Audits → `Verbesserungen.md`; Selbst-Verbesserung Phase 1; PLAN M7/M8
+- [[daily/2026-06-14]] — M5 fertig; PixelLab-Hintergrund; 3.x-Feintuning; Gehirn-Recherche G1/G2
 
 ## Sources
-- [[sources/anthropic-cwc-talks]] — `area: engine` · **Anthropic CwC-Talks** (Memory Store=vault, Dreaming=/dream, Progressive Disclosure); bestätigt die Gehirn-Architektur, hat schon CLAUDE.md geprägt
-- [[sources/llm-wiki]] — `area: engine` · Hauptvorbild Gehirn: Karpathy-Wiki, raw→wiki→schema, Mehrphasen-Retrieval + Graph/Insights, MCP; Stack ≈ unserer
-- [[sources/ecc-agent-os]] — `area: engine` · geschichtetes Wissen (Rules/Instincts/Skills/Agents), Continuous Learning, Kontext-Disziplin
-- [[sources/obsidian-zweites-gehirn-video]] — `area: engine` · PARA-Vault als zweites Gehirn, Daily Notes, „merk-dir"-Gewohnheit, Graph mit Ordner-Farben
-- [[sources/pixellab-api-reference]] — **Gehirn des `pixellab-meister`**: komplette PixelLab-Referenz (REST 8 Endpunkte + alle MCP-Tools, Enums, Rezepte, Gelerntes)
+- [[sources/anthropic-cwc-talks]] — engine · Memory Store=vault, Dreaming=/dream, Progressive Disclosure
+- [[sources/llm-wiki]] — engine · Hauptvorbild Gehirn (Karpathy-Wiki, raw→wiki→schema, Retrieval+Graph)
+- [[sources/ecc-agent-os]] — engine · geschichtetes Wissen (Rules/Instincts/Skills/Agents), Continuous Learning
+- [[sources/obsidian-zweites-gehirn-video]] — engine · PARA-Vault, Daily Notes, „merk-dir"-Gewohnheit, Graph
+- [[sources/pixellab-api-reference]] — Gehirn des `pixellab-meister`: komplette PixelLab-Referenz (REST+MCP, Rezepte)
 - [[sources/pi-emote]] — Vorbild Pixel-Charakter auf Agent-Events
 - [[sources/hermes-agent]] — Vorbild Agent-Desktop (Skills, Delegation, Sandboxing)
 - [[sources/stil-referenzen]] — Typo-, Farb- und Charakter-Referenzen des Users
