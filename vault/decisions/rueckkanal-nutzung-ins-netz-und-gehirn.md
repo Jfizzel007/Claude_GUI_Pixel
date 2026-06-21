@@ -29,9 +29,15 @@ Disziplin.
    Mensch kuratiert den Kandidaten später zu einer `ui-verify`-Invariante (Bruch-Probe → Exit 1).
 2. **Nächste echte Aufgabe zwingend hier** statt VSCode+CC (Realbedarf als Sensor, keine synthetische Sitzung).
 3. **Mensch gießt** die festgehaltenen Brüche **kuratiert** ins Netz (nie Self-Steering selbst).
-4. **Promotions-Loop** (Gehirn-Seite, GEPLANT als Step 2): destillierter Kandidat → Mensch-Gate →
-   `index.md`+`lessons/` mit **Einfügen-und-Verdrängen** gegen eine beschränkte Karte + Abnahmetest
-   **„promoted ⇒ retrieved"**. Derselbe 7.22c-Bauplan wie der Transducer, nur Gehirn- statt Netz-Ziel.
+4. **Promotions-Loop** (Gehirn-Seite, Step 2): destillierter Kandidat → Mensch-Gate → `index.md`+`lessons/` mit
+   **Einfügen-und-Verdrängen** gegen eine beschränkte Karte + Abnahmetest **„promoted ⇒ retrieved"**.
+   - **KERN umgesetzt (2026-06-21):** `promote.ts` (pure) — `promoteIndexLine` (Bullet oben in die Sektion,
+     verdrängt die ÄLTESTEN am Sektions-Ende bis ≤ maxChars, schützt Fremd-Sektionen + den frischen Eintrag) +
+     `isRetrievable` (Slug-Wikilink in der abgerufenen Karte). Test inkl. **End-to-End promote→capIndexToBudget→
+     retrieved**. **Invariante:** Cap-Budget ≥ Promote-Budget (sonst kann ein Query-Schnitt den Score-0-Neuling
+     verdrängen) — im Projekt beide = `INDEX_MAX_CHARS`. Reviewer PASS, verify 596.
+   - **OFFEN (Folge-Schicht):** Kandidaten-Review-UI im Gehirn-Tab (daily/+friction/-Stubs listen → editieren →
+     promoten via `promoteIndexLine` + `writeVaultFile` + Stub löschen). Derselbe 7.22c-Bauplan.
 5. **Rollback-Fundament danach** — bei „strukturell kein Auto-Merge" Bequemlichkeit, kein Decken-Heber.
 
 ## Faktencheck-Korrektur (aus dem Lauf)
