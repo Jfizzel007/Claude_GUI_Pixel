@@ -88,6 +88,7 @@ Einstiegspunkt — **Karte, nicht Inhalt**: Slug + kurzer Haken; Detail in der S
 - [[lessons/gate-blind-fuer-neue-funktion-reviewer-faengt-crash]] — engine · Gate grün ≠ Neues korrekt; Reviewer + Eigen-Probe
 - [[lessons/selfsteer-reviewer-grund-nicht-persistiert]] — engine · Reviewer-FAIL-Grund persistiert (`reviewNote`); GUI selbst gebaut
 - [[lessons/auto-loop-ist-gui-self-scoped]] — engine · G5 Auto-Loop GUI-self-scoped (Fremd→DONE); manuelle Modi gegen jedes Projekt
+- [[lessons/mission-ledger-anti-amnesie]] — engine · Sprint B: repo-skopiertes Mission-Ledger (userData) speist `priorDone` gegen Cross-Session-Amnesie; Hinweis-nicht-Wahrheit
 - [[lessons/event-injektion-visual-demo]] — infra · event-getriebene UI beweisen via Playwright `_electron` + webContents.send
 - [[lessons/headless-apply-zweite-engstelle]] — engine · 7.25b Leitplanken an der EINEN Engstelle (`applyChange`)
 - [[lessons/vorschlags-modus-advisory-decider]] — engine · 7.25 Decider als read-only Berater (Mensch entscheidet)

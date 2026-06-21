@@ -43,6 +43,7 @@ export interface RunAgenticLoopOpts {
   deadline?: number // 7.25b: absoluter Zeitstempel (ms) — danach hält der Loop ZWISCHEN Schritten; undefined = kein Limit
   customGate?: string | null // CG: Gate-Befehl für Nicht-npm-Fremd-Projekte (an runGate durchgereicht; CLI: undefined)
   probeCommand?: string | null // Builder-Exec Stufe 1: read-only Probe-Befehl für run_probe (selbst-Verifikation)
+  priorDone?: string[] // Sprint B: über Sessions hinweg bereits Erledigtes (Mission-Ledger) → Decider sieht es als „BEREITS ERLEDIGT"
 }
 
 export interface AgenticOutcome {
@@ -81,7 +82,10 @@ export async function runAgenticLoop(o: RunAgenticLoopOpts): Promise<AgenticOutc
 
   let completed = 0
   let lastGoodRef = selfsteer.revParseHead(wtDir)
-  const doneTitles: string[] = []
+  // Sprint B: mit dem Cross-Session-Erledigt-Stand (Mission-Ledger) starten statt bei null — so wiederholt
+  // der in-Loop-Decider keine in früheren Läufen bereits verifizierten Schritte (Anti-Amnesie). Nur Prompt-
+  // Kontext (`formatDoneList`); zählt NICHT als `completed` und wird nicht zurückgegeben.
+  const doneTitles: string[] = [...(o.priorDone ?? [])]
   const perStep: SelfSteerStepRecord[] = []
   let decided = 0
   let stoppedAt: number | undefined

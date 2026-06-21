@@ -2,6 +2,13 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-22 (2) — Sprint B: Mission-Ledger (Cross-Session-Gedächtnis der Autonomie) — `bf3a46d`→…
+- **Mission-Ledger** (`src/main/mission.ts`, elektron-frei): repo-skopierte JSON-Karte in userData kumuliert verifizierte Schritt-Titel → speist sie als `priorDone` in den agentischen Loop (`doneTitles=[...(priorDone??[])]`) gegen Cross-Session-Amnesie. Abschluss-Marker + EINMALIGER kuratierbarer Stub, wenn „nichts Offenes/Sicheres mehr".
+- **Hinweis-nicht-Wahrheit:** Aufzeichnung beim Worktree-Verify (Gate+Reviewer grün), nicht beim Merge — menschliche Freigabe bleibt Wahrheit. `priorDone` vergibt KEINE Rechte (nur Decider-Prompt; `isSafeAutoGoal`/`PROTECTED_PATHS`/No-Merge/`resetHard`/`completed` unberührt).
+- **Pure Transitions + gekapselte fs** (dedupe case-insensitiv, cap 200, completedAt-Reset, best-effort) + 10 Unit-Tests (pure + fs-Roundtrip). Headless-CLI bewusst nicht verdrahtet (deterministisch).
+- **Gate:** verify **625**, test:ui **36**. Reviewer **PASS** (keine Blocker; Minor: Roundtrip-Test um Timestamp-Assertion ergänzt). [[lessons/mission-ledger-anti-amnesie]]
+- **Offen / nächster Schritt:** Sprint **C** (Decider sieht beim Ziel-Wählen vergangene gescheiterte Ziele [1.4, NEU-Formatter statt summarizeRuns] + `missionComplete`-Stop im Auto-Loop). Danach D (SelfSteer-UX), E (Mission-Review-Queue).
+
 ## 2026-06-22 (1) — Sprint A: Inline-Diff am Schreibmoment + Live-Diff-Panel (VSCode-Ersatz, read-only)
 - **Inline-Diff im Tool-Block**: Edit/Write zeigen aufgeklappt ihre Änderung als farbigen Diff statt rohem JSON. Reine Logik `toolInputDiff` (Edit: Kontext + -/+; Write: alles `+`) — **pro Aufruf** synthetisiert (zeigt GENAU diesen Schritt, nicht den kumulierten Datei-Stand), `null`→Fallback auf JSON.
 - **Live-Refresh des „± Änderungen"-Panels**: aktualisiert automatisch nach datei-änderndem Tool (`MUTATOR_TOOLS`) + am Lauf-Ende (`done`) — nur wenn offen. Stale-Closure gelöst via `showDiffRef`/`diffPathRef` (Mirror-Effekte), `refreshChanges` liest `diffPathRef.current`.

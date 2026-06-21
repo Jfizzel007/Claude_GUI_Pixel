@@ -72,6 +72,7 @@ import { buildVaultGraph, listMarkdownFiles, parseTitle, readVaultFile, writeVau
 import { listSessions, loadSession, saveSession, deleteSession } from './sessions'
 import { isGitRepo, changedFiles, fileDiff, discardFile } from './gitwork'
 import * as selfsteer from './selfsteer'
+import * as mission from './mission'
 import { BUILDER_DISABLED, READ_ONLY_DISABLED, runAgenticLoop } from './selfsteer-agentic'
 import { createSteerMcp } from './steer-tools'
 import {
@@ -1300,6 +1301,9 @@ export function registerAgentIpc(window: BrowserWindow): void {
   }
   // G5.2: Verlauf außerhalb des Repos (userData) — darf den clean-Guard nicht verschmutzen.
   const selfSteerHistoryFile = path.join(app.getPath('userData'), 'self-steer-history.json')
+  // Sprint B: Mission-Ledger (repo-skopiert) in userData — was die Autonomie über Sessions hinweg
+  // verifiziert erledigt hat. Speist `priorDone` in den Auto-Loop (Anti-Amnesie) + Abschluss-Marker.
+  const missionLedgerFile = path.join(app.getPath('userData'), 'mission-ledger.json')
 
   // G5.3: Zeitplan-Konfig persistent in userData (überlebt Neustarts). Lesen/Schreiben immer durch
   // normalizeSchedule (Clamping) → kaputte/teilweise Datei → sichere Defaults statt Crash.
@@ -1874,6 +1878,9 @@ export function registerAgentIpc(window: BrowserWindow): void {
     const goals: AutoGoalRecord[] = []
     let lastGoalWasDone = false
     let reason: string | undefined
+    // Sprint B: Cross-Session-Gedächtnis dieses Repos laden (gegen Amnesie). Best-effort: bei FS-Problemen
+    // ein leeres Ledger → der Lauf ist davon unabhängig.
+    let ledger = mission.readLedger(missionLedgerFile, repo)
     try {
       while (
         selfsteer.autoLoopContinue(
@@ -1886,9 +1893,24 @@ export function registerAgentIpc(window: BrowserWindow): void {
         if (session.stopped) { reason = 'Gestoppt.'; break }
         if (choice.done || !choice.goal) {
           lastGoalWasDone = true
-          reason = choice.rejected
-            ? `Decider-Vorschlag war unsicher (verworfen): „${choice.rejected}"`
-            : 'Kein sicheres, offenes Ziel gefunden.'
+          if (choice.rejected) {
+            reason = `Decider-Vorschlag war unsicher (verworfen): „${choice.rejected}"`
+          } else {
+            reason = 'Kein sicheres, offenes Ziel gefunden.'
+            // Sprint B: Mission-Abschluss — die Autonomie meldet „nichts Offenes/Sicheres mehr". Marker setzen
+            // und EINMALIG (nur beim Übergang aktiv→abgeschlossen) einen kuratierbaren Stub schreiben, damit
+            // wiederholte Leerlauf-Ticks die daily/-Notizen nicht zuspammen.
+            const wasComplete = ledger.completedAt !== null
+            ledger = mission.markCompleted(ledger, Date.now())
+            mission.writeLedger(missionLedgerFile, ledger)
+            if (!wasComplete) {
+              writeBrainStub({
+                kind: 'selfsteer',
+                title: 'Mission abgeschlossen — kein offenes sicheres Ziel mehr',
+                note: `${goals.length} Ziel(e) in dieser Session · ${ledger.done.length} verifizierte Schritte kumuliert (Mission-Ledger).`
+              })
+            }
+          }
           break
         }
         const goal = choice.goal
@@ -1923,10 +1945,21 @@ export function registerAgentIpc(window: BrowserWindow): void {
             onEvent: (e) => { audit.appendEvent(e); sendSelfSteer(e) },
             deadline,
             customGate: customGateFor(repo),
-            probeCommand: probeFor(repo)
+            probeCommand: probeFor(repo),
+            priorDone: mission.priorDoneFor(ledger) // Sprint B: Cross-Session-Erledigtes in den Decider speisen
           })
           selfsteer.resetHard(wt.dir, outcome.lastGoodRef)
           completed = outcome.completed
+          // Sprint B: verifizierte Schritt-Titel ins Ledger (dedupe/cap intern) → künftige Läufe wiederholen sie nicht.
+          // Aufgezeichnet wird beim Worktree-VERIFY (Gate+Reviewer grün), nicht beim Merge — das Ledger ist ein
+          // HINWEIS, nicht die Wahrheit (Leitsatz „cursor is hint-not-truth"). Da nur behaltene Ziele (completed>0)
+          // passierte Schritte haben, verschmutzen verworfene Ziele es nicht; nur die menschliche Freigabe ist die
+          // Wahrheit. (Verwirft der Mensch später einen awaiting-review-Branch, bleibt der Hinweis bewusst stehen.)
+          const passedTitles = outcome.perStep.filter((s) => s.outcome === 'passed').map((s) => s.title)
+          if (passedTitles.length > 0) {
+            ledger = mission.recordDone(ledger, passedTitles, Date.now())
+            mission.writeLedger(missionLedgerFile, ledger)
+          }
           const disposition = selfsteer.autoLoopDispositionAfterGoal({ completed })
           if (disposition === 'discard') {
             writeBrainStub({
