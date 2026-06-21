@@ -786,22 +786,31 @@ body {
   cursor: pointer;
   white-space: nowrap;
 }
-/* Zwei-Agenten-Cross-Check Stufe 2: zwei Figuren nebeneinander (statt der einen, solange Cross-Check an). */
+/* Zwei-Agenten-Cross-Check Stufe 2: zwei Figuren — wie die Einzel-Figur ABSOLUT verankert (unten am Rand,
+   ragen über die Leiste). A unten-links, B unten-rechts; die Leiste bleibt schlank wie im Einzel-Modus. */
 .crosscheck-stage {
-  display: flex;
-  justify-content: space-around;
-  align-items: flex-end;
-  gap: 12px;
-  padding: 8px 10px;
+  position: relative;
+  min-height: 78px;
+  padding: 6px 10px;
   border-top: var(--ow) solid var(--outline);
   background: var(--panel2);
   flex-shrink: 0;
 }
 .crosscheck-fig {
+  position: absolute;
+  bottom: 2px;
+  z-index: 6;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
+  pointer-events: none; /* überlagert optisch die Szene, fängt aber keine Klicks (wie .mascot) */
+}
+.crosscheck-fig--a {
+  left: 6px;
+}
+.crosscheck-fig--b {
+  right: 6px;
 }
 .crosscheck-fig canvas {
   image-rendering: pixelated;
