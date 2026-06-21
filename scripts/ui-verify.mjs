@@ -207,6 +207,12 @@ try {
   const stageCanvas = await page.locator('[data-verify="cross-check-stage"] canvas').count()
   check('Cross-Check-Modus zeigt zwei Sprecher-Figuren', stageCanvas === 2)
   check('Cross-Check zeigt den Runden-Wähler', (await page.locator('[data-verify="chat-crosscheck-rounds"]').count()) > 0)
+  // Diversität A≠B: je ein Modell-Wähler für Agent A und Agent B (Default beide Opus, umstellbar).
+  check(
+    'Cross-Check zeigt die Sprecher-Modell-Wähler (A und B)',
+    (await page.locator('[data-verify="chat-crosscheck-model-a"]').count()) > 0 &&
+      (await page.locator('[data-verify="chat-crosscheck-model-b"]').count()) > 0
+  )
   await page.evaluate(() => localStorage.setItem('cgp-crosscheck', '0'))
 } finally {
   await app.close()

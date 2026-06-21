@@ -794,6 +794,15 @@ body {
   border-radius: var(--radius);
   cursor: pointer;
 }
+/* Diversität A≠B: die Sprecher-Modell-Wähler tragen die Sprecher-Farbe (wie Bubbles/Figuren-Labels). */
+.composer__crosscheck--a {
+  color: var(--c-cyan);
+  font-weight: 700;
+}
+.composer__crosscheck--b {
+  color: var(--c-red);
+  font-weight: 700;
+}
 /* Zwei-Agenten-Cross-Check Stufe 2: zwei Figuren — wie die Einzel-Figur ABSOLUT verankert (unten am Rand,
    ragen über die Leiste). A unten-links, B unten-rechts; die Leiste bleibt schlank wie im Einzel-Modus. */
 .crosscheck-stage {

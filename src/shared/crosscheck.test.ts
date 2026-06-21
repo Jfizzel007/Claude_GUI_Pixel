@@ -27,6 +27,18 @@ describe('Zwei-Agenten-Cross-Check: Sprecher + Prompts + Runden', () => {
     }
   })
 
+  it('Komplementäre Personas: A=Pragmatiker/Macher, B=Systemdenker/Skeptiker (Diversität A≠B)', () => {
+    const a = crossCheckSystem('a').toLowerCase()
+    const b = crossCheckSystem('b').toLowerCase()
+    expect(a).toContain('pragmatiker')
+    expect(a).toContain('machbarkeit')
+    expect(b).toContain('systemdenker')
+    expect(b).toContain('risiko')
+    // Die Linsen müssen sich unterscheiden — A trägt nicht B's Persona und umgekehrt.
+    expect(a).not.toContain('systemdenker')
+    expect(b).not.toContain('pragmatiker')
+  })
+
   it('crossCheckTurnPrompt: erster Beitrag (leeres Transkript) vs Folge-Beitrag', () => {
     const first = crossCheckTurnPrompt('Soll X passieren?', '')
     expect(first).toContain('Soll X passieren?')

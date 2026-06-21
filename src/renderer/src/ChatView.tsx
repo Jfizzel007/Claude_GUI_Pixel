@@ -97,6 +97,14 @@ export function ChatView({
     const n = parseInt(localStorage.getItem('cgp-crosscheck-rounds') ?? '2', 10)
     return n >= 1 && n <= 3 ? n : 2
   })
+  // Diversität A≠B: Modell pro Sprecher (Default beide Opus → max. Denkleistung + verschiedene Personas;
+  // umstellbar, um Modell-Mix wie Opus/Sonnet selbst zu testen). Fallback im Handler auf das Default-Modell.
+  const [crossCheckModelA, setCrossCheckModelA] = useState<string>(
+    () => localStorage.getItem('cgp-crosscheck-model-a') || 'claude-opus-4-8'
+  )
+  const [crossCheckModelB, setCrossCheckModelB] = useState<string>(
+    () => localStorage.getItem('cgp-crosscheck-model-b') || 'claude-opus-4-8'
+  )
   const [cwd, setCwd] = useState('')
   const [busyHint, setBusyHint] = useState(false)
   const [mode, setMode] = useState<PermissionMode>('default')
@@ -444,7 +452,13 @@ export function ChatView({
     try {
       if (crossCheck) {
         // Zwei-Agenten-Cross-Check: A (Vorschlag) → B (Gegenprüfung) → Synthese (read-only, ~3 Aufrufe).
-        await window.api.agent.crossCheck(prompt, { model, effort, rounds: crossCheckRounds })
+        await window.api.agent.crossCheck(prompt, {
+          model, // Default für Synthese + Konvergenz-Schiedsrichter (neutral)
+          effort,
+          rounds: crossCheckRounds,
+          modelA: crossCheckModelA,
+          modelB: crossCheckModelB
+        })
       } else {
         // selectedAgent (Dashboard-Auswahl): Hauptprozess hängt dessen System-Prompt + Modell an.
         // model/thinking/effort: Dashboard-Regler (ein gewählter Agent nutzt sein eigenes Modell).
@@ -1037,6 +1051,50 @@ export function ChatView({
               <option value={1}>1</option>
               <option value={2}>2</option>
               <option value={3}>3</option>
+            </select>
+          </label>
+        )}
+        {crossCheck && (
+          <label
+            className="composer__crosscheck composer__crosscheck--a"
+            data-verify="chat-crosscheck-model-a"
+            title="Modell für Agent A (Pragmatiker/Macher). Default Opus; umstellbar für Modell-Mix."
+          >
+            A
+            <select
+              value={crossCheckModelA}
+              onChange={(e) => {
+                setCrossCheckModelA(e.target.value)
+                localStorage.setItem('cgp-crosscheck-model-a', e.target.value)
+              }}
+            >
+              {MODELS.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {crossCheck && (
+          <label
+            className="composer__crosscheck composer__crosscheck--b"
+            data-verify="chat-crosscheck-model-b"
+            title="Modell für Agent B (Systemdenker/Skeptiker). Default Opus; umstellbar für Modell-Mix."
+          >
+            B
+            <select
+              value={crossCheckModelB}
+              onChange={(e) => {
+                setCrossCheckModelB(e.target.value)
+                localStorage.setItem('cgp-crosscheck-model-b', e.target.value)
+              }}
+            >
+              {MODELS.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.label}
+                </option>
+              ))}
             </select>
           </label>
         )}

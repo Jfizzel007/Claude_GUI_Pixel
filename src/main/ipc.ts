@@ -427,6 +427,12 @@ export function registerAgentIpc(window: BrowserWindow): void {
     }
     const o: SendOptions = opts && typeof opts === 'object' ? (opts as SendOptions) : {}
     const rounds = clampRounds(o.rounds) // Debatten-Runden (1–3): je Runde A→B, danach Synthese
+    // Diversität A≠B: Modell pro Sprecher (fehlt eines → Fallback auf `model`). synth + Konvergenz-
+    // Schiedsrichter bleiben neutral auf `model`. Pure String-Wahl, kein Default erzwungen (undefined = SDK-Default).
+    const pickModel = (m: unknown): string | undefined => (typeof m === 'string' && m ? m : undefined)
+    const modelDefault = pickModel(o.model)
+    const modelFor = (sp: CrossCheckSpeaker): string | undefined =>
+      sp === 'a' ? (pickModel(o.modelA) ?? modelDefault) : sp === 'b' ? (pickModel(o.modelB) ?? modelDefault) : modelDefault
     if (chatJob) {
       return { status: 'busy' }
     }
@@ -460,7 +466,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
         canUseTool,
         disabledTools: READ_ONLY_DISABLED, // Diskutanten sind read-only (lesen/analysieren, ändern nichts)
         agent: { systemPrompt: system },
-        model: typeof o.model === 'string' && o.model ? o.model : undefined,
+        model: modelFor(speaker), // Diversität A≠B: A→modelA, B→modelB, synth→modelDefault
         effort: o.effort,
         appBrainCore: readBrainContext(),
         mcpServers: mcpServersOpt
@@ -492,7 +498,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
         canUseTool,
         disabledTools: READ_ONLY_DISABLED,
         agent: { systemPrompt: system },
-        model: typeof o.model === 'string' && o.model ? o.model : undefined,
+        model: modelDefault, // Schiedsrichter ist neutral → immer das Default-Modell
         effort: o.effort,
         appBrainCore: readBrainContext(),
         mcpServers: mcpServersOpt

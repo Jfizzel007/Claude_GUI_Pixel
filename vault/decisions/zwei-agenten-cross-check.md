@@ -66,6 +66,26 @@ bounded Kosten. Schiedsrichter + Abschluss-Runde laufen mit `READ_ONLY_DISABLED`
 VERDICT PASS (Stop/Fehler in still+Abschluss korrekt, Transcript-Reihenfolge B-sieht-A-frisch, keine
 Regression). Rein Backend — kein neuer UI-Knopf (läuft automatisch nach den gewählten Runden).
 
+## Diversität A≠B (umgesetzt 2026-06-21)
+Gegen den **geteilten blinden Fleck** (A und B vorher gleiches Modell + nur „konstruktiv vs. adversarial"):
+zwei Hebel.
+1. **Komplementäre Personas** in `crossCheckSystem`: **A = Pragmatiker/Macher** (Lösung, Machbarkeit, Wirkung,
+   Einfachheit), **B = Systemdenker/Skeptiker** (Risiko, Langzeit, Grenzfälle, Zweitrundeneffekte, systemische
+   Folgen). Keywords `konstruktiv`/`adversarial`/`read-only` bewusst erhalten (Tests); Linsen sauber getrennt
+   (A trägt nicht B's Persona, getestet).
+2. **Modell pro Sprecher** (`SendOptions.modelA`/`modelB` → `modelFor(speaker)` im Handler): A→modelA, B→modelB,
+   **synth + Konvergenz-Schiedsrichter immer neutral auf `modelDefault`**. Fallback-Kette modelA/B → `model` →
+   undefined (SDK-Default), `pickModel` typ-/leerstring-/injection-sicher. UI: zwei `<select>` (nur wenn
+   Cross-Check an), persistiert (`cgp-crosscheck-model-a/-b`), Sprecher-Farben (cyan/rot).
+
+**Default-Entscheidung (bewusst): beide Opus.** Begründung — Zielkonflikt *Unabhängigkeit vs. Denkleistung*:
+zwei verschiedene Modelle haben unkorreliertere blinde Flecken, aber das schwächere wird zum **Flaschenhals**
+(fängt subtile Fehler des stärkeren nicht, lässt sich leichter „überreden"). „Zwei starke Modelle mit
+verschiedenen Linsen" schlägt in der Praxis „stark + schwach" → **Persona-Diversität trägt den Großteil der
+Blindflecken-Reduktion, ohne einen Kritiker zu schwächen**. Modell-Mix (z. B. A=Opus/B=Sonnet) bleibt **per UI
+testbar** (empirisch gegenprüfen statt festlegen). → [[lessons/diversitaet-vs-denkleistung-debatte]]. Reviewer
+VERDICT PASS (Routing in allen 4 Phasen korrekt, Fallback injection-sicher, Sicherheit unverändert).
+
 ## Bewusst offen
 - **Multi-Turn:** Cross-Check erzeugt keine fortsetzbare SDK-Session (schluckt `session`-Events) → eine normale
   Nachricht danach setzt die vorige Single-Agent-Session fort (kennt die Cross-Check-Runden nicht). Bewusst, kein Bug.
@@ -74,5 +94,6 @@ Regression). Rein Backend — kein neuer UI-Knopf (läuft automatisch nach den g
 
 *Gate: Stufe 1 verify 560/test:ui 30 (Reviewer PASS) · Stufe 2 verify 563/test:ui 31 (Reviewer FAIL→behoben) ·
 Mehr-Runden-Debatte verify 564/test:ui 32 (Reviewer PASS) · Adaptive Abschluss-Runde verify 572/test:ui 32
-(Reviewer PASS). Commits ddab0fa→c397fde. Verallgemeinert Doer≠Judge vom Self-Steering-Reviewer auf den Chat.*
+(Reviewer PASS) · Diversität A≠B verify 573/test:ui 33 (Reviewer PASS). Commits ddab0fa→c397fde.
+Verallgemeinert Doer≠Judge vom Self-Steering-Reviewer auf den Chat.*
 Verknüpft: [[index]]

@@ -84,6 +84,10 @@ export interface SendOptions {
   // (oder beim Öffnen einer gespeicherten Session) → Multi-Turn-Kontext via `query({ resume })`.
   resumeSessionId?: string
   rounds?: number // Zwei-Agenten-Cross-Check: Debatten-Runden (1–3, Default 2); beim normalen Chat ignoriert
+  // Zwei-Agenten-Cross-Check: Modell pro Sprecher (Diversität A≠B). Fehlt eines → Fallback auf `model`.
+  // `synth` + der Konvergenz-Schiedsrichter nutzen immer `model` (neutral). Beim normalen Chat ignoriert.
+  modelA?: string
+  modelB?: string
 }
 
 /** Schmale, getypte Oberfläche, die der Preload via contextBridge bereitstellt. */

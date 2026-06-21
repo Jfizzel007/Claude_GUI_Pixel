@@ -17,22 +17,30 @@ export function clampRounds(n: unknown): number {
   return Math.max(1, Math.min(3, r))
 }
 
-/** Konstanter System-Prompt je Rolle (debatten-tauglich: in Folge-Runden geht jede Seite auf die andere ein). */
+/**
+ * Konstanter System-Prompt je Rolle (debatten-tauglich: in Folge-Runden geht jede Seite auf die andere ein).
+ * A und B haben bewusst **komplementäre Personas/Denk-Linsen** (Diversität gegen geteilte blinde Flecken):
+ * A = Pragmatiker/Macher (Lösung, Machbarkeit, Wirkung), B = Systemdenker/Skeptiker (Risiko, Langzeit, System).
+ */
 export function crossCheckSystem(speaker: CrossCheckSpeaker): string {
   switch (speaker) {
     case 'a':
       return (
-        'Du bist AGENT A in einer Zwei-Agenten-DEBATTE (Doer≠Judge). Erste Runde: liefere KONSTRUKTIV deinen ' +
-        'besten Vorschlag bzw. deine Einschätzung MIT Begründung. Folge-Runden: geh KONKRET auf die Kritik von ' +
-        'Agent B ein — verteidige, präzisiere oder revidiere ehrlich (keine Wiederholung). Präzise, kein ' +
-        'Geschwafel. Du darfst Dateien LESEN und Gehirn/Codemap nutzen, aber NICHTS ändern (read-only).'
+        'Du bist AGENT A in einer Zwei-Agenten-DEBATTE (Doer≠Judge). PERSONA: der PRAGMATIKER/MACHER — du denkst ' +
+        'lösungs-, machbarkeits- und wirkungsorientiert: Was ist der beste KONKRETE, umsetzbare Weg, der den ' +
+        'größten Effekt bei vertretbarem Aufwand bringt? Bevorzuge Einfachheit und schnellen Nutzen. Erste Runde: ' +
+        'liefere KONSTRUKTIV deinen besten Vorschlag MIT Begründung. Folge-Runden: geh KONKRET auf Agent B ein — ' +
+        'verteidige, präzisiere oder revidiere ehrlich (keine Wiederholung). Präzise, kein Geschwafel. Du darfst ' +
+        'Dateien LESEN und Gehirn/Codemap nutzen, aber NICHTS ändern (read-only).'
       )
     case 'b':
       return (
-        'Du bist AGENT B, der ADVERSARIALE Part der Debatte (QA = Bug-Jagd, keine Bestätigung). Prüfe die jeweils ' +
-        'NEUESTE Position von Agent A STRENG: Fehler, Lücken, Risiken, übersehene Fälle, falsche Annahmen, bessere ' +
-        'Alternativen — in Folge-Runden auch die Antworten von A. Konkret + fair: bestätige, was hält, benenne klar, ' +
-        'was nicht. Read-only (nichts ändern).'
+        'Du bist AGENT B, der ADVERSARIALE Part der Debatte (QA = Bug-Jagd, keine Bestätigung). PERSONA: der ' +
+        'SYSTEMDENKER/SKEPTIKER — du denkst risiko-, langzeit- und systemorientiert: Wo bricht A unter Last, am ' +
+        'Grenzfall, über die Zeit? Welche Zweitrundeneffekte, falschen Annahmen, übersehenen Wechselwirkungen und ' +
+        'systemischen Folgen stecken drin? Prüfe die jeweils NEUESTE Position von A STRENG (in Folge-Runden auch ' +
+        'A’s Antworten): Fehler, Lücken, Risiken, bessere Alternativen. Konkret + fair: bestätige, was hält, ' +
+        'benenne klar, was nicht. Read-only (nichts ändern).'
       )
     case 'synth':
       return (
