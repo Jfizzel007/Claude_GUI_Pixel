@@ -810,6 +810,41 @@ body {
   color: var(--c-red);
   font-weight: 700;
 }
+/* Transducer „Reibung festhalten": Warn-Knopf + roher Kandidaten-Erfassungs-Form (nur Token-Farben). */
+.composer__friction-btn {
+  color: var(--c-yellow);
+  font-weight: 700;
+}
+.composer__friction-msg {
+  color: var(--c-green);
+  font-size: 11px;
+  align-self: center;
+}
+.composer__friction-form {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+.composer__friction-form input {
+  flex: 1 1 140px;
+  font-size: 11px;
+  color: var(--text);
+  background: var(--panel);
+  border: var(--ow) solid var(--outline);
+  border-radius: var(--radius);
+  padding: 4px 6px;
+}
+.composer__friction-form button {
+  font-size: 11px;
+  color: var(--text);
+  background: var(--panel2);
+  border: var(--ow) solid var(--outline);
+  border-radius: var(--radius);
+  cursor: pointer;
+  padding: 4px 10px;
+}
 /* Zwei-Agenten-Cross-Check Stufe 2: zwei Figuren — wie die Einzel-Figur ABSOLUT verankert (unten am Rand,
    ragen über die Leiste). A unten-links, B unten-rechts; die Leiste bleibt schlank wie im Einzel-Modus. */
 .crosscheck-stage {

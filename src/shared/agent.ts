@@ -693,6 +693,21 @@ export interface JobsApi {
   stop: () => Promise<void> // bricht den laufenden Hintergrund-Job ab (Self-Steering/Training)
 }
 
+/** Transducer: roh festgehaltener Reibungs-/Bruch-Fall (Invarianten-Kandidat). Alle Felder optional außer „mind. eins". */
+export interface FrictionCapture {
+  action?: string // was wolltest du tun
+  state?: string // Zustand (Tab/Modus/Datei …)
+  expected?: string // was erwartet
+  actual?: string // was passiert
+  context?: string // optionaler Auto-Kontext (cwd/Tab/Zeit)
+}
+export type FrictionCaptureResult = { status: 'ok'; path: string } | { status: 'error'; message: string }
+
+/** Transducer-API: einen Reibungs-Kandidaten festhalten (DUMM — nur Serialisierung, kein LLM). */
+export interface FrictionApi {
+  capture: (data: FrictionCapture) => Promise<FrictionCaptureResult>
+}
+
 /** Gesamte via `contextBridge` exponierte API: Sammlung aller Sub-APIs für den Renderer. */
 export interface ExposedApi {
   agent: AgentApi
@@ -700,6 +715,7 @@ export interface ExposedApi {
   lessons: LessonsApi
   brain: BrainApi
   recap: RecapApi
+  friction: FrictionApi
   jobs: JobsApi
   pixellab: PixelLabApi
   log: LogApi
@@ -729,6 +745,7 @@ export const IPC = {
   sessionsRemove: 'sessions:remove',
   lessonsSuggest: 'lessons:suggest',
   lessonsSave: 'lessons:save',
+  frictionCapture: 'friction:capture',
   brainLessons: 'brain:lessons',
   recapGenerate: 'recap:generate',
   recapSelfsteer: 'recap:selfsteer',

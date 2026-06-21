@@ -23,10 +23,12 @@ Einstiegspunkt in den Vault — **Karte, nicht Inhalt**: Slug + kurzer Haken; De
 - [[decisions/g5-auto-loop-scheduler]] — G5: Auto-Loop+Scheduler, **strukturell kein Auto-Merge**, live, GUI-self-scoped
 - [[decisions/phase4-cockpit-reife-universelles-gehirn]] — Phase 4: universelles Werkzeug; Moat = kompoundierendes Gedächtnis + sicherer Selbstumbau
 - [[decisions/cockpit-daily-driver]] — 7.9: täglich nutzbar wie VSCode+CC; P1 Multi-Turn→P2 Bash→P3 Diff→P4 Packaging
-- [[decisions/zwei-agenten-cross-check]] — opt-in Chat A→B→Synthese read-only (Doer≠Judge); 2 Figuren; Mehr-Runden-Debatte; Adaptive Abschluss-Runde; Diversität A≠B (Personas+Modell/Sprecher)
+- [[decisions/zwei-agenten-cross-check]] — opt-in Chat A→B→Synthese read-only (Doer≠Judge); 2 Figuren; Mehr-Runden-Debatte; Adaptive Abschluss-Runde; Diversität A≠B (Personas+Modell/Sprecher); Faktencheck-Schiedsrichter + measure-Tool
+- [[decisions/rueckkanal-nutzung-ins-netz-und-gehirn]] — **größter Hebel** (2026-06-21): Rückkanal realer Nutzung → Netz & Gehirn. Nutzung=Sensor, Mensch=Judge (exogen, bricht Goodhart), Netz=Governor. (1) Transducer „⚠ Reibung" → vault/friction/ (dumm, kein LLM, erzwungen) ✓ (2) echte Aufgabe hier statt VSCode (3) Mensch gießt ins Netz (4) Promotions-Loop (Gehirn-Seite, Step 2) (5) Rollback danach
 
 ## Lessons Learned
 <!-- area: ui|engine|art|training|infra|general -->
+- [[lessons/css-token-existenz-pruefen-nicht-verwendung]] — ui · `--c-orange` existiert NICHT; Token-Existenz an der DEFINITION prüfen (`grep '--c-x:' tokens.css`), nicht an Verwendungen. `verify`/`test:ui` fangen undefinierte CSS-Tokens NICHT → nur der Reviewer/visuelle Check. „Gate grün" ≠ Tokens korrekt
 - [[lessons/faktencheck-schiedsrichter-misst-statt-argumentiert]] — engine · Debatten-Agenten prüfen sich per **Argument**, nicht **Messung** (shell-frei) → empirische Fehler. Fix: read-only `measure`-MCP (file_stats/list_dir) + **Faktencheck-Turn** (Sprecher `check`) vor der Synthese, der tragende Behauptungen am Code/FS misst (HÄLT/FALSCH). „Ein Schiedsrichter, der nicht messen darf, ist nur ein weiterer Argumentierer"; neues MCP überall verdrahten (Katalog UND Schalter)
 - [[lessons/cross-check-fand-eigenen-moat-bug]] — engine · **MEILENSTEIN**: Cross-Check fand realen Retrieval-Bug (blinder `slice` warf ~60% Index weg); System self-diagnostiziert; Fix `capIndexToBudget`
 - [[lessons/diversitaet-vs-denkleistung-debatte]] — engine · Persona-Diversität > Modell-Mix (schwaches Modell = Flaschenhals); beide aufs stärkste Modell + komplementäre Linsen

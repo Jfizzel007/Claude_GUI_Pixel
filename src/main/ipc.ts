@@ -102,6 +102,8 @@ import { createPixellabMcp, PIXELLAB_TOOL_IDS, PIXELLAB_TOOL_CATALOG } from './p
 import { createGehirnMcp, writeGlobalLesson, GEHIRN_TOOL_IDS, GEHIRN_TOOL_CATALOG } from './gehirn-tools'
 import { createCodemapMcp, CODEMAP_TOOL_IDS, CODEMAP_TOOL_CATALOG } from './codemap-tools'
 import { createMeasureMcp, MEASURE_TOOL_IDS, MEASURE_TOOL_CATALOG } from './measure-tools'
+import { buildFrictionStub, frictionStubPath, frictionHasContent } from './friction'
+import type { FrictionCapture, FrictionCaptureResult } from '../shared/agent'
 import type { BgJobStatus, BrainEntry, PixelLabExportResult, PixelLabStatus, TodoItem, TrainingProgress, TrainingRequest, TrainingSpecialist, VaultChange } from '../shared/agent'
 
 // 1.1: genau eine aktive Query. `stopped` entkoppelt die UI-Reaktion von der (trägen)
@@ -885,6 +887,30 @@ export function registerAgentIpc(window: BrowserWindow): void {
     const res = writeVaultFile(vaultRoot, rel, buildLessonDoc({ title: c.title, body: c.body, area, tags: ['auto-lesson'] }))
     if (res.status !== 'ok') return { status: 'error', message: res.message }
     return { status: 'ok', path: rel, scope: 'project' }
+  })
+
+  // Transducer: einen Reibungs-/Bruch-Fall als rohen Invarianten-Kandidaten nach vault/friction/ schreiben.
+  // DUMM BY DESIGN: NUR Serialisierung + fs-Write — KEIN runQuery/LLM (Anti-Goodhart; friction.test.ts erzwingt
+  // die Reinheit des Builders). Landet im App-Vault (Gehirn-Tab sichtbar); der Mensch kuratiert ihn später.
+  ipcMain.handle(IPC.frictionCapture, (_event, data: unknown): FrictionCaptureResult => {
+    const raw = data && typeof data === 'object' ? (data as Record<string, unknown>) : {}
+    const str = (v: unknown): string | undefined => (typeof v === 'string' && v.trim() !== '' ? v : undefined)
+    const c: FrictionCapture = {
+      action: str(raw.action),
+      state: str(raw.state),
+      expected: str(raw.expected),
+      actual: str(raw.actual),
+      context: str(raw.context)
+    }
+    if (!frictionHasContent(c)) return { status: 'error', message: 'Bitte mindestens ein Feld ausfüllen.' }
+    const root = appVaultRoot()
+    if (!root) return { status: 'error', message: 'Kein App-Vault gefunden.' }
+    const when = new Date().toISOString()
+    const stamp = Date.now().toString(36)
+    const rel = frictionStubPath(c.action ?? '', when, stamp)
+    const res = writeVaultFile(root, rel, buildFrictionStub(c, when))
+    if (res.status !== 'ok') return { status: 'error', message: res.message }
+    return { status: 'ok', path: rel }
   })
 
   // 7.27a: Session-Recap — erzählende Klartext-Zusammenfassung des Verlaufs (Sonnet 4.6, „Routine-Subtask").

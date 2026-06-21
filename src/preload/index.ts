@@ -8,6 +8,8 @@ import type {
   ChatSessionMeta,
   ChooseFolderResult,
   ExposedApi,
+  FrictionCapture,
+  FrictionCaptureResult,
   GitChangesResult,
   PermissionDecision,
   PermissionMode,
@@ -81,6 +83,10 @@ const api: ExposedApi = {
   },
   brain: {
     lessons: (): Promise<BrainEntry[]> => ipcRenderer.invoke(IPC.brainLessons)
+  },
+  friction: {
+    capture: (data: FrictionCapture): Promise<FrictionCaptureResult> =>
+      ipcRenderer.invoke(IPC.frictionCapture, data)
   },
   recap: {
     generate: (transcript: string): Promise<string> => ipcRenderer.invoke(IPC.recapGenerate, transcript),

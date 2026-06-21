@@ -141,6 +141,9 @@ try {
   // Invariante (Cross-Check): der Zwei-Agenten-Toggle ist im Chat-Composer vorhanden (Default aus).
   check('Chat zeigt den Cross-Check-Toggle', (await page.locator('[data-verify="chat-crosscheck-toggle"]').count()) > 0)
 
+  // Invariante (Transducer): der „Reibung festhalten"-Knopf ist im Composer vorhanden.
+  check('Chat zeigt den Reibung-festhalten-Knopf', (await page.locator('[data-verify="chat-friction-toggle"]').count()) > 0)
+
   // Invariante 13–14 (Daily-Driver): der Verlauf-Drawer öffnet per Toggle UND Escape schließt ihn wieder
   // (sichert die 7.31b-Escape-Logik + die Multi-Turn-/Persistenz-UI gegen stille Regressionen).
   await page.click('[data-verify="chat-sessions-toggle"]')

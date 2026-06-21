@@ -105,6 +105,10 @@ export function ChatView({
   const [crossCheckModelB, setCrossCheckModelB] = useState<string>(
     () => localStorage.getItem('cgp-crosscheck-model-b') || 'claude-opus-4-8'
   )
+  // Transducer: „Reibung festhalten" → roher Invarianten-Kandidat (dumm, kein LLM; vault/friction/).
+  const [frictionOpen, setFrictionOpen] = useState(false)
+  const [frictionFields, setFrictionFields] = useState({ action: '', state: '', expected: '', actual: '' })
+  const [frictionMsg, setFrictionMsg] = useState('')
   const [cwd, setCwd] = useState('')
   const [busyHint, setBusyHint] = useState(false)
   const [mode, setMode] = useState<PermissionMode>('default')
@@ -1097,6 +1101,60 @@ export function ChatView({
               ))}
             </select>
           </label>
+        )}
+        <button
+          type="button"
+          className="composer__crosscheck composer__friction-btn"
+          data-verify="chat-friction-toggle"
+          title="Reibung/Bruch jetzt festhalten → roher Invarianten-Kandidat (vault/friction/). Dumm: kein LLM."
+          onClick={() => setFrictionOpen((v) => !v)}
+        >
+          ⚠ Reibung
+        </button>
+        {frictionMsg && <span className="composer__friction-msg">{frictionMsg}</span>}
+        {frictionOpen && (
+          <div className="composer__friction-form" data-verify="chat-friction-form">
+            <input
+              placeholder="Aktion: was wolltest du?"
+              value={frictionFields.action}
+              onChange={(e) => setFrictionFields((f) => ({ ...f, action: e.target.value }))}
+            />
+            <input
+              placeholder="Zustand (Tab/Modus)"
+              value={frictionFields.state}
+              onChange={(e) => setFrictionFields((f) => ({ ...f, state: e.target.value }))}
+            />
+            <input
+              placeholder="Erwartet"
+              value={frictionFields.expected}
+              onChange={(e) => setFrictionFields((f) => ({ ...f, expected: e.target.value }))}
+            />
+            <input
+              placeholder="Passiert"
+              value={frictionFields.actual}
+              onChange={(e) => setFrictionFields((f) => ({ ...f, actual: e.target.value }))}
+            />
+            <button
+              type="button"
+              data-verify="chat-friction-submit"
+              onClick={async () => {
+                const res = await window.api.friction.capture({
+                  ...frictionFields,
+                  context: `cwd: ${cwd || '—'}`
+                })
+                if (res.status === 'ok') {
+                  setFrictionFields({ action: '', state: '', expected: '', actual: '' })
+                  setFrictionOpen(false)
+                  setFrictionMsg('Reibung festgehalten ✓')
+                  window.setTimeout(() => setFrictionMsg(''), 3000)
+                } else {
+                  setFrictionMsg(res.message)
+                }
+              }}
+            >
+              Festhalten
+            </button>
+          </div>
         )}
         <textarea
           className="composer__input"
