@@ -6,8 +6,84 @@
 import { join } from 'path'
 import type { BrainEntry, LessonCandidate } from '../shared/agent'
 
-/** Kappung gegen einen wuchernden Index (Bloat-Schutz); der kuratierte Index liegt heute klar darunter. */
+/**
+ * Kappung gegen einen wuchernden Index (Bloat-Schutz). ACHTUNG: Der Index kann den Wert ÜBERSCHREITEN
+ * (dann greift `capIndexToBudget`) — `/dream` soll ihn schlank halten. Früher wurde hier blind per
+ * `slice(0, N)` geschnitten → das Positionell-Letzte fiel still raus (das Cross-Check-Debatten-Finding
+ * 2026-06-21: bei Überlauf verlor der Moat ~60 % der Karte). Jetzt: relevanz-/positions-/header-bewusst.
+ */
 export const INDEX_MAX_CHARS = 12000
+
+/** Query → Suchbegriffe (klein, ≥3 Zeichen, dedupe, gekappt). Leer/fehlend → keine Begriffe (Recency-Modus). */
+export function queryTerms(query?: string): string[] {
+  if (!query) return []
+  const seen = new Set<string>()
+  for (const m of query.toLowerCase().matchAll(/[a-z0-9äöüß]{3,}/g)) {
+    seen.add(m[0])
+    if (seen.size >= 16) break
+  }
+  return [...seen]
+}
+
+/**
+ * Kappt eine Index-Karte auf `maxChars`, OHNE blind das Positionell-Letzte zu verwerfen:
+ * - **Strukturzeilen** (Überschriften/Leerzeilen/Prosa, also Nicht-Bullets) bleiben IMMER erhalten → die Karte
+ *   bleibt als Karte lesbar (man sieht, welche Sektionen es gibt).
+ * - **Bullet-Zeilen** (`- …`) werden gewichtet: mit `query` nach Begriffs-Überlappung (Relevanz), ohne `query`
+ *   nach Position (frühere Zeilen zuerst → der Schnitt verliert hinten statt „irgendwo"; das ist nicht
+ *   zwingend „neueste", solange der Index nicht konsequent Neues-oben pflegt). Höchste zuerst, bis Budget voll.
+ * - Ausgabe in **Original-Reihenfolge** (Sektionen bleiben gruppiert) + Kürzungs-Marker.
+ * Reine Funktion (kein FS) → testbar. Liegt der Index unter `maxChars`, kommt er unverändert zurück.
+ */
+export function capIndexToBudget(index: string, maxChars: number, query?: string): string {
+  if (index.length <= maxChars) return index
+  const MARKER = '\n\n…(Index gekürzt — Relevanz zur Anfrage zuerst, sonst nach Position)'
+  const budget = Math.max(0, maxChars - MARKER.length)
+  const lines = index.split('\n')
+  const isBullet = (l: string): boolean => /^\s*-\s/.test(l)
+  const terms = queryTerms(query)
+  const keep = new Array<boolean>(lines.length).fill(false)
+  let used = 0
+  // 1) Strukturzeilen bevorzugt behalten (sie sind die Karte) — ABER gegen das Budget, sonst sprengt ein
+  //    prosa-lastiger (Fremd-)Index den Schnitt (Reviewer-Befund: Σ Struktur > Budget ⇒ Output > maxChars).
+  for (let i = 0; i < lines.length; i++) {
+    if (!isBullet(lines[i])) {
+      const len = lines[i].length + 1
+      if (used + len <= budget) {
+        keep[i] = true
+        used += len
+      }
+    }
+  }
+  // 2) Bullets nach Score (Relevanz bzw. Recency) gierig aufnehmen, solange Budget reicht.
+  const bullets = lines
+    .map((line, i) => ({ i, len: line.length + 1, score: scoreBullet(line, terms) }))
+    .filter((_, i) => isBullet(lines[i]))
+    .sort((a, b) => b.score - a.score || a.i - b.i) // Score desc, dann früher (= aktueller) zuerst
+  for (const b of bullets) {
+    if (used + b.len <= budget) {
+      keep[b.i] = true
+      used += b.len
+    }
+  }
+  const kept = lines.filter((_, i) => keep[i]).join('\n').trimEnd()
+  // Notfall (z. B. eine einzelne Monster-Zeile > Budget): line-aware Präfix, damit nie alles wegfällt.
+  if (!kept) {
+    const head = index.slice(0, budget)
+    const lastNl = head.lastIndexOf('\n')
+    return (lastNl > 0 ? head.slice(0, lastNl) : head) + MARKER
+  }
+  return kept + MARKER
+}
+
+/** Bullet-Score: mit Begriffen = Anzahl distinkter Treffer (Relevanz); ohne = 0 (Recency via Positions-Tie-Break). */
+function scoreBullet(line: string, terms: string[]): number {
+  if (!terms.length) return 0
+  const lower = line.toLowerCase()
+  let hits = 0
+  for (const t of terms) if (lower.includes(t)) hits++
+  return hits
+}
 
 /**
  * 7.20: eine Gehirn-Schicht im „Index zuerst"-Kontext. Mehrere Schichten erlauben das projektübergreifende
@@ -23,9 +99,10 @@ export interface BrainLayer {
 /**
  * Setzt den Gehirn-Kontext zusammen: Selbst-Kern (immer, falls vorhanden) + N „Index zuerst"-Schichten.
  * Leere Schichten werden weggelassen (kein leerer Block, kein loser Trenner). Jede Schicht wird gegen
- * `INDEX_MAX_CHARS` gekappt (Bloat-Schutz). Reihenfolge der `layers` = Reihenfolge im Kontext.
+ * `INDEX_MAX_CHARS` gekappt (`capIndexToBudget`). Optionales `query` → relevanz-bewusste Kappung (sonst
+ * recency). Reihenfolge der `layers` = Reihenfolge im Kontext.
  */
-export function composeBrainContext(core: string, layers: BrainLayer[]): string {
+export function composeBrainContext(core: string, layers: BrainLayer[], query?: string): string {
   const parts: string[] = []
 
   const trimmedCore = core.trim()
@@ -34,8 +111,8 @@ export function composeBrainContext(core: string, layers: BrainLayer[]): string 
   for (const layer of layers) {
     const idx = layer.index.trim()
     if (!idx) continue
-    const capped =
-      idx.length > INDEX_MAX_CHARS ? `${idx.slice(0, INDEX_MAX_CHARS)}\n\n…(Index gekürzt)` : idx
+    // Relevanz-/recency-/header-bewusst kappen (statt blindem Präfix-slice) → das Wichtigste/Aktuellste überlebt.
+    const capped = capIndexToBudget(idx, INDEX_MAX_CHARS, query)
     const rootHint = layer.root
       ? ` Wurzel: \`${layer.root}\` — eine Seite gezielt per Read öffnen, z. B. \`${layer.root}/<slug>.md\`.`
       : ''

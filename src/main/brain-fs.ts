@@ -149,7 +149,7 @@ export function readProjectBrain(
  * PROJEKT (cwd-eigenes Gehirn). `cwd` parametrisiert → der Self-Steering-Reviewer kann den Kontext des
  * WORKTREES bekommen (Diff gegen vergangene Fehler).
  */
-export function readBrainContext(cwd: string, home: string, roots: string[]): string {
+export function readBrainContext(cwd: string, home: string, roots: string[], query?: string): string {
   const layers: BrainLayer[] = []
   const global = readGlobalBrainIndex(roots)
   if (global.content.trim()) {
@@ -159,7 +159,8 @@ export function readBrainContext(cwd: string, home: string, roots: string[]): st
   if (pb.content.trim()) {
     layers.push({ title: 'Projekt-Gehirn', index: pb.content, root: pb.root, planPath: pb.planPath })
   }
-  const base = composeBrainContext(readAppBrainCore(roots), layers)
+  // `query` (Chat-Prompt / Cross-Check-Topic) → relevanz-bewusste Index-Kappung; ohne → recency (autonome Pfade).
+  const base = composeBrainContext(readAppBrainCore(roots), layers, query)
   // FP.1: Projekt-Profil VOR den Kontext hängen (eine Wahrheit für GUI + Headless-CLI). Leeres Profil → unverändert.
   const profile = readProfileBlock(cwd)
   if (!profile) return base

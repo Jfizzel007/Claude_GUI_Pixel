@@ -140,8 +140,8 @@ function appBrainLessonsDir(): string | null {
 
 // 7.7/7.19/7.20/7.21: Gehirn-Kontext = Selbst-Kern (immer) + GLOBAL + PROJEKT (cwd-eigenes Gehirn).
 // `cwd` parametrisiert → der Self-Steering-Reviewer bekommt den Kontext des WORKTREES (Diff gegen Fehler).
-function readBrainContext(cwd: string = getCurrentCwd()): string {
-  return brainfs.readBrainContext(cwd, app.getPath('home'), brainRoots())
+function readBrainContext(cwd: string = getCurrentCwd(), query?: string): string {
+  return brainfs.readBrainContext(cwd, app.getPath('home'), brainRoots(), query)
 }
 
 // 7.8 (Auto-Write-back): Wurzel des EIGENEN App-Vault (<repo>/vault), unabhängig von index.md. '' = keiner.
@@ -401,7 +401,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
         model: typeof o.model === 'string' && o.model ? o.model : undefined,
         thinking: typeof o.thinking === 'boolean' ? o.thinking : undefined,
         effort: o.effort,
-        appBrainCore: readBrainContext(),
+        appBrainCore: readBrainContext(currentCwd, fullPrompt), // Index relevanz-bewusst zur Frage kappen
         mcpServers: mcpServersOpt,
         // 7.10: Multi-Turn — fortzusetzende SDK-Session (ab der 2. Nachricht / beim Öffnen einer
         // gespeicherten Session). Leerer/fehlender Wert = neue Unterhaltung.
@@ -468,7 +468,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
         agent: { systemPrompt: system },
         model: modelFor(speaker), // Diversität A≠B: A→modelA, B→modelB, synth→modelDefault
         effort: o.effort,
-        appBrainCore: readBrainContext(),
+        appBrainCore: readBrainContext(currentCwd, topic), // Index relevanz-bewusst zum Debatten-Topic kappen
         mcpServers: mcpServersOpt
       })
       return captured
@@ -500,7 +500,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
         agent: { systemPrompt: system },
         model: modelDefault, // Schiedsrichter ist neutral → immer das Default-Modell
         effort: o.effort,
-        appBrainCore: readBrainContext(),
+        appBrainCore: readBrainContext(currentCwd, topic),
         mcpServers: mcpServersOpt
       })
       return captured

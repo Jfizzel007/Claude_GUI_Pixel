@@ -6,11 +6,13 @@ import {
   buildGlobalLesson,
   buildLessonDoc,
   buildWritebackStub,
+  capIndexToBudget,
   composeBrainContext,
   globalLessonRelPath,
   INDEX_MAX_CHARS,
   parseBrainIndexEntries,
   parseLessonCandidates,
+  queryTerms,
   resolveProjectBrain,
   slugify,
   writebackStubPath
@@ -66,6 +68,22 @@ describe('composeBrainContext (7.7/7.19/7.20 Index-First, geschichtet)', () => {
     expect(out.length).toBeLessThan(huge.length)
   })
 
+  it('query wird an die Kappung durchgereicht (relevante Zeile überlebt trotz letzter Position)', () => {
+    const header = '## Lessons Learned'
+    // Genug Füllmaterial, um das echte INDEX_MAX_CHARS-Limit zu überschreiten (composeBrainContext kappt intern).
+    const filler = Array.from(
+      { length: 300 },
+      (_, i) => `- [[filler-${i}]] — irrelevantes fuellmaterial nummer ${i}`
+    )
+    const relevant = '- [[ziel]] — gehirn relevanz ranking treffer'
+    const huge = [header, ...filler, relevant].join('\n') // relevante Zeile steht GANZ HINTEN
+    expect(huge.length).toBeGreaterThan(INDEX_MAX_CHARS) // sonst greift die Kappung gar nicht
+    const out = composeBrainContext('K', [{ title: 'P', index: huge }], 'gehirn relevanz ranking')
+    expect(out).toContain('ziel') // Relevanz holt die letzte Zeile rein …
+    expect(out).toContain('## Lessons Learned') // … Header bleibt immer erhalten
+    expect(out).toContain('gekürzt')
+    expect(out.length).toBeLessThan(huge.length)
+  })
   it('7.19: PLAN-Pointer erscheint nur, wenn planPath gesetzt ist', () => {
     const withPlan = composeBrainContext('K', [
       { title: 'Projekt-Gehirn', index: '- [[a]] — x', root: '/v', planPath: '/proj/PLAN.md' }
@@ -73,6 +91,59 @@ describe('composeBrainContext (7.7/7.19/7.20 Index-First, geschichtet)', () => {
     expect(withPlan).toContain('Projekt-PLAN: `/proj/PLAN.md`')
     const without = composeBrainContext('K', [{ title: 'Projekt-Gehirn', index: '- [[a]] — x', root: '/v' }])
     expect(without).not.toContain('Projekt-PLAN')
+  })
+})
+
+describe('capIndexToBudget (relevanz-/recency-/header-bewusste Kappung)', () => {
+  const header = '## Lessons Learned'
+  const filler = Array.from(
+    { length: 50 },
+    (_, i) => `- [[filler-${i}]] — irrelevantes fuellmaterial nummer ${i}`
+  )
+  const relevant = '- [[ziel]] — gehirn relevanz ranking treffer'
+  const huge = [header, ...filler, relevant].join('\n')
+  const budget = header.length + relevant.length + 80
+
+  it('unter dem Limit → unverändert (kein Marker)', () => {
+    expect(capIndexToBudget('- [[a]] — x', 12000)).toBe('- [[a]] — x')
+    expect(capIndexToBudget('- [[a]] — x', 12000)).not.toContain('gekürzt')
+  })
+
+  it('mit Query: relevante (hier: letzte) Zeile überlebt, Header bleibt, Budget eingehalten', () => {
+    const out = capIndexToBudget(huge, budget, 'gehirn relevanz ranking')
+    expect(out).toContain('ziel')
+    expect(out).toContain('## Lessons Learned')
+    expect(out).toContain('gekürzt')
+    expect(out.length).toBeLessThanOrEqual(budget)
+  })
+
+  it('ohne Query (Recency): frühere Zeile gewinnt, die letzte relevante NICHT', () => {
+    const out = capIndexToBudget(huge, budget)
+    expect(out).toContain('## Lessons Learned')
+    expect(out).toContain('filler-0') // früheste überlebt (Projekt-Index pflegt Neues oben)
+    expect(out).not.toContain('ziel') // ohne Query wird die letzte Zeile nicht bevorzugt
+  })
+
+  it('Notfall: eine einzelne Monster-Zeile > Budget fällt nicht komplett weg', () => {
+    const monster = '- [[x]] — ' + 'y'.repeat(500)
+    const out = capIndexToBudget(monster, 120)
+    expect(out).toContain('gekürzt')
+    expect(out.length).toBeLessThanOrEqual(120)
+  })
+
+  it('Budget-Garantie auch bei struktur-lastigem Index (viele Nicht-Bullet-Zeilen)', () => {
+    // Reiner Prosa-/Header-Index (keine Bullets) weit über Budget — darf maxChars NICHT überschreiten.
+    const prosa = Array.from({ length: 200 }, (_, i) => `## Abschnitt ${i} mit etwas Fülltext dabei`).join('\n')
+    expect(prosa.length).toBeGreaterThan(2000)
+    const out = capIndexToBudget(prosa, 2000)
+    expect(out.length).toBeLessThanOrEqual(2000)
+  })
+
+  it('queryTerms: ≥3 Zeichen, klein, dedupe, leer bei fehlender Query', () => {
+    expect(queryTerms(undefined)).toEqual([])
+    expect(queryTerms('Wie verbessert sich das Gehirn?')).toContain('gehirn')
+    expect(queryTerms('aa bbb bbb cccc')).not.toContain('aa') // < 3 Zeichen raus
+    expect(queryTerms('aa bbb bbb cccc').filter((x) => x === 'bbb')).toHaveLength(1) // dedupe
   })
 })
 
