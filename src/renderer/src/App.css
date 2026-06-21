@@ -3621,6 +3621,18 @@ details.selfsteer__section[open] > summary.selfsteer__section-title::before {
   color: var(--c-red);
   background: color-mix(in srgb, var(--c-red) 14%, transparent);
 }
+/* Zeilennummern-Gutter (alt | neu): gedämpft, nicht markierbar, erbt NIE die +/- -Färbung der Zeile. */
+.diff__ln {
+  display: inline-block;
+  min-width: 3ch;
+  margin-right: 8px;
+  text-align: right;
+  color: var(--muted);
+  user-select: none;
+}
+.diff__txt {
+  white-space: pre;
+}
 
 /* Barrierefreiheit: Nutzer bevorzugt reduzierte Bewegung — alle Animationen/Transitions deaktivieren. */
 @media (prefers-reduced-motion: reduce) {

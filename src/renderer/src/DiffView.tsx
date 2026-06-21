@@ -1,34 +1,23 @@
-/** Unified-Diff-Renderer (G5.1) — färbt `+`/`-`/`@@`/Datei-Header. Dependency-frei. */
+import { annotateDiff } from './diffmodel'
+
+/** Unified-Diff-Renderer (G5.1) — färbt `+`/`-`/`@@`/Datei-Header + Zeilennummern-Gutter (alt|neu).
+ *  Klassifizierung + Nummerierung kommen aus `annotateDiff` (rein/getestet). Dependency-frei. */
 export function DiffView({ diff }: { diff: string }): JSX.Element {
   if (!diff.trim()) return <div className="diff diff--empty">Keine Änderungen.</div>
-  const lines = diff.split('\n')
+  const rows = annotateDiff(diff)
   return (
     <pre className="diff">
-      {lines.map((ln, i) => {
-        let cls = 'diff__ctx'
-        if (
-          ln.startsWith('diff ') ||
-          ln.startsWith('index ') ||
-          ln.startsWith('+++') ||
-          ln.startsWith('---') ||
-          ln.startsWith('new file') ||
-          ln.startsWith('deleted file') ||
-          ln.startsWith('rename ')
-        ) {
-          cls = 'diff__file'
-        } else if (ln.startsWith('@@')) {
-          cls = 'diff__hunk'
-        } else if (ln.startsWith('+')) {
-          cls = 'diff__add'
-        } else if (ln.startsWith('-')) {
-          cls = 'diff__del'
-        }
-        return (
-          <div key={i} className={cls}>
-            {ln || ' '}
-          </div>
-        )
-      })}
+      {rows.map((r, i) => (
+        <div key={i} className={r.cls}>
+          <span className="diff__ln" aria-hidden="true">
+            {r.oldNo}
+          </span>
+          <span className="diff__ln" aria-hidden="true">
+            {r.newNo}
+          </span>
+          <span className="diff__txt">{r.text || ' '}</span>
+        </div>
+      ))}
     </pre>
   )
 }

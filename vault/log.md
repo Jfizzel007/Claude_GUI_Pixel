@@ -2,6 +2,13 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-22 (1) — Sprint A: Inline-Diff am Schreibmoment + Live-Diff-Panel (VSCode-Ersatz, read-only)
+- **Inline-Diff im Tool-Block**: Edit/Write zeigen aufgeklappt ihre Änderung als farbigen Diff statt rohem JSON. Reine Logik `toolInputDiff` (Edit: Kontext + -/+; Write: alles `+`) — **pro Aufruf** synthetisiert (zeigt GENAU diesen Schritt, nicht den kumulierten Datei-Stand), `null`→Fallback auf JSON.
+- **Live-Refresh des „± Änderungen"-Panels**: aktualisiert automatisch nach datei-änderndem Tool (`MUTATOR_TOOLS`) + am Lauf-Ende (`done`) — nur wenn offen. Stale-Closure gelöst via `showDiffRef`/`diffPathRef` (Mirror-Effekte), `refreshChanges` liest `diffPathRef.current`.
+- **Zeilennummern-Gutter** im `DiffView` (`annotateDiff`, Nummern ab erstem `@@`-Hunk). Reviewer-Befund gefixt: `\ No newline at end of file`-Marker darf nicht mitzählen (sonst Nummern-Versatz). Pure Logik in `diffmodel.ts` ausgelagert + 9 Unit-Tests.
+- **Gate:** verify **615**, test:ui **36**. Reviewer **PASS** (1 minor → gefixt). [[lessons/inline-diff-am-schreibmoment]]
+- **Offen / nächster Schritt:** Sprint **B** (Mission-Ledger: priorDone-Seed + Mission-Abschluss-Status/Stub), dann C–E. Working tree nach Commit clean.
+
 ## 2026-06-21 (4) — Verwerfen-Knopf + Clobber-Bugfix (2. Cross-Check-Selbstdiagnose) — `/next`
 - **Verwerfen-Knopf** (`a014afb`): Kandidaten-Panel → „Verwerfen" (Inline-Bestätigung, pfad-sicher via geteiltem `isValidCandidatePath`) löscht Alt-Stubs ohne Promoten.
 - **Challenge-Frage** an den Cross-Check gestellt („größter Selbst-Verschlechterungs-Mechanismus in 6 Monaten?"). Ergebnis: **2. echte Selbstdiagnose** — `writeGlobalLesson`-**Clobber**: `slugify`-48-Kappung + ungeguardeter Write → zwei verschiedene Titel mit gleichem 48er-Präfix = stiller, irreversibler Body-Verlust, Index behält alten Hook (lügt über die Datei). Von mir am Code verifiziert (4 Fakten halten).

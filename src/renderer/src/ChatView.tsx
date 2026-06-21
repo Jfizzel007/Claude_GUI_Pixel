@@ -52,6 +52,9 @@ function statusBadge(status: ChangedFile['status']): string {
   return { modified: 'M', added: 'A', deleted: 'D', untracked: 'U', renamed: 'R' }[status]
 }
 
+// Sprint A: Tools, die den Arbeitsordner verändern können → bei deren Ende das Diff-Panel nachziehen.
+const MUTATOR_TOOLS = new Set(['Write', 'Edit', 'MultiEdit', 'NotebookEdit', 'Bash'])
+
 const MODES: PermissionMode[] = ['default', 'acceptEdits', 'plan', 'bypassPermissions']
 // 3.x: Modell-Auswahl (SDK-Modell-IDs) + Denk-/Intelligenz-Stufen (effort) fürs Dashboard.
 const MODELS: { id: string; label: string }[] = [
@@ -147,6 +150,10 @@ export function ChatView({
   const [diffPath, setDiffPath] = useState('') // aktuell ausgewählte Datei
   const [diffText, setDiffText] = useState('')
   const [confirmDiscard, setConfirmDiscard] = useState('') // relPath, dessen Rücknahme bestätigt werden soll
+  // Sprint A: der einmal registrierte onEvent-Closure muss den aktuellen Panel-Zustand sehen
+  // (Stale-Closure-Falle) → Refs spiegeln showDiff/diffPath, damit der Live-Refresh korrekt greift.
+  const showDiffRef = useRef(showDiff)
+  const diffPathRef = useRef(diffPath)
   // 7.22c: Lesson-Vorschläge aus dem aktuellen Chat (annehmen/editieren/verwerfen).
   const [showLessons, setShowLessons] = useState(false)
   const [lessonCands, setLessonCands] = useState<LessonCandidate[] | null>(null) // null = noch nicht gesucht
@@ -245,6 +252,12 @@ export function ChatView({
         setItems((prev) => startTool(prev, event.tool))
       } else if (event.kind === 'tool_result') {
         setItems((prev) => finishTool(prev, event.toolUseId, event.content, event.isError))
+        // Sprint A: Diff-Panel live nachziehen, sobald ein datei-änderndes Tool fertig ist — aber
+        // nur wenn das Panel offen ist (sonst kein git-Aufruf). Tool-Name aus dem gespiegelten Verlauf.
+        if (showDiffRef.current) {
+          const t = itemsRef.current.find((it) => it.type === 'tool' && it.id === event.toolUseId)
+          if (t && t.type === 'tool' && MUTATOR_TOOLS.has(t.name)) void refreshChanges()
+        }
       } else if (event.kind === 'session') {
         // 7.10: SDK-session_id merken → die nächste Nachricht setzt den Chat fort (Multi-Turn).
         sdkSessionRef.current = event.sessionId
@@ -256,6 +269,9 @@ export function ChatView({
         setRunning(false)
         setItems((prev) => finalize(prev, 'done'))
         setPendingPrompts([])
+        // Sprint A: am Laufende den Endstand sicher zeigen (fängt auch Edits ab, die das
+        // Panel beim tool_result noch nicht kannte) — nur wenn offen.
+        if (showDiffRef.current) void refreshChanges()
       } else if (event.kind === 'error') {
         setRunning(false)
         setItems((prev) => finalize(prev, 'error', `[Fehler: ${event.message}]`, freshId()))
@@ -294,6 +310,13 @@ export function ChatView({
   useEffect(() => {
     itemsRef.current = items
   }, [items])
+  // Sprint A: Panel-Zustand in Refs spiegeln (für den Live-Refresh aus dem onEvent-Closure).
+  useEffect(() => {
+    showDiffRef.current = showDiff
+  }, [showDiff])
+  useEffect(() => {
+    diffPathRef.current = diffPath
+  }, [diffPath])
 
   // 7.10: gespeicherte Sessions beim Mount in die Liste laden.
   useEffect(() => {
@@ -385,8 +408,9 @@ export function ChatView({
     const res = await window.api.git.changes()
     setGitRepo(res.isRepo)
     setChanges(res.files)
-    // Ausgewählte Datei nicht mehr geändert? → Diff leeren.
-    if (diffPath && !res.files.some((f) => f.path === diffPath)) {
+    // Ausgewählte Datei nicht mehr geändert? → Diff leeren. (Ref statt State: diese Funktion wird
+    // auch aus dem einmal registrierten onEvent-Closure aufgerufen — dort ist `diffPath` veraltet.)
+    if (diffPathRef.current && !res.files.some((f) => f.path === diffPathRef.current)) {
       setDiffPath('')
       setDiffText('')
     }

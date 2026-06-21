@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { parseSpritePaths } from './transcript'
 import type { ToolItem } from './transcript'
+import { DiffView } from './DiffView'
+import { toolInputDiff } from './diffmodel'
 
 /** 7.30c: Inline-Vorschau eines erzeugten Sprites + „Exportieren" (Save-Dialog). */
 function SpritePreview({ path }: { path: string }): JSX.Element {
@@ -75,6 +77,8 @@ export function ToolBlock({ item }: { item: ToolItem }): JSX.Element {
   const [open, setOpen] = useState(false)
   const summary = summarize(item.input)
   const sprites = parseSpritePaths(item) // 7.30c: erzeugte Sprites → Vorschau + Export
+  // Sprint A: Edit/Write zeigen ihre Änderung sofort als Diff (sonst null → rohe JSON-Eingabe).
+  const editDiff = toolInputDiff(item.name, item.input)
 
   return (
     <div className={`tool tool--${item.state}`}>
@@ -100,8 +104,17 @@ export function ToolBlock({ item }: { item: ToolItem }): JSX.Element {
       )}
       {open && (
         <div className="tool__detail">
-          <div className="tool__label">Eingabe</div>
-          <pre className="tool__pre">{JSON.stringify(item.input, null, 2)}</pre>
+          {editDiff !== null ? (
+            <>
+              <div className="tool__label">Änderung</div>
+              <DiffView diff={editDiff} />
+            </>
+          ) : (
+            <>
+              <div className="tool__label">Eingabe</div>
+              <pre className="tool__pre">{JSON.stringify(item.input, null, 2)}</pre>
+            </>
+          )}
           {item.state !== 'pending' && (
             <>
               <div className="tool__label">Ergebnis</div>
