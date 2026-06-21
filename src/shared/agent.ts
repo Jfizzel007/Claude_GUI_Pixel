@@ -585,6 +585,7 @@ export interface AutoSessionResult {
   status: 'done' | 'stopped' | 'busy' | 'norepo' | 'dirty'
   goals: AutoGoalRecord[]
   reason?: string
+  missionComplete?: boolean // Sprint C: Autonomie fand nichts Offenes/Sicheres mehr (Mission abgeschlossen)
 }
 
 /** Self-Steering-API (G5.1): die App ändert ihren eigenen Code isoliert + mit Freigabe. */

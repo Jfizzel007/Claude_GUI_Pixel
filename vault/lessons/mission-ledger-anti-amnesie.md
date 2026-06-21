@@ -39,5 +39,18 @@ wenn die Autonomie „nichts Offenes/Sicheres mehr" meldet.
 deterministisch ([[headless-recap-nachtlaeufe-deterministisch]]).
 
 Gate: verify **625** (mission.test.ts +10), test:ui **36**. Reviewer PASS (keine Blocker).
-Nächster Hebel (Sprint C): Decider sieht beim ZIEL-Wählen vergangene gescheiterte Ziele +
-Mission-Abschluss stoppt den Auto-Loop sauber. Verwandt: [[self-steering-fremd-projekte]] · [[auto-loop-ist-gui-self-scoped]]
+
+## Sprint C — Decider sieht vergangene Ziele + sauberer Abschluss
+- **Anti-Re-Pick auf ZIEL-Ebene:** `chooseAutoGoal` liest die Lauf-Records dieses Repos
+  (`readSelfsteerRuns().filter(r.repo===repo)`), formatiert sie via pure `formatTriedGoals`
+  (dedupe nach Ziel, jüngster Ausgang gewinnt, lesbare Labels) und gibt sie als „BEREITS PROBIERT"-
+  Block in `buildDeciderPrompt` — komplementär zum step-level `priorDone` aus dem Ledger
+  (Ledger=Schritt-Titel, Run-Records=Ziel-Titel mit Ausgang). Wieder reiner Prompt-Kontext, kein Recht.
+- **`missionComplete`** als expliziter Stop in `autoLoopContinue` + `AutoSessionResult.missionComplete`
+  → die UI (Sprint D) kann „Mission abgeschlossen" von „gestoppt/Budget" unterscheiden. (Im Live-Loop
+  beendet der `break` im Abschluss-Zweig; der Param ist defensive, unit-getestete Redundanz.)
+- **Repo-Filter** (`r.repo === repo`) hält, weil beide Record-Quellen (In-Process-Audit + CLI) über
+  `repoToplevel` denselben normalisierten Pfad schreiben wie `targetRepo()`.
+
+Gate: verify **628**, test:ui **36**. Reviewer PASS (keine Befunde).
+Verwandt: [[self-steering-fremd-projekte]] · [[auto-loop-ist-gui-self-scoped]] · [[vorschlags-modus-advisory-decider]]

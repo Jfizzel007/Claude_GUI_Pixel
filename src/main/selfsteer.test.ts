@@ -31,6 +31,7 @@ import {
   normalizeGateConfig,
   gateForRepo,
   buildDeciderPrompt,
+  formatTriedGoals,
   parseReportStep,
   reportPathViolations,
   REPORT_DIR,
@@ -803,6 +804,33 @@ describe('FP.2: buildDeciderPrompt (adaptiv GUI vs. Fremd-Projekt)', () => {
     expect(p).toContain('Arbeitsbaum: (uncommittete Änderungen vorhanden)')
     expect(p).not.toContain('Projekt-Stack') // leeres Profil → keine Stack-Zeile
   })
+
+  it('Sprint C: triedGoals → „BEREITS PROBIERT"-Block; ohne → kein Block', () => {
+    const tried = formatTriedGoals([{ goal: 'Foo testen', outcome: 'gatefail' }])
+    const withTried = buildDeciderPrompt({ isGui: true, profile: null, status: '(sauber)', triedGoals: tried })
+    expect(withTried).toContain('BEREITS PROBIERT')
+    expect(withTried).toContain('Foo testen → Gate rot')
+    const without = buildDeciderPrompt({ isGui: true, profile: null, status: '(sauber)' })
+    expect(without).not.toContain('BEREITS PROBIERT')
+  })
+})
+
+describe('formatTriedGoals (Sprint C)', () => {
+  it('listet Ziel → lesbarer Ausgang; dedupe nach Ziel (erster gewinnt); leer → ""', () => {
+    expect(formatTriedGoals([])).toBe('')
+    const out = formatTriedGoals([
+      { goal: 'A', outcome: 'awaiting-review' },
+      { goal: 'a', outcome: 'discarded' }, // Dublette (case-insensitiv) → ignoriert
+      { goal: '  ', outcome: 'applied' }, // leer → übersprungen
+      { goal: 'B', outcome: 'unbekannt' } // unbekannter Ausgang → roh
+    ])
+    expect(out).toBe('- A → wartet auf Review\n- B → unbekannt')
+  })
+
+  it('kappt auf max', () => {
+    const many = Array.from({ length: 20 }, (_, i) => ({ goal: `g${i}`, outcome: 'discarded' }))
+    expect(formatTriedGoals(many, 3).split('\n').length).toBe(3)
+  })
 })
 
 describe('deriveGateSteps (7.23 — Gate aus package.json)', () => {
@@ -931,6 +959,7 @@ describe('autoLoopContinue (G5)', () => {
     expect(autoLoopContinue({ ...base, deadline: 500 }, 1000)).toBe(false) // Budget erschöpft
     expect(autoLoopContinue({ ...base, goalsDone: 3 }, 1000)).toBe(false) // maxGoals erreicht
     expect(autoLoopContinue({ ...base, lastGoalWasDone: true }, 1000)).toBe(false) // Decider: DONE
+    expect(autoLoopContinue({ ...base, missionComplete: true }, 1000)).toBe(false) // Sprint C: Mission abgeschlossen
   })
 })
 

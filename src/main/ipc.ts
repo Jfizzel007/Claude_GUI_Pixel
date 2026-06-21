@@ -1815,11 +1815,18 @@ export function registerAgentIpc(window: BrowserWindow): void {
   async function chooseAutoGoal(repo: string, session: Session): Promise<{ done: boolean; goal?: string; rejected?: string }> {
     const decider = loadAgentDefinition(app.getPath('home'), appRepoRoot() ?? repo, 'decider')
     const status = selfsteer.isClean(repo) ? '(sauber)' : '(uncommittete Änderungen vorhanden)'
+    // Sprint C: bereits probierte Ziele DIESES Repos (aus den Lauf-Records) → Decider wählt sie nicht erneut.
+    const triedGoals = selfsteer.formatTriedGoals(
+      readSelfsteerRuns(appRepoRoot(), 50)
+        .filter((r) => r.repo === repo)
+        .map((r) => ({ goal: r.goal, outcome: r.outcome }))
+    )
     // FP.2: adaptiver Prompt — GUI-Checkliste fürs Eigen-Repo, sonst generische, stack-passende Ziele (Profil).
     const prompt = selfsteer.buildDeciderPrompt({
       isGui: repo === appRepoRoot(),
       profile: brainfs.readProjectProfile(repo),
-      status
+      status,
+      triedGoals
     })
     const allowAll: CanUseTool = (_t, input) => Promise.resolve({ behavior: 'allow', updatedInput: input })
     let text = ''
@@ -1877,6 +1884,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
     const deadline = Date.now() + minutes * 60_000
     const goals: AutoGoalRecord[] = []
     let lastGoalWasDone = false
+    let missionComplete = false // Sprint C: Autonomie meldete „nichts Offenes/Sicheres mehr"
     let reason: string | undefined
     // Sprint B: Cross-Session-Gedächtnis dieses Repos laden (gegen Amnesie). Best-effort: bei FS-Problemen
     // ein leeres Ledger → der Lauf ist davon unabhängig.
@@ -1884,7 +1892,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
     try {
       while (
         selfsteer.autoLoopContinue(
-          { stopped: session.stopped, deadline, goalsDone: goals.length, maxGoals, lastGoalWasDone },
+          { stopped: session.stopped, deadline, goalsDone: goals.length, maxGoals, lastGoalWasDone, missionComplete },
           Date.now()
         )
       ) {
@@ -1897,6 +1905,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
             reason = `Decider-Vorschlag war unsicher (verworfen): „${choice.rejected}"`
           } else {
             reason = 'Kein sicheres, offenes Ziel gefunden.'
+            missionComplete = true // Sprint C: sauberer Mission-Abschluss (Stop-Grund + Ergebnis-Flag)
             // Sprint B: Mission-Abschluss — die Autonomie meldet „nichts Offenes/Sicheres mehr". Marker setzen
             // und EINMALIG (nur beim Übergang aktiv→abgeschlossen) einen kuratierbaren Stub schreiben, damit
             // wiederholte Leerlauf-Ticks die daily/-Notizen nicht zuspammen.
@@ -2015,7 +2024,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
       endBgJob(session)
       autoSession = null
     }
-    const result: AutoSessionResult = { status: session.stopped ? 'stopped' : 'done', goals, reason }
+    const result: AutoSessionResult = { status: session.stopped ? 'stopped' : 'done', goals, reason, missionComplete }
     sendSelfSteer({ kind: 'autoSession', running: false, goals }) // G5.3: Lauf-Ende → Live-Anzeige zurücksetzen
     return result
   }

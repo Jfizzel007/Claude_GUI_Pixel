@@ -2,6 +2,12 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-22 (3) — Sprint C: Decider sieht vergangene Ziele + sauberer Mission-Abschluss — `430b314`→…
+- **Anti-Re-Pick (Ziel-Ebene):** `chooseAutoGoal` speist die probierten Ziele dieses Repos (aus `readSelfsteerRuns`, via NEUer pure `formatTriedGoals`) als „BEREITS PROBIERT"-Block in `buildDeciderPrompt` → Decider wählt nicht erneut dasselbe (komplementär zu Sprint-B `priorDone`: Ledger=Schritt-Titel, Records=Ziel-Titel+Ausgang).
+- **`missionComplete`:** expliziter Stop in `autoLoopContinue` + `AutoSessionResult.missionComplete` → UI kann „Mission abgeschlossen" von „gestoppt/Budget" trennen. Reiner Prompt-Kontext, Sicherheit (`isSafeAutoGoal`-Nachfilter/PROTECTED_PATHS/No-Merge) unberührt.
+- **Gate:** verify **628** (+3), test:ui **36**. Reviewer **PASS** (keine Befunde). [[lessons/mission-ledger-anti-amnesie]]
+- **Offen / nächster Schritt:** **PAUSE** (User-Wunsch). Danach Sprint **D** (SelfSteer-UX: Gate/Probe/Autonomie in „⚙ Erweitert" falten, gateHint-Placeholder, EIN Primär-Pfad) + Sprint **E** (Mission-Review-Queue: Display zuerst, Apply = neuer Branch-only-Merge-Pfad, KEIN „Alle anwenden").
+
 ## 2026-06-22 (2) — Sprint B: Mission-Ledger (Cross-Session-Gedächtnis der Autonomie) — `bf3a46d`→…
 - **Mission-Ledger** (`src/main/mission.ts`, elektron-frei): repo-skopierte JSON-Karte in userData kumuliert verifizierte Schritt-Titel → speist sie als `priorDone` in den agentischen Loop (`doneTitles=[...(priorDone??[])]`) gegen Cross-Session-Amnesie. Abschluss-Marker + EINMALIGER kuratierbarer Stub, wenn „nichts Offenes/Sicheres mehr".
 - **Hinweis-nicht-Wahrheit:** Aufzeichnung beim Worktree-Verify (Gate+Reviewer grün), nicht beim Merge — menschliche Freigabe bleibt Wahrheit. `priorDone` vergibt KEINE Rechte (nur Decider-Prompt; `isSafeAutoGoal`/`PROTECTED_PATHS`/No-Merge/`resetHard`/`completed` unberührt).

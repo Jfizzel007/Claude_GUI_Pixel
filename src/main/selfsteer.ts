@@ -285,6 +285,34 @@ export function isSafeAutoGoal(goal: unknown): boolean {
   return !forbidden.some((t) => g.includes(t))
 }
 
+/** Sprint C: Ausgang eines Auto-Ziels menschenlesbar (für den „bereits probiert"-Block). */
+const TRIED_OUTCOME_LABEL: Record<string, string> = {
+  applied: 'angewandt',
+  'awaiting-review': 'wartet auf Review',
+  discarded: 'verworfen',
+  gatefail: 'Gate rot'
+}
+
+/**
+ * Sprint C: bereits versuchte/erledigte Auto-Ziele (aus den Lauf-Records) als Block für den Decider —
+ * damit er beim ZIEL-Wählen nicht dasselbe erneut vorschlägt. Pro Ziel der Ausgang; dedupe nach Ziel-Text
+ * (der ERSTE Eintrag gewinnt → bei neueste-zuerst-Records der jüngste Ausgang), leer/gekappt. Rein/testbar.
+ */
+export function formatTriedGoals(entries: { goal: string; outcome: string }[], max = 12): string {
+  const seen = new Set<string>()
+  const lines: string[] = []
+  for (const e of entries) {
+    const g = (e.goal ?? '').trim()
+    if (g === '') continue
+    const key = g.toLowerCase()
+    if (seen.has(key)) continue
+    seen.add(key)
+    lines.push(`- ${g} → ${TRIED_OUTCOME_LABEL[e.outcome] ?? e.outcome}`)
+    if (lines.length >= max) break
+  }
+  return lines.join('\n')
+}
+
 /**
  * FP.2: Decider-Prompt für die autonome Ziel-Wahl — ADAPTIV. Auf der GUI selbst die bewährte GUI-Checkliste
  * (src/shared, Renderer, Design-Tokens, npm-Gate); auf Fremd-Projekten generische, stack-passende Ziel-Klassen
@@ -292,7 +320,12 @@ export function isSafeAutoGoal(goal: unknown): boolean {
  * sofort DONE gibt. Das Sicherheitsnetz (isSafeAutoGoal-Nachfilter + PROTECTED_PATHS + Gate + Reviewer) bleibt
  * davon UNBERÜHRT — dieser Prompt erweitert nur die Ziel-FINDUNG, nicht die Apply-Rechte. Rein/testbar.
  */
-export function buildDeciderPrompt(opts: { isGui: boolean; profile: ProjectProfile | null; status: string }): string {
+export function buildDeciderPrompt(opts: {
+  isGui: boolean
+  profile: ProjectProfile | null
+  status: string
+  triedGoals?: string // Sprint C: bereits versuchte Ziele (formatTriedGoals) — nicht erneut wählen
+}): string {
   const { isGui, profile, status } = opts
   const head =
     'Du bist BERATER (read-only) und wählst das EINE nächste, AUTONOM ausführbare Verbesserungs-Ziel für ' +
@@ -342,7 +375,13 @@ export function buildDeciderPrompt(opts: { isGui: boolean; profile: ProjectProfi
       ? `\n\nProjekt-Stack (heuristisch): ${[...profile.languages, ...profile.frameworks].join(', ')}.`
       : ''
 
-  return head + (isGui ? guiChecklist : genericChecklist) + gate + forbidden + tail + `\n\nArbeitsbaum: ${status}` + stackLine
+  // Sprint C: was die Autonomie schon probiert hat → nicht erneut wählen (außer nachweislich noch offen).
+  const triedBlock =
+    opts.triedGoals && opts.triedGoals.trim() !== ''
+      ? `\n\nBEREITS PROBIERT (NICHT erneut wählen, außer du belegst per Grep/Read, dass es noch offen ist):\n${opts.triedGoals}\n`
+      : ''
+
+  return head + (isGui ? guiChecklist : genericChecklist) + gate + forbidden + triedBlock + tail + `\n\nArbeitsbaum: ${status}` + stackLine
 }
 
 /**
@@ -358,11 +397,19 @@ export function autoLoopDispositionAfterGoal(o: { completed: number }): 'keep-br
  * maxGoals erreicht · Decider sagte `DONE`. Zeit injiziert. Rein/testbar.
  */
 export function autoLoopContinue(
-  s: { stopped: boolean; deadline?: number; goalsDone: number; maxGoals: number; lastGoalWasDone: boolean },
+  s: {
+    stopped: boolean
+    deadline?: number
+    goalsDone: number
+    maxGoals: number
+    lastGoalWasDone: boolean
+    missionComplete?: boolean // Sprint C: Autonomie meldete „nichts Offenes/Sicheres mehr" → sauberer Stop
+  },
   now: number
 ): boolean {
   if (s.stopped) return false
   if (budgetExhausted(s.deadline, now)) return false
+  if (s.missionComplete) return false
   if (s.goalsDone >= s.maxGoals) return false
   if (s.lastGoalWasDone) return false
   return true
