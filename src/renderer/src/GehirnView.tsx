@@ -34,6 +34,7 @@ export function GehirnView(): JSX.Element {
   const [candOpen, setCandOpen] = useState(false)
   const [candidates, setCandidates] = useState<PromoteCandidate[]>([])
   const [candEdit, setCandEdit] = useState<{ path: string; title: string; area: string; body: string } | null>(null)
+  const [confirmDiscard, setConfirmDiscard] = useState<string | null>(null)
 
   // Scroll-Reset beim Seitenwechsel.
   const contentRef = useRef<HTMLDivElement>(null)
@@ -301,6 +302,17 @@ export function GehirnView(): JSX.Element {
     }
   }
 
+  /** Einen Kandidaten verwerfen (Stub löschen, ohne zu promoten) — nach Inline-Bestätigung. */
+  async function discardCandidate(p: string): Promise<void> {
+    const res = await window.api.promote.discard(p)
+    if (res.status === 'ok') {
+      setConfirmDiscard(null)
+      await loadCandidates()
+    } else {
+      setNotice(`Verwerfen fehlgeschlagen: ${res.message}`)
+    }
+  }
+
   // Dateien nach Ordner gruppieren.
   const grouped = useMemo(() => {
     const map = new Map<string, VaultFile[]>()
@@ -368,6 +380,7 @@ export function GehirnView(): JSX.Element {
           onClick={() => {
             setCandOpen((v) => !v)
             setCandEdit(null)
+            setConfirmDiscard(null)
             void loadCandidates()
           }}
           title="Rohe Kandidaten (daily/-Stubs + friction/) als Lessons ins Gehirn promoten"
@@ -471,13 +484,34 @@ export function GehirnView(): JSX.Element {
                 <span className="gehirn__cand-title" title={c.path}>
                   {c.title}
                 </span>
-                <button
-                  type="button"
-                  className="gehirn__act-btn"
-                  onClick={() => setCandEdit({ path: c.path, title: c.title, area: 'general', body: c.body })}
-                >
-                  Bearbeiten & Promoten
-                </button>
+                {confirmDiscard === c.path ? (
+                  <>
+                    <span className="gehirn__cand-confirm">Verwerfen?</span>
+                    <button type="button" className="gehirn__act-btn" onClick={() => void discardCandidate(c.path)}>
+                      Ja, löschen
+                    </button>
+                    <button type="button" className="gehirn__act-btn" onClick={() => setConfirmDiscard(null)}>
+                      Abbrechen
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      className="gehirn__act-btn"
+                      onClick={() => setCandEdit({ path: c.path, title: c.title, area: 'general', body: c.body })}
+                    >
+                      Bearbeiten & Promoten
+                    </button>
+                    <button
+                      type="button"
+                      className="gehirn__act-btn"
+                      onClick={() => setConfirmDiscard(c.path)}
+                    >
+                      Verwerfen
+                    </button>
+                  </>
+                )}
               </div>
             ))}
           {candEdit && (

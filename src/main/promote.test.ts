@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { promoteIndexLine, isRetrievable, parseCandidate, promoteBudget } from './promote'
+import { promoteIndexLine, isRetrievable, parseCandidate, promoteBudget, isValidCandidatePath } from './promote'
 import { capIndexToBudget } from './brain'
 
 describe('Promotions-Loop Kern: Einfügen-und-Verdrängen + promoted⇒retrieved', () => {
@@ -56,6 +56,17 @@ describe('Promotions-Loop Kern: Einfügen-und-Verdrängen + promoted⇒retrieved
     expect(isRetrievable('- [[lessons/neu]] — frisch', 'lessons/neu')).toBe(true)
     expect(isRetrievable('nichts hier', 'neu')).toBe(false)
     expect(isRetrievable('- [[lessons/neu]] — x', '')).toBe(false)
+  })
+
+  it('isValidCandidatePath: nur daily/|friction/ *.md, kein Traversal/Unterordner', () => {
+    expect(isValidCandidatePath('daily/2026-06-21-x.md')).toBe(true)
+    expect(isValidCandidatePath('friction/2026-06-21-y.md')).toBe(true)
+    expect(isValidCandidatePath('lessons/z.md')).toBe(false) // andere Sektion
+    expect(isValidCandidatePath('daily/../index.md')).toBe(false) // Traversal (enthält /)
+    expect(isValidCandidatePath('daily\\x.md')).toBe(false) // Backslash
+    expect(isValidCandidatePath('daily/sub/x.md')).toBe(false) // Unterordner
+    expect(isValidCandidatePath('daily/x.txt')).toBe(false) // kein .md
+    expect(isValidCandidatePath('index.md')).toBe(false) // Wurzel
   })
 
   it('parseCandidate: Titel aus erster Überschrift, Body ohne Frontmatter+Überschrift; Fallback Dateiname', () => {

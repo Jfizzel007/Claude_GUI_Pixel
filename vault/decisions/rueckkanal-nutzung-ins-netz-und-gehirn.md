@@ -43,7 +43,9 @@ Disziplin.
      **Reviewer-FAIL→PASS:** der echte Index ist >Cap → blindes `INDEX_MAX_CHARS` hätte beim 1. Promote ~25
      kuratierte Zeilen geköpft. Fix: **size-neutrale** Verdrängung (`promoteBudget = max(cap, len)` → nur ~1
      ältester rollt nach) + verdrängte Zeilen ins Archiv `index-evicted.md` (nie still verlieren). →
-     [[lessons/schreibende-kappung-size-neutral]].
+     [[lessons/schreibende-kappung-size-neutral]]. **Verwerfen** (2026-06-21): pro Kandidat ein „Verwerfen"-Knopf
+     mit Inline-Bestätigung → `promote:discard` löscht den Stub pfad-sicher (geteilter `isValidCandidatePath`),
+     ohne zu promoten — räumt nicht-lesson-würdige Alt-Stubs weg.
 5. **Rollback-Fundament danach** — bei „strukturell kein Auto-Merge" Bequemlichkeit, kein Decken-Heber.
 
 ## Faktencheck-Korrektur (aus dem Lauf)

@@ -94,7 +94,9 @@ const api: ExposedApi = {
   promote: {
     candidates: (): Promise<PromoteCandidate[]> => ipcRenderer.invoke(IPC.promoteCandidates),
     apply: (input: PromoteApplyInput): Promise<PromoteApplyResult> =>
-      ipcRenderer.invoke(IPC.promoteApply, input)
+      ipcRenderer.invoke(IPC.promoteApply, input),
+    discard: (path: string): Promise<{ status: 'ok' } | { status: 'error'; message: string }> =>
+      ipcRenderer.invoke(IPC.promoteDiscard, path)
   },
   recap: {
     generate: (transcript: string): Promise<string> => ipcRenderer.invoke(IPC.recapGenerate, transcript),

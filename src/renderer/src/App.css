@@ -2231,6 +2231,11 @@ body {
   flex-direction: column;
   gap: 6px;
 }
+.gehirn__cand-confirm {
+  color: var(--c-red);
+  font-size: 12px;
+  flex: 0 0 auto;
+}
 
 /* G3b: In-Tab-Editor */
 .gehirn__editor {

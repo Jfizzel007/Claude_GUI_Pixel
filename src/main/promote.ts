@@ -74,6 +74,14 @@ export function promoteBudget(currentLength: number, cap: number): number {
 }
 
 /**
+ * Gültiger Kandidaten-Pfad: NUR `daily/<name>.md` oder `friction/<name>.md` (kein `/`/`\\` im Namen → kein
+ * Traversal/Unterordner). Single Source für Promote UND Verwerfen → kein versehentliches Löschen beliebiger Dateien.
+ */
+export function isValidCandidatePath(p: string): boolean {
+  return /^(daily|friction)\/[^/\\]+\.md$/.test(p)
+}
+
+/**
  * Abnahmetest „promoted ⇒ retrieved": Erscheint der Slug in der TATSÄCHLICH abgerufenen Karte? `capped` = Ausgabe
  * von capIndexToBudget (das, was das Modell sieht). Prüft den Wikilink `[[…slug…]]` (robust gegen Pfad-Präfixe).
  *

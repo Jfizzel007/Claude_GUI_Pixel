@@ -15,7 +15,7 @@ import {
   INDEX_MAX_CHARS
 } from './brain'
 import type { WritebackStub } from './brain'
-import { promoteIndexLine, parseCandidate, promoteBudget } from './promote'
+import { promoteIndexLine, parseCandidate, promoteBudget, isValidCandidatePath } from './promote'
 import type { PromoteCandidate, PromoteApplyInput, PromoteApplyResult } from '../shared/agent'
 import * as brainfs from './brain-fs'
 import { readSelfsteerRuns, openAutoRunAudit } from './selfsteer-runs-fs'
@@ -955,8 +955,8 @@ export function registerAgentIpc(window: BrowserWindow): void {
     const area = typeof i.area === 'string' && i.area.trim() ? i.area.trim() : 'general'
     const stubRel = typeof i.path === 'string' ? i.path : ''
     if (!title) return { status: 'error', message: 'Titel fehlt.' }
-    // Nur unsere eigenen Kandidaten-Pfade akzeptieren (kein beliebiges Löschen).
-    if (!/^(daily|friction)\/[^/\\]+\.md$/.test(stubRel)) {
+    // Nur unsere eigenen Kandidaten-Pfade akzeptieren (kein beliebiges Löschen) — geteilter Validator.
+    if (!isValidCandidatePath(stubRel)) {
       return { status: 'error', message: 'Ungültiger Kandidaten-Pfad.' }
     }
     const root = appVaultRoot()
@@ -1006,6 +1006,27 @@ export function registerAgentIpc(window: BrowserWindow): void {
     }
     return { status: 'ok', lessonPath: lessonRel, evicted }
   })
+
+  // Promotions-Loop: einen Kandidaten VERWERFEN (Stub löschen, ohne zu promoten). Gleiche Pfad-Sicherheit wie apply.
+  ipcMain.handle(
+    IPC.promoteDiscard,
+    (_event, p: unknown): { status: 'ok' } | { status: 'error'; message: string } => {
+      const rel = typeof p === 'string' ? p : ''
+      if (!isValidCandidatePath(rel)) return { status: 'error', message: 'Ungültiger Kandidaten-Pfad.' }
+      const root = appVaultRoot()
+      if (!root) return { status: 'error', message: 'Kein App-Vault gefunden.' }
+      try {
+        const abs = path.resolve(root, rel)
+        if (!abs.startsWith(path.resolve(root) + path.sep)) {
+          return { status: 'error', message: 'Pfad außerhalb des Vaults.' }
+        }
+        fs.unlinkSync(abs)
+        return { status: 'ok' }
+      } catch {
+        return { status: 'error', message: 'Konnte den Kandidaten nicht löschen (evtl. schon weg).' }
+      }
+    }
+  )
 
   // 7.27a: Session-Recap — erzählende Klartext-Zusammenfassung des Verlaufs (Sonnet 4.6, „Routine-Subtask").
   // Hybrid: die Trivial-/Leer-Erkennung macht der Renderer LOKAL (kein Aufruf); hier kommt nur echter Inhalt an.

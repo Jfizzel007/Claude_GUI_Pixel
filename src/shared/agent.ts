@@ -720,10 +720,11 @@ export type PromoteApplyResult =
   | { status: 'ok'; lessonPath: string; evicted: number }
   | { status: 'error'; message: string }
 
-/** Promotions-API: Kandidaten listen + einen (mensch-editiert) in index.md+lessons/ promoten (Einfügen-und-Verdrängen). */
+/** Promotions-API: Kandidaten listen + promoten (Einfügen-und-Verdrängen) ODER verwerfen (Stub löschen). */
 export interface PromoteApi {
   candidates: () => Promise<PromoteCandidate[]>
   apply: (input: PromoteApplyInput) => Promise<PromoteApplyResult>
+  discard: (path: string) => Promise<{ status: 'ok' } | { status: 'error'; message: string }>
 }
 
 /** Gesamte via `contextBridge` exponierte API: Sammlung aller Sub-APIs für den Renderer. */
@@ -767,6 +768,7 @@ export const IPC = {
   frictionCapture: 'friction:capture',
   promoteCandidates: 'promote:candidates',
   promoteApply: 'promote:apply',
+  promoteDiscard: 'promote:discard',
   brainLessons: 'brain:lessons',
   recapGenerate: 'recap:generate',
   recapSelfsteer: 'recap:selfsteer',
