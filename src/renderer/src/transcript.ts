@@ -14,6 +14,9 @@ export interface MessageItem {
   role: 'user' | 'assistant'
   text: string
   state?: MessageState
+  // Zwei-Agenten-Cross-Check: welcher Diskutant ('a'=Vorschlag, 'b'=Gegenprüfung, 'synth'=Synthese).
+  // Single-Agent-Chat lässt es weg (undefined).
+  speaker?: 'a' | 'b' | 'synth'
 }
 
 /** Ein Tool-Aufruf im Verlauf. `id` = tool_use.id des SDK (korreliert das Ergebnis). */
@@ -38,15 +41,28 @@ function isEmptyAssistant(item: TranscriptItem): boolean {
   return item.type === 'message' && item.role === 'assistant' && item.text === ''
 }
 
-/** Text an die letzte offene Assistant-Bubble anhängen, sonst eine neue beginnen. */
-export function appendText(items: TranscriptItem[], text: string, newId: string): TranscriptItem[] {
+/**
+ * Text an die letzte offene Assistant-Bubble anhängen — aber nur, wenn der Sprecher gleich bleibt.
+ * Beim Sprecher-Wechsel (Zwei-Agenten-Cross-Check A→B→Synthese) wird die offene Bubble geschlossen und eine
+ * neue begonnen, damit die Beiträge nicht ineinanderlaufen. Ohne Sprecher (Single-Agent) verhält es sich wie bisher.
+ */
+export function appendText(
+  items: TranscriptItem[],
+  text: string,
+  newId: string,
+  speaker?: 'a' | 'b' | 'synth'
+): TranscriptItem[] {
   const last = items[items.length - 1]
-  if (last && isOpenAssistant(last)) {
+  if (last && isOpenAssistant(last) && (last as MessageItem).speaker === speaker) {
     const next = items.slice()
     next[next.length - 1] = { ...(last as MessageItem), text: (last as MessageItem).text + text }
     return next
   }
-  return [...items, { type: 'message', id: newId, role: 'assistant', text, state: 'streaming' }]
+  // Sprecher-Wechsel oder keine offene Bubble → offene Assistant-Bubble schließen, neue beginnen.
+  const closed = items.map((item) =>
+    isOpenAssistant(item) ? { ...(item as MessageItem), state: 'done' as const } : item
+  )
+  return [...closed, { type: 'message', id: newId, role: 'assistant', text, state: 'streaming', speaker }]
 }
 
 /**

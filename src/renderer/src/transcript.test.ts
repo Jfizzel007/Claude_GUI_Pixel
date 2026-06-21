@@ -45,6 +45,21 @@ describe('appendText', () => {
       { type: 'message', id: 'a1', role: 'assistant', text: 'Antwort', state: 'streaming' }
     ])
   })
+
+  it('Cross-Check: hängt bei gleichem Sprecher an', () => {
+    const start = appendText([], 'Vor', 'a1', 'a')
+    expect(appendText(start, 'schlag', 'a2', 'a')).toEqual([
+      { type: 'message', id: 'a1', role: 'assistant', text: 'Vorschlag', state: 'streaming', speaker: 'a' }
+    ])
+  })
+
+  it('Cross-Check: schließt die Bubble beim Sprecher-Wechsel und beginnt eine neue', () => {
+    const a = appendText([], 'A-Text', 'a1', 'a')
+    expect(appendText(a, 'B-Text', 'b1', 'b')).toEqual([
+      { type: 'message', id: 'a1', role: 'assistant', text: 'A-Text', state: 'done', speaker: 'a' },
+      { type: 'message', id: 'b1', role: 'assistant', text: 'B-Text', state: 'streaming', speaker: 'b' }
+    ])
+  })
 })
 
 describe('startTool', () => {
