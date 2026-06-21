@@ -1019,11 +1019,22 @@ export function registerAgentIpc(window: BrowserWindow): void {
     selfSteer = { repo, dir: wt.dir, branch: wt.branch, task, baseBranch }
 
     const builder = loadAgentDefinition(app.getPath('home'), guiRepo, 'builder')
+    // Builder-Exec Stufe 1: enges Steer-MCP (run_gate + run_probe, closure-fixiert) NUR für den Builder —
+    // kein offenes Shell. best-effort: scheitert die Erstellung, läuft der Schritt ohne die Tools weiter.
+    let builderMcp: { steer: unknown } | undefined
+    try {
+      builderMcp = {
+        steer: await createSteerMcp({ worktreeDir: wt.dir, customGate: customGateFor(repo), probeCommand: probeFor(repo) })
+      }
+    } catch {
+      builderMcp = undefined
+    }
     const preamble =
       'Du arbeitest im SELF-STEERING-Modus an deinem EIGENEN Code (Git-Worktree, cwd). Mach NUR die ' +
       'folgende Aufgabe — chirurgisch + minimal, im Stil der Codebase. Lies bei Bedarf ' +
       '`app-brain/architecture.md` + `CLAUDE.md`. Fasse KEINE Secrets an (`.env*`, `.mcp.json`). Du darfst ' +
-      '`npm run verify` zur Selbstkontrolle ausführen. Committe NICHT (das übernimmt das System).\n\nAUFGABE:\n' +
+      'die Tools `run_gate` (Verifikations-Gate) und `run_probe` (read-only Inspektion) zur Selbstkontrolle ' +
+      'nutzen. Committe NICHT (das übernimmt das System).\n\nAUFGABE:\n' +
       task
 
     // Permissiv: im isolierten Worktree ohne Prompts arbeiten (bypassPermissions ruft canUseTool nicht).
@@ -1043,6 +1054,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
         canUseTool: allowAll,
         disabledTools: BUILDER_DISABLED, // 7.11: Builder darf Write/Edit (Worktree), aber kein Shell (läuft unprompted)
         agent: builder ?? undefined,
+        mcpServers: builderMcp, // Builder-Exec Stufe 1: run_gate + run_probe (closure-fixiert, nur der Builder)
         appBrainCore: readAppBrainCore()
       })
     } finally {
