@@ -160,6 +160,7 @@ export function SelfSteerView(): JSX.Element {
         gateOut,
         verdict,
         reviewNote: reviewItems.map((it) => it.text).join('\n').trim() || undefined,
+        builder: items.map((it) => it.text).join('\n').trim() || undefined,
         diff
       })
     )

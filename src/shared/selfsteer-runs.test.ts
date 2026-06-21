@@ -284,4 +284,10 @@ describe('buildRunReportMd (Quick-Win: Lauf als Text kopieren)', () => {
   it('leerer Lauf → nur Titel', () => {
     expect(buildRunReportMd({})).toBe('## Self-Steering-Lauf')
   })
+
+  it('Builder-Transkript wird aufgenommen (Tool-Aufrufe wie run_probe sichtbar)', () => {
+    const md = buildRunReportMd({ goal: 'g', builder: 'run_probe\nProbe: lief durch (exit 0)' })
+    expect(md).toContain('### Builder')
+    expect(md).toContain('run_probe')
+  })
 })

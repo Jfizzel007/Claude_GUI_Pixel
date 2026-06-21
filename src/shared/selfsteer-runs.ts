@@ -213,6 +213,7 @@ export interface RunReportInput {
   verdict?: string | null
   reviewNote?: string
   diff?: string
+  builder?: string // Builder-Transkript (Tool-Aufrufe wie run_probe/run_gate + Text) — nur für den Live-Lauf verfügbar
 }
 
 /**
@@ -233,6 +234,7 @@ export function buildRunReportMd(r: RunReportInput): string {
     out.push('', '### Schritte')
     r.steps.forEach((s, i) => out.push(`${i + 1}. [${icon(r.stepStatus?.[i])}] ${s}`))
   }
+  if (r.builder && r.builder.trim()) out.push('', '### Builder', r.builder.trim())
   if (r.gateOut && r.gateOut.trim()) out.push('', '### Gate', '```', r.gateOut.trim(), '```')
   if (r.reviewNote && r.reviewNote.trim())
     out.push('', `### Reviewer${r.verdict && r.verdict !== 'unknown' ? ` (${r.verdict})` : ''}`, r.reviewNote.trim())
