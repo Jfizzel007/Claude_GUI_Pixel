@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { isFlashEnd, reduceCharacterState, revertTakesPriority, REVERT_MS } from './character-state'
+import { isFlashEnd, matchesSpeaker, reduceCharacterState, revertTakesPriority, REVERT_MS } from './character-state'
 import type { CharacterState } from './types'
 
 /**
@@ -10,7 +10,7 @@ import type { CharacterState } from './types'
  * `tick` zählt jedes verarbeitete Event (für Verbraucher, die bei echter Aktivität einen
  * manuellen Debug-Override verwerfen wollen).
  */
-export function useCharacterState(): { state: CharacterState; tick: number } {
+export function useCharacterState(speaker?: 'a' | 'b' | 'synth'): { state: CharacterState; tick: number } {
   const [state, setState] = useState<CharacterState>('idle')
   const [tick, setTick] = useState(0)
   const revertRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -24,6 +24,8 @@ export function useCharacterState(): { state: CharacterState; tick: number } {
     }
 
     const off = window.api.agent.onEvent((event) => {
+      // Stufe 2: nur Events des gefilterten Sprechers (ohne Filter: alle Events — Single-Figur unverändert).
+      if (!matchesSpeaker(event, speaker)) return
       // Das nachgelagerte status:'idle' (runQuery-finally) darf einen laufenden Flash nicht killen.
       if (revertTakesPriority(event, revertRef.current !== null)) return
       // Jedes andere neue Event hebt einen ausstehenden success/failure->idle-Timer auf.
@@ -41,7 +43,7 @@ export function useCharacterState(): { state: CharacterState; tick: number } {
       off()
       clearRevert()
     }
-  }, [])
+  }, [speaker])
 
   return { state, tick }
 }

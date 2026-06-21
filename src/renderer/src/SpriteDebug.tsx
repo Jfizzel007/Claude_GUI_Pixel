@@ -5,19 +5,9 @@ import { useMood } from './sprite/useMood'
 import { useSpeechBubble } from './sprite/useSpeechBubble'
 import { useIdleReminder, useRecentTrouble } from './sprite/useIdleReminder'
 import { CHARACTER_STATES } from './sprite/types'
-import type { CharacterState, SpriteSheetData } from './sprite/types'
+import type { CharacterState } from './sprite/types'
 import { useCompanion } from './sprite/companion'
-// Beide Companion-Figuren als Assets; die Auswahl (umschaltbar in der Sidebar neben „Design") entscheidet,
-// welche gerendert wird. Beide Chibis → scale 2. character-1 = Teufel, character-2 = Catgirl (heller Gegenpart).
-import c1Sheet from './assets/character-1.png'
-import c1Data from './assets/character-1.json'
-import c2Sheet from './assets/character-2.png'
-import c2Data from './assets/character-2.json'
-
-const COMPANION_ASSETS = {
-  'character-1': { sheetUrl: c1Sheet, data: c1Data as SpriteSheetData, scale: 2 },
-  'character-2': { sheetUrl: c2Sheet, data: c2Data as SpriteSheetData, scale: 2 }
-} as const
+import { COMPANION_ASSETS } from './sprite/companion-assets'
 
 /**
  * Charakter-Leiste (5.1 Player / 5.2 Live-Events).
