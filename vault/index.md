@@ -23,6 +23,8 @@ Einstiegspunkt in den Vault. Hier die wichtigsten Seiten verlinken und aktuell h
 - [[decisions/phase4-cockpit-reife-universelles-gehirn]] — **Phase 4 Produktrichtung** (abgenickt): universelles Werkzeug — versteht/verbessert JEDES Projekt sicher + wird projektübergreifend klüger; Moat = kompoundierendes Gedächtnis + sicherer Selbstumbau + affektive Identität; Kern-Kette 7.19→7.20→7.23→7.24/7.21 (Detail: PLAN.md Phase 4)
 - [[decisions/cockpit-daily-driver]] — **7.9 Produktrichtung** (User-abgenickt): Nordstern „GUI täglich nutzen wie VSCode+Claude Code"; Kernbefund Chat = One-Shot ohne Gedächtnis; Priorität **P1 Multi-Turn+Persistenz → P2 Bash(mit Gating) → P3 Diff → P4 Packaging**, Phase 3 danach; konkretisiert in PLAN 7.10–7.13
 
+- [[decisions/zwei-agenten-cross-check]] — **Zwei-Agenten-Cross-Check** (Stufe 1, 2026-06-21): opt-in Chat-Modus, der A (Vorschlag) → B (adversariale Gegenprüfung) → Synthese **sequentiell + read-only** fährt (Doer≠Judge im Chat); farbcodierte Sprecher-Bubbles via `speaker`-Attribut; `agentSend`-Logik in `buildChatMcp`/`makeChatCanUseTool` faktorisiert (kein Regress). Stufe 2 = zwei Pixel-Figuren
+
 ## Lessons Learned
 <!-- entstehen ab der ersten Arbeitssession; mit area: ui|engine|art|training|infra|general -->
 - [[lessons/electron-run-as-node-vscode]] — `area: infra` · electron-vite-Start-Crash durch ELECTRON_RUN_AS_NODE (VSCode-Terminal)

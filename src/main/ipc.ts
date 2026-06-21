@@ -470,7 +470,8 @@ export function registerAgentIpc(window: BrowserWindow): void {
           await runTurn('synth', crossCheckSystem('synth'), crossCheckPromptSynth(topic, aText, bText))
         }
       }
-      if (!session.stopped) sendEvent({ kind: 'done' }) // schließt den Streaming-Zustand (auch nach Fehler)
+      // Genau EIN finales done — aber nicht nach einem Fehler (dort hat das error-Event den Zustand schon geschlossen).
+      if (!session.stopped && !errored) sendEvent({ kind: 'done' })
     } finally {
       session.abort.abort()
       if (chatJob === session) chatJob = null
