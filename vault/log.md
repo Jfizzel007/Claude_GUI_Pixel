@@ -2,6 +2,12 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-21 (3) — Promotions-Loop UI (Gehirn-Seite komplett) — `/next`
+- **Promotions-Loop UI** (`promote:candidates`/`promote:apply` + Gehirn-Tab-Panel): rohe Kandidaten (App-Vault `daily/`-Auto-Stubs + `friction/`; Handover-Notizen ausgefiltert) → editieren → **Promoten** = `lessons/<slug>.md` + Index-Zeile (`promoteIndexLine`) + Stub löschen. Mensch=Judge.
+- **Reviewer FAIL→PASS (kritisch, Datenverlust):** echter Index >Cap → blindes `INDEX_MAX_CHARS` hätte beim 1. Promote ~25 kuratierte Zeilen geköpft. Fix: **size-neutrale** Verdrängung (`promoteBudget=max(cap,len)` → nur ~1 rollt nach) + Archiv `index-evicted.md` (nie still verlieren). Regressions-Test (massEvict>20 vs ≤2). [[lessons/schreibende-kappung-size-neutral]]
+- **Gate:** verify **599**, test:ui **34**. [[decisions/rueckkanal-nutzung-ins-netz-und-gehirn]] (Step 2 jetzt komplett: Kern + UI).
+- **Offen / nächster Schritt:** Rückkanal **real anwerfen** (App für echte Arbeit nutzen → Reibung festhalten → Kandidaten promoten/kuratieren). Backlog unverändert (Grok-Diskutant, Builder-Exec Stufe 2, „Letzte Antwort gegenprüfen"). Working tree clean.
+
 ## 2026-06-21 (2) — Cross-Check gehärtet + Gehirn-Retrieval-Fix + Nutzungs-Rückkanal (Transducer + Promotion-Kern)
 - **Diversität A≠B** (`a4fb40d`): komplementäre Personas (A=Pragmatiker/Macher ↔ B=Systemdenker/Skeptiker) + Modell **pro Sprecher** (`modelA`/`modelB`, Default beide Opus, in der UI umstellbar; synth/Schiedsrichter neutral). User-Entscheidung: beide Opus + Personas (Modell-Mix empirisch testbar). [[lessons/diversitaet-vs-denkleistung-debatte]] · verify 573/test:ui 33, Reviewer PASS.
 - **MEILENSTEIN — Cross-Check fand realen Moat-Bug** (`c5f2ed7`): Debatte zur „größter-Hebel"-Frage + meine Code-Gegenprüfung deckten auf, dass `composeBrainContext` den Index mit blindem `slice(0,12000)` kappte, **vault/index.md = 30.535 Z (2,5× über Limit)** → ~60 % der Karte fielen still weg. Fix: `capIndexToBudget` relevanz-/positions-/header-bewusst (Query: Chat=Prompt, Cross-Check=Topic; autonome Pfade Recency). Reviewer FAIL (Struktur-Overflow) → Fix → PASS. [[lessons/cross-check-fand-eigenen-moat-bug]] · verify 580.

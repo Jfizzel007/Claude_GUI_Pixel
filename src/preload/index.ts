@@ -10,6 +10,9 @@ import type {
   ExposedApi,
   FrictionCapture,
   FrictionCaptureResult,
+  PromoteCandidate,
+  PromoteApplyInput,
+  PromoteApplyResult,
   GitChangesResult,
   PermissionDecision,
   PermissionMode,
@@ -87,6 +90,11 @@ const api: ExposedApi = {
   friction: {
     capture: (data: FrictionCapture): Promise<FrictionCaptureResult> =>
       ipcRenderer.invoke(IPC.frictionCapture, data)
+  },
+  promote: {
+    candidates: (): Promise<PromoteCandidate[]> => ipcRenderer.invoke(IPC.promoteCandidates),
+    apply: (input: PromoteApplyInput): Promise<PromoteApplyResult> =>
+      ipcRenderer.invoke(IPC.promoteApply, input)
   },
   recap: {
     generate: (transcript: string): Promise<string> => ipcRenderer.invoke(IPC.recapGenerate, transcript),

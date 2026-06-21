@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { promoteIndexLine, isRetrievable } from './promote'
+import { promoteIndexLine, isRetrievable, parseCandidate, promoteBudget } from './promote'
 import { capIndexToBudget } from './brain'
 
 describe('Promotions-Loop Kern: Einfügen-und-Verdrängen + promoted⇒retrieved', () => {
@@ -29,6 +29,22 @@ describe('Promotions-Loop Kern: Einfügen-und-Verdrängen + promoted⇒retrieved
     expect(out.evicted.join('\n')).not.toContain('lessons/neu')
   })
 
+  it('promoteBudget: nie unter den IST-Stand (size-neutral bei über-Budget-Index)', () => {
+    expect(promoteBudget(30, 50)).toBe(50) // unter Cap → Cap greift
+    expect(promoteBudget(15573, 12000)).toBe(15573) // über Cap → IST-Stand, kein Köpfen aufs Cap
+  })
+
+  it('size-neutral: über-Budget-Index → Promotion verdrängt nur ~die eigene Zeile, NICHT bis zum Cap', () => {
+    const over = mkIndex(60) // weit über dem (kleinen) Cap
+    const cap = 800
+    expect(over.length).toBeGreaterThan(cap)
+    const massEvict = promoteIndexLine(over, header, '- [[lessons/neu]] — frisch', cap).evicted.length
+    const sizeNeutral = promoteIndexLine(over, header, '- [[lessons/neu]] — frisch', promoteBudget(over.length, cap))
+      .evicted.length
+    expect(massEvict).toBeGreaterThan(20) // mit blindem Cap: Massen-Verdrängung (der alte Bug)
+    expect(sizeNeutral).toBeLessThanOrEqual(2) // size-neutral: nur ~die neue Zeile rollt nach
+  })
+
   it('fehlende Sektion → ans Ende anhängen, kein evict', () => {
     const out = promoteIndexLine('# Index\n\n## Andere\n- [[x]] — y', '## Lessons Learned', '- [[neu]] — z', 100000)
     expect(out.index).toContain('- [[neu]] — z')
@@ -40,6 +56,17 @@ describe('Promotions-Loop Kern: Einfügen-und-Verdrängen + promoted⇒retrieved
     expect(isRetrievable('- [[lessons/neu]] — frisch', 'lessons/neu')).toBe(true)
     expect(isRetrievable('nichts hier', 'neu')).toBe(false)
     expect(isRetrievable('- [[lessons/neu]] — x', '')).toBe(false)
+  })
+
+  it('parseCandidate: Titel aus erster Überschrift, Body ohne Frontmatter+Überschrift; Fallback Dateiname', () => {
+    const stub = '---\narea: general\ntags: [friction]\n---\n\n# Stop-Button hängt\n\n**Aktion:** X\n**Passiert:** Y'
+    const p = parseCandidate(stub, '2026-06-21-stop-abc.md')
+    expect(p.title).toBe('Stop-Button hängt')
+    expect(p.body).toContain('**Aktion:** X')
+    expect(p.body).not.toContain('# Stop-Button hängt')
+    expect(p.body).not.toContain('area: general') // Frontmatter raus
+    // ohne Überschrift → Dateiname (ohne .md) als Titel
+    expect(parseCandidate('nur text', 'mein-kandidat.md').title).toBe('mein-kandidat')
   })
 
   it('END-TO-END „promoted ⇒ retrieved": nach Promotion überlebt der Slug die echte Kappung', () => {

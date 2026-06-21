@@ -11,9 +11,12 @@ import {
   globalLessonRelPath,
   parseBrainIndexEntries,
   parseLessonCandidates,
-  writebackStubPath
+  writebackStubPath,
+  INDEX_MAX_CHARS
 } from './brain'
 import type { WritebackStub } from './brain'
+import { promoteIndexLine, parseCandidate, promoteBudget } from './promote'
+import type { PromoteCandidate, PromoteApplyInput, PromoteApplyResult } from '../shared/agent'
 import * as brainfs from './brain-fs'
 import { readSelfsteerRuns, openAutoRunAudit } from './selfsteer-runs-fs'
 import { buildOnboardingStatus, gitignoreCoversEnv, vaultIndexStub, planStub } from './onboarding'
@@ -911,6 +914,97 @@ export function registerAgentIpc(window: BrowserWindow): void {
     const res = writeVaultFile(root, rel, buildFrictionStub(c, when))
     if (res.status !== 'ok') return { status: 'error', message: res.message }
     return { status: 'ok', path: rel }
+  })
+
+  // Promotions-Loop: rohe Kandidaten-Stubs (App-Vault `friction/` + `daily/`) für die Review-UI listen.
+  ipcMain.handle(IPC.promoteCandidates, (): PromoteCandidate[] => {
+    const root = appVaultRoot()
+    if (!root) return []
+    const out: PromoteCandidate[] = []
+    for (const kind of ['friction', 'daily'] as const) {
+      let names: string[]
+      try {
+        names = fs
+          .readdirSync(path.join(root, kind))
+          // daily/: nur Auto-Writeback-Stubs (`<datum>-<...>.md`), NICHT die kuratierten Handover-Notizen (`<datum>.md`).
+          .filter((n) => n.endsWith('.md') && (kind === 'friction' || /^\d{4}-\d{2}-\d{2}-/.test(n)))
+          .sort()
+          .reverse()
+      } catch {
+        continue // Ordner fehlt → keine Kandidaten dieser Art
+      }
+      for (const name of names) {
+        try {
+          const content = fs.readFileSync(path.join(root, kind, name), 'utf8')
+          const { title, body } = parseCandidate(content, name)
+          out.push({ path: `${kind}/${name}`, kind, title, body })
+        } catch {
+          // einzelne unlesbare Datei überspringen
+        }
+      }
+    }
+    return out
+  })
+
+  // Promotions-Loop: einen (mensch-editierten) Kandidaten promoten → lessons/<slug>.md + index.md-Zeile
+  // (Einfügen-UND-Verdrängen gegen INDEX_MAX_CHARS, promote.ts) + Stub löschen. Mensch=Judge (exogene Wahrheit).
+  ipcMain.handle(IPC.promoteApply, (_event, input: unknown): PromoteApplyResult => {
+    const i = input && typeof input === 'object' ? (input as Partial<PromoteApplyInput>) : {}
+    const title = typeof i.title === 'string' ? i.title.trim() : ''
+    const body = typeof i.body === 'string' ? i.body.trim() : ''
+    const area = typeof i.area === 'string' && i.area.trim() ? i.area.trim() : 'general'
+    const stubRel = typeof i.path === 'string' ? i.path : ''
+    if (!title) return { status: 'error', message: 'Titel fehlt.' }
+    // Nur unsere eigenen Kandidaten-Pfade akzeptieren (kein beliebiges Löschen).
+    if (!/^(daily|friction)\/[^/\\]+\.md$/.test(stubRel)) {
+      return { status: 'error', message: 'Ungültiger Kandidaten-Pfad.' }
+    }
+    const root = appVaultRoot()
+    if (!root) return { status: 'error', message: 'Kein App-Vault gefunden.' }
+    // 1) Lesson-Seite schreiben (pfadsicher; Slug aus Titel).
+    const slugRel = globalLessonRelPath(title) // <slug>.md
+    const lessonRel = `lessons/${slugRel}`
+    const lessonRes = writeVaultFile(root, lessonRel, buildLessonDoc({ title, body, area, tags: ['promoted'] }))
+    if (lessonRes.status !== 'ok') return { status: 'error', message: lessonRes.message }
+    // 2) Index-Zeile einfügen-und-verdrängen (beschränkte Karte → promoted ⇒ retrieved).
+    const slugNoExt = slugRel.replace(/\.md$/, '')
+    const bullet = `- [[lessons/${slugNoExt}]] — ${area} · ${title}`
+    let evicted = 0
+    try {
+      const idx = readVaultFile(root, 'index.md')
+      if (idx.status === 'ok') {
+        // SIZE-NEUTRAL: ein Promote darf nur seinen EIGENEN Überlauf verdrängen (≈1 ältester Bullet), NICHT
+        // einen ohnehin übervollen Index (Normalzustand bis `/dream`) auf das Cap köpfen → sonst Massen-Verlust
+        // kuratierter Karten-Zeilen beim ersten Lauf (Reviewer-FAIL). Cap greift erst, wenn der Index drunter liegt.
+        const budget = promoteBudget(idx.content.length, INDEX_MAX_CHARS)
+        const pr = promoteIndexLine(idx.content, '## Lessons Learned', bullet, budget)
+        evicted = pr.evicted.length
+        writeVaultFile(root, 'index.md', pr.index)
+        // Verdrängte Karten-Zeilen NIE still verlieren ([[vault-doku-nicht-niedrigrisiko-automerge]]): die
+        // Lesson-SEITEN bleiben auf Platte, nur der Karten-Eintrag wandert in ein kuratierbares Archiv (kein
+        // daily/-Kandidat → keine Promote-Schleife). `/dream` kann von dort re-kartieren.
+        if (pr.evicted.length > 0) {
+          const today = new Date().toISOString().slice(0, 10)
+          const prev = readVaultFile(root, 'index-evicted.md')
+          const headDoc =
+            prev.status === 'ok'
+              ? prev.content.replace(/\s*$/, '') + '\n'
+              : '---\narea: general\ntags: [index-evicted]\n---\n\n# Aus index.md verdrängte Karten-Zeilen\n\n' +
+                '> Seiten existieren weiter; via `/dream` re-kartieren oder verwerfen.\n'
+          writeVaultFile(root, 'index-evicted.md', `${headDoc}\n## ${today}\n${pr.evicted.join('\n')}\n`)
+        }
+      }
+    } catch {
+      // Index-Update best-effort — die Lesson ist geschrieben; ohne Index-Zeile ist sie nur nicht „kartiert".
+    }
+    // 3) Kandidaten-Stub löschen (pfadsicher: nur innerhalb root).
+    try {
+      const abs = path.resolve(root, stubRel)
+      if (abs.startsWith(path.resolve(root) + path.sep)) fs.unlinkSync(abs)
+    } catch {
+      // Stub-Löschen best-effort.
+    }
+    return { status: 'ok', lessonPath: lessonRel, evicted }
   })
 
   // 7.27a: Session-Recap — erzählende Klartext-Zusammenfassung des Verlaufs (Sonnet 4.6, „Routine-Subtask").

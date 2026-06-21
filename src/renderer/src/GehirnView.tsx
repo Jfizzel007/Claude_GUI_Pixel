@@ -1,7 +1,7 @@
 // Gehirn-Tab (Schritt 4.1/4.2): Obsidian-Vault-Viewer mit Markdown-Renderer, [[Wikilinks]] und Live-Watcher.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import MarkdownIt from 'markdown-it'
-import type { VaultFile, VaultGraphData } from '../../shared/agent'
+import type { VaultFile, VaultGraphData, PromoteCandidate } from '../../shared/agent'
 import { preprocessWikilinks, resolveWikilink } from './vault-link'
 import { VaultGraph } from './VaultGraph'
 
@@ -30,6 +30,10 @@ export function GehirnView(): JSX.Element {
   const [memoTitle, setMemoTitle] = useState('')
   const [memoArea, setMemoArea] = useState('general')
   const [memoText, setMemoText] = useState('')
+  // Promotions-Loop: rohe Kandidaten (App-Vault daily/+friction/) → editieren → in index.md+lessons/ promoten.
+  const [candOpen, setCandOpen] = useState(false)
+  const [candidates, setCandidates] = useState<PromoteCandidate[]>([])
+  const [candEdit, setCandEdit] = useState<{ path: string; title: string; area: string; body: string } | null>(null)
 
   // Scroll-Reset beim Seitenwechsel.
   const contentRef = useRef<HTMLDivElement>(null)
@@ -269,6 +273,34 @@ export function GehirnView(): JSX.Element {
     }
   }
 
+  /** Promotions-Loop: Kandidaten (App-Vault) laden. */
+  const loadCandidates = useCallback(async (): Promise<void> => {
+    setCandidates(await window.api.promote.candidates())
+  }, [])
+
+  // Beim Mount einmal laden (für die Zähler-Anzeige am Knopf); App-Vault, kein LLM.
+  useEffect(() => {
+    void loadCandidates()
+  }, [loadCandidates])
+
+  /** Den (mensch-editierten) Kandidaten promoten → lessons/ + index.md (Einfügen-und-Verdrängen) + Stub weg. */
+  async function promoteCandidate(): Promise<void> {
+    if (!candEdit || !candEdit.title.trim()) {
+      setNotice('Bitte einen Titel angeben.')
+      return
+    }
+    const res = await window.api.promote.apply(candEdit)
+    if (res.status === 'ok') {
+      setCandEdit(null)
+      await loadCandidates()
+      const list = await window.api.vault.list()
+      setFiles(list)
+      setNotice(`Promotet → ${res.lessonPath}${res.evicted > 0 ? ` (${res.evicted} alte verdrängt)` : ''}`)
+    } else {
+      setNotice(`Promoten fehlgeschlagen: ${res.message}`)
+    }
+  }
+
   // Dateien nach Ordner gruppieren.
   const grouped = useMemo(() => {
     const map = new Map<string, VaultFile[]>()
@@ -329,6 +361,19 @@ export function GehirnView(): JSX.Element {
             ✎ Merk-dir
           </button>
         )}
+        <button
+          type="button"
+          className="gehirn__act-btn"
+          data-verify="gehirn-candidates"
+          onClick={() => {
+            setCandOpen((v) => !v)
+            setCandEdit(null)
+            void loadCandidates()
+          }}
+          title="Rohe Kandidaten (daily/-Stubs + friction/) als Lessons ins Gehirn promoten"
+        >
+          📥 Kandidaten{candidates.length > 0 ? ` (${candidates.length})` : ''}
+        </button>
         <div className="gehirn__viewtoggle">
           <button
             type="button"
@@ -410,6 +455,71 @@ export function GehirnView(): JSX.Element {
               Abbrechen
             </button>
           </div>
+        </div>
+      )}
+
+      {/* Promotions-Loop: Kandidaten-Review (App-Vault daily/+friction/ → Lesson) */}
+      {candOpen && (
+        <div className="gehirn__memo gehirn__candidates" data-verify="gehirn-candidates-panel">
+          {candidates.length === 0 && (
+            <p className="gehirn__cand-empty">Keine Kandidaten — `daily/`-Stubs + `friction/` sind leer.</p>
+          )}
+          {!candEdit &&
+            candidates.map((c) => (
+              <div key={c.path} className="gehirn__cand-row">
+                <span className="gehirn__cand-kind">{c.kind}</span>
+                <span className="gehirn__cand-title" title={c.path}>
+                  {c.title}
+                </span>
+                <button
+                  type="button"
+                  className="gehirn__act-btn"
+                  onClick={() => setCandEdit({ path: c.path, title: c.title, area: 'general', body: c.body })}
+                >
+                  Bearbeiten & Promoten
+                </button>
+              </div>
+            ))}
+          {candEdit && (
+            <div className="gehirn__cand-edit">
+              <div className="gehirn__memo-row">
+                <input
+                  className="gehirn__memo-input"
+                  placeholder="Lesson-Titel"
+                  value={candEdit.title}
+                  onChange={(e) => setCandEdit({ ...candEdit, title: e.target.value })}
+                />
+                <select
+                  className="gehirn__memo-select"
+                  value={candEdit.area}
+                  onChange={(e) => setCandEdit({ ...candEdit, area: e.target.value })}
+                >
+                  {['ui', 'engine', 'art', 'training', 'infra', 'general'].map((a) => (
+                    <option key={a} value={a}>
+                      {a}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <textarea
+                className="gehirn__memo-text"
+                value={candEdit.body}
+                onChange={(e) => setCandEdit({ ...candEdit, body: e.target.value })}
+              />
+              <div className="gehirn__memo-actions">
+                <button
+                  type="button"
+                  className="gehirn__act-btn gehirn__act-btn--primary"
+                  onClick={() => void promoteCandidate()}
+                >
+                  Promoten
+                </button>
+                <button type="button" className="gehirn__act-btn" onClick={() => setCandEdit(null)}>
+                  Zurück
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       )}
 

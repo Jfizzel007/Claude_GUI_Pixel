@@ -36,8 +36,14 @@ Disziplin.
      `isRetrievable` (Slug-Wikilink in der abgerufenen Karte). Test inkl. **End-to-End promote→capIndexToBudget→
      retrieved**. **Invariante:** Cap-Budget ≥ Promote-Budget (sonst kann ein Query-Schnitt den Score-0-Neuling
      verdrängen) — im Projekt beide = `INDEX_MAX_CHARS`. Reviewer PASS, verify 596.
-   - **OFFEN (Folge-Schicht):** Kandidaten-Review-UI im Gehirn-Tab (daily/+friction/-Stubs listen → editieren →
-     promoten via `promoteIndexLine` + `writeVaultFile` + Stub löschen). Derselbe 7.22c-Bauplan.
+   - **UI umgesetzt (2026-06-21):** Kandidaten-Review im Gehirn-Tab — „📥 Kandidaten"-Knopf → Panel listet
+     App-Vault-Stubs (`daily/` Auto-Writeback + `friction/`; Handover-Notizen `<datum>.md` ausgefiltert) →
+     editieren (Titel/Area/Body) → **Promoten** schreibt `lessons/<slug>.md` + Index-Zeile (`promoteIndexLine`) +
+     löscht den Stub. IPC `promote:candidates`/`promote:apply` (pfad-validiert, Stub-Löschen `root+sep`-geprüft).
+     **Reviewer-FAIL→PASS:** der echte Index ist >Cap → blindes `INDEX_MAX_CHARS` hätte beim 1. Promote ~25
+     kuratierte Zeilen geköpft. Fix: **size-neutrale** Verdrängung (`promoteBudget = max(cap, len)` → nur ~1
+     ältester rollt nach) + verdrängte Zeilen ins Archiv `index-evicted.md` (nie still verlieren). →
+     [[lessons/schreibende-kappung-size-neutral]].
 5. **Rollback-Fundament danach** — bei „strukturell kein Auto-Merge" Bequemlichkeit, kein Decken-Heber.
 
 ## Faktencheck-Korrektur (aus dem Lauf)

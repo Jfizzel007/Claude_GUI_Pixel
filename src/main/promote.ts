@@ -64,6 +64,16 @@ export function promoteIndexLine(
 }
 
 /**
+ * Budget für eine **size-neutrale** Promotion: nie unter den IST-Stand köpfen. Liegt der Index schon ÜBER dem
+ * Cap (Normalzustand, bis `/dream` aufräumt), verdrängt eine Promotion damit nur ihren EIGENEN Überlauf (≈1
+ * ältester Bullet) statt den ganzen Alt-Bestand auf das Cap zu schneiden (Datenverlust). Liegt der Index unter
+ * dem Cap, greift das Cap normal. → `promoteIndexLine(index, …, promoteBudget(index.length, INDEX_MAX_CHARS))`.
+ */
+export function promoteBudget(currentLength: number, cap: number): number {
+  return Math.max(cap, currentLength)
+}
+
+/**
  * Abnahmetest „promoted ⇒ retrieved": Erscheint der Slug in der TATSÄCHLICH abgerufenen Karte? `capped` = Ausgabe
  * von capIndexToBudget (das, was das Modell sieht). Prüft den Wikilink `[[…slug…]]` (robust gegen Pfad-Präfixe).
  *
@@ -80,4 +90,17 @@ export function isRetrievable(capped: string, slug: string): boolean {
 
 function escapeRegex(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+/**
+ * Zieht aus einem Kandidaten-Stub (daily/friction) einen Vorschlag für Titel + Body fürs Promotions-Formular:
+ * Frontmatter wird entfernt, die erste `# `-Überschrift wird Titel (sonst der Dateiname), der Rest ist Body.
+ * Pure → testbar. Der Mensch editiert das Ergebnis vor dem Promoten (Judge-Rolle).
+ */
+export function parseCandidate(content: string, fileName: string): { title: string; body: string } {
+  const noFm = content.replace(/^---\n[\s\S]*?\n---\n?/, '')
+  const heading = noFm.match(/^#\s+(.+)$/m)
+  const title = (heading ? heading[1] : fileName.replace(/\.md$/, '')).trim()
+  const body = noFm.replace(/^#\s+.+$/m, '').trim()
+  return { title, body }
 }

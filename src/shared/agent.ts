@@ -708,6 +708,24 @@ export interface FrictionApi {
   capture: (data: FrictionCapture) => Promise<FrictionCaptureResult>
 }
 
+/** Promotions-Loop: ein roher Kandidaten-Stub (aus App-Vault `daily/` oder `friction/`), den der Mensch promoten kann. */
+export interface PromoteCandidate {
+  path: string // relativer Vault-Pfad des Stubs (daily/… oder friction/…)
+  kind: 'daily' | 'friction'
+  title: string // Vorschlag (erste Überschrift bzw. Dateiname)
+  body: string // Vorschlag-Inhalt (ohne Frontmatter/Überschrift)
+}
+export type PromoteApplyInput = { path: string; title: string; area: string; body: string }
+export type PromoteApplyResult =
+  | { status: 'ok'; lessonPath: string; evicted: number }
+  | { status: 'error'; message: string }
+
+/** Promotions-API: Kandidaten listen + einen (mensch-editiert) in index.md+lessons/ promoten (Einfügen-und-Verdrängen). */
+export interface PromoteApi {
+  candidates: () => Promise<PromoteCandidate[]>
+  apply: (input: PromoteApplyInput) => Promise<PromoteApplyResult>
+}
+
 /** Gesamte via `contextBridge` exponierte API: Sammlung aller Sub-APIs für den Renderer. */
 export interface ExposedApi {
   agent: AgentApi
@@ -716,6 +734,7 @@ export interface ExposedApi {
   brain: BrainApi
   recap: RecapApi
   friction: FrictionApi
+  promote: PromoteApi
   jobs: JobsApi
   pixellab: PixelLabApi
   log: LogApi
@@ -746,6 +765,8 @@ export const IPC = {
   lessonsSuggest: 'lessons:suggest',
   lessonsSave: 'lessons:save',
   frictionCapture: 'friction:capture',
+  promoteCandidates: 'promote:candidates',
+  promoteApply: 'promote:apply',
   brainLessons: 'brain:lessons',
   recapGenerate: 'recap:generate',
   recapSelfsteer: 'recap:selfsteer',

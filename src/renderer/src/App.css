@@ -2196,6 +2196,42 @@ body {
   gap: 8px;
 }
 
+/* Promotions-Loop: Kandidaten-Review (nur Token-Farben). */
+.gehirn__candidates {
+  gap: 6px;
+}
+.gehirn__cand-empty {
+  color: var(--text-dim, var(--muted));
+  font-size: 12px;
+  margin: 0;
+}
+.gehirn__cand-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.gehirn__cand-kind {
+  font-size: 10px;
+  text-transform: uppercase;
+  color: var(--c-yellow);
+  border: var(--ow) solid var(--outline);
+  border-radius: var(--radius);
+  padding: 1px 5px;
+  flex: 0 0 auto;
+}
+.gehirn__cand-title {
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+}
+.gehirn__cand-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
 /* G3b: In-Tab-Editor */
 .gehirn__editor {
   display: flex;
