@@ -144,6 +144,10 @@ try {
   // Invariante (Transducer): der „Reibung festhalten"-Knopf ist im Composer vorhanden.
   check('Chat zeigt den Reibung-festhalten-Knopf', (await page.locator('[data-verify="chat-friction-toggle"]').count()) > 0)
 
+  // Invariante (Schrift/Größe): die Wähler stehen in der Sidebar (immer sichtbar).
+  check('Sidebar zeigt den Schrift-Wähler', (await page.locator('[data-verify="font-select"]').count()) > 0)
+  check('Sidebar zeigt den Größen-Wähler', (await page.locator('[data-verify="size-select"]').count()) > 0)
+
   // Invariante 13–14 (Daily-Driver): der Verlauf-Drawer öffnet per Toggle UND Escape schließt ihn wieder
   // (sichert die 7.31b-Escape-Logik + die Multi-Turn-/Persistenz-UI gegen stille Regressionen).
   await page.click('[data-verify="chat-sessions-toggle"]')

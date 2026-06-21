@@ -1,5 +1,7 @@
 // Sidebar-Gerüst (Schritt 2.3): Navigation links + Theme-Wähler unten (User-Wunsch aus 2.1).
 import { useCompanion, toggleCompanion, COMPANIONS } from './sprite/companion'
+import { FONT_SETS, SIZES } from './prefs'
+import type { FontSetId, SizeId } from './prefs'
 
 export type Tab =
   | 'dashboard'
@@ -49,6 +51,10 @@ interface SidebarProps {
   onSelectTheme: (theme: ThemeName) => void
   dark: boolean
   onToggleDark: () => void
+  fontSet: FontSetId
+  onSelectFontSet: (id: FontSetId) => void
+  size: SizeId
+  onSelectSize: (id: SizeId) => void
 }
 
 export function Sidebar({
@@ -57,7 +63,11 @@ export function Sidebar({
   theme,
   onSelectTheme,
   dark,
-  onToggleDark
+  onToggleDark,
+  fontSet,
+  onSelectFontSet,
+  size,
+  onSelectSize
 }: SidebarProps): JSX.Element {
   const companion = useCompanion()
   const companionLabel = COMPANIONS.find((c) => c.id === companion)?.label ?? companion
@@ -99,6 +109,40 @@ export function Sidebar({
           {THEMES.map((t) => (
             <option key={t.id} value={t.id}>
               {t.label}
+            </option>
+          ))}
+        </select>
+        {/* Schrift-Set (User-Wunsch): kuratierte Kombis aus UI- + Pixel-Schrift, wirkt über --font-ui/--font-pixel. */}
+        <label className="sidebar__picker-label" htmlFor="font-select">
+          🔤 Schrift
+        </label>
+        <select
+          id="font-select"
+          className="sidebar__select"
+          data-verify="font-select"
+          value={fontSet}
+          onChange={(e) => onSelectFontSet(e.target.value as FontSetId)}
+        >
+          {FONT_SETS.map((f) => (
+            <option key={f.id} value={f.id}>
+              {f.label}
+            </option>
+          ))}
+        </select>
+        {/* UI-Größe als Gesamt-Zoom (skaliert Text + Container proportional). */}
+        <label className="sidebar__picker-label" htmlFor="size-select">
+          🔍 Größe
+        </label>
+        <select
+          id="size-select"
+          className="sidebar__select"
+          data-verify="size-select"
+          value={size}
+          onChange={(e) => onSelectSize(e.target.value as SizeId)}
+        >
+          {SIZES.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.label}
             </option>
           ))}
         </select>

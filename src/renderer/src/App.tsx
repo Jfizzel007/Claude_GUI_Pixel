@@ -14,6 +14,8 @@ import { OrdnerView } from './OrdnerView'
 import { SelfSteerView } from './SelfSteerView'
 import { JobIndicator } from './JobIndicator'
 import { TabPlaceholder } from './TabPlaceholder'
+import { applyFontSet, applySize, loadFontSet, loadSize } from './prefs'
+import type { FontSetId, SizeId } from './prefs'
 
 function loadTheme(): ThemeName {
   const saved = localStorage.getItem('cgp-theme')
@@ -29,6 +31,9 @@ function App(): JSX.Element {
   const [activeTab, setActiveTab] = useState<Tab>('dashboard')
   const [theme, setTheme] = useState<ThemeName>(loadTheme)
   const [dark, setDark] = useState<boolean>(() => localStorage.getItem('cgp-dark') === '1')
+  // Schrift-Set + UI-Größe (User-Wunsch) — eigene Achsen, eigene Effekte (s. u.).
+  const [fontSet, setFontSet] = useState<FontSetId>(loadFontSet)
+  const [size, setSize] = useState<SizeId>(loadSize)
   // 3.x: im Agents-Tab gewählter Agent — das Dashboard schreibt dann an diesen Agenten (bis abgewählt).
   const [selectedAgent, setSelectedAgent] = useState<CatalogEntry | null>(null)
 
@@ -38,6 +43,15 @@ function App(): JSX.Element {
     localStorage.setItem('cgp-theme', theme)
     localStorage.setItem('cgp-dark', dark ? '1' : '0')
   }, [theme, dark])
+
+  // EIGENER Effekt je Achse (nicht in den [theme,dark]-Effekt hängen) — sonst würde eine reine
+  // Schrift-/Größenänderung nie wirken, weil der Effekt ohne die passende Dependency nicht neu läuft.
+  useEffect(() => {
+    applyFontSet(fontSet)
+  }, [fontSet])
+  useEffect(() => {
+    applySize(size)
+  }, [size])
 
   // G5.3: Scheduler-Heartbeat — pingt den Tick, solange die App offen ist (egal welcher Tab). Der Main-Handler
   // startet NUR einen fälligen Auto-Lauf (Zeitplan aktiv + Intervall verstrichen + Repo sauber) und ist sonst
@@ -60,6 +74,10 @@ function App(): JSX.Element {
           onSelectTheme={setTheme}
           dark={dark}
           onToggleDark={() => setDark((value) => !value)}
+          fontSet={fontSet}
+          onSelectFontSet={setFontSet}
+          size={size}
+          onSelectSize={setSize}
         />
         {/* 7.18: data-verify macht den UI-Zustand maschinenlesbar (Playwright statt Screenshot-Scraping). */}
         <main className="main" data-verify="main" data-verify-tab={activeTab}>
