@@ -138,6 +138,9 @@ try {
   await page.waitForSelector('[data-verify="chat"]', { timeout: 10000 }).catch(() => {})
   check('Chat nach Navigation vorhanden', (await page.locator('[data-verify="chat"]').count()) > 0)
 
+  // Invariante (Cross-Check): der Zwei-Agenten-Toggle ist im Chat-Composer vorhanden (Default aus).
+  check('Chat zeigt den Cross-Check-Toggle', (await page.locator('[data-verify="chat-crosscheck-toggle"]').count()) > 0)
+
   // Invariante 13–14 (Daily-Driver): der Verlauf-Drawer öffnet per Toggle UND Escape schließt ihn wieder
   // (sichert die 7.31b-Escape-Logik + die Multi-Turn-/Persistenz-UI gegen stille Regressionen).
   await page.click('[data-verify="chat-sessions-toggle"]')

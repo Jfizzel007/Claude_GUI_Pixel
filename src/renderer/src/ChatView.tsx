@@ -19,6 +19,7 @@ import { TerminalPanel } from './Terminal'
 import { SpriteDebug } from './SpriteDebug'
 import MarkdownIt from 'markdown-it'
 import { appendText, finalize, finishTool, formatRecapFacts, isTrivialSession, startTool, transcriptToText } from './transcript'
+import { CROSSCHECK_SPEAKERS } from '../../shared/crosscheck'
 import type { TranscriptItem } from './transcript'
 
 // Chat-Markdown: Claude antwortet in Markdown -> rendern (wie GehirnView). html:false = kein Roh-HTML
@@ -88,6 +89,8 @@ export function ChatView({
   const [input, setInput] = useState('')
   const [attachments, setAttachments] = useState<string[]>([]) // Bild-Anhänge der nächsten Nachricht
   const [running, setRunning] = useState(false)
+  // Zwei-Agenten-Cross-Check (opt-in): A schlägt vor, B prüft adversarial, dann Synthese.
+  const [crossCheck, setCrossCheck] = useState<boolean>(() => localStorage.getItem('cgp-crosscheck') === '1')
   const [cwd, setCwd] = useState('')
   const [busyHint, setBusyHint] = useState(false)
   const [mode, setMode] = useState<PermissionMode>('default')
@@ -219,7 +222,7 @@ export function ChatView({
     const off = window.api.agent.onEvent((event: AgentEvent) => {
       if (event.kind === 'text') {
         const newId = freshId()
-        setItems((prev) => appendText(prev, event.text, newId))
+        setItems((prev) => appendText(prev, event.text, newId, event.speaker))
       } else if (event.kind === 'tool_use') {
         setItems((prev) => startTool(prev, event.tool))
       } else if (event.kind === 'tool_result') {
@@ -418,20 +421,37 @@ export function ChatView({
     setItems((prev) => [
       ...prev,
       { type: 'message', id: userId, role: 'user', text: userText },
-      { type: 'message', id: assistantId, role: 'assistant', text: '', state: 'streaming' }
+      // Cross-Check: KEINE leere Platzhalter-Bubble (die erste Runde 'a' startet ihre eigene; sonst bliebe ein
+      // leerer, sprecher-loser Rest, wenn die erste getaggte Bubble den Platzhalter beim Wechsel schließt).
+      ...(crossCheck
+        ? []
+        : [
+            {
+              type: 'message' as const,
+              id: assistantId,
+              role: 'assistant' as const,
+              text: '',
+              state: 'streaming' as const
+            }
+          ])
     ])
     try {
-      // selectedAgent (Dashboard-Auswahl): Hauptprozess hängt dessen System-Prompt + Modell an.
-      // model/thinking/effort: Dashboard-Regler (ein gewählter Agent nutzt sein eigenes Modell).
-      await window.api.agent.send(prompt, {
-        agentName: selectedAgent?.name,
-        model,
-        thinking,
-        effort,
-        attachments: atts,
-        // 7.10: ab der 2. Nachricht die laufende SDK-Session fortsetzen (Multi-Turn-Kontext).
-        resumeSessionId: sdkSessionRef.current || undefined
-      })
+      if (crossCheck) {
+        // Zwei-Agenten-Cross-Check: A (Vorschlag) → B (Gegenprüfung) → Synthese (read-only, ~3 Aufrufe).
+        await window.api.agent.crossCheck(prompt, { model, effort })
+      } else {
+        // selectedAgent (Dashboard-Auswahl): Hauptprozess hängt dessen System-Prompt + Modell an.
+        // model/thinking/effort: Dashboard-Regler (ein gewählter Agent nutzt sein eigenes Modell).
+        await window.api.agent.send(prompt, {
+          agentName: selectedAgent?.name,
+          model,
+          thinking,
+          effort,
+          attachments: atts,
+          // 7.10: ab der 2. Nachricht die laufende SDK-Session fortsetzen (Multi-Turn-Kontext).
+          resumeSessionId: sdkSessionRef.current || undefined
+        })
+      }
     } finally {
       setRunning(false)
     }
@@ -859,8 +879,10 @@ export function ChatView({
             item.type === 'tool' ? (
               <ToolBlock key={item.id} item={item} />
             ) : (
-              <div key={item.id} className={`msg msg--${item.role}`}>
-                <span className="msg__role">{item.role === 'user' ? 'Du' : 'Claude'}</span>
+              <div key={item.id} className={`msg msg--${item.role}${item.speaker ? ` msg--speaker-${item.speaker}` : ''}`}>
+                <span className="msg__role">
+                  {item.role === 'user' ? 'Du' : item.speaker ? CROSSCHECK_SPEAKERS[item.speaker].label : 'Claude'}
+                </span>
                 {item.role === 'assistant' && item.text ? (
                   <div
                     className="msg__md"
@@ -975,6 +997,21 @@ export function ChatView({
         >
           📎
         </button>
+        <label
+          className="composer__crosscheck"
+          data-verify="chat-crosscheck-toggle"
+          title="Zwei-Agenten-Cross-Check: Agent A schlägt vor, Agent B prüft adversarial dagegen, dann Synthese (read-only, ~3 Aufrufe)."
+        >
+          <input
+            type="checkbox"
+            checked={crossCheck}
+            onChange={(e) => {
+              setCrossCheck(e.target.checked)
+              localStorage.setItem('cgp-crosscheck', e.target.checked ? '1' : '0')
+            }}
+          />
+          🤝 Cross-Check
+        </label>
         <textarea
           className="composer__input"
           value={input}

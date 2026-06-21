@@ -171,6 +171,28 @@ body {
   font-weight: bold;
   color: var(--muted);
 }
+/* Zwei-Agenten-Cross-Check: Sprecher-Kennzeichnung (nur Token-Farben). */
+.msg--speaker-a,
+.msg--speaker-b,
+.msg--speaker-synth {
+  border-left: 2px solid var(--outline);
+  padding-left: 8px;
+}
+.msg--speaker-a {
+  border-left-color: var(--c-cyan);
+}
+.msg--speaker-b {
+  border-left-color: var(--c-red);
+}
+.msg--speaker-synth {
+  border-left-color: var(--muted);
+}
+.msg--speaker-a .msg__role {
+  color: var(--c-cyan);
+}
+.msg--speaker-b .msg__role {
+  color: var(--c-red);
+}
 
 .msg__text {
   margin: 2px 0 0;
@@ -754,6 +776,16 @@ body {
   background: var(--panel2);
 }
 
+.composer__crosscheck {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  font-size: 11px;
+  color: var(--text-dim);
+  cursor: pointer;
+  white-space: nowrap;
+}
 .composer__input {
   flex: 1;
   min-height: 44px;
