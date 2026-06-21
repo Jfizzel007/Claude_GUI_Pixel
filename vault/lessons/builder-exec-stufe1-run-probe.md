@@ -34,6 +34,19 @@ wo der Nutzer tatsächlich arbeitet — nicht nur im „schönen" autonomen Pfad
 ## Bewusst offen (Stufe 2)
 Beliebige / agenten-vorgeschlagene Befehle mit Pro-Befehl-Freigabe. Stufe 1 = **ein fixer, human-getippter** Befehl.
 
-*Gate: verify 552 + test:ui 29 grün; unabhängiger Reviewer VERDICT PASS. Commits 2d2b745→3642be8.
+## ✅ Live bewiesen (2026-06-21, Datenprojekt-Kopie, Einzelschritt)
+Probe-Befehl `python Workflow/db_health.py --days 7` gesetzt → Einzelschritt mit additiver Mini-Änderung →
+Builder-Transkript: `Read → Edit → 🔧 mcp__steer__run_probe → „✓ Probe ok (exit 0)"`. Der Builder rief das
+**echte MCP-Tool** auf (kein Glob-Skript-Suchen), führte `db_health` read-only im Worktree aus (exit 0 → Daten
+im Worktree vorhanden, kein „Tracker fehlt") und meldete die Ausgabe zurück. Gate (`verify_parity`) PASS,
+Reviewer PASS. **Die Eigen-Verifikations-Lücke aus dem Datenprojekt-Test ist live geschlossen.**
+
+**Befund aus dem Live-Test (warum testen zählt):** Der ERSTE Versuch meldete „no run_probe tool available" — der
+**Einzelschritt**-Handler (`selfsteerStart`) ist ein **DRITTER** Builder-`runQuery`, der bei der Verdrahtung
+fehlte (nur Mehrschritt-Loop + agentic waren dran). Fix `cbfa23e`: `createSteerMcp` auch dort. **Lehre: ALLE
+Builder-Eingänge zählen, nicht nur der „Haupt"-Loop.** (Zudem zeigte das 📋-Copy-Format den Builder-Tool-Aufruf
+nicht → `### Builder`-Abschnitt ergänzt, `e14fb95`.)
+
+*Gate: verify 553 + test:ui 29 grün; unabhängiger Reviewer VERDICT PASS. Commits 2d2b745→e14fb95.
 Verallgemeinert [[lessons/builder-verifiziert-via-gate-tool-kein-shell]] vom Gate-Schritt auf die Eigen-Probe.*
 Verknüpft: [[lessons/gui-auf-fremd-projekten-faehigkeiten-grenzen]] · [[index]]
