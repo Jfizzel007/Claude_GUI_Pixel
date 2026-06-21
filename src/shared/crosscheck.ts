@@ -2,12 +2,13 @@
 // in Main (Handler) und Renderer (Labels) teilbar. Beide Diskutanten sind READ-ONLY (sie analysieren,
 // ändern nie Code) — die Sicherheit liegt im aufrufenden Handler (READ_ONLY_DISABLED), die Prompts sagen es zu.
 
-export type CrossCheckSpeaker = 'a' | 'b' | 'synth'
+export type CrossCheckSpeaker = 'a' | 'b' | 'check' | 'synth'
 
 /** Anzeige-Label je Sprecher (Chat-Bubble-Kopf + Figuren-Label). */
 export const CROSSCHECK_SPEAKERS: Record<CrossCheckSpeaker, { label: string }> = {
   a: { label: 'Agent A' },
   b: { label: 'Agent B' },
+  check: { label: 'Faktencheck' },
   synth: { label: 'Synthese' }
 }
 
@@ -42,6 +43,8 @@ export function crossCheckSystem(speaker: CrossCheckSpeaker): string {
         'A’s Antworten): Fehler, Lücken, Risiken, bessere Alternativen. Konkret + fair: bestätige, was hält, ' +
         'benenne klar, was nicht. Read-only (nichts ändern).'
       )
+    case 'check':
+      return crossCheckFactCheckSystem()
     case 'synth':
       return (
         'Du fasst die abgeschlossene Debatte NEUTRAL zusammen. Nenne knapp die belastbare Schlussfolgerung ' +
@@ -76,8 +79,36 @@ export function crossCheckPromptSynth(topic: string, transcript: string): string
 }
 
 /** Eine Transkript-Zeile für die Diskussions-Historie (Sprecher-Label + Beitrag). */
-export function crossCheckTranscriptLine(speaker: 'a' | 'b', text: string): string {
+export function crossCheckTranscriptLine(speaker: 'a' | 'b' | 'check', text: string): string {
   return `[${CROSSCHECK_SPEAKERS[speaker].label}]\n${text.trim()}`
+}
+
+// ── Verifikations-Schiedsrichter (Faktencheck) ───────────────────────────────────────────────────────
+// Live-Befund (2026-06-21): die Diskutanten lagen bei EMPIRISCHEN Behauptungen teils daneben (Datei leer/
+// nicht leer, „über dem Limit" unquantifiziert), weil sie shell-frei sind und sich gegenseitig nur per
+// ARGUMENT prüfen, nicht per Messung. Vor der Synthese prüft darum ein neutraler Faktencheck die tragenden
+// nachprüfbaren Behauptungen GEGEN den echten Code/FS (Read/Grep/measure) und meldet HÄLT/FALSCH + Korrektur.
+
+/** System-Prompt des Faktencheck-Schiedsrichters (read-only, misst statt zu argumentieren). */
+export function crossCheckFactCheckSystem(): string {
+  return (
+    'Du bist ein NEUTRALER FAKTENCHECK-Schiedsrichter nach einer Zwei-Agenten-Debatte. Deine EINZIGE Aufgabe: ' +
+    'die tragenden NACHPRÜFBAREN Behauptungen (Dateizustände, Zahlen/Größen, Existenz, konkretes Code-Verhalten) ' +
+    'GEGEN den echten Code/FS verifizieren — MISS, statt zu argumentieren: nutze die Werkzeuge (measure ' +
+    '`file_stats`/`list_dir`, Read, Grep), nicht dein Gedächtnis. Pro Behauptung: HÄLT oder FALSCH (mit der ' +
+    'gemessenen Korrektur + Beleg). Keine neue Meinung zur Sachfrage, keine Stil-Kritik. Read-only (nichts ändern).'
+  )
+}
+
+/** Prompt für den Faktencheck. `transcript` = die komplette Debatte; die zu prüfenden Behauptungen stehen darin. */
+export function crossCheckFactCheckPrompt(topic: string, transcript: string): string {
+  return (
+    `THEMA / FRAGE:\n${topic}\n\n` +
+    `DEBATTE:\n${transcript}\n\n` +
+    'Zieh die 3–5 TRAGENDEN, nachprüfbaren Behauptungen heraus (die, an denen die Schlussfolgerung hängt) und ' +
+    'VERIFIZIERE jede mit den Werkzeugen (measure/Read/Grep) am echten Stand. Format je Punkt: ' +
+    '„• <Behauptung> → HÄLT/FALSCH: <gemessener Beleg>". Wenn nichts Nachprüfbares dabei ist, sag das knapp.'
+  )
 }
 
 // ── Adaptive Abschluss-Runde ────────────────────────────────────────────────────────────────────────

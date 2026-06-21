@@ -86,6 +86,19 @@ Blindflecken-Reduktion, ohne einen Kritiker zu schwächen**. Modell-Mix (z. B. A
 testbar** (empirisch gegenprüfen statt festlegen). → [[lessons/diversitaet-vs-denkleistung-debatte]]. Reviewer
 VERDICT PASS (Routing in allen 4 Phasen korrekt, Fallback injection-sicher, Sicherheit unverändert).
 
+## Verifikations-Schiedsrichter / Faktencheck (umgesetzt 2026-06-21)
+Live zeigte sich: die Diskutanten (shell-frei, `READ_ONLY_DISABLED`) prüfen sich nur per **Argument**, nicht
+per **Messung** → empirische Behauptungen rutschten durch (`daily/`-Zahl, Index-Größe). Fix in zwei Teilen:
+1. **`measure`-MCP** (`measure-tools.ts`, read-only): `file_stats` (Bytes/Zeichen/Zeilen) + `list_dir` (count),
+   path-traversal-sicher (`resolveWithinRoot`), Wurzel = aktives Projekt; in `buildChatMcp` verdrahtet +
+   `canUseTool` auto-allow + Werkzeuge-Katalog **und** Schalter-Whitelist (`toolsSetEnabled`).
+2. **Faktencheck-Turn** (neuer Sprecher `check`, Label „Faktencheck"): `runTurn('check', …)` **vor der Synthese**
+   (nach der adaptiven Runde), misst die 3–5 tragenden Behauptungen am echten Code/FS (`crossCheckFactCheck*`),
+   `record('check', …)` → Synthese rechnet mit den Korrekturen. Neutral auf `modelDefault`; sichtbare Bubble
+   (Token `--c-green`); Figuren ignorieren `check` (nur a/b). Stop/Fehler brechen sauber ab (Guards + finally).
+Reviewer FAIL (measure fehlte in der Schalter-Whitelist → Toggle funktionslos) → Fix → PASS.
+→ [[lessons/faktencheck-schiedsrichter-misst-statt-argumentiert]].
+
 ## Bewusst offen
 - **Multi-Turn:** Cross-Check erzeugt keine fortsetzbare SDK-Session (schluckt `session`-Events) → eine normale
   Nachricht danach setzt die vorige Single-Agent-Session fort (kennt die Cross-Check-Runden nicht). Bewusst, kein Bug.
@@ -94,6 +107,7 @@ VERDICT PASS (Routing in allen 4 Phasen korrekt, Fallback injection-sicher, Sich
 
 *Gate: Stufe 1 verify 560/test:ui 30 (Reviewer PASS) · Stufe 2 verify 563/test:ui 31 (Reviewer FAIL→behoben) ·
 Mehr-Runden-Debatte verify 564/test:ui 32 (Reviewer PASS) · Adaptive Abschluss-Runde verify 572/test:ui 32
-(Reviewer PASS) · Diversität A≠B verify 573/test:ui 33 (Reviewer PASS). Commits ddab0fa→c397fde.
+(Reviewer PASS) · Diversität A≠B verify 573/test:ui 33 (Reviewer PASS) · Verifikations-Schiedsrichter/
+Faktencheck + measure-Tool verify 587/test:ui 33 (Reviewer FAIL→PASS). Commits ddab0fa→c397fde.
 Verallgemeinert Doer≠Judge vom Self-Steering-Reviewer auf den Chat.*
 Verknüpft: [[index]]

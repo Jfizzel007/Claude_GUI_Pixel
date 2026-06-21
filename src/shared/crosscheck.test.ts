@@ -9,7 +9,9 @@ import {
   crossCheckConvergenceSystem,
   crossCheckConvergencePrompt,
   crossCheckClosingPrompt,
-  parseConvergence
+  parseConvergence,
+  crossCheckFactCheckSystem,
+  crossCheckFactCheckPrompt
 } from './crosscheck'
 
 describe('Zwei-Agenten-Cross-Check: Sprecher + Prompts + Runden', () => {
@@ -127,5 +129,30 @@ describe('Adaptive Abschluss-Runde: Schiedsrichter + Abschluss-Prompt + Verdikt-
     const v = parseConvergence('Kurz vorab:\nverdikt: offen\n- noch strittig: Z')
     expect(v.converged).toBe(false)
     expect(v.openPoints).toContain('noch strittig: Z')
+  })
+})
+
+describe('Verifikations-Schiedsrichter (Faktencheck)', () => {
+  it('Sprecher „check" hat ein Label', () => {
+    expect(CROSSCHECK_SPEAKERS.check.label).toContain('Faktencheck')
+  })
+
+  it('Faktencheck-System: neutral, misst statt argumentiert, read-only', () => {
+    const s = crossCheckFactCheckSystem().toLowerCase()
+    expect(s).toContain('faktencheck')
+    expect(s).toContain('measure')
+    expect(s).toContain('read-only')
+    expect(s).toContain('miss')
+  })
+
+  it('Faktencheck-Prompt: Thema + Transkript + HÄLT/FALSCH-Format', () => {
+    const p = crossCheckFactCheckPrompt('Soll X?', '[Agent A]\nDatei ist leer\n\n[Agent B]\nnein')
+    expect(p).toContain('Soll X?')
+    expect(p).toContain('Datei ist leer')
+    expect(p).toContain('HÄLT/FALSCH')
+  })
+
+  it('crossCheckTranscriptLine akzeptiert „check"', () => {
+    expect(crossCheckTranscriptLine('check', '  geprüft  ')).toBe('[Faktencheck]\ngeprüft')
   })
 })

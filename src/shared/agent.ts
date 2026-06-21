@@ -24,16 +24,16 @@ export interface ToolUse {
  *  `speaker` (optional): beim Zwei-Agenten-Cross-Check markiert es, von welchem Diskutanten das Event stammt
  *  ('a'=Vorschlag, 'b'=Gegenprüfung, 'synth'=Synthese). Normaler Single-Agent-Chat lässt es weg (undefined). */
 export type AgentEvent =
-  | { kind: 'status'; status: AgentStatus; speaker?: 'a' | 'b' | 'synth' }
-  | { kind: 'text'; text: string; speaker?: 'a' | 'b' | 'synth' }
-  | { kind: 'tool_use'; tool: ToolUse; speaker?: 'a' | 'b' | 'synth' }
+  | { kind: 'status'; status: AgentStatus; speaker?: 'a' | 'b' | 'check' | 'synth' }
+  | { kind: 'text'; text: string; speaker?: 'a' | 'b' | 'check' | 'synth' }
+  | { kind: 'tool_use'; tool: ToolUse; speaker?: 'a' | 'b' | 'check' | 'synth' }
   // `content` ist bereits zu lesbarem Text reduziert (quellen-neutral, UI bleibt simpel).
-  | { kind: 'tool_result'; toolUseId: string; content: string; isError: boolean; speaker?: 'a' | 'b' | 'synth' }
+  | { kind: 'tool_result'; toolUseId: string; content: string; isError: boolean; speaker?: 'a' | 'b' | 'check' | 'synth' }
   // 7.10: SDK-`session_id` des laufenden Streams (für Multi-Turn-`resume` + Persistenz). Früh im
   // Stream emittiert (jede SDK-Nachricht trägt sie), damit der Renderer auch bei Abbruch resumen kann.
   | { kind: 'session'; sessionId: string }
   // 7.30a: Token-/Kosten-Verbrauch eines Turns — kommt aus der finalen SDK-`result`-Message (ein Event je Turn).
-  | { kind: 'usage'; usage: SessionUsage; speaker?: 'a' | 'b' | 'synth' }
+  | { kind: 'usage'; usage: SessionUsage; speaker?: 'a' | 'b' | 'check' | 'synth' }
   | { kind: 'done' }
   | { kind: 'error'; message: string }
   | { kind: 'aborted' }

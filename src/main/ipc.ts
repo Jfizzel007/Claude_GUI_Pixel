@@ -79,6 +79,8 @@ import {
   crossCheckConvergencePrompt,
   crossCheckClosingPrompt,
   parseConvergence,
+  crossCheckFactCheckSystem,
+  crossCheckFactCheckPrompt,
   type CrossCheckSpeaker
 } from '../shared/crosscheck'
 import { log } from './logger'
@@ -99,6 +101,7 @@ import { generatePixflux, getBalance, isPixellabSpritePath, pngToDataUrl, readPi
 import { createPixellabMcp, PIXELLAB_TOOL_IDS, PIXELLAB_TOOL_CATALOG } from './pixellab-tools'
 import { createGehirnMcp, writeGlobalLesson, GEHIRN_TOOL_IDS, GEHIRN_TOOL_CATALOG } from './gehirn-tools'
 import { createCodemapMcp, CODEMAP_TOOL_IDS, CODEMAP_TOOL_CATALOG } from './codemap-tools'
+import { createMeasureMcp, MEASURE_TOOL_IDS, MEASURE_TOOL_CATALOG } from './measure-tools'
 import type { BgJobStatus, BrainEntry, PixelLabExportResult, PixelLabStatus, TodoItem, TrainingProgress, TrainingRequest, TrainingSpecialist, VaultChange } from '../shared/agent'
 
 // 1.1: genau eine aktive Query. `stopped` entkoppelt die UI-Reaktion von der (trägen)
@@ -295,6 +298,13 @@ export function registerAgentIpc(window: BrowserWindow): void {
     if (codemapRoot && codemapEnabled) {
       mcpServers.codemap = await createCodemapMcp({ root: codemapRoot })
     }
+    // measure: read-only Mess-Primitiven (file_stats/list_dir) — v. a. für den Cross-Check-Faktencheck, aber
+    // harmlos+nützlich auch im normalen Chat. Wurzel = aktives Projekt.
+    const measureRoot = targetRepo()
+    const measureEnabled = MEASURE_TOOL_IDS.some((id) => !disabledTools.has(id))
+    if (measureRoot && measureEnabled) {
+      mcpServers.measure = await createMeasureMcp({ root: measureRoot })
+    }
     return Object.keys(mcpServers).length > 0 ? mcpServers : undefined
   }
 
@@ -312,7 +322,8 @@ export function registerAgentIpc(window: BrowserWindow): void {
         if (
           PIXELLAB_TOOL_IDS.includes(toolName) ||
           GEHIRN_TOOL_IDS.includes(toolName) ||
-          CODEMAP_TOOL_IDS.includes(toolName)
+          CODEMAP_TOOL_IDS.includes(toolName) ||
+          MEASURE_TOOL_IDS.includes(toolName)
         ) {
           if (disabledTools.has(toolName)) {
             resolve({ behavior: 'deny', message: 'Werkzeug ist deaktiviert (Werkzeuge-Ansicht).' })
@@ -510,7 +521,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
       // Debatte: N Runden je A→B; jede Runde bekommt die KOMPLETTE bisherige Diskussion als Kontext, damit
       // jede Seite konkret auf die andere eingeht. Danach eine neutrale Synthese über die ganze Debatte.
       let transcript = ''
-      const record = (sp: 'a' | 'b', text: string): void => {
+      const record = (sp: 'a' | 'b' | 'check', text: string): void => {
         if (text.trim()) transcript += (transcript ? '\n\n' : '') + crossCheckTranscriptLine(sp, text)
       }
       for (let round = 0; round < rounds && !session.stopped && !errored; round++) {
@@ -541,6 +552,13 @@ export function registerAgentIpc(window: BrowserWindow): void {
             record('b', bText)
           }
         }
+      }
+      // Verifikations-Schiedsrichter: VOR der Synthese die tragenden empirischen Behauptungen der Debatte am
+      // echten Code/FS prüfen (read-only, mit measure/Read/Grep) → Korrekturen landen im Transkript und fließen
+      // in die Synthese. Sichtbar als „Faktencheck"-Bubble; Figuren ignorieren den Sprecher (nur a/b).
+      if (!session.stopped && !errored) {
+        const checkText = await runTurn('check', crossCheckFactCheckSystem(), crossCheckFactCheckPrompt(topic, transcript))
+        record('check', checkText)
       }
       if (!session.stopped && !errored) {
         await runTurn('synth', crossCheckSystem('synth'), crossCheckPromptSynth(topic, transcript))
@@ -740,7 +758,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
       enabled: !disabledTools.has(tool.id)
     })),
     // In-process-MCP (pixellab + 7.22 gehirn): echt schaltbar — canUseTool prüft disabledTools vor Auto-Allow.
-    ...[...PIXELLAB_TOOL_CATALOG, ...GEHIRN_TOOL_CATALOG, ...CODEMAP_TOOL_CATALOG].map((tool) => ({
+    ...[...PIXELLAB_TOOL_CATALOG, ...GEHIRN_TOOL_CATALOG, ...CODEMAP_TOOL_CATALOG, ...MEASURE_TOOL_CATALOG].map((tool) => ({
       id: tool.id,
       label: tool.label,
       description: tool.description,
@@ -756,7 +774,8 @@ export function registerAgentIpc(window: BrowserWindow): void {
       BUILTIN_TOOLS.some((tool) => tool.id === id) ||
       PIXELLAB_TOOL_IDS.includes(id) ||
       GEHIRN_TOOL_IDS.includes(id) ||
-      CODEMAP_TOOL_IDS.includes(id)
+      CODEMAP_TOOL_IDS.includes(id) ||
+      MEASURE_TOOL_IDS.includes(id)
     if (!known) return
     if (enabled) disabledTools.delete(id)
     else disabledTools.add(id)

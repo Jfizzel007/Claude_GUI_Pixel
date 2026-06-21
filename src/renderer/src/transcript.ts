@@ -14,9 +14,9 @@ export interface MessageItem {
   role: 'user' | 'assistant'
   text: string
   state?: MessageState
-  // Zwei-Agenten-Cross-Check: welcher Diskutant ('a'=Vorschlag, 'b'=Gegenprüfung, 'synth'=Synthese).
-  // Single-Agent-Chat lässt es weg (undefined).
-  speaker?: 'a' | 'b' | 'synth'
+  // Zwei-Agenten-Cross-Check: welcher Diskutant ('a'=Vorschlag, 'b'=Gegenprüfung, 'check'=Faktencheck,
+  // 'synth'=Synthese). Single-Agent-Chat lässt es weg (undefined).
+  speaker?: 'a' | 'b' | 'check' | 'synth'
 }
 
 /** Ein Tool-Aufruf im Verlauf. `id` = tool_use.id des SDK (korreliert das Ergebnis). */
@@ -50,7 +50,7 @@ export function appendText(
   items: TranscriptItem[],
   text: string,
   newId: string,
-  speaker?: 'a' | 'b' | 'synth'
+  speaker?: 'a' | 'b' | 'check' | 'synth'
 ): TranscriptItem[] {
   const last = items[items.length - 1]
   if (last && isOpenAssistant(last) && (last as MessageItem).speaker === speaker) {

@@ -27,6 +27,7 @@ Einstiegspunkt in den Vault — **Karte, nicht Inhalt**: Slug + kurzer Haken; De
 
 ## Lessons Learned
 <!-- area: ui|engine|art|training|infra|general -->
+- [[lessons/faktencheck-schiedsrichter-misst-statt-argumentiert]] — engine · Debatten-Agenten prüfen sich per **Argument**, nicht **Messung** (shell-frei) → empirische Fehler. Fix: read-only `measure`-MCP (file_stats/list_dir) + **Faktencheck-Turn** (Sprecher `check`) vor der Synthese, der tragende Behauptungen am Code/FS misst (HÄLT/FALSCH). „Ein Schiedsrichter, der nicht messen darf, ist nur ein weiterer Argumentierer"; neues MCP überall verdrahten (Katalog UND Schalter)
 - [[lessons/cross-check-fand-eigenen-moat-bug]] — engine · **MEILENSTEIN**: Cross-Check fand realen Retrieval-Bug (blinder `slice` warf ~60% Index weg); System self-diagnostiziert; Fix `capIndexToBudget`
 - [[lessons/diversitaet-vs-denkleistung-debatte]] — engine · Persona-Diversität > Modell-Mix (schwaches Modell = Flaschenhals); beide aufs stärkste Modell + komplementäre Linsen
 - [[lessons/adaptive-abschluss-runde-erzwingt-konvergenz]] — engine · letzte Runde am gefährlichsten; Schiedsrichter→1 gezielte Runde auf offene Punkte; Terminierung an Konvergenz, nicht Zähler
