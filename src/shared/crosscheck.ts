@@ -71,3 +71,71 @@ export function crossCheckPromptSynth(topic: string, transcript: string): string
 export function crossCheckTranscriptLine(speaker: 'a' | 'b', text: string): string {
   return `[${CROSSCHECK_SPEAKERS[speaker].label}]\n${text.trim()}`
 }
+
+// ── Adaptive Abschluss-Runde ────────────────────────────────────────────────────────────────────────
+// Nach den geplanten Runden prüft ein stiller, NEUTRALER Schiedsrichter, ob noch wesentlicher Dissens
+// offen ist. Falls ja, fährt der Handler GENAU EINE gezielte Extra-Runde (A→B) nur zu diesen Punkten,
+// bevor die Synthese kommt — damit am Ende möglichst nichts Ergebnis-Relevantes ungelöst bleibt.
+
+/** System-Prompt des neutralen Konvergenz-Schiedsrichters (read-only, keine eigene Sachmeinung). */
+export function crossCheckConvergenceSystem(): string {
+  return (
+    'Du bist ein NEUTRALER Schiedsrichter einer abgeschlossenen Zwei-Agenten-Debatte. Beurteile NÜCHTERN, ob ' +
+    'noch WESENTLICHER Dissens offen ist — also Streitpunkte, deren Auflösung das Ergebnis bzw. die Empfehlung ' +
+    'ändern würde (reine Formulierungs- oder Detailunterschiede zählen NICHT als offen). Erfinde keine neue ' +
+    'Analyse und nimm keine eigene Position zur Sachfrage ein. Read-only.'
+  )
+}
+
+/**
+ * Prompt für den Konvergenz-Check. Verlangt ein maschinenlesbares Verdikt in der ERSTEN Zeile, damit der
+ * Handler entscheiden kann, ob eine Abschluss-Runde nötig ist (Parser: {@link parseConvergence}).
+ */
+export function crossCheckConvergencePrompt(topic: string, transcript: string): string {
+  return (
+    `THEMA / FRAGE:\n${topic}\n\n` +
+    `DEBATTE:\n${transcript}\n\n` +
+    'Bleibt nach dieser Debatte noch WESENTLICHER, ergebnis-relevanter Dissens offen?\n' +
+    'Antworte mit einer ERSTEN Zeile genau "VERDIKT: KONVERGIERT" (kein wesentlicher Dissens mehr) ODER ' +
+    '"VERDIKT: OFFEN". Bei OFFEN: danach die verbliebenen strittigen Punkte als kurze Stichpunkte ' +
+    '(nur solche, die das Ergebnis ändern würden — höchstens drei).'
+  )
+}
+
+/**
+ * Prompt für die EINE adaptive Abschluss-Runde (für A und B identisch — die Stance kommt aus dem System-
+ * Prompt). Beide gehen NUR die offenen Punkte an: auflösen oder ehrlich zugestehen, keine neuen Themen.
+ */
+export function crossCheckClosingPrompt(topic: string, transcript: string, openPoints: string): string {
+  return (
+    `THEMA / FRAGE:\n${topic}\n\n` +
+    `BISHERIGE DISKUSSION:\n${transcript}\n\n` +
+    `NOCH OFFENE, ERGEBNIS-RELEVANTE PUNKTE:\n${openPoints.trim()}\n\n` +
+    'ABSCHLUSS-RUNDE: Geh AUSSCHLIESSLICH auf diese offenen Punkte ein — löse sie auf oder gestehe ehrlich zu. ' +
+    'KEINE neuen Themen, keine Wiederholung. Ziel: am Ende bleibt möglichst nichts Wesentliches offen.'
+  )
+}
+
+export interface ConvergenceVerdict {
+  /** true = kein wesentlicher Dissens mehr → keine Abschluss-Runde. */
+  converged: boolean
+  /** Die offenen, ergebnis-relevanten Punkte (nur gesetzt, wenn nicht konvergiert). */
+  openPoints: string
+}
+
+/**
+ * Liest das Schiedsrichter-Verdikt. Sucht die erste Zeile mit "KONVERGIERT"/"OFFEN"; "OFFEN" → Abschluss-
+ * Runde nötig, der Rest darunter sind die offenen Punkte. Unklar, leer oder OFFEN-ohne-Punkte → converged
+ * (fail-closed: lieber KEINE Extra-Runde als eine ins Leere laufende — bounded Kosten).
+ */
+export function parseConvergence(text: string): ConvergenceVerdict {
+  const lines = (text || '').split(/\r?\n/)
+  const idx = lines.findIndex((l) => /KONVERGIERT|OFFEN/i.test(l))
+  if (idx === -1) return { converged: true, openPoints: '' }
+  const verdictLine = lines[idx].toUpperCase()
+  const isOpen = /\bOFFEN\b/.test(verdictLine) && !/\bKONVERGIERT\b/.test(verdictLine)
+  if (!isOpen) return { converged: true, openPoints: '' }
+  const openPoints = lines.slice(idx + 1).join('\n').trim()
+  // OFFEN ohne konkrete Punkte → nichts zum Anvisieren → behandeln wie konvergiert.
+  return openPoints ? { converged: false, openPoints } : { converged: true, openPoints: '' }
+}

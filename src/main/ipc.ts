@@ -75,6 +75,10 @@ import {
   crossCheckPromptSynth,
   crossCheckTranscriptLine,
   clampRounds,
+  crossCheckConvergenceSystem,
+  crossCheckConvergencePrompt,
+  crossCheckClosingPrompt,
+  parseConvergence,
   type CrossCheckSpeaker
 } from '../shared/crosscheck'
 import { log } from './logger'
@@ -464,6 +468,38 @@ export function registerAgentIpc(window: BrowserWindow): void {
       return captured
     }
 
+    // Stiller Meta-Turn (Konvergenz-Schiedsrichter): KEIN Chat-Bubble, KEINE Figur-Animation — alle Events
+    // außer dem Text werden geschluckt. Best-effort: ein Fehler bricht die Debatte NICHT ab (setzt kein
+    // `errored`), sondern liefert '' → keine Abschluss-Runde, direkt zur Synthese.
+    const runSilentTurn = async (system: string, prompt: string): Promise<string> => {
+      let captured = ''
+      await runQuery(prompt, {
+        onEvent: (event: AgentEvent): void => {
+          if (session.stopped) return
+          if (event.kind === 'error') {
+            log('error', 'agent:cross-check:arbiter-error', { message: event.message })
+            return
+          }
+          if (event.kind === 'text') captured += event.text
+          // Verbrauch ehrlich halten: der Schiedsrichter kostet echte Tokens → `usage` ungetaggt durchreichen
+          // (Badge zählt sprecher-unabhängig; Figuren filtern nach `speaker`, ignorieren usage → kein Effekt).
+          else if (event.kind === 'usage') sendEvent(event)
+          // done/aborted/session/status/tool*/text-Bubble schlucken → unsichtbar
+        },
+        abortController: session.abort,
+        cwd: currentCwd,
+        permissionMode: currentMode,
+        canUseTool,
+        disabledTools: READ_ONLY_DISABLED,
+        agent: { systemPrompt: system },
+        model: typeof o.model === 'string' && o.model ? o.model : undefined,
+        effort: o.effort,
+        appBrainCore: readBrainContext(),
+        mcpServers: mcpServersOpt
+      })
+      return captured
+    }
+
     try {
       // Debatte: N Runden je A→B; jede Runde bekommt die KOMPLETTE bisherige Diskussion als Kontext, damit
       // jede Seite konkret auf die andere eingeht. Danach eine neutrale Synthese über die ganze Debatte.
@@ -477,6 +513,28 @@ export function registerAgentIpc(window: BrowserWindow): void {
         if (session.stopped || errored) break
         const bText = await runTurn('b', crossCheckSystem('b'), crossCheckTurnPrompt(topic, transcript))
         record('b', bText)
+      }
+      // Adaptive Abschluss-Runde: ein stiller, neutraler Schiedsrichter prüft, ob noch ergebnis-relevanter
+      // Dissens offen ist. Falls ja: GENAU EINE gezielte Extra-Runde (A→B) nur zu diesen Punkten, dann erst
+      // die Synthese. Best-effort + bounded (max. 1 Runde) — bei Konvergenz/unklarem Verdikt entfällt sie.
+      if (!session.stopped && !errored) {
+        const verdict = parseConvergence(
+          await runSilentTurn(crossCheckConvergenceSystem(), crossCheckConvergencePrompt(topic, transcript))
+        )
+        if (!verdict.converged && !session.stopped && !errored) {
+          log('info', 'agent:cross-check:closing-round', { openPoints: verdict.openPoints.slice(0, 200) })
+          const closing = crossCheckClosingPrompt(topic, transcript, verdict.openPoints)
+          const aText = await runTurn('a', crossCheckSystem('a'), closing)
+          record('a', aText)
+          if (!session.stopped && !errored) {
+            const bText = await runTurn(
+              'b',
+              crossCheckSystem('b'),
+              crossCheckClosingPrompt(topic, transcript, verdict.openPoints)
+            )
+            record('b', bText)
+          }
+        }
       }
       if (!session.stopped && !errored) {
         await runTurn('synth', crossCheckSystem('synth'), crossCheckPromptSynth(topic, transcript))

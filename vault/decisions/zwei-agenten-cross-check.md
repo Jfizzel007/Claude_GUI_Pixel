@@ -44,6 +44,28 @@ Labels „Agent A"/„Agent B". `clampRounds` (1–3) im Renderer **und** Main (
 automatisch pro Runde (Sprecher-Filter), Bubbles trennen pro Sprecher-Wechsel. Reviewer VERDICT PASS (Abbruch
 bei Stop/Fehler korrekt, Read-only erzwungen, kein Single-Chat-Regress).
 
+## Adaptive Abschluss-Runde (umgesetzt 2026-06-21)
+Nach den geplanten Runden prüft ein **stiller, neutraler Schiedsrichter** (zusätzlicher read-only
+`runQuery` via neuem `runSilentTurn`), ob noch **ergebnis-relevanter** Dissens offen ist
+(`crossCheckConvergenceSystem` + `crossCheckConvergencePrompt` verlangen ein maschinenlesbares Verdikt
+„VERDIKT: KONVERGIERT|OFFEN" in der ersten Zeile; `parseConvergence` liest es). Bei OFFEN **mit** konkreten
+Punkten fährt der Handler **GENAU EINE** gezielte Extra-Runde A→B nur zu diesen Punkten
+(`crossCheckClosingPrompt`: „geh AUSSCHLIESSLICH auf die offenen Punkte ein, keine neuen Themen"), DANN
+erst die Synthese. Motivation: die Debatte zur Daten-Intake-Frage (2026-06-21) endete mit **vier offenen
+Punkten**, weil die Runden ausliefen — die Adaptive Runde schließt genau diese Enden.
+
+**Robustheit (warum so):** `runSilentTurn` schluckt ALLES außer `text` (kein Chat-Bubble, keine
+Figur-Animation) — **außer `usage`**, das ungetaggt durchgereicht wird, damit der Schiedsrichter im
+Verbrauchs-Badge ehrlich zählt (Figuren filtern nach `speaker`, ignorieren usage). Schiedsrichter ist
+**best-effort**: ein Fehler setzt **kein** `errored` und reicht **kein** Error-Event weiter → liefert `''`
+→ `parseConvergence` = converged → direkt zur Synthese (eine Meta-Prüfung darf die Debatte nie kippen).
+`parseConvergence` ist **fail-closed**: leer/whitespace/kein Verdikt/„OFFEN ohne Punkte"/beide Wörter in
+einer Zeile → converged (lieber KEINE Extra-Runde als eine ins Leere laufende) — kein Pfad startet eine
+Runde mit leeren `openPoints`. Extra-Runde ist hart auf **max. 1** begrenzt (kein Loop, kein Re-Check) →
+bounded Kosten. Schiedsrichter + Abschluss-Runde laufen mit `READ_ONLY_DISABLED` + `canUseTool`. Reviewer
+VERDICT PASS (Stop/Fehler in still+Abschluss korrekt, Transcript-Reihenfolge B-sieht-A-frisch, keine
+Regression). Rein Backend — kein neuer UI-Knopf (läuft automatisch nach den gewählten Runden).
+
 ## Bewusst offen
 - **Multi-Turn:** Cross-Check erzeugt keine fortsetzbare SDK-Session (schluckt `session`-Events) → eine normale
   Nachricht danach setzt die vorige Single-Agent-Session fort (kennt die Cross-Check-Runden nicht). Bewusst, kein Bug.
@@ -51,6 +73,6 @@ bei Stop/Fehler korrekt, Read-only erzwungen, kein Single-Chat-Regress).
   deckt es vorerst ab) · externer VSCode-Agent als zweiter Diskutant.
 
 *Gate: Stufe 1 verify 560/test:ui 30 (Reviewer PASS) · Stufe 2 verify 563/test:ui 31 (Reviewer FAIL→behoben) ·
-Mehr-Runden-Debatte verify 564/test:ui 32 (Reviewer PASS). Commits ddab0fa→c397fde. Verallgemeinert Doer≠Judge
-vom Self-Steering-Reviewer auf den Chat.*
+Mehr-Runden-Debatte verify 564/test:ui 32 (Reviewer PASS) · Adaptive Abschluss-Runde verify 572/test:ui 32
+(Reviewer PASS). Commits ddab0fa→c397fde. Verallgemeinert Doer≠Judge vom Self-Steering-Reviewer auf den Chat.*
 Verknüpft: [[index]]

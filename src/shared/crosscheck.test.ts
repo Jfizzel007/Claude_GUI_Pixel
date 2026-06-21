@@ -5,7 +5,11 @@ import {
   crossCheckTurnPrompt,
   crossCheckPromptSynth,
   crossCheckTranscriptLine,
-  clampRounds
+  clampRounds,
+  crossCheckConvergenceSystem,
+  crossCheckConvergencePrompt,
+  crossCheckClosingPrompt,
+  parseConvergence
 } from './crosscheck'
 
 describe('Zwei-Agenten-Cross-Check: Sprecher + Prompts + Runden', () => {
@@ -56,5 +60,60 @@ describe('Zwei-Agenten-Cross-Check: Sprecher + Prompts + Runden', () => {
     expect(clampRounds(1)).toBe(1)
     expect(clampRounds(2)).toBe(2)
     expect(clampRounds(3)).toBe(3)
+  })
+})
+
+describe('Adaptive Abschluss-Runde: Schiedsrichter + Abschluss-Prompt + Verdikt-Parser', () => {
+  it('Konvergenz-System: neutral + read-only', () => {
+    const s = crossCheckConvergenceSystem().toLowerCase()
+    expect(s).toContain('neutral')
+    expect(s).toContain('read-only')
+  })
+
+  it('crossCheckConvergencePrompt: Thema + Transkript + maschinenlesbares Verdikt', () => {
+    const p = crossCheckConvergencePrompt('Soll X passieren?', '[Agent A]\nja\n\n[Agent B]\nnein, Risiko Y')
+    expect(p).toContain('Soll X passieren?')
+    expect(p).toContain('Risiko Y')
+    expect(p).toContain('VERDIKT: KONVERGIERT')
+    expect(p).toContain('VERDIKT: OFFEN')
+  })
+
+  it('crossCheckClosingPrompt: nur offene Punkte, keine neuen Themen', () => {
+    const p = crossCheckClosingPrompt('Soll X passieren?', '[Agent A]\nja', '- Punkt P bleibt strittig')
+    expect(p).toContain('Soll X passieren?')
+    expect(p).toContain('Punkt P bleibt strittig')
+    expect(p.toUpperCase()).toContain('AUSSCHLIESSLICH')
+    expect(p.toLowerCase()).toContain('keine neuen themen')
+  })
+
+  it('parseConvergence: KONVERGIERT → converged, keine offenen Punkte', () => {
+    const v = parseConvergence('VERDIKT: KONVERGIERT\nNichts Wesentliches offen.')
+    expect(v.converged).toBe(true)
+    expect(v.openPoints).toBe('')
+  })
+
+  it('parseConvergence: OFFEN mit Punkten → nicht konvergiert, Punkte extrahiert', () => {
+    const v = parseConvergence('VERDIKT: OFFEN\n- Punkt 1\n- Punkt 2')
+    expect(v.converged).toBe(false)
+    expect(v.openPoints).toContain('Punkt 1')
+    expect(v.openPoints).toContain('Punkt 2')
+  })
+
+  it('parseConvergence: OFFEN ohne konkrete Punkte → fail-closed (converged)', () => {
+    const v = parseConvergence('VERDIKT: OFFEN')
+    expect(v.converged).toBe(true)
+    expect(v.openPoints).toBe('')
+  })
+
+  it('parseConvergence: leer/unklar → fail-closed (converged, keine Extra-Runde)', () => {
+    expect(parseConvergence('').converged).toBe(true)
+    expect(parseConvergence('   ').converged).toBe(true)
+    expect(parseConvergence('irgendein Geschwafel ohne Verdikt').converged).toBe(true)
+  })
+
+  it('parseConvergence: Verdikt nicht in erster Zeile + gemischte Groß-/Kleinschreibung', () => {
+    const v = parseConvergence('Kurz vorab:\nverdikt: offen\n- noch strittig: Z')
+    expect(v.converged).toBe(false)
+    expect(v.openPoints).toContain('noch strittig: Z')
   })
 })
