@@ -2236,6 +2236,13 @@ body {
   font-size: 12px;
   flex: 0 0 auto;
 }
+.gehirn__health {
+  gap: 6px;
+}
+.gehirn__health-row {
+  font-size: 12px;
+  color: var(--text);
+}
 
 /* G3b: In-Tab-Editor */
 .gehirn__editor {

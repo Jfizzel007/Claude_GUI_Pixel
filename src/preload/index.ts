@@ -25,6 +25,7 @@ import type {
   GateResult,
   BgJobStatus,
   BrainEntry,
+  BrainHealthReport,
   LessonCandidate,
   LogLevel,
   PixelLabExportResult,
@@ -85,7 +86,8 @@ const api: ExposedApi = {
     save: (candidate: LessonCandidate): Promise<LessonSaveResult> => ipcRenderer.invoke(IPC.lessonsSave, candidate)
   },
   brain: {
-    lessons: (): Promise<BrainEntry[]> => ipcRenderer.invoke(IPC.brainLessons)
+    lessons: (): Promise<BrainEntry[]> => ipcRenderer.invoke(IPC.brainLessons),
+    health: (): Promise<BrainHealthReport> => ipcRenderer.invoke(IPC.brainHealth)
   },
   friction: {
     capture: (data: FrictionCapture): Promise<FrictionCaptureResult> =>

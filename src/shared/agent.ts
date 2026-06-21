@@ -643,9 +643,26 @@ export interface BrainEntry {
   hook: string // Einzeiler hinter dem Slug (Stichworte für die lokale Relevanz-Suche)
 }
 
+/** Gehirn-Gesundheit: passive Frühwarn-Kennzahlen über einen Lessons-Index (dumm, kein LLM). */
+export interface BrainHealth {
+  indexChars: number
+  maxChars: number
+  truncatedChars: number // wie viel der Karte pro Anfrage gekappt wird (>0 = /dream fällig)
+  referenced: number // Lesson-Verweise im Index
+  lessonFiles: number // tatsächliche Lesson-Dateien
+  lyingBullets: string[] // Verweis ohne Datei (Index lügt)
+  orphanLessons: string[] // Datei ohne Verweis (Dunkelmaterie)
+}
+/** Gehirn-Gesundheit für beide Indizes (null = nicht vorhanden). */
+export interface BrainHealthReport {
+  project: BrainHealth | null
+  global: BrainHealth | null
+}
+
 /** 7.26b: read-only Zugriff aufs Gehirn für die Companion-Figur (lokal, ohne SDK/Kosten). */
 export interface BrainApi {
   lessons: () => Promise<BrainEntry[]> // globaler + Projekt-Index, geparst + dedupliziert
+  health: () => Promise<BrainHealthReport> // passive Gehirn-Gesundheit (read-only)
 }
 
 /** 7.27a: Session-Recap — erzählende Zusammenfassung des Verlaufs (LLM, Sonnet). Leer → '' (kein Aufruf). */
@@ -770,6 +787,7 @@ export const IPC = {
   promoteApply: 'promote:apply',
   promoteDiscard: 'promote:discard',
   brainLessons: 'brain:lessons',
+  brainHealth: 'brain:health',
   recapGenerate: 'recap:generate',
   recapSelfsteer: 'recap:selfsteer',
   jobsStatus: 'jobs:status',

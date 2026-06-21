@@ -13,6 +13,7 @@ import {
   parseLessonCandidates,
   writebackStubPath,
   resolveNonClobberRel,
+  computeBrainHealth,
   INDEX_MAX_CHARS
 } from './brain'
 import type { WritebackStub } from './brain'
@@ -108,7 +109,7 @@ import { createCodemapMcp, CODEMAP_TOOL_IDS, CODEMAP_TOOL_CATALOG } from './code
 import { createMeasureMcp, MEASURE_TOOL_IDS, MEASURE_TOOL_CATALOG } from './measure-tools'
 import { buildFrictionStub, frictionStubPath, frictionHasContent } from './friction'
 import type { FrictionCapture, FrictionCaptureResult } from '../shared/agent'
-import type { BgJobStatus, BrainEntry, PixelLabExportResult, PixelLabStatus, TodoItem, TrainingProgress, TrainingRequest, TrainingSpecialist, VaultChange } from '../shared/agent'
+import type { BgJobStatus, BrainEntry, BrainHealth, BrainHealthReport, PixelLabExportResult, PixelLabStatus, TodoItem, TrainingProgress, TrainingRequest, TrainingSpecialist, VaultChange } from '../shared/agent'
 
 // 1.1: genau eine aktive Query. `stopped` entkoppelt die UI-Reaktion von der (trägen)
 // SDK-Abwicklung: nach Stop werden gepufferte Events verworfen und der Slot sofort freigegeben.
@@ -1181,6 +1182,36 @@ export function registerAgentIpc(window: BrowserWindow): void {
       out.push(e)
     }
     return out
+  })
+
+  // Gehirn-Gesundheit (Beobachtbarkeit): passive, DUMME (kein LLM) Frühwarn-Kennzahlen über beide Lessons-Indizes
+  // (Projekt-Vault + globales Gehirn). Macht die dokumentierten Invarianten beobachtbar (Trunkierungsdruck,
+  // lügende Verweise, verwaiste Seiten) — die Selbst-Diagnose hängt sonst daran, dass jemand einen Cross-Check fährt.
+  ipcMain.handle(IPC.brainHealth, (): BrainHealthReport => {
+    const measure = (indexAbs: string, lessonsDir: string, linkPrefix: string): BrainHealth | null => {
+      let indexText: string
+      try {
+        indexText = fs.readFileSync(indexAbs, 'utf8')
+      } catch {
+        return null // kein Index → nichts zu messen
+      }
+      let slugs: string[] = []
+      try {
+        slugs = fs
+          .readdirSync(lessonsDir)
+          // `_`-Präfix = Helfer/Template (kein Wissen) → nicht als „verwaist" melden (Signal-Rauschen vermeiden).
+          .filter((n) => n.endsWith('.md') && n !== 'index.md' && !n.startsWith('_'))
+          .map((n) => n.replace(/\.md$/, ''))
+      } catch {
+        slugs = []
+      }
+      return computeBrainHealth(indexText, slugs, INDEX_MAX_CHARS, linkPrefix)
+    }
+    const root = appVaultRoot()
+    const project = root ? measure(path.join(root, 'index.md'), path.join(root, 'lessons'), 'lessons/') : null
+    const gdir = appBrainLessonsDir()
+    const global = gdir ? measure(path.join(gdir, 'index.md'), gdir, '') : null
+    return { project, global }
   })
 
   // 7.12: Diff-Ansicht der Chat-Edits — git-Status/Diff/per-Datei-Rücknahme im aktuellen Arbeitsordner.

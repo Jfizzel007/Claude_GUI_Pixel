@@ -10,6 +10,7 @@ import {
   composeBrainContext,
   globalLessonRelPath,
   resolveNonClobberRel,
+  computeBrainHealth,
   INDEX_MAX_CHARS,
   parseBrainIndexEntries,
   parseLessonCandidates,
@@ -176,6 +177,30 @@ describe('merke_global Builder (7.22)', () => {
   })
   it('appendGlobalIndexLine: leerer Index → nur die Bullet (kein führender Leerzeilen-Müll)', () => {
     expect(appendGlobalIndexLine('', 'a', 'h')).toBe('- [[a]] — h\n')
+  })
+
+  it('computeBrainHealth: lügende Bullets, verwaiste Lessons, Trunkierung (Projekt-Prefix lessons/)', () => {
+    const index = [
+      '## Lessons Learned',
+      '- [[lessons/da]] — existiert',
+      '- [[lessons/fehlt]] — Datei fehlt → lügt',
+      '- [[decisions/x]] — andere Sektion, ignoriert'
+    ].join('\n')
+    const h = computeBrainHealth(index, ['da', 'verwaist'], 100000, 'lessons/')
+    expect(h.referenced).toBe(2) // da + fehlt (decisions/ ignoriert)
+    expect(h.lessonFiles).toBe(2) // da + verwaist
+    expect(h.lyingBullets).toEqual(['fehlt']) // Verweis ohne Datei
+    expect(h.orphanLessons).toEqual(['verwaist']) // Datei ohne Verweis
+    expect(h.truncatedChars).toBe(0) // unter Cap
+  })
+
+  it('computeBrainHealth: globaler Index (bare slugs, Prefix \'\') + Trunkierung über Cap', () => {
+    const big = '# Global\n' + Array.from({ length: 50 }, (_, i) => `- [[g${i}]] — h`).join('\n')
+    const h = computeBrainHealth(big, ['g0', 'g1'], 200, '')
+    expect(h.referenced).toBe(50)
+    expect(h.lessonFiles).toBe(2)
+    expect(h.lyingBullets.length).toBe(48) // g2..g49 ohne Datei
+    expect(h.truncatedChars).toBeGreaterThan(0) // über Cap
   })
 
   it('resolveNonClobberRel: freier Slug / gleicher Titel = Update / fremder Titel = Suffix', () => {

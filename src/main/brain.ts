@@ -4,7 +4,7 @@
 // 7.19: Der Projekt-Index ist jetzt der des GEWÄHLTEN Ordners (cwd), nicht mehr fix der GUI-eigene.
 // PURE (kein FS/Electron; `path` nur für Pfad-Mathematik) -> ohne SDK/FS testbar; FS-Zugriffe leben in ipc.ts.
 import { join } from 'path'
-import type { BrainEntry, LessonCandidate } from '../shared/agent'
+import type { BrainEntry, BrainHealth, LessonCandidate } from '../shared/agent'
 
 /**
  * Kappung gegen einen wuchernden Index (Bloat-Schutz). ACHTUNG: Der Index kann den Wert ÜBERSCHREITEN
@@ -346,6 +346,39 @@ export function parseBrainIndexEntries(text: string): BrainEntry[] {
     out.push({ slug, hook: m[2].trim().replace(/^[—–-]\s*/, '') })
   }
   return out
+}
+
+/**
+ * Gehirn-Gesundheit (Beobachtbarkeit): passive, DUMME (kein LLM) Frühwarn-Kennzahlen über einen Lessons-Index.
+ * Macht aus dokumentierten Invarianten beobachtete — die Selbst-Diagnose hängt sonst daran, dass ein Mensch
+ * einen Cross-Check startet. Rein/testbar; FS (Index lesen, Dateien listen) lebt im Aufrufer.
+ * - `truncatedChars`: wie viel der Karte pro Anfrage gekappt wird (`capIndexToBudget`-Druck; >0 = `/dream` fällig).
+ * - `lyingBullets`: `[[…slug]]` im Index, aber `slug.md` fehlt → die Karte verweist auf eine nicht existente Seite.
+ * - `orphanLessons`: `slug.md` existiert, aber KEIN Index-Eintrag → Dunkelmaterie (wird nie retrievt).
+ * `linkPrefix`: Projekt-Index verlinkt `lessons/<slug>` (Prefix), das globale Gehirn `slug` bar (Prefix '').
+ * (Typ `BrainHealth` in shared/agent.ts — eine Quelle für Main + Renderer.)
+ */
+export function computeBrainHealth(
+  indexText: string,
+  lessonSlugs: string[],
+  maxChars: number,
+  linkPrefix = ''
+): BrainHealth {
+  const referenced = parseBrainIndexEntries(indexText)
+    .map((e) => e.slug)
+    .filter((s) => (linkPrefix ? s.startsWith(linkPrefix) : !s.includes('/')))
+    .map((s) => (linkPrefix ? s.slice(linkPrefix.length) : s))
+  const refSet = new Set(referenced)
+  const fileSet = new Set(lessonSlugs)
+  return {
+    indexChars: indexText.length,
+    maxChars,
+    truncatedChars: Math.max(0, indexText.length - maxChars),
+    referenced: refSet.size,
+    lessonFiles: fileSet.size,
+    lyingBullets: [...refSet].filter((s) => !fileSet.has(s)).sort(),
+    orphanLessons: [...fileSet].filter((s) => !refSet.has(s)).sort()
+  }
 }
 
 /** Fehler-Notiz aus Abbruchgrund und gescheiterten Schritt-Titeln — Lerngrundlage für den Fehler-Stub. */

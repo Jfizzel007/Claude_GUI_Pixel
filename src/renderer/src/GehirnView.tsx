@@ -1,7 +1,7 @@
 // Gehirn-Tab (Schritt 4.1/4.2): Obsidian-Vault-Viewer mit Markdown-Renderer, [[Wikilinks]] und Live-Watcher.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import MarkdownIt from 'markdown-it'
-import type { VaultFile, VaultGraphData, PromoteCandidate } from '../../shared/agent'
+import type { VaultFile, VaultGraphData, PromoteCandidate, BrainHealth, BrainHealthReport } from '../../shared/agent'
 import { preprocessWikilinks, resolveWikilink } from './vault-link'
 import { VaultGraph } from './VaultGraph'
 
@@ -35,6 +35,9 @@ export function GehirnView(): JSX.Element {
   const [candidates, setCandidates] = useState<PromoteCandidate[]>([])
   const [candEdit, setCandEdit] = useState<{ path: string; title: string; area: string; body: string } | null>(null)
   const [confirmDiscard, setConfirmDiscard] = useState<string | null>(null)
+  // Gehirn-Gesundheit: passive Frühwarn-Kennzahlen (read-only, kein LLM).
+  const [healthOpen, setHealthOpen] = useState(false)
+  const [health, setHealth] = useState<BrainHealthReport | null>(null)
 
   // Scroll-Reset beim Seitenwechsel.
   const contentRef = useRef<HTMLDivElement>(null)
@@ -302,6 +305,38 @@ export function GehirnView(): JSX.Element {
     }
   }
 
+  /** Gehirn-Gesundheit laden (read-only). */
+  async function loadHealth(): Promise<void> {
+    setHealth(await window.api.brain.health())
+  }
+
+  /** Eine Gesundheits-Zeile (Projekt/Global) rendern. */
+  function renderHealth(label: string, h: BrainHealth | null): JSX.Element {
+    if (!h) {
+      return (
+        <div className="gehirn__health-row">
+          <strong>{label}:</strong> <span className="gehirn__cand-empty">kein Index</span>
+        </div>
+      )
+    }
+    const pct = h.indexChars > 0 ? Math.round((h.truncatedChars / h.indexChars) * 100) : 0
+    return (
+      <div className="gehirn__health-row">
+        <strong>{label}:</strong> {h.indexChars} Z.{' '}
+        {h.truncatedChars > 0 ? (
+          <span className="gehirn__cand-confirm">({pct}% gekappt → /dream fällig)</span>
+        ) : (
+          <span>(unter Cap ✓)</span>
+        )}{' '}
+        · {h.referenced} verlinkt / {h.lessonFiles} Dateien
+        {h.lyingBullets.length > 0 && (
+          <span className="gehirn__cand-confirm"> · {h.lyingBullets.length} lügende Verweise</span>
+        )}
+        {h.orphanLessons.length > 0 && <span> · {h.orphanLessons.length} verwaiste Seiten</span>}
+      </div>
+    )
+  }
+
   /** Einen Kandidaten verwerfen (Stub löschen, ohne zu promoten) — nach Inline-Bestätigung. */
   async function discardCandidate(p: string): Promise<void> {
     const res = await window.api.promote.discard(p)
@@ -386,6 +421,18 @@ export function GehirnView(): JSX.Element {
           title="Rohe Kandidaten (daily/-Stubs + friction/) als Lessons ins Gehirn promoten"
         >
           📥 Kandidaten{candidates.length > 0 ? ` (${candidates.length})` : ''}
+        </button>
+        <button
+          type="button"
+          className="gehirn__act-btn"
+          data-verify="gehirn-health"
+          onClick={() => {
+            setHealthOpen((v) => !v)
+            void loadHealth()
+          }}
+          title="Passive Gehirn-Gesundheit: Trunkierungsdruck, lügende Verweise, verwaiste Seiten (read-only)"
+        >
+          🩺 Gesundheit
         </button>
         <div className="gehirn__viewtoggle">
           <button
@@ -553,6 +600,20 @@ export function GehirnView(): JSX.Element {
                 </button>
               </div>
             </div>
+          )}
+        </div>
+      )}
+
+      {/* Gehirn-Gesundheit: passive Frühwarn-Kennzahlen (read-only, kein LLM) */}
+      {healthOpen && (
+        <div className="gehirn__memo gehirn__health" data-verify="gehirn-health-panel">
+          {!health ? (
+            <p className="gehirn__cand-empty">Lade…</p>
+          ) : (
+            <>
+              {renderHealth('Projekt-Gehirn', health.project)}
+              {renderHealth('Globales Gehirn', health.global)}
+            </>
           )}
         </div>
       )}
