@@ -9,6 +9,7 @@ import {
   capIndexToBudget,
   composeBrainContext,
   globalLessonRelPath,
+  resolveNonClobberRel,
   INDEX_MAX_CHARS,
   parseBrainIndexEntries,
   parseLessonCandidates,
@@ -175,6 +176,20 @@ describe('merke_global Builder (7.22)', () => {
   })
   it('appendGlobalIndexLine: leerer Index → nur die Bullet (kein führender Leerzeilen-Müll)', () => {
     expect(appendGlobalIndexLine('', 'a', 'h')).toBe('- [[a]] — h\n')
+  })
+
+  it('resolveNonClobberRel: freier Slug / gleicher Titel = Update / fremder Titel = Suffix', () => {
+    const titles: Record<string, string> = { 'x.md': 'Alpha', 'x-2.md': 'Beta' }
+    const exists = (r: string): boolean => r in titles
+    const readTitle = (r: string): string | undefined => titles[r]
+    // frei → Basis
+    expect(resolveNonClobberRel('neu.md', 'Irgendwas', exists, readTitle)).toBe('neu.md')
+    // existiert mit GLEICHEM Titel → derselbe Pfad (gewollte Aktualisierung)
+    expect(resolveNonClobberRel('x.md', 'Alpha', exists, readTitle)).toBe('x.md')
+    // existiert mit ANDEREM Titel → ausweichen; -2 ist auch belegt (Beta) → -3
+    expect(resolveNonClobberRel('x.md', 'Gamma', exists, readTitle)).toBe('x-3.md')
+    // anderer Titel, aber -2 trägt genau diesen Titel → -2 (Update dort)
+    expect(resolveNonClobberRel('x.md', 'Beta', exists, readTitle)).toBe('x-2.md')
   })
 })
 

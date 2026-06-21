@@ -4,7 +4,8 @@
 // SDK + zod sind ESM-only → NICHT statisch importieren (ERR_REQUIRE_ESM im CJS-Main); dynamischer import().
 import * as fs from 'fs'
 import * as path from 'path'
-import { appendGlobalIndexLine, buildGlobalLesson, globalLessonRelPath } from './brain'
+import { appendGlobalIndexLine, buildGlobalLesson, globalLessonRelPath, resolveNonClobberRel } from './brain'
+import { parseTitle } from './vault'
 
 /** Tool-IDs (Auto-Erlauben im Permission-Flow + Werkzeuge-Schalter). */
 export const GEHIRN_TOOL_IDS = ['mcp__gehirn__merke_global']
@@ -32,7 +33,20 @@ export interface GlobalLessonInput {
  */
 export function writeGlobalLesson(lessonsDir: string, a: GlobalLessonInput): { rel: string } {
   fs.mkdirSync(lessonsDir, { recursive: true })
-  const rel = globalLessonRelPath(a.title)
+  // Anti-Clobber: kollidieren zwei VERSCHIEDENE Titel auf denselben (48-Zeichen-gekappten) Slug, weiche auf ein
+  // Suffix aus, statt die fremde Lesson still zu überschreiben (Cross-Check-Befund). Gleicher Titel → Update.
+  const rel = resolveNonClobberRel(
+    globalLessonRelPath(a.title),
+    a.title.trim(),
+    (r) => fs.existsSync(path.join(lessonsDir, r)),
+    (r) => {
+      try {
+        return parseTitle(fs.readFileSync(path.join(lessonsDir, r), 'utf8'))
+      } catch {
+        return undefined
+      }
+    }
+  )
   fs.writeFileSync(path.join(lessonsDir, rel), buildGlobalLesson(a), 'utf8')
 
   const indexPath = path.join(lessonsDir, 'index.md')

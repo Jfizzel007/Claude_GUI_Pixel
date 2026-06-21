@@ -12,6 +12,7 @@ import {
   parseBrainIndexEntries,
   parseLessonCandidates,
   writebackStubPath,
+  resolveNonClobberRel,
   INDEX_MAX_CHARS
 } from './brain'
 import type { WritebackStub } from './brain'
@@ -66,7 +67,7 @@ import type { CanUseTool, PermissionResult } from '@anthropic-ai/claude-agent-sd
 import { runQuery } from './agent'
 import { listAgents, listSkills, loadAgentDefinition } from './catalog'
 import { readTodos, writeTodos, readNote, writeNote } from './notes'
-import { buildVaultGraph, listMarkdownFiles, readVaultFile, writeVaultFile } from './vault'
+import { buildVaultGraph, listMarkdownFiles, parseTitle, readVaultFile, writeVaultFile } from './vault'
 import { listSessions, loadSession, saveSession, deleteSession } from './sessions'
 import { isGitRepo, changedFiles, fileDiff, discardFile } from './gitwork'
 import * as selfsteer from './selfsteer'
@@ -886,7 +887,20 @@ export function registerAgentIpc(window: BrowserWindow): void {
     if (!fs.existsSync(vaultRoot)) {
       return { status: 'error', message: 'Kein Projekt-Vault im Arbeitsordner (kein vault/). Tipp: global merken.' }
     }
-    const rel = `lessons/${globalLessonRelPath(c.title)}`
+    // Anti-Clobber (gleicher Guard wie promote:apply/writeGlobalLesson): fremder Titel mit gleichem 48er-Slug
+    // → Suffix statt stilles Überschreiben.
+    const rel = `lessons/${resolveNonClobberRel(
+      globalLessonRelPath(c.title),
+      c.title.trim(),
+      (r) => fs.existsSync(path.join(vaultRoot, 'lessons', r)),
+      (r) => {
+        try {
+          return parseTitle(fs.readFileSync(path.join(vaultRoot, 'lessons', r), 'utf8'))
+        } catch {
+          return undefined
+        }
+      }
+    )}`
     const res = writeVaultFile(vaultRoot, rel, buildLessonDoc({ title: c.title, body: c.body, area, tags: ['auto-lesson'] }))
     if (res.status !== 'ok') return { status: 'error', message: res.message }
     return { status: 'ok', path: rel, scope: 'project' }
@@ -961,8 +975,20 @@ export function registerAgentIpc(window: BrowserWindow): void {
     }
     const root = appVaultRoot()
     if (!root) return { status: 'error', message: 'Kein App-Vault gefunden.' }
-    // 1) Lesson-Seite schreiben (pfadsicher; Slug aus Titel).
-    const slugRel = globalLessonRelPath(title) // <slug>.md
+    // 1) Lesson-Seite schreiben (pfadsicher; Slug aus Titel). Anti-Clobber: kollidiert der 48-Zeichen-Slug mit
+    //    einer FREMDEN bestehenden Lesson (anderer Titel), auf Suffix ausweichen statt still zu überschreiben.
+    const slugRel = resolveNonClobberRel(
+      globalLessonRelPath(title),
+      title,
+      (r) => fs.existsSync(path.join(root, 'lessons', r)),
+      (r) => {
+        try {
+          return parseTitle(fs.readFileSync(path.join(root, 'lessons', r), 'utf8'))
+        } catch {
+          return undefined
+        }
+      }
+    )
     const lessonRel = `lessons/${slugRel}`
     const lessonRes = writeVaultFile(root, lessonRel, buildLessonDoc({ title, body, area, tags: ['promoted'] }))
     if (lessonRes.status !== 'ok') return { status: 'error', message: lessonRes.message }

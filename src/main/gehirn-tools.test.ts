@@ -57,6 +57,23 @@ describe('writeGlobalLesson (7.22 — Temp-Ordner)', () => {
     expect(fs.readFileSync(path.join(lessons, 'index-lesson.md'), 'utf8')).toContain('soll NICHT der Index sein')
   })
 
+  it('Kollision: zwei VERSCHIEDENE Titel mit gleichem 48-Zeichen-Slug → Suffix statt Clobber (beide erhalten)', () => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cgp-gehirn-'))
+    const lessons = path.join(dir, 'lessons')
+    // gemeinsamer Slug-Präfix > 48 Zeichen, danach verschieden → slugify(48) kollidiert.
+    const prefix = 'x'.repeat(50)
+    const r1 = writeGlobalLesson(lessons, { title: `${prefix} eins`, body: 'BODY EINS', hook: 'h1' })
+    const r2 = writeGlobalLesson(lessons, { title: `${prefix} zwei`, body: 'BODY ZWEI', hook: 'h2' })
+    expect(r1.rel).not.toBe(r2.rel) // ausgewichen, nicht überschrieben
+    // beide Bodies physisch erhalten (KEIN Clobber):
+    expect(fs.readFileSync(path.join(lessons, r1.rel), 'utf8')).toContain('BODY EINS')
+    expect(fs.readFileSync(path.join(lessons, r2.rel), 'utf8')).toContain('BODY ZWEI')
+    // beide im Index (zwei distinkte Bullets):
+    const index = fs.readFileSync(path.join(lessons, 'index.md'), 'utf8')
+    expect(index).toContain(`[[${r1.rel.replace(/\.md$/, '')}]]`)
+    expect(index).toContain(`[[${r2.rel.replace(/\.md$/, '')}]]`)
+  })
+
   it('Katalog/IDs konsistent (merke_global)', () => {
     expect(GEHIRN_TOOL_IDS).toContain('mcp__gehirn__merke_global')
     expect(GEHIRN_TOOL_CATALOG.map((t) => t.id)).toEqual(GEHIRN_TOOL_IDS)

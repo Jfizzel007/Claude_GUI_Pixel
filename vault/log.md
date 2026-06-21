@@ -2,6 +2,12 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-21 (4) — Verwerfen-Knopf + Clobber-Bugfix (2. Cross-Check-Selbstdiagnose) — `/next`
+- **Verwerfen-Knopf** (`a014afb`): Kandidaten-Panel → „Verwerfen" (Inline-Bestätigung, pfad-sicher via geteiltem `isValidCandidatePath`) löscht Alt-Stubs ohne Promoten.
+- **Challenge-Frage** an den Cross-Check gestellt („größter Selbst-Verschlechterungs-Mechanismus in 6 Monaten?"). Ergebnis: **2. echte Selbstdiagnose** — `writeGlobalLesson`-**Clobber**: `slugify`-48-Kappung + ungeguardeter Write → zwei verschiedene Titel mit gleichem 48er-Präfix = stiller, irreversibler Body-Verlust, Index behält alten Hook (lügt über die Datei). Von mir am Code verifiziert (4 Fakten halten).
+- **Fix:** `resolveNonClobberRel` (pure, titel-basiert: gleicher Titel=Update, fremder=Suffix) an **ALLEN 3** Lesson-Schreibpfaden (writeGlobalLesson, promote:apply, lessonsSave). Reviewer FAIL (3. Pfad zuerst übersehen) → nachgezogen → PASS. FS-Kollisionstest + pure Tests. verify **602**. [[lessons/slugify-kollision-stiller-clobber]]
+- **Offen / nächster Schritt:** Rückkanal real anwerfen (App nutzen → Reibung/Promotion); Backlog (Grok-Diskutant, Builder-Exec Stufe 2). Working tree clean.
+
 ## 2026-06-21 (3) — Promotions-Loop UI (Gehirn-Seite komplett) — `/next`
 - **Promotions-Loop UI** (`promote:candidates`/`promote:apply` + Gehirn-Tab-Panel): rohe Kandidaten (App-Vault `daily/`-Auto-Stubs + `friction/`; Handover-Notizen ausgefiltert) → editieren → **Promoten** = `lessons/<slug>.md` + Index-Zeile (`promoteIndexLine`) + Stub löschen. Mensch=Judge.
 - **Reviewer FAIL→PASS (kritisch, Datenverlust):** echter Index >Cap → blindes `INDEX_MAX_CHARS` hätte beim 1. Promote ~25 kuratierte Zeilen geköpft. Fix: **size-neutrale** Verdrängung (`promoteBudget=max(cap,len)` → nur ~1 rollt nach) + Archiv `index-evicted.md` (nie still verlieren). Regressions-Test (massEvict>20 vs ≤2). [[lessons/schreibende-kappung-size-neutral]]

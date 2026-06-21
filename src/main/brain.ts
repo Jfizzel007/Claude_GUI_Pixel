@@ -238,6 +238,27 @@ export function globalLessonRelPath(title: string): string {
   return `${s === 'index' ? 'index-lesson' : s}.md`
 }
 
+/**
+ * Verhindert das stille Überschreiben einer FREMDEN Lesson, wenn zwei VERSCHIEDENE Titel auf denselben (auf 48
+ * Zeichen gekappten) Slug kollidieren: existiert `<slug>.md` bereits mit einem ANDEREN Titel (H1), wird auf
+ * `<slug>-2.md`, `-3.md`, … ausgewichen. GLEICHER Titel → derselbe Pfad (gewollte Aktualisierung, idempotent).
+ * Rein: `exists(rel)` + `readTitle(rel)` (H1 der existierenden Datei, sonst undefined) werden injiziert (kein FS).
+ * Behebt den `writeGlobalLesson`-Clobber (Cross-Check-Befund 2026-06-21: Body still verloren, Index lügt).
+ */
+export function resolveNonClobberRel(
+  baseRel: string,
+  title: string,
+  exists: (rel: string) => boolean,
+  readTitle: (rel: string) => string | undefined
+): string {
+  if (!exists(baseRel) || readTitle(baseRel) === title) return baseRel
+  for (let n = 2; n < 1000; n++) {
+    const rel = baseRel.replace(/\.md$/, `-${n}.md`)
+    if (!exists(rel) || readTitle(rel) === title) return rel
+  }
+  return baseRel // praktisch unerreichbar (1000 Kollisionen) → lieber Update als Endlos
+}
+
 /** 7.22c: Markdown-Dokument einer Lesson — Frontmatter `area` + `tags` + H1 + Body + Index-Verknüpfung. Pure. */
 export function buildLessonDoc(p: { title: string; body: string; area?: string; tags?: string[] }): string {
   const area = (p.area && p.area.trim()) || 'general'
