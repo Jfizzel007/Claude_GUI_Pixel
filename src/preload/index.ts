@@ -57,6 +57,8 @@ const api: ExposedApi = {
   agent: {
     send: (prompt: string, opts?: SendOptions): Promise<SendResult> =>
       ipcRenderer.invoke(IPC.agentSend, prompt, opts),
+    crossCheck: (topic: string, opts?: SendOptions): Promise<SendResult> =>
+      ipcRenderer.invoke(IPC.agentCrossCheck, topic, opts),
     stop: (): Promise<boolean> => ipcRenderer.invoke(IPC.agentStop),
     pickImages: (): Promise<string[]> => ipcRenderer.invoke(IPC.agentPickImages),
     onEvent: (callback: (event: AgentEvent) => void): (() => void) => {

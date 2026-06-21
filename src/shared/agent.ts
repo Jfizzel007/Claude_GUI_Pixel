@@ -20,18 +20,20 @@ export interface ToolUse {
   input: Record<string, unknown>
 }
 
-/** Normalisiertes Event aus dem Hauptprozess an alle UI-Verbraucher. */
+/** Normalisiertes Event aus dem Hauptprozess an alle UI-Verbraucher.
+ *  `speaker` (optional): beim Zwei-Agenten-Cross-Check markiert es, von welchem Diskutanten das Event stammt
+ *  ('a'=Vorschlag, 'b'=Gegenprüfung, 'synth'=Synthese). Normaler Single-Agent-Chat lässt es weg (undefined). */
 export type AgentEvent =
-  | { kind: 'status'; status: AgentStatus }
-  | { kind: 'text'; text: string }
-  | { kind: 'tool_use'; tool: ToolUse }
+  | { kind: 'status'; status: AgentStatus; speaker?: 'a' | 'b' | 'synth' }
+  | { kind: 'text'; text: string; speaker?: 'a' | 'b' | 'synth' }
+  | { kind: 'tool_use'; tool: ToolUse; speaker?: 'a' | 'b' | 'synth' }
   // `content` ist bereits zu lesbarem Text reduziert (quellen-neutral, UI bleibt simpel).
-  | { kind: 'tool_result'; toolUseId: string; content: string; isError: boolean }
+  | { kind: 'tool_result'; toolUseId: string; content: string; isError: boolean; speaker?: 'a' | 'b' | 'synth' }
   // 7.10: SDK-`session_id` des laufenden Streams (für Multi-Turn-`resume` + Persistenz). Früh im
   // Stream emittiert (jede SDK-Nachricht trägt sie), damit der Renderer auch bei Abbruch resumen kann.
   | { kind: 'session'; sessionId: string }
   // 7.30a: Token-/Kosten-Verbrauch eines Turns — kommt aus der finalen SDK-`result`-Message (ein Event je Turn).
-  | { kind: 'usage'; usage: SessionUsage }
+  | { kind: 'usage'; usage: SessionUsage; speaker?: 'a' | 'b' | 'synth' }
   | { kind: 'done' }
   | { kind: 'error'; message: string }
   | { kind: 'aborted' }
@@ -86,6 +88,7 @@ export interface SendOptions {
 /** Schmale, getypte Oberfläche, die der Preload via contextBridge bereitstellt. */
 export interface AgentApi {
   send: (prompt: string, opts?: SendOptions) => Promise<SendResult>
+  crossCheck: (topic: string, opts?: SendOptions) => Promise<SendResult> // Zwei-Agenten-Cross-Check (A→B→Synthese)
   stop: () => Promise<boolean>
   onEvent: (callback: (event: AgentEvent) => void) => () => void
   pickImages: () => Promise<string[]> // Datei-Dialog für Chat-Bild-Anhänge
@@ -711,6 +714,7 @@ export interface ExposedApi {
 /** IPC-Kanalnamen zentral — main und preload teilen sie, kein Vertippen. */
 export const IPC = {
   agentSend: 'agent:send',
+  agentCrossCheck: 'agent:cross-check',
   agentStop: 'agent:stop',
   agentEvent: 'agent:event',
   agentPickImages: 'agent:pickImages',

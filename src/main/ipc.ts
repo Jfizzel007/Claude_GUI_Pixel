@@ -69,6 +69,13 @@ import { isGitRepo, changedFiles, fileDiff, discardFile } from './gitwork'
 import * as selfsteer from './selfsteer'
 import { BUILDER_DISABLED, READ_ONLY_DISABLED, runAgenticLoop } from './selfsteer-agentic'
 import { createSteerMcp } from './steer-tools'
+import {
+  crossCheckSystem,
+  crossCheckPromptA,
+  crossCheckPromptB,
+  crossCheckPromptSynth,
+  type CrossCheckSpeaker
+} from '../shared/crosscheck'
 import { log } from './logger'
 import { createVaultWatcher } from './vault-watcher'
 import {
@@ -265,83 +272,38 @@ export function registerAgentIpc(window: BrowserWindow): void {
     trainingWatcher = null
   })
 
-  ipcMain.handle(IPC.agentSend, async (_event, prompt: unknown, opts: unknown): Promise<SendResult> => {
-    if (typeof prompt !== 'string' || prompt.trim() === '') {
-      return { status: 'error', error: 'Leerer Prompt.' }
-    }
-    // 3.x: per-Nachricht-Optionen (Agent + Modell/Thinking/Effort) defensiv lesen.
-    const o: SendOptions = opts && typeof opts === 'object' ? (opts as SendOptions) : {}
-    let agentDef: { systemPrompt: string; model?: string } | undefined
-    if (typeof o.agentName === 'string' && o.agentName.trim() !== '') {
-      const def = loadAgentDefinition(app.getPath('home'), getCurrentCwd(), o.agentName)
-      if (def) agentDef = def
-    }
-    // Bild-Anhänge an den Prompt hängen (der Agent sieht sie per Read/Vision).
-    const attachments = Array.isArray(o.attachments)
-      ? o.attachments.filter((s): s is string => typeof s === 'string' && s.trim() !== '')
-      : []
-    const fullPrompt =
-      attachments.length > 0
-        ? `${prompt}\n\n[Angehängte Bilder — sieh sie dir mit dem Read-Tool an]:\n${attachments
-            .map((p) => `- ${p}`)
-            .join('\n')}`
-        : prompt
-    // In-process PixelLab-Tools für den Chat-Agent (Key bleibt im Main). repo = App-Repo mit .mcp.json.
-    // Nur einhängen, wenn ein Key da ist UND nicht alle pixellab-Tools deaktiviert sind → kein Overhead
-    // und „deaktiviert = gar nicht erst angeboten" (das Gating greift zusätzlich in canUseTool).
+  // Chat-MCP (pixellab/gehirn/codemap) bauen — geteilt von Chat-Send + Cross-Check (Key/IO bleiben im Main).
+  async function buildChatMcp(): Promise<Record<string, unknown> | undefined> {
     const ssRepo = appRepoRoot()
     const pixellabEnabled = PIXELLAB_TOOL_IDS.some((id) => !disabledTools.has(id))
-    // In-process-MCP-Server für den Chat-Agent zusammenstellen (Key/IO bleiben im Main).
     const mcpServers: Record<string, unknown> = {}
     if (ssRepo && pixellabEnabled && readPixelLabKey(ssRepo)) {
       mcpServers.pixellab = await createPixellabMcp(ssRepo)
     }
-    // 7.22: „gehirn" (merke_global) — immer einhängen, solange nicht deaktiviert (kein Key/Repo nötig).
     const lessonsDir = appBrainLessonsDir()
     const gehirnEnabled = GEHIRN_TOOL_IDS.some((id) => !disabledTools.has(id))
     if (lessonsDir && gehirnEnabled) {
       mcpServers.gehirn = await createGehirnMcp(lessonsDir)
     }
-    // FP.6: „codemap" (read-only Symbol-/Import-Suche) für das aktive Projekt — nur einhängen, wenn ein
-    // Git-Repo da ist UND nicht alle codemap-Tools deaktiviert sind (git grep braucht ein Repo).
     const codemapRoot = targetRepo()
     const codemapEnabled = CODEMAP_TOOL_IDS.some((id) => !disabledTools.has(id))
     if (codemapRoot && codemapEnabled) {
       mcpServers.codemap = await createCodemapMcp({ root: codemapRoot })
     }
-    const mcpServersOpt = Object.keys(mcpServers).length > 0 ? mcpServers : undefined
-    if (chatJob) {
-      return { status: 'busy' }
-    }
-    const session: Session = { abort: new AbortController(), stopped: false }
-    chatJob = session
+    return Object.keys(mcpServers).length > 0 ? mcpServers : undefined
+  }
 
-    let result: SendResult = { status: 'done' }
-    const onEvent = (event: AgentEvent): void => {
-      // Nach Stop nichts mehr an die UI weiterleiten -> der Abbruch wirkt sofort, auch wenn der
-      // SDK-Subprozess noch ein paar gepufferte Tokens nachliefert.
-      if (session.stopped) return
-      if (event.kind === 'error') {
-        result = { status: 'error', error: event.message }
-        log('error', 'agent:error', { message: event.message }) // 7.31a: Chat-Fehler ins Diagnose-Log
-      }
-      sendEvent(event)
-    }
-
-    // Permission-Prompt-Flow: das SDK ruft canUseTool für nicht vorab erlaubte Tools (Write/Edit im
-    // 'default'-Modus). Wir fragen den Renderer und warten auf die Antwort. Bricht die Session ab,
-    // wird die Anfrage auf deny aufgelöst -> nie hängend (stop-abort-Lesson).
-    const canUseTool: CanUseTool = (toolName, input) =>
+  // Permission-Handler für Chat-Tools — geteilt von Chat-Send + Cross-Check. In-process-MCP-Tools auto-
+  // erlauben (deaktivierte sperren — MCP läuft nicht durch buildToolOptions); Write/Edit → Renderer-Prompt;
+  // Abbruch → deny (nie hängend, stop-abort-Lesson).
+  const makeChatCanUseTool =
+    (session: Session): CanUseTool =>
+    (toolName, input) =>
       new Promise<PermissionResult>((resolve) => {
         if (session.stopped || session.abort.signal.aborted) {
           resolve({ behavior: 'deny', message: 'Abgebrochen.' })
           return
         }
-        // In-process PixelLab-Tools auto-erlauben (kontrolliert, Key im Main) — kein Prompt-Spam bei
-        // mehreren rotate/animate-Aufrufen. ABER: deaktivierte (Werkzeuge-Ansicht) wirklich sperren —
-        // MCP-Tools laufen NICHT durch buildToolOptions, deshalb hier gegen disabledTools prüfen.
-        // In-process-MCP-Tools (pixellab + 7.22 gehirn) auto-erlauben — aber deaktivierte wirklich sperren
-        // (MCP-Tools laufen NICHT durch buildToolOptions → hier gegen disabledTools prüfen).
         if (
           PIXELLAB_TOOL_IDS.includes(toolName) ||
           GEHIRN_TOOL_IDS.includes(toolName) ||
@@ -371,14 +333,56 @@ export function registerAgentIpc(window: BrowserWindow): void {
           settle('deny')
         }
         pendingPermissions.set(id, settle)
-        // Abbruch (Stop/Fenster) -> deny, statt das SDK auf eine nie kommende Antwort warten zu lassen.
-        // Listener wird in settle wieder entfernt (kein Akkumulieren über viele Tool-Aufrufe).
         session.abort.signal.addEventListener('abort', onAbort)
         if (!window.isDestroyed()) {
           const request: PermissionRequest = { id, toolName, input }
           window.webContents.send(IPC.permissionRequest, request)
         }
       })
+
+  ipcMain.handle(IPC.agentSend, async (_event, prompt: unknown, opts: unknown): Promise<SendResult> => {
+    if (typeof prompt !== 'string' || prompt.trim() === '') {
+      return { status: 'error', error: 'Leerer Prompt.' }
+    }
+    // 3.x: per-Nachricht-Optionen (Agent + Modell/Thinking/Effort) defensiv lesen.
+    const o: SendOptions = opts && typeof opts === 'object' ? (opts as SendOptions) : {}
+    let agentDef: { systemPrompt: string; model?: string } | undefined
+    if (typeof o.agentName === 'string' && o.agentName.trim() !== '') {
+      const def = loadAgentDefinition(app.getPath('home'), getCurrentCwd(), o.agentName)
+      if (def) agentDef = def
+    }
+    // Bild-Anhänge an den Prompt hängen (der Agent sieht sie per Read/Vision).
+    const attachments = Array.isArray(o.attachments)
+      ? o.attachments.filter((s): s is string => typeof s === 'string' && s.trim() !== '')
+      : []
+    const fullPrompt =
+      attachments.length > 0
+        ? `${prompt}\n\n[Angehängte Bilder — sieh sie dir mit dem Read-Tool an]:\n${attachments
+            .map((p) => `- ${p}`)
+            .join('\n')}`
+        : prompt
+    // In-process-MCP-Server für den Chat-Agent (Key/IO bleiben im Main; deaktivierte gar nicht erst anbieten).
+    const mcpServersOpt = await buildChatMcp()
+    if (chatJob) {
+      return { status: 'busy' }
+    }
+    const session: Session = { abort: new AbortController(), stopped: false }
+    chatJob = session
+
+    let result: SendResult = { status: 'done' }
+    const onEvent = (event: AgentEvent): void => {
+      // Nach Stop nichts mehr an die UI weiterleiten -> der Abbruch wirkt sofort, auch wenn der
+      // SDK-Subprozess noch ein paar gepufferte Tokens nachliefert.
+      if (session.stopped) return
+      if (event.kind === 'error') {
+        result = { status: 'error', error: event.message }
+        log('error', 'agent:error', { message: event.message }) // 7.31a: Chat-Fehler ins Diagnose-Log
+      }
+      sendEvent(event)
+    }
+
+    // Permission-Handler (geteilt mit Cross-Check): MCP auto-erlaubt, Write/Edit → Renderer-Prompt, Abbruch → deny.
+    const canUseTool = makeChatCanUseTool(session)
 
     try {
       await runQuery(fullPrompt, {
@@ -404,6 +408,71 @@ export function registerAgentIpc(window: BrowserWindow): void {
       // zurück. Idempotent (bei done/Stop sind keine offen bzw. abort lief schon).
       session.abort.abort()
       // Slot nur freigeben, wenn ihn nicht bereits Stop/eine neue Query übernommen hat.
+      if (chatJob === session) chatJob = null
+    }
+    return session.stopped ? { status: 'aborted' } : result
+  })
+
+  // Zwei-Agenten-Cross-Check: A (Vorschlag) → B (adversariale Gegenprüfung) → Synthese. Drei sequentielle
+  // READ-ONLY runQuery-Runden im EINEN chatJob-Slot; jedes Event wird mit `speaker` getaggt. Pro-Runde-
+  // done/aborted/session werden geschluckt → genau EIN finales done am Ende der Kette.
+  ipcMain.handle(IPC.agentCrossCheck, async (_event, topic: unknown, opts: unknown): Promise<SendResult> => {
+    if (typeof topic !== 'string' || topic.trim() === '') {
+      return { status: 'error', error: 'Leeres Thema.' }
+    }
+    const o: SendOptions = opts && typeof opts === 'object' ? (opts as SendOptions) : {}
+    if (chatJob) {
+      return { status: 'busy' }
+    }
+    const mcpServersOpt = await buildChatMcp()
+    const session: Session = { abort: new AbortController(), stopped: false }
+    chatJob = session
+    const canUseTool = makeChatCanUseTool(session)
+    let result: SendResult = { status: 'done' }
+    let errored = false // bricht die Kette ab, wenn eine Runde fehlschlägt (wird in onEvent gesetzt)
+
+    // Eine Diskussions-Runde: Text sammeln + jedes Event mit `speaker` taggen; Runden-Grenzen schlucken.
+    const runTurn = async (speaker: CrossCheckSpeaker, system: string, prompt: string): Promise<string> => {
+      let captured = ''
+      await runQuery(prompt, {
+        onEvent: (event: AgentEvent): void => {
+          if (session.stopped) return
+          if (event.kind === 'error') {
+            result = { status: 'error', error: event.message }
+            errored = true
+            log('error', 'agent:cross-check:error', { message: event.message })
+            sendEvent(event) // Fehler unverändert weiterreichen (Renderer zeigt ihn)
+            return
+          }
+          if (event.kind === 'done' || event.kind === 'aborted' || event.kind === 'session') return
+          if (event.kind === 'text') captured += event.text
+          sendEvent({ ...event, speaker })
+        },
+        abortController: session.abort,
+        cwd: currentCwd,
+        permissionMode: currentMode,
+        canUseTool,
+        disabledTools: READ_ONLY_DISABLED, // Diskutanten sind read-only (lesen/analysieren, ändern nichts)
+        agent: { systemPrompt: system },
+        model: typeof o.model === 'string' && o.model ? o.model : undefined,
+        effort: o.effort,
+        appBrainCore: readBrainContext(),
+        mcpServers: mcpServersOpt
+      })
+      return captured
+    }
+
+    try {
+      const aText = await runTurn('a', crossCheckSystem('a'), crossCheckPromptA(topic))
+      if (!session.stopped && !errored) {
+        const bText = await runTurn('b', crossCheckSystem('b'), crossCheckPromptB(topic, aText))
+        if (!session.stopped && !errored) {
+          await runTurn('synth', crossCheckSystem('synth'), crossCheckPromptSynth(topic, aText, bText))
+        }
+      }
+      if (!session.stopped) sendEvent({ kind: 'done' }) // schließt den Streaming-Zustand (auch nach Fehler)
+    } finally {
+      session.abort.abort()
       if (chatJob === session) chatJob = null
     }
     return session.stopped ? { status: 'aborted' } : result
