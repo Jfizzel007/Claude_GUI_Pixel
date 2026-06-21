@@ -74,12 +74,12 @@ describe('composeBrainContext (7.7/7.19/7.20 Index-First, geschichtet)', () => {
     const header = '## Lessons Learned'
     // Genug Füllmaterial, um das echte INDEX_MAX_CHARS-Limit zu überschreiten (composeBrainContext kappt intern).
     const filler = Array.from(
-      { length: 300 },
+      { length: 500 },
       (_, i) => `- [[filler-${i}]] — irrelevantes fuellmaterial nummer ${i}`
     )
     const relevant = '- [[ziel]] — gehirn relevanz ranking treffer'
     const huge = [header, ...filler, relevant].join('\n') // relevante Zeile steht GANZ HINTEN
-    expect(huge.length).toBeGreaterThan(INDEX_MAX_CHARS) // sonst greift die Kappung gar nicht
+    expect(huge.length).toBeGreaterThan(INDEX_MAX_CHARS) // sonst greift die Kappung gar nicht (auch bei 16k)
     const out = composeBrainContext('K', [{ title: 'P', index: huge }], 'gehirn relevanz ranking')
     expect(out).toContain('ziel') // Relevanz holt die letzte Zeile rein …
     expect(out).toContain('## Lessons Learned') // … Header bleibt immer erhalten

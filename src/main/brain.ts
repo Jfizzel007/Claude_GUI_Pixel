@@ -7,12 +7,13 @@ import { join } from 'path'
 import type { BrainEntry, BrainHealth, LessonCandidate } from '../shared/agent'
 
 /**
- * Kappung gegen einen wuchernden Index (Bloat-Schutz). ACHTUNG: Der Index kann den Wert ÜBERSCHREITEN
- * (dann greift `capIndexToBudget`) — `/dream` soll ihn schlank halten. Früher wurde hier blind per
- * `slice(0, N)` geschnitten → das Positionell-Letzte fiel still raus (das Cross-Check-Debatten-Finding
- * 2026-06-21: bei Überlauf verlor der Moat ~60 % der Karte). Jetzt: relevanz-/positions-/header-bewusst.
+ * BUDGET (kein technisches Limit): so viele Zeichen Index-Karte hängt `composeBrainContext` pro Anfrage in
+ * den Kontext. Trade-off = Kontext-Platz/Rausch vs. Abdeckung. Auf Max-Abo (kein Token-Preis) ist ein etwas
+ * größerer Wert günstig → 2026-06-21 von 12k auf **16k** angehoben (passt den ~14k-Index unter Cap). NICHT
+ * unbegrenzt machen (sonst frisst die Karte echten Kontext) — `/dream` hält sie schlank. Überschreitet der
+ * Index den Wert doch, kappt `capIndexToBudget` relevanz-/positions-/header-bewusst (nicht blind das Letzte).
  */
-export const INDEX_MAX_CHARS = 12000
+export const INDEX_MAX_CHARS = 16000
 
 /** Query → Suchbegriffe (klein, ≥3 Zeichen, dedupe, gekappt). Leer/fehlend → keine Begriffe (Recency-Modus). */
 export function queryTerms(query?: string): string[] {
