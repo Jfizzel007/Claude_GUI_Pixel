@@ -92,6 +92,11 @@ export function ChatView({
   const [running, setRunning] = useState(false)
   // Zwei-Agenten-Cross-Check (opt-in): A schlägt vor, B prüft adversarial, dann Synthese.
   const [crossCheck, setCrossCheck] = useState<boolean>(() => localStorage.getItem('cgp-crosscheck') === '1')
+  // Debatten-Runden (1–3): 1 = A→B→Synthese, 2 = A→B→A→B→Synthese, …
+  const [crossCheckRounds, setCrossCheckRounds] = useState<number>(() => {
+    const n = parseInt(localStorage.getItem('cgp-crosscheck-rounds') ?? '2', 10)
+    return n >= 1 && n <= 3 ? n : 2
+  })
   const [cwd, setCwd] = useState('')
   const [busyHint, setBusyHint] = useState(false)
   const [mode, setMode] = useState<PermissionMode>('default')
@@ -439,7 +444,7 @@ export function ChatView({
     try {
       if (crossCheck) {
         // Zwei-Agenten-Cross-Check: A (Vorschlag) → B (Gegenprüfung) → Synthese (read-only, ~3 Aufrufe).
-        await window.api.agent.crossCheck(prompt, { model, effort })
+        await window.api.agent.crossCheck(prompt, { model, effort, rounds: crossCheckRounds })
       } else {
         // selectedAgent (Dashboard-Auswahl): Hauptprozess hängt dessen System-Prompt + Modell an.
         // model/thinking/effort: Dashboard-Regler (ein gewählter Agent nutzt sein eigenes Modell).
@@ -1002,7 +1007,7 @@ export function ChatView({
         <label
           className="composer__crosscheck"
           data-verify="chat-crosscheck-toggle"
-          title="Zwei-Agenten-Cross-Check: Agent A schlägt vor, Agent B prüft adversarial dagegen, dann Synthese (read-only, ~3 Aufrufe)."
+          title="Zwei-Agenten-Cross-Check: Agent A und Agent B debattieren rundenweise (A↔B), dann eine Synthese. Read-only."
         >
           <input
             type="checkbox"
@@ -1014,6 +1019,27 @@ export function ChatView({
           />
           🤝 Cross-Check
         </label>
+        {crossCheck && (
+          <label
+            className="composer__crosscheck"
+            data-verify="chat-crosscheck-rounds"
+            title="Debatten-Runden: 1 = A→B→Synthese · 2 = A→B→A→B→Synthese · 3 = noch tiefer (mehr Aufrufe)."
+          >
+            Runden
+            <select
+              value={crossCheckRounds}
+              onChange={(e) => {
+                const n = Number(e.target.value)
+                setCrossCheckRounds(n)
+                localStorage.setItem('cgp-crosscheck-rounds', String(n))
+              }}
+            >
+              <option value={1}>1</option>
+              <option value={2}>2</option>
+              <option value={3}>3</option>
+            </select>
+          </label>
+        )}
         <textarea
           className="composer__input"
           value={input}

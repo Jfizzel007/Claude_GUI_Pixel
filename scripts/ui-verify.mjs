@@ -206,6 +206,7 @@ try {
   await page.waitForSelector('[data-verify="cross-check-stage"]', { timeout: 10000 }).catch(() => {})
   const stageCanvas = await page.locator('[data-verify="cross-check-stage"] canvas').count()
   check('Cross-Check-Modus zeigt zwei Sprecher-Figuren', stageCanvas === 2)
+  check('Cross-Check zeigt den Runden-Wähler', (await page.locator('[data-verify="chat-crosscheck-rounds"]').count()) > 0)
   await page.evaluate(() => localStorage.setItem('cgp-crosscheck', '0'))
 } finally {
   await app.close()

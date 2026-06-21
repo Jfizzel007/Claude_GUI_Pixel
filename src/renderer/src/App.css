@@ -786,6 +786,14 @@ body {
   cursor: pointer;
   white-space: nowrap;
 }
+.composer__crosscheck select {
+  font-size: 11px;
+  color: var(--text);
+  background: var(--panel);
+  border: var(--ow) solid var(--outline);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
 /* Zwei-Agenten-Cross-Check Stufe 2: zwei Figuren — wie die Einzel-Figur ABSOLUT verankert (unten am Rand,
    ragen über die Leiste). A unten-links, B unten-rechts; die Leiste bleibt schlank wie im Einzel-Modus. */
 .crosscheck-stage {
