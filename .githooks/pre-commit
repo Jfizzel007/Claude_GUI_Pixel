@@ -1,0 +1,11 @@
+#!/bin/sh
+# Pre-Commit-Leitplanke (Code, nicht Prompt): kein Commit, der nicht typt/lintet/testet UND baut.
+# Verhindert, dass kaputter Code in den gespeicherten/gepushten Stand gelangt — der startfähige Anker
+# bleibt immer sauber (genau die "@fontsource/inter ohne install"-Klasse hätte hier den Commit gestoppt).
+# Umgehbar nur bewusst mit `git commit --no-verify`.
+# Git setzt für Hooks GIT_DIR/GIT_INDEX_FILE/… — die würden in die Git-Subprozesse der Tests (echte
+# Temp-Worktree-Ops in selfsteer.test.ts) lecken und aufs HAUPT-Repo zeigen (→ "index.lock: No such file").
+# Entkoppeln, damit `verify` (vitest) wie außerhalb des Hooks läuft.
+unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE GIT_PREFIX GIT_NAMESPACE GIT_OBJECT_DIRECTORY
+echo "pre-commit: npm run verify && npm run build (kann ein paar Sekunden dauern) ..."
+npm run verify && npm run build
