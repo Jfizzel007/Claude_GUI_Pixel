@@ -2,7 +2,7 @@
 area: engine
 tags: [chat, crosscheck, doer-judge, mcp, sicherheit, ui]
 ---
-# Zwei-Agenten-Cross-Check im Chat (Stufe 1)
+# Zwei-Agenten-Cross-Check im Chat
 
 **Entscheidung (2026-06-21):** Ein opt-in Chat-Modus „🤝 Cross-Check" fährt drei sequentielle, **read-only**
 `runQuery`-Runden — **Agent A** (Vorschlag) → **Agent B** (adversariale Gegenprüfung) → **Synthese** — im
@@ -25,13 +25,22 @@ KI die Über-Schwere korrigierte — [[lessons/gate-blind-fuer-neue-funktion-rev
 Diskutanten laufen mit `READ_ONLY_DISABLED` (kein Write/Edit/Bash — als Code erzwungen, nicht nur Prompt) →
 sie analysieren, ändern nie Code. Opt-in (Default aus), ~3 LLM-Calls/Lauf. Abbruchsicher (Stop zwischen Runden).
 
+## Stufe 2 — zwei Pixel-Figuren (umgesetzt 2026-06-21)
+Im Cross-Check-Modus zeigt der Chat statt der einen Figur **zwei** (`CrossCheckStage`): Figur 1 (Teufel/
+character-1) = Agent A, Figur 2 (Catgirl/character-2) = Agent B. **Reines Frontend** — `useCharacterState(speaker?)`
++ `useMood(speaker?)` filtern Events per `matchesSpeaker` (ohne Filter = Single-Figur unverändert); jede Figur
+reagiert nur auf ihren Sprecher. Idle pro Runde kommt **gratis** über das getaggte `status:'idle'` aus
+`runQuery` (Chat ignoriert `status`, Figuren nutzen es). Mode-Tausch `{crossCheck ? <CrossCheckStage/> : <SpriteDebug/>}`.
+**Reviewer fand + behoben (FAIL→PASS):** Stop **mitten** in einer Runde ließ die aktive Figur hängen — das
+ungetaggte `aborted` erreicht gefilterte Figuren nicht. Fix: beim Stop im Cross-Check-`finally` ein **getaggtes**
+`status:'idle'` für A+B senden → [[lessons/sprecher-filter-braucht-getaggtes-idle]].
+
 ## Bewusst offen
-- **Stufe 2:** die zwei Pixel-Figuren nebeneinander, die je Sprecher reagieren (Attribut liegt bereit).
 - **Multi-Turn:** Cross-Check erzeugt keine fortsetzbare SDK-Session (schluckt `session`-Events) → eine normale
   Nachricht danach setzt die vorige Single-Agent-Session fort (kennt die Cross-Check-Runden nicht). Bewusst, kein Bug.
 - „Letzte Antwort gegenprüfen"-Button · Mehr-Runden-Debatte · Konvergenz→Auto-Lesson (der bestehende
   „Lesson extrahieren"-Button deckt es vorerst ab) · externer VSCode-Agent als zweiter Diskutant.
 
-*Gate: verify 560 + test:ui 30 grün; unabhängiger Reviewer VERDICT PASS (kein Chat-Regress, Kette abbruchsicher,
-read-only erzwungen). Commits ddab0fa→HEAD. Verallgemeinert Doer≠Judge vom Self-Steering-Reviewer auf den Chat.*
+*Gate: Stufe 1 verify 560/test:ui 30 (Reviewer PASS) · Stufe 2 verify 563/test:ui 31 (Reviewer FAIL→behoben).
+Commits ddab0fa→404fbb6. Verallgemeinert Doer≠Judge vom Self-Steering-Reviewer auf den Chat.*
 Verknüpft: [[index]]
