@@ -263,6 +263,11 @@ const api: ExposedApi = {
     restart: (): Promise<void> => ipcRenderer.invoke(IPC.selfsteerRestart),
     history: (): Promise<SelfSteerHistoryEntry[]> => ipcRenderer.invoke(IPC.selfsteerHistory),
     runs: (): Promise<RunSummary[]> => ipcRenderer.invoke(IPC.selfsteerRuns),
+    reviewQueue: (): Promise<RunSummary[]> => ipcRenderer.invoke(IPC.selfsteerReviewQueue),
+    applyRun: (
+      run: { repo: string; branch: string; baseBranch: string; goal: string },
+      force?: boolean
+    ): Promise<ApplyResultMsg> => ipcRenderer.invoke(IPC.selfsteerApplyRun, run, force),
     onEvent: (callback: (e: SelfSteerEvent) => void): (() => void) => {
       const listener = (_event: IpcRendererEvent, payload: SelfSteerEvent): void => callback(payload)
       ipcRenderer.on(IPC.selfsteerEvent, listener)

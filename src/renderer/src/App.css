@@ -3119,6 +3119,14 @@ body {
   padding: 0 4px;
 }
 /* CG: Custom-Gate-Befehl-Sektion (Fremd-Projekte) */
+/* Sprint E: Aktions-Zeile eines Review-Queue-Eintrags (Anwenden / Schutzpfad-Bestätigung). */
+.selfsteer__queue-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
 /* Sprint D: progressive Disclosure der selten genutzten Self-Steering-Konfiguration („⚙ Erweitert"). */
 .selfsteer__advanced {
   margin: 8px 0;

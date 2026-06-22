@@ -22,6 +22,8 @@ import {
   finalizeLoop,
   steerTransition,
   applyChange,
+  applyBranch,
+  branchExists,
   revertMerge,
   canRevert,
   markReverted,
@@ -547,6 +549,45 @@ describe('applyChange + revertMerge (7.16 — Temp-Git)', () => {
     const rev = revertMerge(repo, res.mergeSha as string)
     expect(rev.ok).toBe(true)
     expect(read(repo, 'f.txt')).toBe('v1\n')
+    expect(isClean(repo)).toBe(true)
+  })
+
+  it('Sprint E: applyBranch merged einen behaltenen Branch OHNE vorhandenen Worktree; branchExists stimmt', () => {
+    initRepo('v1\n')
+    // keep-branch nachstellen: Branch mit Änderung anlegen, dann seinen Worktree freigeben (Branch bleibt).
+    wt = fs.mkdtempSync(path.join(os.tmpdir(), 'cgp-apply-wt-'))
+    fs.rmSync(wt, { recursive: true, force: true })
+    g(repo, ['worktree', 'add', wt, '-b', 'sb'])
+    fs.writeFileSync(path.join(wt, 'f.txt'), 'v2\n')
+    g(wt, ['add', '-A'])
+    g(wt, ['commit', '-m', 'branch-change'])
+    g(repo, ['worktree', 'remove', '--force', wt]) // Worktree weg, Branch sb bleibt
+    wt = ''
+    expect(branchExists(repo, 'sb')).toBe(true)
+    expect(branchExists(repo, 'gibtsnicht')).toBe(false)
+
+    const res = applyBranch(repo, 'sb', 'apply v2 (queue)')
+    expect(res.merged).toBe(true)
+    expect(res.mergeSha).toBe(head(repo)) // Merge-Commit = neue Spitze von main
+    expect(read(repo, 'f.txt')).toBe('v2\n') // main trägt die Änderung
+    expect(isClean(repo)).toBe(true) // Temp-Worktree sauber aufgeräumt
+    expect(branchExists(repo, 'sb')).toBe(false) // applyChange löscht den Branch nach dem Merge
+  })
+
+  it('Sprint E: applyBranch räumt eine VERWAISTE Worktree-Registrierung ab (prune) und merged trotzdem', () => {
+    initRepo('v1\n')
+    wt = fs.mkdtempSync(path.join(os.tmpdir(), 'cgp-apply-wt-'))
+    fs.rmSync(wt, { recursive: true, force: true })
+    g(repo, ['worktree', 'add', wt, '-b', 'sb'])
+    fs.writeFileSync(path.join(wt, 'f.txt'), 'v2\n')
+    g(wt, ['add', '-A'])
+    g(wt, ['commit', '-m', 'branch-change'])
+    // Temp-Ordner verschwindet (wie nach Aufräumen), die Registrierung bleibt verwaist → Branch gilt als „in Benutzung":
+    fs.rmSync(wt, { recursive: true, force: true })
+    wt = ''
+    const res = applyBranch(repo, 'sb', 'apply v2 (verwaister Worktree)')
+    expect(res.merged).toBe(true) // prune löst die verwaiste Registrierung → worktree add gelingt
+    expect(read(repo, 'f.txt')).toBe('v2\n')
     expect(isClean(repo)).toBe(true)
   })
 

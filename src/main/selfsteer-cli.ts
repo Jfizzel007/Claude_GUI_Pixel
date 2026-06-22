@@ -205,10 +205,13 @@ async function main(): Promise<void> {
       }
     }
   } else {
+    // Branch BEHALTEN, aber den Worktree FREIGEBEN (wie der In-Process-Auto-Loop). Sonst bleibt der Branch
+    // ausgecheckt und die GUI-Review-Queue kann ihn nicht anwenden (`applyBranch` → `git worktree add`
+    // scheitert mit „branch already used by worktree"). Der Branch bleibt voll inspizier-/mergebar.
+    selfsteer.keepBranchReleaseWorktree(repo, wt.dir)
     log(`\n✔ ${outcome.completed} Schritt(e) verifiziert auf Branch ${wt.branch} (kein Auto-Merge).`)
-    log(`  Review:  git -C "${repo}" diff ${baseBranch}..${wt.branch}`)
-    log(`  Merge:   git -C "${repo}" merge ${wt.branch}`)
-    log(`  Worktree zum Inspizieren: ${wt.dir}`)
+    log(`  Review:   git -C "${repo}" diff ${baseBranch}..${wt.branch}`)
+    log(`  Anwenden: GUI-Review-Queue „✓ Anwenden"  oder  git -C "${repo}" merge ${wt.branch}`)
   }
 
   const summary = {

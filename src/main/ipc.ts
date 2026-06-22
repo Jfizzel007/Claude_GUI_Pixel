@@ -2343,6 +2343,62 @@ export function registerAgentIpc(window: BrowserWindow): void {
   // für den Self-Steering-Tab. Best-effort: kein Ordner/kaputte Datei → übersprungen (kein Crash).
   ipcMain.handle(IPC.selfsteerRuns, (): RunSummary[] => readSelfsteerRuns(appRepoRoot()))
 
+  // Sprint E: Mission-Review-Queue = Auto-Läufe mit Ausgang 'awaiting-review', deren Branch NOCH existiert
+  // (applyChange/discard löschen ihn → erledigte fallen automatisch raus). Branch-Existenz wird im Main
+  // geprüft, damit der Renderer kein git braucht. Best-effort: kaputte Audits werden von readSelfsteerRuns übersprungen.
+  ipcMain.handle(IPC.selfsteerReviewQueue, (): RunSummary[] =>
+    readSelfsteerRuns(appRepoRoot()).filter(
+      (r) => r.outcome === 'awaiting-review' && !!r.branch && selfsteer.branchExists(r.repo, r.branch)
+    )
+  )
+
+  // Sprint E: einen Review-Queue-Branch MANUELL anwenden (Branch-only-Merge → baseBranch + push). Bewusst pro
+  // Eintrag (kein „Alle anwenden") und nur menschlich ausgelöst — die Autonomie merged NIE selbst. Es gelten
+  // DIESELBEN Leitplanken wie beim manuellen Apply des aktiven Laufs: Secrets nie; Schutzpfade nur mit `force`.
+  ipcMain.handle(IPC.selfsteerApplyRun, (_e, runRaw: unknown, force: unknown): ApplyResultMsg => {
+    if (bgJob || autoSession || selfSteer) return { status: 'error', message: 'Ein Lauf ist aktiv — bitte zuerst beenden.' }
+    const r = (runRaw && typeof runRaw === 'object' ? runRaw : {}) as Record<string, unknown>
+    const repo = typeof r.repo === 'string' ? r.repo : ''
+    const branch = typeof r.branch === 'string' ? r.branch : ''
+    const goal = typeof r.goal === 'string' && r.goal ? r.goal : 'self-steer'
+    if (!repo || !branch) return { status: 'error', message: 'Repo/Branch fehlt.' }
+    const baseBranch = typeof r.baseBranch === 'string' && r.baseBranch ? r.baseBranch : selfsteer.currentBranch(repo)
+    if (!selfsteer.branchExists(repo, branch)) {
+      return { status: 'error', message: 'Branch nicht (mehr) vorhanden — evtl. schon angewandt/verworfen.' }
+    }
+    if (!selfsteer.isClean(repo)) {
+      return { status: 'error', message: 'Ziel-Repo nicht sauber (uncommittete Änderungen) — bitte zuerst aufräumen.' }
+    }
+    const diff = selfsteer.getDiff(repo, branch, baseBranch)
+    // Secrets (.env*/.mcp.json) werden NIE angewandt — wie beim manuellen Apply, nicht erzwingbar.
+    if (selfsteer.touchesSecrets(diff)) {
+      return { status: 'blocked', reason: 'Diff berührt Secrets (.env*/.mcp.json) — niemals anwendbar.' }
+    }
+    // Schutzdateien (eigene Leitplanken/Build) nur mit ausdrücklicher Bestätigung (force) anwenden.
+    if (force !== true && selfsteer.touchesProtectedPaths(diff)) {
+      return {
+        status: 'blocked',
+        forceable: true,
+        reason: 'Diese Änderung berührt Schutzdateien (Self-Steering/Build) — bitte bewusst bestätigen.'
+      }
+    }
+    const res = selfsteer.applyBranch(repo, branch, `self-steer: ${goal.slice(0, 72)}`, baseBranch)
+    if (!res.merged) return { status: 'error', message: res.err }
+    selfsteer.appendHistory(selfSteerHistoryFile, {
+      task: goal,
+      outcome: 'applied',
+      auto: false,
+      ts: Date.now(),
+      repo,
+      mergeSha: res.mergeSha,
+      preMergeSha: res.preMergeSha,
+      pushed: res.pushed,
+      diffSnapshot: selfsteer.clampSnapshot(diff)
+    })
+    writeBrainStub({ kind: 'selfsteer', title: goal, outcome: 'applied' })
+    return { status: 'applied', pushed: res.pushed }
+  })
+
   ipcMain.handle(IPC.selfsteerRestart, (): void => {
     if (app.isPackaged) {
       app.relaunch()

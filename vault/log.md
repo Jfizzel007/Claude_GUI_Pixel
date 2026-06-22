@@ -2,6 +2,13 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-22 (5) — Sprint E: Mission-Review-Queue + Branch-only-Apply (Roadmap A–E komplett) — `a35bfd3`→…
+- **Review-Queue** (`selfsteerReviewQueue`): awaiting-review-Läufe mit noch existierendem Branch (Branch-Check im Main) als eigene „🔬 Review-Queue"-Sektion + Diff. Angewandte/verworfene fallen via Branch-Löschung raus.
+- **Branch-only-Apply** (`applyBranch`): frischer Temp-Worktree auf dem behaltenen Branch → reicht an `applyChange` (erbt Härtung: main makellos bei jedem Fehler). IPC `selfsteerApplyRun` mit IDENTISCHEN Leitplanken (Secrets nie · Schutzpfade nur force · isClean · kein aktiver Lauf). **Pro Eintrag, KEIN „Alle anwenden", kein Auto-Pfad.**
+- **Reviewer FAIL→PASS:** CLI ließ den Worktree bei awaiting-review registriert → Branch ausgecheckt → `applyBranch` scheiterte (Sackgasse). Fix: CLI gibt Worktree frei (`keepBranchReleaseWorktree`, wie In-Process-Loop) + `worktree prune` in `applyBranch`. Symmetrie CLI↔GUI-Loop. [[lessons/mission-review-queue-branch-apply]]
+- **Gate:** verify **630** (+2), test:ui **37**. Reviewer **PASS** (nach Fix).
+- **Offen / nächster Schritt:** Sprint-Roadmap **A–E vollständig umgesetzt**. Live ausprobieren (Inline-Diff, Mission-Ledger, Review-Queue). Backlog unverändert (Grok-Diskutant, Builder-Exec Stufe 2).
+
 ## 2026-06-22 (4) — Sprint D: Self-Steering-UX (progressive Disclosure „⚙ Erweitert") — `241f075`→…
 - **„⚙ Erweitert"**: Gate-/Probe-Befehl + Apply-Modus + Zeitplan in einen einklappbaren Block gefaltet (Default eingeklappt) — adressiert „die 2 Scripts oben". Primär-Pfad aufgeräumt: Ziel-Repo → „🤖 Auto-Verbessern starten" (nach oben) → Modus/Aufgabe.
 - **Auto-Aufklappen einmalig** (`didAutoExpand`-Ref + `hasSavedConfig`) + Badge ●, damit gesetzte Config nicht „verschwindet". **`SelfSteerTarget.gateSuggestion`** (Profil-`gateHints[0]`, nur Fremd) NUR als Placeholder — nie auto-persistiert.

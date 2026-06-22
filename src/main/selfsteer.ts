@@ -640,6 +640,13 @@ export function getDiff(repo: string, branch: string, baseBranch = 'main'): stri
   return git(repo, ['diff', `${baseBranch}..${branch}`]).out
 }
 
+/** Sprint E: existiert der lokale Branch noch? (Review-Queue zeigt nur Läufe, deren Branch nicht schon
+ *  angewandt/verworfen wurde — applyChange/discard löschen ihn.) */
+export function branchExists(repo: string, branch: string): boolean {
+  if (!branch) return false
+  return git(repo, ['rev-parse', '--verify', '--quiet', `refs/heads/${branch}`]).ok
+}
+
 /**
  * G5.4: Eigen-Diff des LETZTEN Commits im Worktree (`HEAD~1..HEAD`) — die Änderung genau eines
  * Loop-Schritts (für den per-Schritt-Reviewer). `getDiff` bleibt der kumulative End-Diff.
@@ -724,6 +731,35 @@ export function applyChange(
   removeWorktreeDir(repo, dir)
   git(repo, ['branch', '-d', branch])
   return { merged: true, pushed: p.ok, err: p.ok ? '' : p.err, mergeSha, preMergeSha }
+}
+
+/**
+ * Sprint E: Einen bereits VERIFIZIERTEN, behaltenen Branch (Review-Queue) nach `baseBranch` mergen — OHNE
+ * vorhandenen Worktree (keep-branch hat den alten freigegeben). Legt dafür einen frischen Temp-Worktree auf
+ * dem Branch an (kein `-b` → existierenden Branch auschecken; Merge braucht keine geteilten Dirs/Deps) und
+ * reicht ihn an `applyChange` weiter — damit gilt dieselbe gehärtete Logik (pre-merge-SHA, Branch ZUERST im
+ * Worktree gegen die Basis aktualisieren, jeder Fehler → `merge --abort`, `main` bleibt makellos). Räumt den
+ * Temp-Worktree auch im Fehlerfall auf (applyChange entfernt ihn nur im Erfolgsfall).
+ */
+export function applyBranch(repo: string, branch: string, msg: string, baseBranch = 'main'): ApplyResult {
+  // Verwaiste Worktree-Registrierungen abräumen (z. B. alter CLI-Lauf, dessen Temp-Ordner schon weg ist) —
+  // sonst hält git den Branch fälschlich für „in Benutzung" und `worktree add` scheitert.
+  git(repo, ['worktree', 'prune'])
+  const dir = path.join(os.tmpdir(), 'cgp-selfsteer-apply', `${slugify(branch)}-${revParseHead(repo).slice(0, 8) || 'x'}`)
+  for (const name of WORKTREE_SHARED_DIRS) unlinkDir(path.join(dir, name))
+  fs.rmSync(dir, { recursive: true, force: true })
+  fs.mkdirSync(path.dirname(dir), { recursive: true })
+  const add = git(repo, ['worktree', 'add', dir, branch]) // existierenden Branch auschecken (kein -b)
+  if (!add.ok) return { merged: false, pushed: false, err: 'worktree add fehlgeschlagen: ' + (add.err || add.out) }
+  const res = applyChange(repo, branch, dir, msg, baseBranch)
+  if (!res.merged) {
+    try {
+      removeWorktreeDir(repo, dir)
+    } catch {
+      // Temp-Rest bleibt liegen — unkritisch; applyChange hat main bereits makellos gehalten.
+    }
+  }
+  return res
 }
 
 /**

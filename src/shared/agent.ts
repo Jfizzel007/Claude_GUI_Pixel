@@ -617,6 +617,8 @@ export interface SelfSteerApi {
   restart: () => Promise<void> // app.relaunch()
   history: () => Promise<SelfSteerHistoryEntry[]> // G5.2: Verlauf der Selbst-Änderungen
   runs: () => Promise<RunSummary[]> // 7.27c: Headless-Audits (Nachtläufe) als lesbare Summaries
+  reviewQueue: () => Promise<RunSummary[]> // Sprint E: awaiting-review-Läufe, deren Branch noch existiert (zum Anwenden)
+  applyRun: (run: { repo: string; branch: string; baseBranch: string; goal: string }, force?: boolean) => Promise<ApplyResultMsg> // Sprint E: einen Review-Queue-Branch mergen + pushen (Branch-only, gleiche Leitplanken wie manueller Apply)
   onEvent: (cb: (e: SelfSteerEvent) => void) => () => void
 }
 
@@ -867,5 +869,7 @@ export const IPC = {
   selfsteerRestart: 'selfsteer:restart',
   selfsteerHistory: 'selfsteer:history',
   selfsteerRuns: 'selfsteer:runs',
+  selfsteerReviewQueue: 'selfsteer:review-queue', // Sprint E: awaiting-review-Läufe mit noch vorhandenem Branch
+  selfsteerApplyRun: 'selfsteer:apply-run', // Sprint E: einen Review-Queue-Branch manuell mergen (Branch-only)
   selfsteerEvent: 'selfsteer:event'
 } as const

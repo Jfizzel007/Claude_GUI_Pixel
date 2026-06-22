@@ -87,6 +87,11 @@ export function SelfSteerView(): JSX.Element {
   const [expanded, setExpanded] = useState<number | null>(null) // 7.17: aufgeklappter Verlauf-Eintrag
   const [runs, setRuns] = useState<RunSummary[]>([]) // 7.27c: Headless-Audits (Nachtläufe)
   const [runOpen, setRunOpen] = useState<number | null>(null) // 7.27c: aufgeklappter Nachtlauf
+  const [reviewQueue, setReviewQueue] = useState<RunSummary[]>([]) // Sprint E: awaiting-review-Läufe (Branch existiert)
+  const [queueOpen, setQueueOpen] = useState<number | null>(null) // Sprint E: aufgeklappter Queue-Eintrag
+  const [applyingRun, setApplyingRun] = useState<string | null>(null) // Sprint E: Branch, der gerade angewandt wird
+  const [queueMsg, setQueueMsg] = useState('') // Sprint E: Status/Fehler der letzten Anwende-Aktion
+  const [forceBranch, setForceBranch] = useState<string | null>(null) // Sprint E: Branch mit Schutzpfad-Bestätigung offen
   const [narratives, setNarratives] = useState<Record<string, string>>({}) // 7.27c/2: Erzählung je eventsFile
   const [narrating, setNarrating] = useState<string | null>(null) // 7.27c/2: welcher Lauf wird gerade erzählt
   const [copied, setCopied] = useState<string | null>(null) // Quick-Win: zuletzt geklickter „Lauf kopieren"-Button
@@ -142,6 +147,41 @@ export function SelfSteerView(): JSX.Element {
   // 7.27c: Headless-Audits (Nachtläufe) laden — getrennt vom In-App-Verlauf.
   async function loadRuns(): Promise<void> {
     setRuns(await window.api.selfsteer.runs())
+  }
+
+  // Sprint E: Review-Queue laden — Auto-Läufe, die auf eine Anwende-Entscheidung warten (Branch existiert noch).
+  async function loadReviewQueue(): Promise<void> {
+    setReviewQueue(await window.api.selfsteer.reviewQueue())
+  }
+
+  // Sprint E: einen verifizierten Queue-Branch ANWENDEN (Branch-only-Merge + Push, gleiche Leitplanken wie
+  // der manuelle Apply). Bewusst pro Eintrag. Berührt er Schutzpfade → erst Bestätigung (force) einholen.
+  async function applyReviewRun(run: RunSummary, force = false): Promise<void> {
+    if (!run.branch) return
+    setApplyingRun(run.branch)
+    setQueueMsg('')
+    if (force) setForceBranch(null)
+    try {
+      const res = await window.api.selfsteer.applyRun(
+        { repo: run.repo, branch: run.branch, baseBranch: run.baseBranch, goal: run.goal },
+        force
+      )
+      if (res.status === 'applied') {
+        setQueueMsg(`✓ Angewandt${res.pushed ? ' + gepusht' : ' (Push fehlgeschlagen)'}: ${run.goal}`)
+        setForceBranch(null)
+        await loadReviewQueue() // angewandter Branch ist gelöscht → fällt aus der Queue
+        await loadHistory() // erscheint jetzt im Verlauf (mit „Rückgängig")
+      } else if (res.status === 'blocked' && res.forceable) {
+        setForceBranch(run.branch ?? null) // Schutzpfade → bewusste Bestätigung anbieten
+        setQueueMsg(`⚠ ${res.reason}`)
+      } else if (res.status === 'blocked') {
+        setQueueMsg(`⛔ ${res.reason}`)
+      } else if (res.status === 'error') {
+        setQueueMsg(`Fehler: ${res.message}`)
+      }
+    } finally {
+      setApplyingRun(null)
+    }
   }
 
   // Quick-Win: einen Lauf als Markdown in die Zwischenablage kopieren (statt Screenshot → leichter teilbar).
@@ -241,6 +281,7 @@ export function SelfSteerView(): JSX.Element {
   useEffect(() => {
     void loadHistory()
     void loadRuns() // 7.27c: Nachtläufe (Headless-Audits)
+    void loadReviewQueue() // Sprint E: Mission-Review-Queue (awaiting-review-Branches)
     void window.api.selfsteer.target().then(setTarget) // 7.23: welches Repo ist Ziel?
     void window.api.selfsteer.scheduleGet().then(setSchedule) // G5.3: Zeitplan-Konfig laden
     void window.api.selfsteer.gateConfigGet().then(setGateCmd) // CG: Custom-Gate-Befehl laden
@@ -1325,6 +1366,94 @@ export function SelfSteerView(): JSX.Element {
           </div>
         )}
 
+        {/* Sprint E: Mission-Review-Queue — verifizierte Auto-Läufe (awaiting-review, Branch existiert), die auf
+            eine bewusste Anwende-Entscheidung warten. KEIN „Alle anwenden": jeder Eintrag wird einzeln gemergt. */}
+        {reviewQueue.length > 0 && (
+          <div className="selfsteer__section" data-verify="selfsteer-review-queue">
+            <div className="selfsteer__section-title">
+              🔬 Review-Queue ({reviewQueue.length})
+              <button
+                className="selfsteer__hist-undo"
+                onClick={() => void loadReviewQueue()}
+                title="Review-Queue neu laden"
+                aria-label="Review-Queue neu laden"
+              >
+                ⟳
+              </button>
+            </div>
+            <p className="selfsteer__empty">
+              Verifizierte Auto-Läufe, die auf deine Freigabe warten (Branch behalten, <strong>kein Auto-Merge</strong>).
+              Jeder Eintrag wird einzeln + bewusst nach <code>main/master</code> gemergt und gepusht.
+            </p>
+            {queueMsg && <div className="selfsteer__runs-facts">{queueMsg}</div>}
+            <ul className="selfsteer__hist">
+              {reviewQueue.map((r, i) => {
+                const open = queueOpen === i
+                const busyRow = applyingRun === r.branch
+                return (
+                  <li key={r.branch || r.eventsFile || i} className="selfsteer__hist-item">
+                    <div
+                      className="selfsteer__hist-row"
+                      role="button"
+                      tabIndex={0}
+                      aria-expanded={open}
+                      onClick={() => setQueueOpen(open ? null : i)}
+                      onKeyDown={(e) => {
+                        if (e.currentTarget !== e.target) return
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault()
+                          setQueueOpen(open ? null : i)
+                        }
+                      }}
+                      style={{ cursor: 'pointer' }}
+                    >
+                      <span className="selfsteer__hist-caret" aria-hidden="true">
+                        {open ? '▾' : '▸'}
+                      </span>
+                      <span className="selfsteer__hist-task" title={r.goal}>
+                        {r.goal}
+                      </span>
+                      <span className="selfsteer__hist-time">{new Date(r.when).toLocaleString('de-DE')}</span>
+                    </div>
+                    <div className="selfsteer__runs-facts">{formatRunFacts(r)}</div>
+                    {open && (
+                      <div className="selfsteer__hist-detail">
+                        <div className="selfsteer__queue-actions">
+                          <button
+                            className="selfsteer__btn selfsteer__btn--primary"
+                            data-verify="selfsteer-queue-apply"
+                            disabled={busyRow}
+                            onClick={() => void applyReviewRun(r)}
+                            title="Diesen verifizierten Branch nach main/master mergen + pushen (Rückgängig im Verlauf)"
+                          >
+                            {busyRow ? '… wird angewandt' : '✓ Anwenden'}
+                          </button>
+                          {forceBranch === r.branch && (
+                            <button
+                              className="selfsteer__btn"
+                              disabled={busyRow}
+                              onClick={() => void applyReviewRun(r, true)}
+                              title="Berührt Schutzdateien (Self-Steering/Build) — bewusst erzwingen"
+                            >
+                              ⚠ Trotzdem anwenden
+                            </button>
+                          )}
+                        </div>
+                        {r.reviewNote && (
+                          <details className="selfsteer__reviewer-note">
+                            <summary>Reviewer-Text</summary>
+                            <pre>{r.reviewNote}</pre>
+                          </details>
+                        )}
+                        {r.diffStat && <DiffView diff={r.diffStat} />}
+                      </div>
+                    )}
+                  </li>
+                )
+              })}
+            </ul>
+          </div>
+        )}
         {/* 7.27c: Nachtläufe — Headless-Audits (.selfsteer-runs) der CLI menschenlesbar (Fakten, kostenlos). */}
         <div className="selfsteer__section" data-verify="selfsteer-runs">
           <div className="selfsteer__section-title">
