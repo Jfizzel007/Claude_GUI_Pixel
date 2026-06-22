@@ -2,6 +2,14 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-22 (7) — Visuelle Selbst-Verifikation, Slice 2+4: On-Demand-Vorschau in der Review-Queue
+- **`ui-shot --app <dir>`** (Slice 4) + **`scripts/ui-preview.mjs --branch`** (Slice 2): Worktree in `.preview-wt/` (gitignored, node_modules via Auflösung-nach-oben → keine OS-Junction) → bauen → schießen → JSON → aufräumen. KEIN merge/commit; Nutzer-Repo/main unberührt. Live verifiziert (Wegwerf-Branch → 3 PNGs, sauberer Stand).
+- **IPC `selfsteerPreview`**: spawnt das Skript als electron-as-node-Kind (nicht-blockierend), 180s-Timeout, PNGs→dataURLs. Renderer: „📸 Vorschau"-Knopf je Queue-Eintrag → Bilder inline.
+- **Reviewer FAIL→PASS:** parallele Vorschauen kollidierten am festen `.preview-wt`-Pfad → serialisiert (Renderer-Button-Sperre für alle + Modul-Lock `previewRunning` im Handler).
+- **Bewusst on-demand statt in-loop** (kein Eingriff in die Autonomie, null Last auf autonomen Läufen, gleiches Bild). [[lessons/visuelle-selbstverifikation-screenshot]]
+- **Gate:** verify **630**, test:ui **37**. Reviewer **PASS** (nach Fix).
+- **Offen / nächster Schritt:** **Slice 3** (Vision-Reviewer: Opus liest das PNG, advisory) — braucht Bild-Input im Agent-Layer (`runQuery` nimmt heute nur String).
+
 ## 2026-06-22 (6) — Visuelle Selbst-Verifikation, Slice 1: Screenshot-Primitiv
 - **`scripts/ui-shot.mjs` + `npm run shot`**: startet die gebaute App headless (Playwright `_electron`, Muster wie ui-verify) und schreibt PNGs der Kern-Tabs (dashboard/selfsteer/gehirn) nach `.ui-shots/` (gitignored). Optional `--out`/`--dark`. Exit 0 nur bei ≥1 PNG.
 - **Schließt das „Sehen"**: Loop verifizierte bisher nur Code (Gate) + Diff (Reviewer), nie das gerenderte Bild. Jetzt: generieren→bauen→starten→Screenshot→anschauen (vision-fähig), ohne offenes Shell. **Live bewiesen:** PNG erzeugt + `selfsteer.png` gelesen → Sprint-D-Layout visuell bestätigt.

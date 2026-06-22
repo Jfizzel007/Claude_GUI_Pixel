@@ -92,6 +92,8 @@ export function SelfSteerView(): JSX.Element {
   const [applyingRun, setApplyingRun] = useState<string | null>(null) // Sprint E: Branch, der gerade angewandt wird
   const [queueMsg, setQueueMsg] = useState('') // Sprint E: Status/Fehler der letzten Anwende-Aktion
   const [forceBranch, setForceBranch] = useState<string | null>(null) // Sprint E: Branch mit Schutzpfad-Bestätigung offen
+  const [previewBranch, setPreviewBranch] = useState<string | null>(null) // Vision-Slice 2: Branch, dessen Vorschau gerade rendert
+  const [previews, setPreviews] = useState<Record<string, { shots: { name: string; dataUrl: string }[]; err?: string }>>({})
   const [narratives, setNarratives] = useState<Record<string, string>>({}) // 7.27c/2: Erzählung je eventsFile
   const [narrating, setNarrating] = useState<string | null>(null) // 7.27c/2: welcher Lauf wird gerade erzählt
   const [copied, setCopied] = useState<string | null>(null) // Quick-Win: zuletzt geklickter „Lauf kopieren"-Button
@@ -152,6 +154,20 @@ export function SelfSteerView(): JSX.Element {
   // Sprint E: Review-Queue laden — Auto-Läufe, die auf eine Anwende-Entscheidung warten (Branch existiert noch).
   async function loadReviewQueue(): Promise<void> {
     setReviewQueue(await window.api.selfsteer.reviewQueue())
+  }
+
+  // Vision-Slice 2: On-Demand-Screenshots des Branch-Stands holen (baut den Branch, schießt, räumt auf — ein
+  // paar Sekunden). Best-effort: Fehler landen als `err` im Ergebnis und werden im Eintrag angezeigt.
+  async function loadPreview(run: RunSummary): Promise<void> {
+    if (!run.branch) return
+    const branch = run.branch
+    setPreviewBranch(branch)
+    try {
+      const res = await window.api.selfsteer.preview({ repo: run.repo, branch })
+      setPreviews((p) => ({ ...p, [branch]: res }))
+    } finally {
+      setPreviewBranch(null)
+    }
   }
 
   // Sprint E: einen verifizierten Queue-Branch ANWENDEN (Branch-only-Merge + Push, gleiche Leitplanken wie
@@ -1438,7 +1454,32 @@ export function SelfSteerView(): JSX.Element {
                               ⚠ Trotzdem anwenden
                             </button>
                           )}
+                          {/* Vision-Slice 2: vor dem Anwenden sehen, WIE der Branch-Stand aussieht. */}
+                          <button
+                            className="selfsteer__btn"
+                            data-verify="selfsteer-queue-preview"
+                            disabled={previewBranch !== null}
+                            onClick={() => void loadPreview(r)}
+                            title="Baut den Branch-Stand und zeigt Screenshots der App (ein paar Sekunden). Es läuft nur EINE Vorschau gleichzeitig."
+                          >
+                            {previewBranch === r.branch ? '📸 … rendert' : '📸 Vorschau'}
+                          </button>
                         </div>
+                        {/* Vision-Slice 2: Ergebnis der On-Demand-Vorschau (Bilder oder Fehlergrund). */}
+                        {r.branch && previews[r.branch] && (
+                          previews[r.branch].err ? (
+                            <div className="selfsteer__runs-facts">📸 {previews[r.branch].err}</div>
+                          ) : (
+                            <div className="selfsteer__shots">
+                              {previews[r.branch].shots.map((s) => (
+                                <figure key={s.name} className="selfsteer__shot">
+                                  <img src={s.dataUrl} alt={`Vorschau: ${s.name}`} loading="lazy" />
+                                  <figcaption>{s.name}</figcaption>
+                                </figure>
+                              ))}
+                            </div>
+                          )
+                        )}
                         {r.reviewNote && (
                           <details className="selfsteer__reviewer-note">
                             <summary>Reviewer-Text</summary>

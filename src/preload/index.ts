@@ -39,6 +39,7 @@ import type {
   SelfSteerHistoryEntry,
   SelfSteerStartResult,
   SelfSteerTarget,
+  SelfSteerPreview,
   SendOptions,
   SendResult,
   TodoItem,
@@ -268,6 +269,8 @@ const api: ExposedApi = {
       run: { repo: string; branch: string; baseBranch: string; goal: string },
       force?: boolean
     ): Promise<ApplyResultMsg> => ipcRenderer.invoke(IPC.selfsteerApplyRun, run, force),
+    preview: (run: { repo: string; branch: string }): Promise<SelfSteerPreview> =>
+      ipcRenderer.invoke(IPC.selfsteerPreview, run),
     onEvent: (callback: (e: SelfSteerEvent) => void): (() => void) => {
       const listener = (_event: IpcRendererEvent, payload: SelfSteerEvent): void => callback(payload)
       ipcRenderer.on(IPC.selfsteerEvent, listener)

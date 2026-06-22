@@ -1,5 +1,6 @@
 import * as fs from 'fs'
 import * as path from 'path'
+import { spawn } from 'child_process'
 import chokidar from 'chokidar'
 import { app, dialog, ipcMain, shell } from 'electron'
 import type { BrowserWindow } from 'electron'
@@ -53,6 +54,7 @@ import type {
   SelfSteerStartResult,
   SelfSteerStepRecord,
   SelfSteerTarget,
+  SelfSteerPreview,
   SendOptions,
   SendResult,
   ToolInfo,
@@ -2397,6 +2399,64 @@ export function registerAgentIpc(window: BrowserWindow): void {
     })
     writeBrainStub({ kind: 'selfsteer', title: goal, outcome: 'applied' })
     return { status: 'applied', pushed: res.pushed }
+  })
+
+  // Vision-Slice 2: On-Demand-Screenshot, WIE die App auf einem (Review-Queue-)Branch aussieht. Delegiert an
+  // scripts/ui-preview.mjs (frischer Worktree → bauen → schießen → aufräumen) als electron-as-node-Kind, damit
+  // der Build/Launch den Haupt-Prozess NICHT blockiert. Best-effort: jeder Fehler → leere shots + Grund.
+  let previewRunning = false // Vision-Slice 2: serialisiert Vorschauen — alle teilen den festen `.preview-wt`-Pfad
+  ipcMain.handle(IPC.selfsteerPreview, async (_e, runRaw: unknown): Promise<SelfSteerPreview> => {
+    if (bgJob || autoSession || selfSteer) return { shots: [], err: 'Ein Lauf ist aktiv — bitte zuerst beenden.' }
+    if (previewRunning) return { shots: [], err: 'Eine Vorschau läuft bereits — bitte warten.' }
+    const r = (runRaw && typeof runRaw === 'object' ? runRaw : {}) as Record<string, unknown>
+    const repo = typeof r.repo === 'string' ? r.repo : ''
+    const branch = typeof r.branch === 'string' ? r.branch : ''
+    if (!repo || !branch) return { shots: [], err: 'Repo/Branch fehlt.' }
+    if (!selfsteer.branchExists(repo, branch)) return { shots: [], err: 'Branch nicht (mehr) vorhanden.' }
+    const appRoot = appRepoRoot()
+    const script = appRoot ? path.join(appRoot, 'scripts', 'ui-preview.mjs') : ''
+    if (!script || !fs.existsSync(script)) return { shots: [], err: 'Vorschau-Skript nicht gefunden.' }
+    previewRunning = true // Lock: nur EINE Vorschau gleichzeitig (gemeinsamer `.preview-wt`-Pfad)
+    return await new Promise<SelfSteerPreview>((resolve) => {
+      let out = ''
+      let done = false
+      const finish = (res: SelfSteerPreview): void => {
+        if (done) return
+        done = true
+        previewRunning = false
+        clearTimeout(timer)
+        resolve(res)
+      }
+      const child = spawn(process.execPath, [script, '--branch', branch, '--repo', repo], {
+        cwd: appRoot ?? undefined,
+        env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' } // electron-as-node → ui-preview headless (kein Fenster)
+      })
+      const timer = setTimeout(() => {
+        child.kill()
+        finish({ shots: [], err: 'Vorschau-Zeitüberschreitung (Build/Start dauerte zu lange).' })
+      }, 180_000)
+      child.stdout.on('data', (d) => (out += d.toString()))
+      child.on('error', (e) => finish({ shots: [], err: e.message }))
+      child.on('close', () => {
+        const line = out.trim().split('\n').filter(Boolean).pop() ?? ''
+        try {
+          const parsed = JSON.parse(line) as { shots?: { name: string; path: string }[]; error?: string }
+          if (parsed.error) return finish({ shots: [], err: parsed.error })
+          const shots = (parsed.shots ?? [])
+            .map((s) => {
+              try {
+                return { name: s.name, dataUrl: pngToDataUrl(s.path) }
+              } catch {
+                return { name: s.name, dataUrl: '' }
+              }
+            })
+            .filter((s) => s.dataUrl)
+          finish(shots.length ? { shots } : { shots: [], err: 'Kein lesbarer Screenshot.' })
+        } catch {
+          finish({ shots: [], err: 'Vorschau-Ausgabe nicht lesbar.' })
+        }
+      })
+    })
   })
 
   ipcMain.handle(IPC.selfsteerRestart, (): void => {

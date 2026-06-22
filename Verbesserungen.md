@@ -386,9 +386,10 @@ gepacktes Release · zentrales Logging · UI-Politur (Chat-Zustände, Empty-Stat
 - [x] **Slice 1 — Screenshot-Primitiv** `scripts/ui-shot.mjs` + `npm run shot`: gebaute App headless starten
   (Playwright `_electron`) → PNGs der Kern-Tabs nach `.ui-shots/`. Exit 0 nur bei ≥1 PNG. Live bewiesen
   (Orchestrator hat `selfsteer.png` gelesen). [[lessons/visuelle-selbstverifikation-screenshot]]
-- [ ] **Slice 2 — Screenshot in der Review-Queue**: beim Anzeigen eines awaiting-review-Eintrags ein PNG
-  mitanzeigen → man sieht beim Freigeben *wie* es aussieht (Sprint E + Slice 1 zusammenführen).
+- [x] **Slice 2+4 — On-Demand-Vorschau in der Review-Queue**: „📸 Vorschau"-Knopf pro awaiting-review-Eintrag
+  → `scripts/ui-preview.mjs` baut den Branch-Stand (Worktree `.preview-wt/`) + schießt via `ui-shot --app` →
+  Bilder inline. Bewusst on-demand statt in-loop (kein Autonomie-Eingriff). IPC-Lock + Button-Sperre gegen
+  parallele Läufe (gemeinsamer Worktree-Pfad). [[lessons/visuelle-selbstverifikation-screenshot]]
 - [ ] **Slice 3 — Vision-Reviewer-Runde**: Opus liest das PNG als **advisory** Urteil vor `awaiting-review`
   (zusätzlich zum Code-Reviewer; ergänzt das Gate, ersetzt es nicht). Menschliches Veto bleibt.
-- [ ] **Slice 4 — Aufnahme aus dem Lauf-Worktree**: Screenshot der App-Version *des Laufs* (nicht nur des
-  Haupt-Repos), damit das Bild zur konkreten Änderung passt.
+  *Voraussetzung:* Bild-Input im Agent-Layer (`runQuery` nimmt heute nur einen String-Prompt).

@@ -22,7 +22,15 @@ const outArg = (() => {
   return i >= 0 && argv[i + 1] ? argv[i + 1] : null
 })()
 const wantDark = argv.includes('--dark')
-const outDir = outArg ? (outArg.match(/^[A-Za-z]:[\\/]|^[\\/]/) ? outArg : join(root, outArg)) : join(root, '.ui-shots')
+const isAbs = (p) => /^[A-Za-z]:[\\/]|^[\\/]/.test(p)
+const outDir = outArg ? (isAbs(outArg) ? outArg : join(root, outArg)) : join(root, '.ui-shots')
+// --app <dir>: die App aus diesem (gebauten) Ordner starten statt aus dem Haupt-Repo — so kann ein Lauf-
+// Worktree (Self-Steering) geschossen werden, dessen `out/` bereits gebaut ist. Default = Haupt-Repo (root).
+const appArg = (() => {
+  const i = argv.indexOf('--app')
+  return i >= 0 && argv[i + 1] ? argv[i + 1] : null
+})()
+const appDir = appArg ? (isAbs(appArg) ? appArg : join(root, appArg)) : root
 
 // Welche Tabs geschossen werden: Anzeige-Name → Navigations-Selektor + Warte-Selektor (die View selbst).
 // Dashboard ist der Boot-Tab (kein Klick nötig); der Rest wird über `[data-verify="tab-<name>"]` angesteuert.
@@ -43,7 +51,7 @@ delete env.ELECTRON_RUN_AS_NODE
 mkdirSync(outDir, { recursive: true })
 
 let written = 0
-const app = await electron.launch({ args: ['.', `--user-data-dir=${userDataDir}`], cwd: root, env })
+const app = await electron.launch({ args: ['.', `--user-data-dir=${userDataDir}`], cwd: appDir, env })
 try {
   const page = await app.firstWindow()
   await page.waitForSelector('[data-verify="main"]', { timeout: 30000 })

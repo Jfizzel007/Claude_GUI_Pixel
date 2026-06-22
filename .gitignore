@@ -27,3 +27,5 @@ pixellab-out/
 
 # Visuelle Selbst-Verifikation — erzeugte Screenshots (`npm run shot`), reproduzierbar, kein Wissen
 .ui-shots/
+# Temporärer Worktree der On-Demand-Branch-Vorschau (`ui-preview.mjs`) — wird nach dem Schuss entfernt
+.preview-wt/

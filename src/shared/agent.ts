@@ -469,6 +469,12 @@ export interface SelfSteerTarget {
   gateSuggestion: string | null // Sprint D: Gate-Befehl-Vorschlag aus dem Projekt-Profil (Placeholder), sonst null
 }
 
+/** Vision-Slice 2: On-Demand-Screenshots des Branch-Stands (PNG als data-URL); `err` = warum leer. */
+export interface SelfSteerPreview {
+  shots: { name: string; dataUrl: string }[]
+  err?: string
+}
+
 /** Ergebnis von `selfsteer.apply` (Merge → main + Push). `blocked` = Leitplanke gegriffen. */
 export type ApplyResultMsg =
   | { status: 'applied'; pushed: boolean }
@@ -619,6 +625,7 @@ export interface SelfSteerApi {
   runs: () => Promise<RunSummary[]> // 7.27c: Headless-Audits (Nachtläufe) als lesbare Summaries
   reviewQueue: () => Promise<RunSummary[]> // Sprint E: awaiting-review-Läufe, deren Branch noch existiert (zum Anwenden)
   applyRun: (run: { repo: string; branch: string; baseBranch: string; goal: string }, force?: boolean) => Promise<ApplyResultMsg> // Sprint E: einen Review-Queue-Branch mergen + pushen (Branch-only, gleiche Leitplanken wie manueller Apply)
+  preview: (run: { repo: string; branch: string }) => Promise<SelfSteerPreview> // Vision-Slice 2: On-Demand-Screenshots des Branch-Stands (dataURLs)
   onEvent: (cb: (e: SelfSteerEvent) => void) => () => void
 }
 
@@ -871,5 +878,6 @@ export const IPC = {
   selfsteerRuns: 'selfsteer:runs',
   selfsteerReviewQueue: 'selfsteer:review-queue', // Sprint E: awaiting-review-Läufe mit noch vorhandenem Branch
   selfsteerApplyRun: 'selfsteer:apply-run', // Sprint E: einen Review-Queue-Branch manuell mergen (Branch-only)
+  selfsteerPreview: 'selfsteer:preview', // Vision-Slice 2: On-Demand-Screenshot, wie die App auf einem Branch aussieht
   selfsteerEvent: 'selfsteer:event'
 } as const

@@ -3127,6 +3127,34 @@ body {
   margin-bottom: 8px;
 }
 
+/* Vision-Slice 2: On-Demand-Screenshots des Branch-Stands in der Review-Queue. */
+.selfsteer__shots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 8px 0;
+}
+.selfsteer__shot {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 320px;
+}
+.selfsteer__shot img {
+  width: 100%;
+  height: auto;
+  border: var(--ow) solid var(--outline);
+  border-radius: var(--radius);
+  background: var(--panel2);
+  image-rendering: pixelated;
+}
+.selfsteer__shot figcaption {
+  font-size: 11px;
+  color: var(--muted);
+  text-align: center;
+}
+
 /* Sprint D: progressive Disclosure der selten genutzten Self-Steering-Konfiguration („⚙ Erweitert"). */
 .selfsteer__advanced {
   margin: 8px 0;
