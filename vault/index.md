@@ -105,6 +105,7 @@ Einstiegspunkt — **Karte, nicht Inhalt**: Slug + kurzer Haken; Detail in der S
 - [[lessons/globales-gehirn-schichten]] — engine · 7.20 globales Gehirn als 3. Lage; `composeBrainContext` auf `BrainLayer[]`
 - [[lessons/pro-projekt-gehirn-cwd]] — engine · 7.19 Projekt-Index folgt cwd (`resolveProjectBrain`)
 - [[lessons/agent-native-ui-verify-playwright]] — infra · 7.18 `data-verify` + `ui-verify.mjs` startet echte App; ehrlich (Exit 1)
+- [[lessons/visuelle-selbstverifikation-screenshot]] — infra · `ui-shot.mjs`/`npm run shot`: PNG-Screenshots der Tabs (Pixel-Urteil statt nur Struktur); Fundament fürs „Sehen"
 - [[lessons/audit-trail-perstep-aufklappbar]] — engine · 7.17 Audit-Trail (`perStep`/SHAs); diff VOR discard lesen
 - [[lessons/echtes-rollback-merge-abort-revert]] — engine · 7.16 git-sicher: `merge --abort`; Rollback `revert -m 1`
 - [[lessons/selfsteer-zustandsautomat]] — engine · 7.15 reiner Reducer `steerTransition`; schließt Worktree-Leak

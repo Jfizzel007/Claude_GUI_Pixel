@@ -375,3 +375,20 @@ gepacktes Release · zentrales Logging · UI-Politur (Chat-Zustände, Empty-Stat
 
 > **Leitsatz für alles:** *Die Autonomie-Leiter nicht höher bauen als das Sicherheitsnetz trägt.*
 > Erst Durchsetzung + Tests des Kerns + Rollback — dann mehr Features/Autonomie.
+
+---
+
+## 🆕 Nächster Hebel: Visuelle Selbst-Verifikation (das „Sehen", Stand 2026-06-22)
+> Motiv: Der Loop verifiziert **Code** (Gate) + liest den **Diff** (Reviewer), sieht aber das **gerenderte
+> Ergebnis** nicht. Für UI-Änderungen gilt aber „App starten + ansehen". `ui-verify` = strukturiertes Sehen
+> (`data-verify`), kein Pixel-Urteil. Lösung schrittweise, ohne offenes Shell (Builder bleibt shell-frei).
+
+- [x] **Slice 1 — Screenshot-Primitiv** `scripts/ui-shot.mjs` + `npm run shot`: gebaute App headless starten
+  (Playwright `_electron`) → PNGs der Kern-Tabs nach `.ui-shots/`. Exit 0 nur bei ≥1 PNG. Live bewiesen
+  (Orchestrator hat `selfsteer.png` gelesen). [[lessons/visuelle-selbstverifikation-screenshot]]
+- [ ] **Slice 2 — Screenshot in der Review-Queue**: beim Anzeigen eines awaiting-review-Eintrags ein PNG
+  mitanzeigen → man sieht beim Freigeben *wie* es aussieht (Sprint E + Slice 1 zusammenführen).
+- [ ] **Slice 3 — Vision-Reviewer-Runde**: Opus liest das PNG als **advisory** Urteil vor `awaiting-review`
+  (zusätzlich zum Code-Reviewer; ergänzt das Gate, ersetzt es nicht). Menschliches Veto bleibt.
+- [ ] **Slice 4 — Aufnahme aus dem Lauf-Worktree**: Screenshot der App-Version *des Laufs* (nicht nur des
+  Haupt-Repos), damit das Bild zur konkreten Änderung passt.

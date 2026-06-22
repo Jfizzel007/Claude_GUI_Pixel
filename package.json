@@ -26,6 +26,8 @@
     "test": "vitest run",
     "test:ui": "npm run build && node scripts/ui-verify.mjs",
     "gate:eval": "node scripts/ui-verify.mjs",
+    "shot": "npm run build && node scripts/ui-shot.mjs",
+    "shot:eval": "node scripts/ui-shot.mjs",
     "verify": "npm run typecheck && npm run lint && npm run test",
     "dist": "npm run build && electron-builder",
     "dist:dir": "npm run build && electron-builder --dir",

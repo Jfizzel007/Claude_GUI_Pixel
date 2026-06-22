@@ -2,6 +2,12 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-22 (6) — Visuelle Selbst-Verifikation, Slice 1: Screenshot-Primitiv
+- **`scripts/ui-shot.mjs` + `npm run shot`**: startet die gebaute App headless (Playwright `_electron`, Muster wie ui-verify) und schreibt PNGs der Kern-Tabs (dashboard/selfsteer/gehirn) nach `.ui-shots/` (gitignored). Optional `--out`/`--dark`. Exit 0 nur bei ≥1 PNG.
+- **Schließt das „Sehen"**: Loop verifizierte bisher nur Code (Gate) + Diff (Reviewer), nie das gerenderte Bild. Jetzt: generieren→bauen→starten→Screenshot→anschauen (vision-fähig), ohne offenes Shell. **Live bewiesen:** PNG erzeugt + `selfsteer.png` gelesen → Sprint-D-Layout visuell bestätigt.
+- **Gate:** verify **630**, `npm run shot` → 3 PNGs. Reviewer **PASS** (nur akzeptable Minors). [[lessons/visuelle-selbstverifikation-screenshot]]
+- **Offen / nächster Schritt:** Slices 2–4 (Screenshot in Review-Queue · Vision-Reviewer-Runde · Aufnahme aus dem Lauf-Worktree). In `Verbesserungen.md` notieren.
+
 ## 2026-06-22 (5) — Sprint E: Mission-Review-Queue + Branch-only-Apply (Roadmap A–E komplett) — `a35bfd3`→…
 - **Review-Queue** (`selfsteerReviewQueue`): awaiting-review-Läufe mit noch existierendem Branch (Branch-Check im Main) als eigene „🔬 Review-Queue"-Sektion + Diff. Angewandte/verworfene fallen via Branch-Löschung raus.
 - **Branch-only-Apply** (`applyBranch`): frischer Temp-Worktree auf dem behaltenen Branch → reicht an `applyChange` (erbt Härtung: main makellos bei jedem Fehler). IPC `selfsteerApplyRun` mit IDENTISCHEN Leitplanken (Secrets nie · Schutzpfade nur force · isClean · kein aktiver Lauf). **Pro Eintrag, KEIN „Alle anwenden", kein Auto-Pfad.**

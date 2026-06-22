@@ -24,3 +24,6 @@ pixellab-out/
 
 # Headless-Self-Steering Audit-Trail (7.25b) — lokale Lauf-Protokolle, kein Wissen
 .selfsteer-runs/
+
+# Visuelle Selbst-Verifikation — erzeugte Screenshots (`npm run shot`), reproduzierbar, kein Wissen
+.ui-shots/
