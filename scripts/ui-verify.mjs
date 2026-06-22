@@ -69,25 +69,40 @@ try {
   // im Repo (genau der Pfad, der bei einer kaputten Audit-Datei früher die ganze Sektion gerissen hätte).
   check('Self-Steering zeigt die Nachtläufe-Sektion', (await page.locator('[data-verify="selfsteer-runs"]').count()) > 0)
 
-  // Invariante (G5.3): die Zeitplan-Sektion (Scheduler) rendert (async via scheduleGet) — Beleg, dass der
-  // Auto-Lauf einen Zeitplan-Trigger hat (Heartbeat nur bei offener App).
+  // Ziel-Repo-Anzeige (für die GUI-spezifischen Checks unten).
+  await page.waitForSelector('.selfsteer__target', { timeout: 10000 }).catch(() => {})
+  const targetText = (await page.locator('.selfsteer__target').first().textContent().catch(() => '')) ?? ''
+
+  // Invariante (Sprint D): Gate/Probe/Apply/Zeitplan stecken jetzt hinter „⚙ Erweitert" (progressive
+  // Disclosure, standardmäßig eingeklappt). Der Schalter MUSS da sein; danach aufklappen für die Folge-Checks.
+  const advToggle = page.locator('[data-verify="selfsteer-advanced"] .selfsteer__advanced-toggle').first()
+  check('Self-Steering zeigt den ⚙ Erweitert-Schalter', (await advToggle.count()) > 0)
+  if ((await advToggle.count()) > 0 && (await advToggle.getAttribute('aria-expanded')) !== 'true') {
+    await advToggle.click() // aufklappen, damit die folgenden Sektionen im DOM sind
+  }
+
+  // Invariante (G5.3): die Zeitplan-Sektion (Scheduler) rendert (im aufgeklappten Erweitert-Bereich).
   await page.waitForSelector('[data-verify="selfsteer-schedule"]', { timeout: 10000 }).catch(() => {})
   check('Self-Steering zeigt die Zeitplan-Sektion', (await page.locator('[data-verify="selfsteer-schedule"]').count()) > 0)
 
   // Invariante (CG): die Custom-Gate-Sektion ist NUR für Fremd-Projekte da. Der Eval läuft auf dem GUI-
-  // Eigenprojekt (cwd = GUI-Repo → „die GUI selbst") → Sektion MUSS ausgeblendet sein (npm-Gate gilt).
-  // Bricht ehrlich, falls die Fremd-only-Bedingung kaputtgeht (Sektion würde dann auch hier rendern).
-  await page.waitForSelector('.selfsteer__target', { timeout: 10000 }).catch(() => {})
-  const targetText = (await page.locator('.selfsteer__target').first().textContent().catch(() => '')) ?? ''
+  // Eigenprojekt → auch im AUFGEKLAPPTEN Erweitert MUSS sie ausgeblendet sein (npm-Gate gilt). Bricht
+  // ehrlich, falls die Fremd-only-Bedingung kaputtgeht (Sektion würde dann auch hier rendern).
   const gateCfgCount = await page.locator('[data-verify="selfsteer-gate-config"]').count()
   check('Custom-Gate-Sektion beim GUI-Eigenprojekt ausgeblendet', targetText.includes('GUI selbst') && gateCfgCount === 0)
 
-  // Invariante (FP.7): der Apply-Modus-Schalter (Merge ↔ PR) ist sichtbar, sobald ein Ziel-Repo da ist.
+  // Invariante (FP.7): der Apply-Modus-Schalter (Merge ↔ PR) ist im Erweitert-Bereich sichtbar.
   check('Self-Steering zeigt den Apply-Modus-Schalter (PR)', (await page.locator('[data-verify="selfsteer-apply-mode"]').count()) > 0)
 
-  // Invariante (Builder-Exec Stufe 1): die Probe-Befehl-Sektion ist sichtbar, sobald ein Ziel-Repo da ist
+  // Invariante (Builder-Exec Stufe 1): die Probe-Befehl-Sektion ist im Erweitert-Bereich sichtbar
   // (anders als die Gate-Config gilt der read-only Probe für JEDES Projekt, auch das GUI-Eigenprojekt).
   check('Self-Steering zeigt die Probe-Befehl-Sektion', (await page.locator('[data-verify="selfsteer-probe-config"]').count()) > 0)
+
+  // „⚙ Erweitert" wieder einklappen (realer Default) — der Verlauf-Test interagiert mit dem Primär-Layout;
+  // ein offener Erweitert-Block verschiebt das Layout und macht den Folge-Klick auf die Verlauf-Zeile instabil.
+  if ((await advToggle.count()) > 0 && (await advToggle.getAttribute('aria-expanded')) === 'true') {
+    await advToggle.click()
+  }
 
   // Invariante (reviewNote): ein Verlauf-Eintrag mit Reviewer-Text zeigt nach dem Aufklappen den
   // ausklappbaren „Reviewer-Text"-Block (data-verify="reviewer-note") mit dem persistierten Text.

@@ -466,6 +466,7 @@ export interface SelfSteerTarget {
   name: string // Basisname des Repos (Anzeige)
   path: string // absoluter Pfad ('' = kein Git-Repo gefunden)
   isGui: boolean // true = die GUI baut sich selbst um; false = Fremd-Projekt
+  gateSuggestion: string | null // Sprint D: Gate-Befehl-Vorschlag aus dem Projekt-Profil (Placeholder), sonst null
 }
 
 /** Ergebnis von `selfsteer.apply` (Merge → main + Push). `blocked` = Leitplanke gegriffen. */

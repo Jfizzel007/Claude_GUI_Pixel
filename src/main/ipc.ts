@@ -2326,9 +2326,13 @@ export function registerAgentIpc(window: BrowserWindow): void {
   // 7.23: welches Repo ist Ziel des nächsten Self-Steering-Laufs (gewähltes Projekt vs. GUI selbst)?
   ipcMain.handle(IPC.selfsteerTarget, (): SelfSteerTarget => {
     const repo = targetRepo()
-    if (!repo) return { name: '', path: '', isGui: false }
+    if (!repo) return { name: '', path: '', isGui: false, gateSuggestion: null }
     const gui = appRepoRoot()
-    return { name: path.basename(repo), path: repo, isGui: gui !== null && repo === gui }
+    const isGui = gui !== null && repo === gui
+    // Sprint D: für Fremd-Projekte einen Gate-Vorschlag aus dem Profil als Placeholder anbieten (NUR Hinweis,
+    // wird NIE automatisch als Custom-Gate persistiert — das bliebe eine bewusste Speicher-Aktion des Nutzers).
+    const gateSuggestion = isGui ? null : brainfs.readProjectProfile(repo).gateHints[0] ?? null
+    return { name: path.basename(repo), path: repo, isGui, gateSuggestion }
   })
 
   ipcMain.handle(IPC.selfsteerHistory, (): SelfSteerHistoryEntry[] =>

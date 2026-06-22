@@ -3119,6 +3119,40 @@ body {
   padding: 0 4px;
 }
 /* CG: Custom-Gate-Befehl-Sektion (Fremd-Projekte) */
+/* Sprint D: progressive Disclosure der selten genutzten Self-Steering-Konfiguration („⚙ Erweitert"). */
+.selfsteer__advanced {
+  margin: 8px 0;
+}
+.selfsteer__advanced-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 10px;
+  border: var(--ow) solid var(--outline);
+  border-radius: var(--radius);
+  background: var(--panel2);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  text-align: left;
+}
+.selfsteer__advanced-toggle:hover {
+  border-color: var(--c-cyan);
+}
+.selfsteer__advanced-badge {
+  color: var(--c-cyan);
+  font-size: 10px;
+}
+.selfsteer__advanced-body {
+  margin-top: 8px;
+  padding-left: 10px;
+  border-left: 2px solid var(--outline);
+  display: flex;
+  flex-direction: column;
+}
+
 .selfsteer__gatecfg {
   margin: 8px 0;
   padding: 8px 10px;

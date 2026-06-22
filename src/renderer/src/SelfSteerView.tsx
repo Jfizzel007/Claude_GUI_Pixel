@@ -108,6 +108,10 @@ export function SelfSteerView(): JSX.Element {
   const [probeSaved, setProbeSaved] = useState(false)
   // FP.7: Apply-Modus des aktiven Repos — 'merge' (Default) oder 'pr' (Branch pushen + Draft-PR, main unberührt).
   const [applyMode, setApplyMode] = useState<'merge' | 'pr'>('merge')
+  // Sprint D: selten genutzte Konfiguration (Gate-/Probe-Befehl, Apply-Modus, Zeitplan) progressiv
+  // ausblenden ("⚙ Erweitert") — der Primär-Pfad bleibt aufgeräumt. Auto-aufklappen, wenn etwas gesetzt ist.
+  const [advancedOpen, setAdvancedOpen] = useState(false)
+  const didAutoExpand = useRef(false)
   // G5.4: Mehrschritt-Loop (Ziel → Plan → Schritte).
   const [mode, setMode] = useState<'single' | 'loop'>(() =>
     localStorage.getItem('cgp-selfsteer-mode') === 'loop' ? 'loop' : 'single'
@@ -679,6 +683,16 @@ export function SelfSteerView(): JSX.Element {
   // 7.16: Index des jüngsten rückgängig-machbaren Apply (Verlauf ist neueste-zuerst → erster Treffer).
   const undoableIdx = history.findIndex((h) => h.outcome === 'applied' && !!h.mergeSha && !h.reverted)
 
+  // Sprint D: ist in „⚙ Erweitert" etwas Nicht-Default gesetzt? (Badge, wenn eingeklappt; Auto-Aufklappen einmalig.)
+  const hasSavedConfig =
+    gateCmd.trim() !== '' || probeCmd.trim() !== '' || applyMode === 'pr' || !!schedule?.enabled
+  useEffect(() => {
+    if (!didAutoExpand.current && hasSavedConfig) {
+      didAutoExpand.current = true
+      setAdvancedOpen(true) // genau einmal — danach respektiert es das manuelle Auf-/Zuklappen des Nutzers
+    }
+  }, [hasSavedConfig])
+
   return (
     <div className="selfsteer" data-verify="selfsteer" data-verify-phase={phase}>
       <header className="selfsteer__head">
@@ -739,71 +753,7 @@ export function SelfSteerView(): JSX.Element {
               : '⚠ Kein Git-Repo im Arbeitsordner gewählt'}
           </span>
         )}
-        {/* FP.7: Apply-Modus pro Repo — Merge (Default) oder PR (Branch pushen + Draft-PR, main unberührt). */}
-        {target && target.path && (
-          <label className="selfsteer__applymode" data-verify="selfsteer-apply-mode">
-            <input
-              type="checkbox"
-              checked={applyMode === 'pr'}
-              onChange={async (e) => setApplyMode(await window.api.selfsteer.applyModeSet(e.target.checked ? 'pr' : 'merge'))}
-            />
-            ⇡ PR-Modus: „Anwenden“ pusht den verifizierten Branch + öffnet einen Draft-PR statt nach{' '}
-            <code>{target.isGui ? 'main' : 'main/master'}</code> zu mergen — <strong>der Basis-Branch bleibt unberührt</strong>. Braucht ein Remote + <code>gh</code>.
-          </label>
-        )}
-        {/* CG: Custom-Gate-Befehl — nur für Fremd-Projekte (die GUI selbst nutzt ihren npm-Gate). */}
-        {target && target.path && !target.isGui && (
-          <div className="selfsteer__gatecfg" data-verify="selfsteer-gate-config">
-            <label className="selfsteer__gatecfg-label">
-              🔧 Gate-Befehl (Fremd-Projekt)
-              <input
-                className="selfsteer__gatecfg-input"
-                type="text"
-                placeholder="z. B. powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify.ps1"
-                value={gateCmd}
-                onChange={(e) => setGateCmd(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') void saveGate()
-                }}
-              />
-            </label>
-            <button className="selfsteer__btn" onClick={() => void saveGate()}>
-              {gateSaved ? '✓ Gespeichert' : 'Speichern'}
-            </button>
-            <div className="selfsteer__gatecfg-hint">
-              ⚠ Läuft bei jedem Gate im <strong>isolierten Worktree</strong> — nur vertrauenswürdige Befehle.
-              Exit 0 = grün. Nur aktiv, wenn das Projekt kein npm-<code>verify</code>/<code>build</code> hat.
-            </div>
-          </div>
-        )}
-        {/* Builder-Exec Stufe 1: read-only Probe-Befehl — gilt für JEDES Projekt (auch GUI selbst), damit der
-            Builder sein NEUES Verhalten selbst prüfen kann (das Gate prüft nur Bestehendes). */}
-        {target && target.path && (
-          <div className="selfsteer__gatecfg" data-verify="selfsteer-probe-config">
-            <label className="selfsteer__gatecfg-label">
-              🔬 Probe-Befehl (Builder, read-only)
-              <input
-                className="selfsteer__gatecfg-input"
-                type="text"
-                placeholder="z. B. python Workflow/db_health.py --days 7"
-                value={probeCmd}
-                onChange={(e) => setProbeCmd(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') void saveProbe()
-                }}
-              />
-            </label>
-            <button className="selfsteer__btn" onClick={() => void saveProbe()}>
-              {probeSaved ? '✓ Gespeichert' : 'Speichern'}
-            </button>
-            <div className="selfsteer__gatecfg-hint">
-              🔬 Läuft <strong>read-only im isolierten Worktree</strong> — nur vertrauenswürdige Befehle. Der
-              Builder kann damit sein NEU hinzugefügtes Verhalten selbst prüfen (das Gate prüft nur Bestehendes).
-              Verändert nichts an Gate/Anwenden.
-            </div>
-          </div>
-        )}
-        {/* G5.2: Auto-Verbessern — autonomer Loop (Decider wählt sichere Ziele), KEIN Merge, live. */}
+        {/* PRIMÄR: Auto-Verbessern — die GUI wählt selbst sichere Ziele (kein Merge), live. Steht ganz oben. */}
         <div className="selfsteer__auto">
           <div className="selfsteer__auto-banner">
             🤖 Auto-Verbessern: die GUI wählt selbst sichere Ziele und arbeitet sie ab —{' '}
@@ -854,6 +804,92 @@ export function SelfSteerView(): JSX.Element {
             <div className="selfsteer__auto-result">{buildAutoSessionRecap(autoResult) || 'Kein Ziel bearbeitet.'}</div>
           )}
         </div>
+        {/* Sprint D: selten genutzte Konfiguration progressiv ausblenden („die 2 Scripts" + Apply-Modus/Zeitplan). */}
+        {target && target.path && (
+          <div className="selfsteer__advanced" data-verify="selfsteer-advanced">
+            <button
+              type="button"
+              className="selfsteer__advanced-toggle"
+              aria-expanded={advancedOpen}
+              onClick={() => setAdvancedOpen((v) => !v)}
+            >
+              <span>{advancedOpen ? '▾' : '▸'} ⚙ Erweitert</span>
+              {hasSavedConfig && (
+                <span className="selfsteer__advanced-badge" title="Konfiguration gesetzt">
+                  ●
+                </span>
+              )}
+            </button>
+            {advancedOpen && (
+              <div className="selfsteer__advanced-body">
+        {/* FP.7: Apply-Modus pro Repo — Merge (Default) oder PR (Branch pushen + Draft-PR, main unberührt). */}
+        {target && target.path && (
+          <label className="selfsteer__applymode" data-verify="selfsteer-apply-mode">
+            <input
+              type="checkbox"
+              checked={applyMode === 'pr'}
+              onChange={async (e) => setApplyMode(await window.api.selfsteer.applyModeSet(e.target.checked ? 'pr' : 'merge'))}
+            />
+            ⇡ PR-Modus: „Anwenden“ pusht den verifizierten Branch + öffnet einen Draft-PR statt nach{' '}
+            <code>{target.isGui ? 'main' : 'main/master'}</code> zu mergen — <strong>der Basis-Branch bleibt unberührt</strong>. Braucht ein Remote + <code>gh</code>.
+          </label>
+        )}
+        {/* CG: Custom-Gate-Befehl — nur für Fremd-Projekte (die GUI selbst nutzt ihren npm-Gate). */}
+        {target && target.path && !target.isGui && (
+          <div className="selfsteer__gatecfg" data-verify="selfsteer-gate-config">
+            <label className="selfsteer__gatecfg-label">
+              🔧 Gate-Befehl (Fremd-Projekt)
+              <input
+                className="selfsteer__gatecfg-input"
+                type="text"
+                placeholder={
+                  target?.gateSuggestion
+                    ? `z. B. ${target.gateSuggestion}`
+                    : 'z. B. powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify.ps1'
+                }
+                value={gateCmd}
+                onChange={(e) => setGateCmd(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') void saveGate()
+                }}
+              />
+            </label>
+            <button className="selfsteer__btn" onClick={() => void saveGate()}>
+              {gateSaved ? '✓ Gespeichert' : 'Speichern'}
+            </button>
+            <div className="selfsteer__gatecfg-hint">
+              ⚠ Läuft bei jedem Gate im <strong>isolierten Worktree</strong> — nur vertrauenswürdige Befehle.
+              Exit 0 = grün. Nur aktiv, wenn das Projekt kein npm-<code>verify</code>/<code>build</code> hat.
+            </div>
+          </div>
+        )}
+        {/* Builder-Exec Stufe 1: read-only Probe-Befehl — gilt für JEDES Projekt (auch GUI selbst), damit der
+            Builder sein NEUES Verhalten selbst prüfen kann (das Gate prüft nur Bestehendes). */}
+        {target && target.path && (
+          <div className="selfsteer__gatecfg" data-verify="selfsteer-probe-config">
+            <label className="selfsteer__gatecfg-label">
+              🔬 Probe-Befehl (Builder, read-only)
+              <input
+                className="selfsteer__gatecfg-input"
+                type="text"
+                placeholder="z. B. python Workflow/db_health.py --days 7"
+                value={probeCmd}
+                onChange={(e) => setProbeCmd(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') void saveProbe()
+                }}
+              />
+            </label>
+            <button className="selfsteer__btn" onClick={() => void saveProbe()}>
+              {probeSaved ? '✓ Gespeichert' : 'Speichern'}
+            </button>
+            <div className="selfsteer__gatecfg-hint">
+              🔬 Läuft <strong>read-only im isolierten Worktree</strong> — nur vertrauenswürdige Befehle. Der
+              Builder kann damit sein NEU hinzugefügtes Verhalten selbst prüfen (das Gate prüft nur Bestehendes).
+              Verändert nichts an Gate/Anwenden.
+            </div>
+          </div>
+        )}
         {/* G5.3: Zeitplan — automatisch alle N Minuten verbessern (nur bei offener App). */}
         {schedule && (
           <div className="selfsteer__schedule" data-verify="selfsteer-schedule">
@@ -904,6 +940,10 @@ export function SelfSteerView(): JSX.Element {
               ⚠ Läuft nur, solange die App geöffnet ist. Für echte Nachtläufe ohne offene App:{' '}
               <code>npm run selfsteer:batch</code>.
             </div>
+          </div>
+        )}
+              </div>
+            )}
           </div>
         )}
         {/* G5.4: Modus-Umschalter */}

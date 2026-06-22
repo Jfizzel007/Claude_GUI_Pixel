@@ -57,6 +57,7 @@ Einstiegspunkt — **Karte, nicht Inhalt**: Slug + kurzer Haken; Detail in der S
 - [[lessons/cjs-main-esm-dep-startfehler]] — infra · ESM-Dep im CJS-Main → ERR_REQUIRE_ESM; verify grün trügt → App-Start testen
 - [[lessons/raf-loop-stale-closure-react]] — ui · rAF/Interval-useEffect: Wert in Deps/Ref, sonst friert Animation
 - [[lessons/inline-diff-am-schreibmoment]] — ui · Edit/Write als Inline-Diff (pro Aufruf synth.) + Live-Panel-Refresh via Mirror-Refs; pure `diffmodel.ts`
+- [[lessons/selfsteer-progressive-disclosure]] — ui · Self-Steering-Config in „⚙ Erweitert" gefaltet; gateSuggestion nur Placeholder; ui-verify Disclosure-Muster
 - [[lessons/reducer-rein-aber-event-sequenz-bricht]] — engine · reiner Reducer grün, aber Live-Event-Sequenz bricht ihn → Sequenz testen
 - [[lessons/aseprite-add-frame-kopiert-cel]] — art · Aseprite `add_frame` kopiert aktiven Cel → Frames vorher leeren
 - [[lessons/training-loop-v1-aseprite-meister]] — training · Trainings-Loop v1; Doer≠Judge; Level sank ehrlich L3→L2

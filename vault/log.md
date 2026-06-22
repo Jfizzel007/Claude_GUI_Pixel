@@ -2,6 +2,13 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-22 (4) — Sprint D: Self-Steering-UX (progressive Disclosure „⚙ Erweitert") — `241f075`→…
+- **„⚙ Erweitert"**: Gate-/Probe-Befehl + Apply-Modus + Zeitplan in einen einklappbaren Block gefaltet (Default eingeklappt) — adressiert „die 2 Scripts oben". Primär-Pfad aufgeräumt: Ziel-Repo → „🤖 Auto-Verbessern starten" (nach oben) → Modus/Aufgabe.
+- **Auto-Aufklappen einmalig** (`didAutoExpand`-Ref + `hasSavedConfig`) + Badge ●, damit gesetzte Config nicht „verschwindet". **`SelfSteerTarget.gateSuggestion`** (Profil-`gateHints[0]`, nur Fremd) NUR als Placeholder — nie auto-persistiert.
+- **ui-verify**: klappt „⚙ Erweitert" für die Apply/Probe/Zeitplan-Checks auf + neue Schalter-Invariante, klappt danach wieder ein (offener Block → Layout-Shift → still geschluckter `.click()` auf Verlauf-Zeile; kein Produkt-Bug). [[lessons/selfsteer-progressive-disclosure]]
+- **Gate:** verify **628**, test:ui **37** (+1). Reviewer **PASS** (nur Nits).
+- **Offen / nächster Schritt:** Sprint **E** (Mission-Review-Queue: awaiting-review-Branches anzeigen + Diff; dann echter Branch-only-Merge-Apply, KEIN „Alle anwenden").
+
 ## 2026-06-22 (3) — Sprint C: Decider sieht vergangene Ziele + sauberer Mission-Abschluss — `430b314`→…
 - **Anti-Re-Pick (Ziel-Ebene):** `chooseAutoGoal` speist die probierten Ziele dieses Repos (aus `readSelfsteerRuns`, via NEUer pure `formatTriedGoals`) als „BEREITS PROBIERT"-Block in `buildDeciderPrompt` → Decider wählt nicht erneut dasselbe (komplementär zu Sprint-B `priorDone`: Ledger=Schritt-Titel, Records=Ziel-Titel+Ausgang).
 - **`missionComplete`:** expliziter Stop in `autoLoopContinue` + `AutoSessionResult.missionComplete` → UI kann „Mission abgeschlossen" von „gestoppt/Budget" trennen. Reiner Prompt-Kontext, Sicherheit (`isSafeAutoGoal`-Nachfilter/PROTECTED_PATHS/No-Merge) unberührt.
