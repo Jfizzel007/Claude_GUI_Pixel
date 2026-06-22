@@ -19,7 +19,7 @@ import { TerminalPanel } from './Terminal'
 import { SpriteDebug } from './SpriteDebug'
 import { CrossCheckStage } from './CrossCheckStage'
 import MarkdownIt from 'markdown-it'
-import { appendText, finalize, finishTool, formatRecapFacts, isTrivialSession, startTool, transcriptToText } from './transcript'
+import { appendText, buildCrossCheckHandoff, finalize, finishTool, formatRecapFacts, isTrivialSession, startTool, transcriptToText } from './transcript'
 import { CROSSCHECK_SPEAKERS } from '../../shared/crosscheck'
 import type { TranscriptItem } from './transcript'
 
@@ -130,6 +130,10 @@ export function ChatView({
   // 7.10: SDK-session_id des aktuellen Chats (für Multi-Turn-`resume`). Ref statt State → kein
   // Stale-Closure im einmal registrierten onEvent/handleSend, kein Re-Render beim Setzen.
   const sdkSessionRef = useRef<string>('')
+  // Cross-Check-Übergabe: der Schluss einer Debatte liegt nur im sichtbaren Verlauf, nicht in der SDK-Session.
+  // Nach einem Cross-Check hier den Kontext-Text parken → der NÄCHSTE Einzel-Agent-Aufruf stellt ihn voran
+  // (einmalig), damit „Cross-Check aus → lesen → umsetzen" funktioniert.
+  const crossCheckHandoffRef = useRef<string>('')
   // 7.10: Persistenz — Liste gespeicherter Sessions + aktive lokale Session-id (für Liste/Highlight)
   // und ein Drawer-Toggle. Refs spiegeln, was der einmal registrierte onEvent-/Effekt-Closure beim
   // Speichern braucht (Stale-Closure-Falle), plus der Verlauf selbst (itemsRef).
@@ -364,6 +368,7 @@ export function ChatView({
     createdAtRef.current = ''
     titleRef.current = ''
     sdkSessionRef.current = ''
+    crossCheckHandoffRef.current = '' // frische Session → keine alte Cross-Check-Übergabe
     itemsRef.current = []
     setItems([])
     usageRef.current = EMPTY_USAGE
@@ -387,6 +392,9 @@ export function ChatView({
     createdAtRef.current = s.createdAt
     titleRef.current = s.title
     sdkSessionRef.current = s.sdkSessionId || ''
+    // Endet die geladene Session mit einer Cross-Check-Debatte, sie dem nächsten Einzel-Agenten übergeben
+    // (gleiches „lesen → umsetzen" auch nach Wiederöffnen); sonst leer.
+    crossCheckHandoffRef.current = buildCrossCheckHandoff(loaded)
     itemsRef.current = loaded
     setItems(loaded)
     const u = s.usage ?? EMPTY_USAGE // 7.30a: gespeicherten Verbrauch wieder anzeigen
@@ -487,10 +495,16 @@ export function ChatView({
           modelA: crossCheckModelA,
           modelB: crossCheckModelB
         })
+        // Übergabe parken: die gerade gelaufene Debatte (sichtbar in items) bekommt der NÄCHSTE Einzel-Agent
+        // als Kontext (sichtbarer Verlauf ≠ Modell-Gedächtnis; der Cross-Check persistiert in keine SDK-Session).
+        crossCheckHandoffRef.current = buildCrossCheckHandoff(itemsRef.current)
       } else {
         // selectedAgent (Dashboard-Auswahl): Hauptprozess hängt dessen System-Prompt + Modell an.
         // model/thinking/effort: Dashboard-Regler (ein gewählter Agent nutzt sein eigenes Modell).
-        await window.api.agent.send(prompt, {
+        // Cross-Check-Übergabe (einmalig): Debatten-Schluss als Kontext voranstellen, dann verbrauchen.
+        const handoff = crossCheckHandoffRef.current
+        crossCheckHandoffRef.current = ''
+        await window.api.agent.send(handoff ? `${handoff}\n\n---\n\n${prompt}` : prompt, {
           agentName: selectedAgent?.name,
           model,
           thinking,

@@ -1,4 +1,5 @@
 import type { ToolUse } from '../../shared/agent'
+import { CROSSCHECK_SPEAKERS } from '../../shared/crosscheck'
 
 // Reines Verlaufsmodell + Reducer — vom React-Rendering getrennt, damit die heikle Verzahnung
 // (Text ↔ Tool-Reihenfolge, Schließen offener Bubbles, Endzustände) ohne GUI unit-testbar ist.
@@ -206,4 +207,34 @@ export function transcriptToText(items: TranscriptItem[]): string {
     })
     .filter((line) => line !== '')
     .join('\n\n')
+}
+
+/**
+ * Cross-Check-Übergabe: Eine abgeschlossene Cross-Check-Debatte steht NUR im sichtbaren Verlauf (`items`),
+ * nicht in der fortsetzbaren SDK-Session (sichtbarer Verlauf ≠ Modell-Gedächtnis). Diese Funktion baut aus
+ * dem ZULETZT angehängten, zusammenhängenden Block sprecher-getaggter Assistant-Bubbles (a/b/check/synth)
+ * einen Kontext-Text, den der nächste Einzel-Agent-Aufruf vorangestellt bekommt — so kann er den Schluss
+ * der Debatte „lesen" und umsetzen. Leerer Block → '' (kein Kontext). Rein/testbar.
+ */
+export function buildCrossCheckHandoff(items: TranscriptItem[]): string {
+  const block: { speaker: MessageItem['speaker']; text: string }[] = []
+  for (let i = items.length - 1; i >= 0; i--) {
+    const it = items[i]
+    if (it.type === 'message' && it.role === 'assistant' && it.speaker) {
+      const text = it.text.trim()
+      if (text) block.unshift({ speaker: it.speaker, text })
+    } else {
+      break // erster Nicht-Cross-Check-Eintrag (User-Prompt o. Ä.) beendet den zusammenhängenden Block
+    }
+  }
+  if (block.length === 0) return ''
+  const body = block
+    .map((b) => `[${(b.speaker && CROSSCHECK_SPEAKERS[b.speaker]?.label) || 'Diskutant'}]\n${b.text}`)
+    .join('\n\n')
+  return (
+    'KONTEXT — vorheriger Cross-Check: Zwei KIs haben die folgende Idee diskutiert und einen Schluss gezogen. ' +
+    'Nutze dieses Ergebnis als Grundlage für deine Antwort/Umsetzung.\n\n' +
+    body +
+    '\n\n— Ende des Cross-Check-Kontexts —'
+  )
 }

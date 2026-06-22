@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   appendText,
+  buildCrossCheckHandoff,
   finalize,
   finishTool,
   formatRecapFacts,
@@ -31,6 +32,50 @@ describe('transcriptToText (7.22c)', () => {
   })
   it('leerer Verlauf → leerer String', () => {
     expect(transcriptToText([])).toBe('')
+  })
+})
+
+describe('buildCrossCheckHandoff (Cross-Check → Einzel-Agent-Übergabe)', () => {
+  const sp = (speaker: 'a' | 'b' | 'check' | 'synth', text: string): TranscriptItem => ({
+    type: 'message',
+    id: speaker,
+    role: 'assistant',
+    text,
+    state: 'done',
+    speaker
+  })
+
+  it('sammelt den TRAILING Cross-Check-Block (sprecher-getaggt) + labelt + rahmt ihn', () => {
+    const items: TranscriptItem[] = [
+      user('Soll ich X bauen?'),
+      sp('a', 'Pro: schnell.'),
+      sp('b', 'Contra: Wildwuchs.'),
+      sp('synth', 'Bau einen ersten Baustein.')
+    ]
+    const out = buildCrossCheckHandoff(items)
+    expect(out).toContain('KONTEXT — vorheriger Cross-Check')
+    expect(out).toContain('[Agent A]\nPro: schnell.')
+    expect(out).toContain('[Agent B]\nContra: Wildwuchs.')
+    expect(out).toContain('[Synthese]\nBau einen ersten Baustein.')
+    expect(out).toContain('— Ende des Cross-Check-Kontexts —')
+  })
+
+  it('stoppt am ersten Nicht-Cross-Check-Eintrag (nur die LETZTE Debatte)', () => {
+    const items: TranscriptItem[] = [
+      sp('synth', 'Alte Debatte — soll NICHT rein.'),
+      user('Frage zur neuen Idee'),
+      sp('a', 'Neu A'),
+      sp('synth', 'Neu Synthese')
+    ]
+    const out = buildCrossCheckHandoff(items)
+    expect(out).toContain('Neu A')
+    expect(out).toContain('Neu Synthese')
+    expect(out).not.toContain('Alte Debatte')
+  })
+
+  it('kein Cross-Check am Ende (normaler Chat) → leer; leerer Verlauf → leer', () => {
+    expect(buildCrossCheckHandoff([user('hi'), { type: 'message', id: 'a', role: 'assistant', text: 'Antwort', state: 'done' }])).toBe('')
+    expect(buildCrossCheckHandoff([])).toBe('')
   })
 })
 

@@ -2,6 +2,13 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-22 (9) — Cross-Check → Einzel-Agent-Übergabe (Bug vom Nutzer gefunden)
+- **Bug:** Cross-Check-Debatte steht nur im sichtbaren Verlauf, nicht in der SDK-Session → schaltet man Cross-Check aus, kann der Einzel-Agent die Debatte nicht lesen (brach den „Debatte → Schluss → lesen → umsetzen"-Workflow).
+- **Fix:** pure `buildCrossCheckHandoff(items)` (transcript.ts) baut aus dem trailing sprecher-getaggten Block einen Kontext-Text; `crossCheckHandoffRef` parkt ihn nach dem Cross-Check; der nächste Einzel-Agent-Aufruf stellt ihn EINMALIG voran. `resetToNew` leert, `openSession` rekonstruiert (auch nach Reload). Text-als-Kontext, kein SDK-Session-Umbau.
+- **Kernprinzip:** sichtbarer Verlauf ≠ Modell-Gedächtnis; read-only-Nebenläufe müssen ihr Ergebnis aktiv übergeben. [[lessons/crosscheck-uebergabe-an-einzelagent]]
+- **Gate:** verify **633** (+3), test:ui **37**. Reviewer **PASS** (keine Bugs).
+- **Offen / nächster Schritt:** Live testen (Idee debattieren → aus → „setz um"); GUI kann das jetzt selbst durchspielen. Backlog: Godot-Tools-Idee (Cross-Check-Evaluation noch ausstehend).
+
 ## 2026-06-22 (8) — Visuelle Selbst-Verifikation, Slice 3: Vision-Reviewer (Opus liest das PNG)
 - **`scripts/ui-vision-review.mjs`**: legt einen Screenshot via Agent-SDK `query()` (Streaming-Input, Bild-Content-Block base64) Opus vor → advisory `VISUAL-VERDICT: OK|CONCERN`. Auth über Max-Abo (kein API-Key). „🔍 Vision-Urteil"-Knopf in der Review-Queue; `selfsteerPreview(run, vision)` orchestriert ui-preview→ui-vision-review (dashboard-Shot), best-effort.
 - **Verifizierbar gemacht** (standalone) → echter Opus-Call lieferte treffendes Urteil (erkannte sogar zwei redundante Eingabefelder). So geprüft statt blind committet.

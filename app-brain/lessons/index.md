@@ -12,3 +12,4 @@ ist (kompoundierendes Lernen). Abruf: erst hier schauen, dann nur die 1–3 rele
 - [[godot-headless-beendet-sich-bei-script-parse-feh]] — Godot --headless beendet sich bei Script-/Parse-Fehlern NICHT mit Exit≠0
 - [[test-harness-muss-src-skripte-aktiv-kompilieren]] — Test-Harness muss src/-Skripte aktiv kompilieren
 - [[review-schwere-braucht-daten-nicht-nur-code-bele]] — Code zeigt die Möglichkeit eines Bugs — für Schwere/„aktiver Schaden" die Daten prüfen
+- [[in-manchen-sessions-ist-shell-zugriff-deaktivier]] — In manchen Sessions ist Shell-Zugriff deaktiviert — Gate kann nicht selbst gelaufen werden

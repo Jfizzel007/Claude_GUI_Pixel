@@ -38,6 +38,7 @@ Einstiegspunkt — **Karte, nicht Inhalt**: Slug + kurzer Haken; Detail in der S
 - [[lessons/cross-check-fand-eigenen-moat-bug]] — engine · MEILENSTEIN: Cross-Check fand realen Retrieval-Bug (blinder slice); Fix `capIndexToBudget`
 - [[lessons/diversitaet-vs-denkleistung-debatte]] — engine · Persona-Diversität > Modell-Mix; beide aufs stärkste Modell + komplementäre Linsen
 - [[lessons/adaptive-abschluss-runde-erzwingt-konvergenz]] — engine · 1 gezielte Schiedsrichter-Runde; Terminierung an Konvergenz statt Zähler
+- [[lessons/crosscheck-uebergabe-an-einzelagent]] — engine · sichtbarer Verlauf ≠ Modell-Gedächtnis; Cross-Check übergibt seinen Schluss aktiv an den Einzel-Agenten (`buildCrossCheckHandoff`)
 - [[lessons/sprecher-filter-braucht-getaggtes-idle]] — engine · Event-Filter hebelt ungetaggten Reset aus → getaggtes Idle, Stop-Sequenz prüfen
 - [[lessons/vault-doku-nicht-niedrigrisiko-automerge]] — engine · Vault = kompoundierendes Gedächtnis → nie auto-mergen
 - [[lessons/electron-run-as-node-vscode]] — infra · Start-Crash durch ELECTRON_RUN_AS_NODE (VSCode-Terminal)
