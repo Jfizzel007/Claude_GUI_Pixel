@@ -469,9 +469,11 @@ export interface SelfSteerTarget {
   gateSuggestion: string | null // Sprint D: Gate-Befehl-Vorschlag aus dem Projekt-Profil (Placeholder), sonst null
 }
 
-/** Vision-Slice 2: On-Demand-Screenshots des Branch-Stands (PNG als data-URL); `err` = warum leer. */
+/** Vision-Slice 2/3: On-Demand-Screenshots des Branch-Stands (PNG als data-URL); `err` = warum leer.
+ *  `vision` = optionales advisory Opus-Urteil zum repräsentativen Shot (Slice 3). */
 export interface SelfSteerPreview {
   shots: { name: string; dataUrl: string }[]
+  vision?: { verdict: string; text: string } // verdict: 'ok'|'concern'|'unknown'
   err?: string
 }
 
@@ -625,7 +627,7 @@ export interface SelfSteerApi {
   runs: () => Promise<RunSummary[]> // 7.27c: Headless-Audits (Nachtläufe) als lesbare Summaries
   reviewQueue: () => Promise<RunSummary[]> // Sprint E: awaiting-review-Läufe, deren Branch noch existiert (zum Anwenden)
   applyRun: (run: { repo: string; branch: string; baseBranch: string; goal: string }, force?: boolean) => Promise<ApplyResultMsg> // Sprint E: einen Review-Queue-Branch mergen + pushen (Branch-only, gleiche Leitplanken wie manueller Apply)
-  preview: (run: { repo: string; branch: string }) => Promise<SelfSteerPreview> // Vision-Slice 2: On-Demand-Screenshots des Branch-Stands (dataURLs)
+  preview: (run: { repo: string; branch: string; goal?: string }, vision?: boolean) => Promise<SelfSteerPreview> // Vision-Slice 2/3: On-Demand-Screenshots (+ optional Opus-Vision-Urteil)
   onEvent: (cb: (e: SelfSteerEvent) => void) => () => void
 }
 

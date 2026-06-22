@@ -3155,6 +3155,32 @@ body {
   text-align: center;
 }
 
+/* Vision-Slice 3: advisory Opus-Urteil zum Screenshot. */
+.selfsteer__vision {
+  margin: 8px 0;
+  padding: 8px 10px;
+  border: var(--ow) solid var(--outline);
+  border-left: 3px solid var(--muted);
+  border-radius: var(--radius);
+  background: var(--panel2);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.selfsteer__vision--ok {
+  border-left-color: var(--c-green);
+}
+.selfsteer__vision--concern {
+  border-left-color: var(--c-yellow);
+}
+.selfsteer__vision pre {
+  margin: 0;
+  white-space: pre-wrap;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text);
+}
+
 /* Sprint D: progressive Disclosure der selten genutzten Self-Steering-Konfiguration („⚙ Erweitert"). */
 .selfsteer__advanced {
   margin: 8px 0;

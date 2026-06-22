@@ -390,6 +390,7 @@ gepacktes Release · zentrales Logging · UI-Politur (Chat-Zustände, Empty-Stat
   → `scripts/ui-preview.mjs` baut den Branch-Stand (Worktree `.preview-wt/`) + schießt via `ui-shot --app` →
   Bilder inline. Bewusst on-demand statt in-loop (kein Autonomie-Eingriff). IPC-Lock + Button-Sperre gegen
   parallele Läufe (gemeinsamer Worktree-Pfad). [[lessons/visuelle-selbstverifikation-screenshot]]
-- [ ] **Slice 3 — Vision-Reviewer-Runde**: Opus liest das PNG als **advisory** Urteil vor `awaiting-review`
-  (zusätzlich zum Code-Reviewer; ergänzt das Gate, ersetzt es nicht). Menschliches Veto bleibt.
-  *Voraussetzung:* Bild-Input im Agent-Layer (`runQuery` nimmt heute nur einen String-Prompt).
+- [x] **Slice 3 — Vision-Reviewer-Runde**: `ui-vision-review.mjs` legt den Screenshot via Agent-SDK `query()`
+  (Bild-Content-Block) Opus vor → advisory `VISUAL-VERDICT`. „🔍 Vision-Urteil"-Knopf in der Review-Queue
+  (`selfsteerPreview(run, vision)`). Tools hart per Allowlist gesperrt (`tools:[]`+`settingSources:[]`).
+  Advisory, menschliches Veto bleibt. [[lessons/visuelle-selbstverifikation-screenshot]]

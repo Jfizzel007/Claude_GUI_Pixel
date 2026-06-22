@@ -93,7 +93,9 @@ export function SelfSteerView(): JSX.Element {
   const [queueMsg, setQueueMsg] = useState('') // Sprint E: Status/Fehler der letzten Anwende-Aktion
   const [forceBranch, setForceBranch] = useState<string | null>(null) // Sprint E: Branch mit Schutzpfad-Bestätigung offen
   const [previewBranch, setPreviewBranch] = useState<string | null>(null) // Vision-Slice 2: Branch, dessen Vorschau gerade rendert
-  const [previews, setPreviews] = useState<Record<string, { shots: { name: string; dataUrl: string }[]; err?: string }>>({})
+  const [previews, setPreviews] = useState<
+    Record<string, { shots: { name: string; dataUrl: string }[]; vision?: { verdict: string; text: string }; err?: string }>
+  >({})
   const [narratives, setNarratives] = useState<Record<string, string>>({}) // 7.27c/2: Erzählung je eventsFile
   const [narrating, setNarrating] = useState<string | null>(null) // 7.27c/2: welcher Lauf wird gerade erzählt
   const [copied, setCopied] = useState<string | null>(null) // Quick-Win: zuletzt geklickter „Lauf kopieren"-Button
@@ -158,12 +160,12 @@ export function SelfSteerView(): JSX.Element {
 
   // Vision-Slice 2: On-Demand-Screenshots des Branch-Stands holen (baut den Branch, schießt, räumt auf — ein
   // paar Sekunden). Best-effort: Fehler landen als `err` im Ergebnis und werden im Eintrag angezeigt.
-  async function loadPreview(run: RunSummary): Promise<void> {
+  async function loadPreview(run: RunSummary, vision = false): Promise<void> {
     if (!run.branch) return
     const branch = run.branch
     setPreviewBranch(branch)
     try {
-      const res = await window.api.selfsteer.preview({ repo: run.repo, branch })
+      const res = await window.api.selfsteer.preview({ repo: run.repo, branch, goal: run.goal }, vision)
       setPreviews((p) => ({ ...p, [branch]: res }))
     } finally {
       setPreviewBranch(null)
@@ -1464,20 +1466,45 @@ export function SelfSteerView(): JSX.Element {
                           >
                             {previewBranch === r.branch ? '📸 … rendert' : '📸 Vorschau'}
                           </button>
+                          {/* Vision-Slice 3: Screenshot + advisory Opus-Urteil dazu (dauert länger). */}
+                          <button
+                            className="selfsteer__btn"
+                            data-verify="selfsteer-queue-vision"
+                            disabled={previewBranch !== null}
+                            onClick={() => void loadPreview(r, true)}
+                            title="Baut den Branch-Stand, schießt einen Screenshot und holt ein advisory Opus-Urteil dazu (dauert länger). Dein Veto bleibt."
+                          >
+                            {previewBranch === r.branch ? '🔍 … prüft' : '🔍 Vision-Urteil'}
+                          </button>
                         </div>
                         {/* Vision-Slice 2: Ergebnis der On-Demand-Vorschau (Bilder oder Fehlergrund). */}
                         {r.branch && previews[r.branch] && (
                           previews[r.branch].err ? (
                             <div className="selfsteer__runs-facts">📸 {previews[r.branch].err}</div>
                           ) : (
-                            <div className="selfsteer__shots">
-                              {previews[r.branch].shots.map((s) => (
-                                <figure key={s.name} className="selfsteer__shot">
-                                  <img src={s.dataUrl} alt={`Vorschau: ${s.name}`} loading="lazy" />
-                                  <figcaption>{s.name}</figcaption>
-                                </figure>
-                              ))}
-                            </div>
+                            <>
+                              <div className="selfsteer__shots">
+                                {previews[r.branch].shots.map((s) => (
+                                  <figure key={s.name} className="selfsteer__shot">
+                                    <img src={s.dataUrl} alt={`Vorschau: ${s.name}`} loading="lazy" />
+                                    <figcaption>{s.name}</figcaption>
+                                  </figure>
+                                ))}
+                              </div>
+                              {/* Vision-Slice 3: advisory Opus-Urteil zum Screenshot (verdict ok/concern/unknown). */}
+                              {previews[r.branch].vision && (
+                                <div className={`selfsteer__vision selfsteer__vision--${previews[r.branch].vision!.verdict}`}>
+                                  <strong>
+                                    {previews[r.branch].vision!.verdict === 'ok'
+                                      ? '✓ Vision: sieht plausibel aus'
+                                      : previews[r.branch].vision!.verdict === 'concern'
+                                        ? '⚠ Vision: Bedenken'
+                                        : '· Vision-Urteil (advisory)'}
+                                  </strong>
+                                  <pre>{previews[r.branch].vision!.text}</pre>
+                                </div>
+                              )}
+                            </>
                           )
                         )}
                         {r.reviewNote && (

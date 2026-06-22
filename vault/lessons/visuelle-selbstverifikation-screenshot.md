@@ -39,8 +39,21 @@ auf autonomen Läufen, kein Eingriff in den Loop. Das ist die bessere Engineerin
   Klicks reißen sich gegenseitig den Worktree weg. Fix **zweistufig**: Renderer-Button bei laufender
   Vorschau für ALLE Einträge sperren **+** Modul-Lock `previewRunning` im IPC-Handler (robust, UI-bypass-fest).
 
-Gate: verify **630**, `npm run shot` → 3 PNGs (live gelesen); `ui-preview.mjs` live (Wegwerf-Branch → 3 PNGs,
-Worktree sauber entfernt). Reviewer PASS (nach Serialisierungs-Fix).
-**Offen — Slice 3:** Vision-Reviewer-Runde (Opus liest das PNG, advisory) — braucht Bild-Input im Agent-Layer
-(`runQuery` nimmt heute nur einen String-Prompt).
-Verwandt: [[agent-native-ui-verify-playwright]] · [[mission-review-queue-branch-apply]] · [[gate-blind-fuer-neue-funktion-reviewer-faengt-crash]]
+## Slice 3 — Vision-Reviewer-Runde (Opus liest das PNG)
+`scripts/ui-vision-review.mjs --png <p>`: legt den Screenshot via Agent-SDK **`query()` im Streaming-
+Input-Modus** vor (`prompt: AsyncIterable<SDKUserMessage>`, `message` = Standard-`MessageParam` mit
+einem **Bild-Content-Block** `{type:'image', source:{type:'base64', media_type, data}}`) und liefert ein
+advisory Urteil (`VISUAL-VERDICT: OK|CONCERN`). Auth über den Max-Abo-Login (kein API-Key). Der
+`selfsteerPreview(run, vision)`-Handler orchestriert beide Skripte (ui-preview → ui-vision-review auf dem
+dashboard-Shot); „🔍 Vision-Urteil"-Knopf in der Queue. Best-effort: Vision-Fehler → `verdict:'unknown'`,
+die Screenshots bleiben erhalten. **Advisory** — ergänzt Gate/Reviewer, menschliches Veto bleibt.
+- **Reviewer-Fund (FAIL→PASS):** Tools NICHT per Denylist (`disallowedTools`) sperren — die deckt nur die
+  8 Built-ins, NICHT die MCP-Server aus `.mcp.json` (werden geladen, weil `settingSources` ungesetzt = alle
+  Quellen). Hart per **Allowlist**: `tools: []` + `settingSources: []` (SDK-Isolation). Genau das Muster
+  von `buildToolOptions` (vgl. [[tool-gating-via-tools-not-canusetool]]).
+- **Verifizierbar gemacht:** standalone Skript → echter Opus-Call lieferte ein treffendes Urteil (erkannte
+  sogar zwei redundante Eingabefelder) — so prüfbar wie 1/2/4, statt blind LLM-Call-Code zu committen.
+
+Gate: verify **630**, test:ui **37**; `ui-vision-review.mjs` live (echter Opus-Call, vor+nach Hardening).
+Reviewer PASS (nach Allowlist-Fix). **Roadmap Slice 1–4 vollständig.**
+Verwandt: [[agent-native-ui-verify-playwright]] · [[mission-review-queue-branch-apply]] · [[tool-gating-via-tools-not-canusetool]] · [[gate-blind-fuer-neue-funktion-reviewer-faengt-crash]]

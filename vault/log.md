@@ -2,6 +2,14 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-22 (8) — Visuelle Selbst-Verifikation, Slice 3: Vision-Reviewer (Opus liest das PNG)
+- **`scripts/ui-vision-review.mjs`**: legt einen Screenshot via Agent-SDK `query()` (Streaming-Input, Bild-Content-Block base64) Opus vor → advisory `VISUAL-VERDICT: OK|CONCERN`. Auth über Max-Abo (kein API-Key). „🔍 Vision-Urteil"-Knopf in der Review-Queue; `selfsteerPreview(run, vision)` orchestriert ui-preview→ui-vision-review (dashboard-Shot), best-effort.
+- **Verifizierbar gemacht** (standalone) → echter Opus-Call lieferte treffendes Urteil (erkannte sogar zwei redundante Eingabefelder). So geprüft statt blind committet.
+- **Reviewer FAIL→PASS:** Tools per Allowlist hart sperren — `tools: []` + `settingSources: []` (SDK-Isolation), NICHT Denylist (`disallowedTools` deckt MCP-Server aus `.mcp.json` nicht). [[lessons/tool-gating-via-tools-not-canusetool]]. Nach Fix erneut live verifiziert.
+- **Advisory, on-demand, kein Autonomie-Eingriff, menschliches Veto bleibt.** [[lessons/visuelle-selbstverifikation-screenshot]]
+- **Gate:** verify **630**, test:ui **37**. Reviewer **PASS** (nach Fix). **Vision-Roadmap Slice 1–4 vollständig.**
+- **Offen / nächster Schritt:** echte Nutzung sammeln; optional Slice „Vision aller Tabs statt nur dashboard" + Vision-Urteil im autonomen Loop (separat, vorsichtig).
+
 ## 2026-06-22 (7) — Visuelle Selbst-Verifikation, Slice 2+4: On-Demand-Vorschau in der Review-Queue
 - **`ui-shot --app <dir>`** (Slice 4) + **`scripts/ui-preview.mjs --branch`** (Slice 2): Worktree in `.preview-wt/` (gitignored, node_modules via Auflösung-nach-oben → keine OS-Junction) → bauen → schießen → JSON → aufräumen. KEIN merge/commit; Nutzer-Repo/main unberührt. Live verifiziert (Wegwerf-Branch → 3 PNGs, sauberer Stand).
 - **IPC `selfsteerPreview`**: spawnt das Skript als electron-as-node-Kind (nicht-blockierend), 180s-Timeout, PNGs→dataURLs. Renderer: „📸 Vorschau"-Knopf je Queue-Eintrag → Bilder inline.

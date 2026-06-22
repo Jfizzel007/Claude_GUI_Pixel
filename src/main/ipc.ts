@@ -2404,59 +2404,93 @@ export function registerAgentIpc(window: BrowserWindow): void {
   // Vision-Slice 2: On-Demand-Screenshot, WIE die App auf einem (Review-Queue-)Branch aussieht. Delegiert an
   // scripts/ui-preview.mjs (frischer Worktree → bauen → schießen → aufräumen) als electron-as-node-Kind, damit
   // der Build/Launch den Haupt-Prozess NICHT blockiert. Best-effort: jeder Fehler → leere shots + Grund.
-  let previewRunning = false // Vision-Slice 2: serialisiert Vorschauen — alle teilen den festen `.preview-wt`-Pfad
-  ipcMain.handle(IPC.selfsteerPreview, async (_e, runRaw: unknown): Promise<SelfSteerPreview> => {
+  let previewRunning = false // serialisiert Vorschauen — alle teilen den festen `.preview-wt`-Pfad
+  // Ein Skript als electron-as-node-Kind starten, stdout sammeln, mit Timeout. Best-effort (nie werfen).
+  const spawnCollect = (script: string, scriptArgs: string[], cwd: string, timeoutMs: number): Promise<{ out: string; err?: string }> =>
+    new Promise((resolve) => {
+      let out = ''
+      let done = false
+      const settle = (res: { out: string; err?: string }): void => {
+        if (done) return
+        done = true
+        clearTimeout(timer)
+        resolve(res)
+      }
+      const child = spawn(process.execPath, [script, ...scriptArgs], {
+        cwd,
+        env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' } // electron-as-node → headless (kein Fenster)
+      })
+      const timer = setTimeout(() => {
+        child.kill()
+        settle({ out, err: 'Zeitüberschreitung' })
+      }, timeoutMs)
+      child.stdout.on('data', (d) => (out += d.toString()))
+      child.on('error', (e) => settle({ out, err: e.message }))
+      child.on('close', () => settle({ out }))
+    })
+  const lastJsonLine = (s: string): string => s.trim().split('\n').filter(Boolean).pop() ?? ''
+
+  ipcMain.handle(IPC.selfsteerPreview, async (_e, runRaw: unknown, visionRaw: unknown): Promise<SelfSteerPreview> => {
     if (bgJob || autoSession || selfSteer) return { shots: [], err: 'Ein Lauf ist aktiv — bitte zuerst beenden.' }
     if (previewRunning) return { shots: [], err: 'Eine Vorschau läuft bereits — bitte warten.' }
     const r = (runRaw && typeof runRaw === 'object' ? runRaw : {}) as Record<string, unknown>
     const repo = typeof r.repo === 'string' ? r.repo : ''
     const branch = typeof r.branch === 'string' ? r.branch : ''
+    const goal = typeof r.goal === 'string' ? r.goal : ''
+    const wantVision = visionRaw === true
     if (!repo || !branch) return { shots: [], err: 'Repo/Branch fehlt.' }
     if (!selfsteer.branchExists(repo, branch)) return { shots: [], err: 'Branch nicht (mehr) vorhanden.' }
     const appRoot = appRepoRoot()
-    const script = appRoot ? path.join(appRoot, 'scripts', 'ui-preview.mjs') : ''
-    if (!script || !fs.existsSync(script)) return { shots: [], err: 'Vorschau-Skript nicht gefunden.' }
+    const previewScript = appRoot ? path.join(appRoot, 'scripts', 'ui-preview.mjs') : ''
+    const visionScript = appRoot ? path.join(appRoot, 'scripts', 'ui-vision-review.mjs') : ''
+    if (!appRoot || !fs.existsSync(previewScript)) return { shots: [], err: 'Vorschau-Skript nicht gefunden.' }
     previewRunning = true // Lock: nur EINE Vorschau gleichzeitig (gemeinsamer `.preview-wt`-Pfad)
-    return await new Promise<SelfSteerPreview>((resolve) => {
-      let out = ''
-      let done = false
-      const finish = (res: SelfSteerPreview): void => {
-        if (done) return
-        done = true
-        previewRunning = false
-        clearTimeout(timer)
-        resolve(res)
+    try {
+      // 1) Screenshots des Branch-Stands erzeugen (frischer Worktree → bauen → schießen → aufräumen).
+      const cap = await spawnCollect(previewScript, ['--branch', branch, '--repo', repo], appRoot, 180_000)
+      let parsed: { shots?: { name: string; path: string }[]; error?: string }
+      try {
+        parsed = JSON.parse(lastJsonLine(cap.out))
+      } catch {
+        return { shots: [], err: cap.err ? 'Vorschau: ' + cap.err : 'Vorschau-Ausgabe nicht lesbar.' }
       }
-      const child = spawn(process.execPath, [script, '--branch', branch, '--repo', repo], {
-        cwd: appRoot ?? undefined,
-        env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' } // electron-as-node → ui-preview headless (kein Fenster)
-      })
-      const timer = setTimeout(() => {
-        child.kill()
-        finish({ shots: [], err: 'Vorschau-Zeitüberschreitung (Build/Start dauerte zu lange).' })
-      }, 180_000)
-      child.stdout.on('data', (d) => (out += d.toString()))
-      child.on('error', (e) => finish({ shots: [], err: e.message }))
-      child.on('close', () => {
-        const line = out.trim().split('\n').filter(Boolean).pop() ?? ''
-        try {
-          const parsed = JSON.parse(line) as { shots?: { name: string; path: string }[]; error?: string }
-          if (parsed.error) return finish({ shots: [], err: parsed.error })
-          const shots = (parsed.shots ?? [])
-            .map((s) => {
-              try {
-                return { name: s.name, dataUrl: pngToDataUrl(s.path) }
-              } catch {
-                return { name: s.name, dataUrl: '' }
-              }
-            })
-            .filter((s) => s.dataUrl)
-          finish(shots.length ? { shots } : { shots: [], err: 'Kein lesbarer Screenshot.' })
-        } catch {
-          finish({ shots: [], err: 'Vorschau-Ausgabe nicht lesbar.' })
+      if (parsed.error) return { shots: [], err: parsed.error }
+      const rawShots = parsed.shots ?? []
+      const shots = rawShots
+        .map((s) => {
+          try {
+            return { name: s.name, dataUrl: pngToDataUrl(s.path) }
+          } catch {
+            return { name: s.name, dataUrl: '' }
+          }
+        })
+        .filter((s) => s.dataUrl)
+      if (shots.length === 0) return { shots: [], err: 'Kein lesbarer Screenshot.' }
+      // 2) Optional: advisory Vision-Urteil zu EINEM repräsentativen Shot (dashboard, sonst der erste).
+      let vision: { verdict: string; text: string } | undefined
+      if (wantVision && fs.existsSync(visionScript)) {
+        const target = rawShots.find((s) => s.name === 'dashboard') ?? rawShots[0]
+        if (target) {
+          const vr = await spawnCollect(
+            visionScript,
+            ['--png', target.path, ...(goal ? ['--goal', goal] : [])],
+            appRoot,
+            180_000
+          )
+          try {
+            const vp = JSON.parse(lastJsonLine(vr.out)) as { verdict?: string; text?: string; error?: string }
+            vision = vp.text
+              ? { verdict: typeof vp.verdict === 'string' ? vp.verdict : 'unknown', text: vp.text }
+              : { verdict: 'unknown', text: vp.error ? 'Vision: ' + vp.error : 'Kein Vision-Urteil.' }
+          } catch {
+            vision = { verdict: 'unknown', text: vr.err ? 'Vision: ' + vr.err : 'Vision-Ausgabe nicht lesbar.' }
+          }
         }
-      })
-    })
+      }
+      return { shots, vision }
+    } finally {
+      previewRunning = false
+    }
   })
 
   ipcMain.handle(IPC.selfsteerRestart, (): void => {
