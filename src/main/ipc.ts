@@ -154,8 +154,12 @@ function appBrainLessonsDir(): string | null {
 
 // 7.7/7.19/7.20/7.21: Gehirn-Kontext = Selbst-Kern (immer) + GLOBAL + PROJEKT (cwd-eigenes Gehirn).
 // `cwd` parametrisiert → der Self-Steering-Reviewer bekommt den Kontext des WORKTREES (Diff gegen Fehler).
-function readBrainContext(cwd: string = getCurrentCwd(), query?: string): string {
-  return brainfs.readBrainContext(cwd, app.getPath('home'), brainRoots(), query)
+function readBrainContext(
+  cwd: string = getCurrentCwd(),
+  query?: string,
+  audience: 'chat' | 'autonomous' = 'chat'
+): string {
+  return brainfs.readBrainContext(cwd, app.getPath('home'), brainRoots(), query, audience)
 }
 
 // 7.8 (Auto-Write-back): Wurzel des EIGENEN App-Vault (<repo>/vault), unabhängig von index.md. '' = keiner.
@@ -1754,8 +1758,9 @@ export function registerAgentIpc(window: BrowserWindow): void {
         branch: wt.branch,
         baseBranch,
         goal,
-        core: readAppBrainCore(), // Decider + Builder
+        core: readAppBrainCore(), // Builder
         reviewerBrain: readBrainContext(wt.dir), // 7.21: Lessons-Karten → Diff gegen vergangene Fehler prüfen
+        deciderBrain: readBrainContext(wt.dir, goal, 'autonomous'), // Decider: Kern + KARTE (map-only, kein Read)
         builder,
         reviewer,
         decider,
@@ -1985,6 +1990,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
             repo, worktreeDir: wt.dir, branch: wt.branch, baseBranch, goal,
             core: readAppBrainCore(),
             reviewerBrain: readBrainContext(wt.dir),
+            deciderBrain: readBrainContext(wt.dir, goal, 'autonomous'), // Decider: Kern + KARTE (map-only)
             builder, reviewer, decider,
             builderDisabled: BUILDER_DISABLED,
             readOnlyDisabled: READ_ONLY_DISABLED,

@@ -103,7 +103,12 @@ export interface BrainLayer {
  * `INDEX_MAX_CHARS` gekappt (`capIndexToBudget`). Optionales `query` → relevanz-bewusste Kappung (sonst
  * recency). Reihenfolge der `layers` = Reihenfolge im Kontext.
  */
-export function composeBrainContext(core: string, layers: BrainLayer[], query?: string): string {
+export function composeBrainContext(
+  core: string,
+  layers: BrainLayer[],
+  query?: string,
+  audience: 'chat' | 'autonomous' = 'chat'
+): string {
   const parts: string[] = []
 
   const trimmedCore = core.trim()
@@ -114,6 +119,19 @@ export function composeBrainContext(core: string, layers: BrainLayer[], query?: 
     if (!idx) continue
     // Relevanz-/recency-/header-bewusst kappen (statt blindem Präfix-slice) → das Wichtigste/Aktuellste überlebt.
     const capped = capIndexToBudget(idx, INDEX_MAX_CHARS, query)
+    if (audience === 'autonomous') {
+      // Unbeaufsichtigte, auto-anwendende Rolle (Self-Steering-Decider): NUR die Karte als schwaches
+      // Orientierungs-Signal — KEINE „öffne die Seite per Read"-Einladung und kein Pfad-Wegweiser (rootHint).
+      // Ein amputierter Imperativ ohne den qualifizierenden Body wäre für sie gefährlicher als der Body; die
+      // maßgeblichen, load-bearing Regeln stehen im immer geladenen Selbst-Kern, nicht in einer evtl. gezogenen
+      // Lesson. (Entzieht die Einladung, nicht die Erreichbarkeit — der Tail wird per Eval gemessen.)
+      parts.push(
+        `## ${layer.title} — nur Orientierung\n` +
+          `Diese Seiten EXISTIEREN (schwaches Signal, hier NICHT auflösen — kein Read). Keine Regel; maßgeblich ` +
+          `ist der Selbst-Kern oben.\n\n${capped}`
+      )
+      continue
+    }
     const rootHint = layer.root
       ? ` Wurzel: \`${layer.root}\` — eine Seite gezielt per Read öffnen, z. B. \`${layer.root}/<slug>.md\`.`
       : ''

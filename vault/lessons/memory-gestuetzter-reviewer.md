@@ -14,7 +14,10 @@ Reviewer erhält die Lessons-Karten und prüft den Diff dagegen.
   Damit kann der Reviewer den Gehirn-Kontext **seines Worktrees** bekommen, nicht den Dashboard-cwd.
 - Die **3** Reviewer-Aufrufe (sequentieller Loop, agentischer `runReviewer`, `selfsteerReview`-Handler)
   bekommen `appBrainCore = readBrainContext(<worktree|ss.dir>)` statt `readAppBrainCore()`/`core`.
-  **Builder/Planner/Decider bleiben bewusst auf `core`** (sie sollen bauen/planen, nicht gegen Lessons prüfen).
+  **Builder/Planner bleiben bewusst auf `core`** (sie sollen bauen/planen, nicht gegen Lessons prüfen).
+  **Update (2026-06-23): der Decider** bekommt inzwischen Kern **+ Gehirn-KARTE** (map-only, `audience:'autonomous'`
+  → keine „öffne per Read"-Einladung) — er soll *wissen, was existiert*, ohne Lesson-Bodies als Pseudo-Regeln
+  aufzulösen. Die Begründung dieser Lesson bleibt gewahrt; Details: [[decider-map-only-autonomous-audience]].
 - `reviewer.md`: „Gehirn-Abgleich" — die 1–3 thematisch passenden Lessons per **Read** öffnen; verletzt der
   Diff eine dokumentierte Erkenntnis → **FAIL mit Slug**; keine passende → normal weiter, **nichts erfinden**
   (kein Falsch-FAIL).

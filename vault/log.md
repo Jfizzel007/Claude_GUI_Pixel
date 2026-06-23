@@ -2,6 +2,14 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-23 (21) — Umsetzung Cross-Check-Lauf-1 #1: Decider map-only (Autonomie härten)
+- **Sechster umgesetzter Hebel (erster aus Lauf 1).** Die riskanteste Self-Steering-Rolle (Decider) war die blindeste (nur core.md). Neu: Kern + Gehirn-KARTE, aber **map-only erzwungen** für die unbeaufsichtigte Rolle.
+- **Fork (ii):** `composeBrainContext(..., audience:'chat'|'autonomous')` — autonomous emittiert die Karte OHNE rootHint/PLAN/„öffne per Read"-Prosa (Decider HAT Read/Grep/Glob → keine Einladung, Lesson-Bodies als Pseudo-Regeln zu ziehen; load-bearing-Regeln bleiben in core.md). `deciderBrain`-Opt; Builder bleibt core; an allen 3 Aufrufern (interaktiv/Auto/CLI) gesetzt. [[lessons/decider-map-only-autonomous-audience]]
+- **Leitplanke als Code+Test** (brain.test.ts: autonomous ⇒ keine Read-Einladung, Mutationstest 5/5 rot). Ehrliche Grenze: Erreichbarkeit (Glob→Read) bewusst NICHT gestrippt → Tail per A/B-Eval messen (Folge-Backlog).
+- **Reviewer PASS** (kein Read-Einladungs-Schlupf; Decider ja/Builder nein; Chat unverändert). Stale Lesson `memory-gestuetzter-reviewer` nachgezogen.
+- **Gate:** verify **660** (+1), test:ui **45**.
+- **Offen:** A/B-Eval-Schiene (Body-Read-Tail messen) · Frontier-First-Query hinter truncatedChars-Trigger · codemap/measure→Decider · PixelLab inpaint/Export · Skills-Toggle/Fidelity · visuelle Verifikation (Maskottchen-Determinismus zuerst).
+
 ## 2026-06-23 (20) — Umsetzung Cross-Check-Lauf-2 #5: Tab-Registry + Keep-alive
 - **Fünfter umgesetzter Hebel.** App.tsx: drei Routing-Quellen (Positiv-Dispatch + 10-gliedrige Negationskette + Sidebar-TABS) → eine zentrale `Record<Tab, () => ReactNode>`-Registry (TS-exhaustiv, Negationskette/TabPlaceholder weg). Lazy **Keep-alive** (`visited`-Set + `hidden`): besuchte Tabs bleiben gemountet → Zustand + Mount-Effekte überleben den Wechsel. `display:contents`-Hülle bewahrt das Flex-Layout (`.tabpane[hidden]` muss gewinnen). Tastatur-Nav Ctrl+1..9/0. [[lessons/tab-registry-keep-alive]]
 - **Reviewer PASS** (keine Korrektheitsprobleme; display:contents-Layout korrekt, keine Doppel-Subscriptions, Tastatur-Nav robust). Verwaiste `TabPlaceholder.tsx` gelöscht.

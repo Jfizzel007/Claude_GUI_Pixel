@@ -147,8 +147,10 @@ async function main(): Promise<void> {
       branch: wt.branch,
       baseBranch,
       goal: args.goal,
-      core: brainfs.readAppBrainCore([appRoot]), // Decider + Builder
+      core: brainfs.readAppBrainCore([appRoot]), // Builder
       reviewerBrain: brainfs.readBrainContext(wt.dir, home, [appRoot]), // 7.21 Lessons-Karten
+      // Decider: Kern + Gehirn-KARTE (map-only, audience='autonomous' → keine „öffne per Read"-Einladung).
+      deciderBrain: brainfs.readBrainContext(wt.dir, home, [appRoot], args.goal, 'autonomous'),
       builder,
       reviewer,
       decider,

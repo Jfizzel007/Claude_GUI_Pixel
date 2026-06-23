@@ -29,8 +29,9 @@ export interface RunAgenticLoopOpts {
   branch: string // Self-Steer-Branch
   baseBranch: string // Basis (main/master/…)
   goal: string
-  core: string // app-brain-Kern (Decider + Builder)
+  core: string // app-brain-Kern (Builder; Decider-Fallback)
   reviewerBrain: string // Gehirn-Kontext für den Reviewer (Lessons-Karten, 7.21)
+  deciderBrain?: string // Decider: Kern + Gehirn-KARTE, audience='autonomous' (keine Read-Einladung). Fehlt → core
   builder?: AgentDef | null
   reviewer?: AgentDef | null
   decider?: AgentDef | null
@@ -160,7 +161,9 @@ export async function runAgenticLoop(o: RunAgenticLoopOpts): Promise<AgenticOutc
       canUseTool: allowAll,
       disabledTools: o.readOnlyDisabled, // Decider entscheidet nur, ändert nichts
       agent: o.decider ?? undefined,
-      appBrainCore: o.core
+      // Decider bekommt Kern + Gehirn-KARTE (map-only, audience='autonomous' → keine „öffne per Read"-Einladung);
+      // fehlt deciderBrain (alte Aufrufer), Fallback auf den reinen Kern wie bisher.
+      appBrainCore: o.deciderBrain ?? o.core
     })
     if (o.session.stopped) {
       stoppedAt = decided

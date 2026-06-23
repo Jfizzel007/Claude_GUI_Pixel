@@ -86,6 +86,23 @@ describe('composeBrainContext (7.7/7.19/7.20 Index-First, geschichtet)', () => {
     expect(out).toContain('gekürzt')
     expect(out.length).toBeLessThan(huge.length)
   })
+  it("audience='autonomous' (Decider): KEINE Read-Einladung/Wegweiser, aber die Karte bleibt", () => {
+    const layer = { title: 'Projekt-Gehirn', index: '- [[ziel]] — wichtige lesson', root: '/v', planPath: '/proj/PLAN.md' }
+    const auto = composeBrainContext('SELBST-KERN', [layer], 'ziel', 'autonomous')
+    // Karte (Slugs) + Kern bleiben — der Decider sieht WAS existiert.
+    expect(auto).toContain('[[ziel]]')
+    expect(auto).toContain('SELBST-KERN')
+    // … aber KEINE „öffne per Read"-Einladung, kein root-Wegweiser, kein PLAN-Read-Pointer.
+    expect(auto).not.toContain('per Read öffnen')
+    expect(auto).not.toContain('Seiten öffnen (Read)')
+    expect(auto).not.toContain('Wurzel: `/v`')
+    expect(auto).not.toContain('Projekt-PLAN:')
+    expect(auto).toContain('hier NICHT auflösen')
+    // Default 'chat' lädt die Einladung weiterhin (Regress-Schutz für den Chat-Pfad).
+    const chat = composeBrainContext('SELBST-KERN', [layer], 'ziel')
+    expect(chat).toContain('per Read öffnen')
+    expect(chat).toContain('Seiten öffnen (Read)')
+  })
   it('7.19: PLAN-Pointer erscheint nur, wenn planPath gesetzt ist', () => {
     const withPlan = composeBrainContext('K', [
       { title: 'Projekt-Gehirn', index: '- [[a]] — x', root: '/v', planPath: '/proj/PLAN.md' }
