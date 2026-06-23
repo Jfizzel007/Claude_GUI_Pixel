@@ -2,6 +2,12 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-23 (18) — Umsetzung Cross-Check-Lauf-2 #1: Auto-Scroll-Guard
+- **Dritter umgesetzter Hebel.** Autoscroll feuerte unkonditioniert → Hochscrollen riss bei jedem Token zurück. Fix: pure `shouldStickToBottom` + `atBottomRef`, **im onScroll gemessen** (nicht im Effekt — Mehrzeilen-Burst kippt den naiven Effekt-Check). Reset in openSession/resetToNew/**handleSend** (eigene Aktion → ans Ende). [[lessons/auto-scroll-guard]]
+- **Reviewer FAIL → Fix:** (1) handleSend-Reset fehlte → eigene Frage/Antwort unsichtbar nach Hochscrollen; (2) ui-verify-Invariante war vakuum → diskriminierende Stufe (c) ergänzt (senden aus hochgescrollt → springt ans Ende, rot ohne Reset). Nachverifiziert PASS.
+- **Gate:** verify **659** (+6), test:ui **40** (+1, drei Auto-Scroll-Checks). Reviewer **PASS**.
+- **Offen / nächster Schritt:** Lauf-2-Reste (Fehler-Retry, Tab-Registry+Keep-alive) oder Lauf-1 (Decider-Karte map-only). Stream-Token-„kein-Yank" headless nicht testbar (dokumentiert).
+
 ## 2026-06-23 (17) — Umsetzung Cross-Check-Lauf-3 Schritt 2: Syntax-Highlighting + Code-Block Copy/Label
 - **Zweiter umgesetzter Hebel.** Code-Blöcke waren einfarbig → `highlight.js` (lib/common). Zwei MarkdownIt-Instanzen: `md` (kein Highlight) für die streamende Bubble, `mdHl` (hljs) sobald fertig — `MessageBubble` wählt per `item.state`. Gemeinsamer Fence-Renderer: Sprach-Label + Copy-Button (Event-Delegation). [[lessons/chat-syntax-highlighting]]
 - **Token-konform:** 7 rollen-basierte `--hl-*`-Tokens als Light/Dark-Paar (`:root` + `.dark`, Atom One Light/Dark), App.css nur `var(--hl-*)`. **XSS-sicher:** String-HTML aus Modell-Output → `lang` + Fallback escapen, hljs escaped selbst, `html:false`.

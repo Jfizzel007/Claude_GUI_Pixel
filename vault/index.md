@@ -109,6 +109,7 @@ Einstiegspunkt — **Karte, nicht Inhalt**: Slug + kurzer Haken; Detail in der S
 - [[lessons/factory-naht-hermetischer-test]] — engine · createXMcp-Bau-Naht (dyn. SDK-import+zod) hermetisch testen: instance._registeredTools → volle ID rekonstruieren vs *_TOOL_IDS; fail-loud (nicht vakuum); kein Built-Main-Smoke nötig (asar:false)
 - [[lessons/chatview-render-pfad-memo]] — ui · ChatView re-parste pro Tastendruck die ganze Historie (md.render/toolInputDiff im Body) → React.memo(ToolBlock/MessageBubble) + useMemo(md.render); Bedingungen: Item-Referenzstabilität (transcript.ts) + Prop-Stabilität (handleMsgLinkClick→Modul-Scope); kein „plain bis finalize"
 - [[lessons/chat-syntax-highlighting]] — ui · Code-Blöcke mit hljs (lib/common) + Copy/Sprach-Label; zwei MarkdownIt-Instanzen (md streaming / mdHl fertig); Farben als --hl-* Light/Dark-Tokens (rollen-basiert); XSS: lang+Fallback escapen, html:false
+- [[lessons/auto-scroll-guard]] — ui · Chat reißt beim Hochscrollen nicht mehr zurück: pure shouldStickToBottom + atBottomRef im onScroll messen (NICHT im Effekt — Mehrzeilen-Burst kippt sonst); Reset in openSession/resetToNew/handleSend; data-verify-atbottom Test-Seitenkanal
 - [[lessons/merke-global-mcp-schreibtool]] — engine · 7.22 `merke_global`; Reserved-Name „index" prüfen (Datenverlust)
 - [[lessons/memory-gestuetzter-reviewer]] — engine · 7.21 Reviewer bekommt Lessons-Karten + prüft Diff gegen Fehler
 - [[lessons/globales-gehirn-schichten]] — engine · 7.20 globales Gehirn als 3. Lage; `composeBrainContext` auf `BrainLayer[]`

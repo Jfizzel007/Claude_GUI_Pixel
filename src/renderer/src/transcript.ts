@@ -141,6 +141,19 @@ export function parseSpritePaths(item: ToolItem): string[] {
   return [...new Set(item.result.match(SPRITE_PNG_RE) ?? [])]
 }
 
+/**
+ * Auto-Scroll-Guard: Soll der Verlauf bei NEUEM Inhalt automatisch ans Ende scrollen? TRUE, wenn der Nutzer
+ * (nahezu) am Boden ist. WICHTIG (Timing): im `onScroll` VOR dem Anhängen messen — nicht im Effekt DANACH,
+ * sonst ist der gemessene Abstand ≈ die angehängte Höhe und ein Mehrzeilen-Burst kippt den Guard fälschlich
+ * auf „hochgescrollt". Nicht scrollbar (Inhalt < Viewport, Abstand ≤ 0) → immer folgen. Rein/testbar.
+ */
+export function shouldStickToBottom(
+  m: { scrollTop: number; scrollHeight: number; clientHeight: number },
+  threshold = 40
+): boolean {
+  return m.scrollHeight - m.scrollTop - m.clientHeight <= threshold
+}
+
 /** 7.27a: deterministische Kennzahlen einer Session (für die lokale Fakten-Erdung des Recaps). */
 export interface RecapStats {
   userTurns: number // Nutzer-Anfragen (Nachrichten mit Text)

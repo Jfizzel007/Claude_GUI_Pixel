@@ -20,7 +20,7 @@ import { SpriteDebug } from './SpriteDebug'
 import { CrossCheckStage } from './CrossCheckStage'
 import MarkdownIt from 'markdown-it'
 import hljs from 'highlight.js/lib/common'
-import { appendText, buildCrossCheckHandoff, finalize, finishTool, formatRecapFacts, isTrivialSession, startTool, transcriptToText } from './transcript'
+import { appendText, buildCrossCheckHandoff, finalize, finishTool, formatRecapFacts, isTrivialSession, shouldStickToBottom, startTool, transcriptToText } from './transcript'
 import { CROSSCHECK_SPEAKERS } from '../../shared/crosscheck'
 import type { MessageItem, TranscriptItem } from './transcript'
 
@@ -214,6 +214,9 @@ export function ChatView({
   const [bypassConfirm, setBypassConfirm] = useState(false)
   const [showTerminal, setShowTerminal] = useState(false)
   const transcriptRef = useRef<HTMLDivElement>(null)
+  // Auto-Scroll-Guard: war der Nutzer (vor neuem Inhalt) am Boden? Im onScroll gesetzt (misst VOR dem
+  // Anhängen), vom Autoscroll-Effekt gelesen. Default true → frische/geladene Session landet am Ende.
+  const atBottomRef = useRef(true)
   const idRef = useRef(0)
   // 7.10: SDK-session_id des aktuellen Chats (für Multi-Turn-`resume`). Ref statt State → kein
   // Stale-Closure im einmal registrierten onEvent/handleSend, kein Re-Render beim Setzen.
@@ -383,10 +386,22 @@ export function ChatView({
     return off
   }, [])
 
-  // Autoscroll ans Ende.
+  // Auto-Scroll-Guard: bei echtem Nutzer-Scroll merken, ob (nahezu) am Boden — der Wert wird VOR dem
+  // nächsten Inhalts-Append gemessen, deshalb hier (onScroll) statt im Effekt danach. `dataset` macht es
+  // headless prüfbar (ui-verify), ohne ein Re-Render auszulösen.
+  function onTranscriptScroll(): void {
+    const el = transcriptRef.current
+    if (!el) return
+    const atBottom = shouldStickToBottom({ scrollTop: el.scrollTop, scrollHeight: el.scrollHeight, clientHeight: el.clientHeight })
+    atBottomRef.current = atBottom
+    el.dataset.verifyAtbottom = String(atBottom)
+  }
+
+  // Autoscroll ans Ende — NUR wenn der Nutzer vor dem neuen Inhalt am Boden war (sonst bliebe man beim
+  // Hochscrollen/Lesen nicht stehen, sondern würde pro Token zurückgerissen). Auto-Scroll-Guard, Lauf-2-#1.
   useEffect(() => {
     const el = transcriptRef.current
-    if (el) el.scrollTop = el.scrollHeight
+    if (el && atBottomRef.current) el.scrollTop = el.scrollHeight
   }, [items])
 
   // 7.31b: Escape schließt offene Overlay-Panels (Sessions/Diff/Lessons/Recap) — Tastatur-Bedienbarkeit.
@@ -464,6 +479,7 @@ export function ChatView({
     crossCheckHandoffRef.current = '' // frische Session → keine alte Cross-Check-Übergabe
     itemsRef.current = []
     setItems([])
+    atBottomRef.current = true // neue Session startet am Ende (Auto-Scroll-Guard)
     usageRef.current = EMPTY_USAGE
     setUsage(EMPTY_USAGE)
     setPendingPrompts([])
@@ -490,6 +506,7 @@ export function ChatView({
     crossCheckHandoffRef.current = buildCrossCheckHandoff(loaded)
     itemsRef.current = loaded
     setItems(loaded)
+    atBottomRef.current = true // frisch geladene Session ans Ende scrollen (Auto-Scroll-Guard)
     const u = s.usage ?? EMPTY_USAGE // 7.30a: gespeicherten Verbrauch wieder anzeigen
     usageRef.current = u
     setUsage(u)
@@ -575,6 +592,7 @@ export function ChatView({
     const userText = atts.length
       ? `${prompt}\n📎 ${atts.map((a) => a.split(/[\\/]/).pop() ?? a).join(', ')}`
       : prompt
+    atBottomRef.current = true // eine eigene Absende-Aktion springt immer ans Ende (Auto-Scroll-Guard)
     setItems((prev) => [
       ...prev,
       { type: 'message', id: userId, role: 'user', text: userText },
@@ -1031,7 +1049,7 @@ export function ChatView({
           </div>
         )}
 
-        <div className="transcript" ref={transcriptRef}>
+        <div className="transcript" ref={transcriptRef} data-verify="transcript" onScroll={onTranscriptScroll}>
           {items.length === 0 && <p className="chat__empty">Stelle Claude eine Frage…</p>}
           {items.map((item) =>
             item.type === 'tool' ? (

@@ -236,6 +236,64 @@ try {
       (await page.locator('[data-verify="chat-crosscheck-model-b"]').count()) > 0
   )
   await page.evaluate(() => localStorage.setItem('cgp-crosscheck', '0'))
+
+  // Invarianten (Auto-Scroll-Guard, Lauf-2-#1) — drei Stufen an einer geseedeten langen Session:
+  //  (a) Laden folgt ans Ende · (b) onScroll MISST Hochscrollen korrekt (data-verify-atbottom) · (c)
+  //  DISKRIMINIEREND: eine eigene Absende-Aktion aus dem hochgescrollten Zustand springt zurück ans Ende
+  //  (handleSend-Reset) — (c) wird ROT, wenn der Reset fehlt. (Der reine Stream-Token-„kein-Yank"-Fall ist
+  //  headless nicht fahrbar — kein Login/Token-Strom; er ruht auf shouldStickToBottom-Unit + (b)+(c).)
+  const longItems = Array.from({ length: 100 }, (_, i) => ({
+    type: 'message',
+    id: 'm' + i,
+    role: i % 2 ? 'assistant' : 'user',
+    text: 'Zeile ' + i + ' ' + 'wort '.repeat(20),
+    state: 'done'
+  }))
+  await page.evaluate(
+    (items) =>
+      window.api.sessions.save({
+        id: 'eval-scroll',
+        title: 'EVAL Scroll',
+        createdAt: '2026-01-01T00:00:00.000Z',
+        updatedAt: '2026-01-01T00:00:00.000Z',
+        items
+      }),
+    longItems
+  )
+  await page.reload()
+  await page.waitForSelector('[data-verify="main"]', { timeout: 30000 })
+  await page.click('[data-verify="chat-sessions-toggle"]')
+  await page.locator('.sessions__item', { hasText: 'EVAL Scroll' }).first().click().catch(() => {})
+  const atBottom = () => {
+    const el = document.querySelector('[data-verify="transcript"]')
+    return !!el && el.scrollHeight > el.clientHeight + 50 && el.scrollHeight - el.scrollTop - el.clientHeight < 60
+  }
+  // (a) Laden folgt ans Ende.
+  await page.waitForFunction(atBottom, null, { timeout: 10000 }).catch(() => {})
+  check('Auto-Scroll: lange Session folgt ans Ende', await page.evaluate(atBottom))
+  // (b) Hochscrollen + scroll-Event → der Guard muss „nicht am Boden" messen.
+  await page.evaluate(() => {
+    const el = document.querySelector('[data-verify="transcript"]')
+    if (el) {
+      el.scrollTop = 0
+      el.dispatchEvent(new Event('scroll'))
+    }
+  })
+  check(
+    'Auto-Scroll: Guard misst Hochscrollen korrekt',
+    (await page.evaluate(() => document.querySelector('[data-verify="transcript"]')?.dataset.verifyAtbottom)) === 'false'
+  )
+  // (c) DISKRIMINIEREND: aus dem hochgescrollten Zustand senden → muss ans Ende springen (handleSend-Reset).
+  // Enter im Composer löst handleSend aus (hängt die User-Bubble synchron an, vor dem Agent-Aufruf).
+  await page.fill('.composer__input', 'EVAL scroll test')
+  await page.press('.composer__input', 'Enter')
+  const jumpedBack = await page
+    .waitForFunction(atBottom, null, { timeout: 5000 })
+    .then(() => true)
+    .catch(() => false)
+  check('Auto-Scroll: eigene Nachricht springt ans Ende (handleSend-Reset)', jumpedBack)
+  await page.locator('.composer__btn--stop').click().catch(() => {}) // laufenden Agent-Aufruf abbrechen
+  await page.evaluate(() => window.api.sessions.remove('eval-scroll'))
 } finally {
   await app.close()
   try {

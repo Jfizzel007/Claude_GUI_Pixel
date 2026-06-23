@@ -8,6 +8,7 @@ import {
   isTrivialSession,
   parseSpritePaths,
   recapStats,
+  shouldStickToBottom,
   startTool,
   transcriptToText
 } from './transcript'
@@ -19,6 +20,28 @@ import type { ToolItem, TranscriptItem } from './transcript'
 
 const user = (text: string): TranscriptItem => ({ type: 'message', id: 'u', role: 'user', text })
 const openAssistant = (text = ''): TranscriptItem => ({ type: 'message', id: 'a', role: 'assistant', text, state: 'streaming' })
+
+describe('shouldStickToBottom (Auto-Scroll-Guard)', () => {
+  it('am Boden (Abstand 0) → true', () => {
+    expect(shouldStickToBottom({ scrollTop: 960, scrollHeight: 1000, clientHeight: 40 })).toBe(true)
+  })
+  it('innerhalb der Schwelle (Abstand 30 ≤ 40) → true', () => {
+    expect(shouldStickToBottom({ scrollTop: 930, scrollHeight: 1000, clientHeight: 40 })).toBe(true)
+  })
+  it('knapp über der Schwelle (Abstand 60 > 40) → false', () => {
+    expect(shouldStickToBottom({ scrollTop: 900, scrollHeight: 1000, clientHeight: 40 })).toBe(false)
+  })
+  it('weit hochgescrollt → false (kein Zurückreißen)', () => {
+    expect(shouldStickToBottom({ scrollTop: 0, scrollHeight: 1000, clientHeight: 40 })).toBe(false)
+  })
+  it('nicht scrollbar (Inhalt < Viewport, Abstand negativ) → true (immer folgen)', () => {
+    expect(shouldStickToBottom({ scrollTop: 0, scrollHeight: 200, clientHeight: 500 })).toBe(true)
+  })
+  it('eigene Schwelle wird respektiert', () => {
+    expect(shouldStickToBottom({ scrollTop: 0, scrollHeight: 100, clientHeight: 90 }, 20)).toBe(true) // Abstand 10
+    expect(shouldStickToBottom({ scrollTop: 0, scrollHeight: 100, clientHeight: 70 }, 20)).toBe(false) // Abstand 30
+  })
+})
 
 describe('transcriptToText (7.22c)', () => {
   it('formatiert Nachrichten (User/Claude), Tools kompakt; leere Nachrichten raus', () => {
