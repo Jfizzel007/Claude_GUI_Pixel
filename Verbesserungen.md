@@ -70,6 +70,19 @@
 7. **Windowing/Virtualisierung** — nur **Notiz, measure-first**: kollabiert nach #3 weitgehend; bewusst keine Item-Schwelle behauptet.
 
 **Querschnitt (wichtig für die Reihenfolge):** #3, #4, #6 teilen sich **Prop-Stabilität** — ohne `useCallback`-stabile Handler ist Memo wertlos und jeder neue Inline-Handler (Copy/Retry) bricht es erneut → als EIN Arbeitsblock „stabile Props + Memo + Copy + Retry" designen, nicht als unabhängige Commits.
+
+### 🎨 Cross-Check 2026-06-23 (Lauf 3) — Render-Pfad + Syntax-Highlighting (NEU; präzisiert Lauf-2-#3/#7)
+> Fünfte Cross-Check-Debatte (voll konvergiert + Faktencheck, alle 5 tragenden Behauptungen am Code bestätigt; ich habe :967 + ToolBlock-Body zusätzlich selbst geprüft). Ist die **autoritative, präzise Bau-Spec** für Lauf-2-#3 (Memo) — ersetzt dort „md-Cache LRU"/„Windowing". **Zweistufig, Reihenfolge bindend:**
+
+**Schritt 1 — Render-Pfad-Bug fixen (fühlt sich als „next level" an; reiner Bug-Fix).** Heute: `input` ist lokaler State ([ChatView.tsx:93](src/renderer/src/ChatView.tsx#L93)) → **jeder Tastendruck** re-rendert ChatView, `items.map` ([:959](src/renderer/src/ChatView.tsx#L959)) läuft komplett, `md.render(item.text)` ([:971](src/renderer/src/ChatView.tsx#L971)) re-parst **jede fertige Nachricht** neu, **plus** `ToolBlock` re-synthetisiert `toolInputDiff` im Body ([ToolBlock.tsx:81](src/renderer/src/ToolBlock.tsx#L81)) — Kosten wachsen mit Session-Länge (trifft den Daily-Driver-Kern). Fix, **rein additiv** (Reducer-Referenzstabilität in `transcript.ts` + `key={item.id}` sind verifiziert vorhanden, KEIN Reducer-Umbau):
+  - `React.memo(ToolBlock)` — nur `item`-Prop, null-Risiko (verifiziert).
+  - Assistant-Nachricht in `React.memo`-Kind `AssistantMessage` + `useMemo(() => md.render(item.text), [item.text])`.
+  - **`handleMsgLinkClick` IN die Komponente ziehen** ([:578](src/renderer/src/ChatView.tsx#L578), zustandslos verifiziert) — sonst bricht der per-Render-neue `onClick` ([:972](src/renderer/src/ChatView.tsx#L972)) die memo-Grenze (No-op). Das ist die „Hinge wandert Daten→Props"-Naht.
+  - **NICHT** Virtualisierung (Kostenquelle = Re-Parse, nicht DOM). **NICHT** „plain bis finalize" — [:967](src/renderer/src/ChatView.tsx#L967) hat keinen `state`-Check, Streaming rendert schon live → das zu bauen wäre eine **Regression**.
+
+**Schritt 2 — Politur (danach, dann trivial).** Syntax-Highlighting (heute keins: `MarkdownIt` ohne `highlight`-Callback [:28](src/renderer/src/ChatView.tsx#L28), keine Lib im `src/`) — **nur der Highlight-Pass** auf `state==='done'` gaten (läuft nie auf halboffenem ```-Fence) + Code-Block-**Copy + Sprach-Label**. Token-Gate-Sorge erst hier: Highlight-Farben als **Theme-Tokens** (keine hartkodierten Hex).
+
+**Notiert, NICHT jetzt (memo greift hier strukturell nicht):** O(n²)-Reparse der *einen streamenden* Bubble (Text ändert sich pro Token) + Autoscroll-Reflow pro Token ([:301](src/renderer/src/ChatView.tsx#L301)) — beide bounded/vorbestehend; falls je zäh: ein **Render-Throttle** (rAF / ~50 ms) deckt beides, kein Plain-Snap. **Erledigt (nicht nachbauen):** Promotions-Loop-UI ist gebaut (`GehirnView`).
 **Prämisse-Check-Gewinn (nicht nachbauen):** das Audit „SpriteDebug verstecken" ist **stale** — `SpriteDebug` ist das **produktive Maskottchen** (Figur+Sprechblasen+Mood); blind versteckt man das Maskottchen. Echtes (kleines) Rest-Item: nur `sprite-debug__controls` + Roh-Label „(manuell)" hinter `import.meta.env.DEV`. **Gestrichen:** ARIA-Tab-Rollen (Single-User, kein a11y-Wert). **Schon gelöst (keine Funde):** Code-Block-/Lang-Text-Overflow, Enter/Shift+Enter-Eingabe, Escape-schließt-Overlays.
 
 ---
