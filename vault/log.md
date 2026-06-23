@@ -2,6 +2,13 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-22 (10) — Cross-Check-Tuning: Prämisse zuerst falsifizieren + Frame-Diversität
+- **Anlass:** Live-Debatte baute mehrere Runden auf falscher geteilter Prämisse auf (erst End-Faktencheck fing's). Drei prompt-seitige Hebel in `shared/crosscheck.ts`:
+- (1) **Prämisse-Check früh** — A's Eröffnung prüft ZUERST am Code, ob das Problem existiert/nicht schon gelöst ist (A-System + erster Turn-Prompt). (2) **B greift die Prämisse an** — am Code, vor der Lösungsbewertung. (3) **Frame-Diversität** — A hält den Blick weit (Produkt/UX vs. Technik), B hinterfragt den Rahmen/Hebel (nicht nur Temperament).
+- Drei Falsifikations-Schichten (A→B→End-Faktencheck) statt einer; Diversität A≠B per Test gesichert; Sicherheit bleibt code-erzwungen. [[lessons/crosscheck-praemisse-zuerst-falsifizieren]]
+- **Gate:** verify **634** (+1), test:ui **37**. Reviewer **PASS**.
+- **Offen / nächster Schritt:** A/B-Test — dieselbe Frage in frischem Chat erneut stellen, Ergebnis gegen alten Lauf vergleichen (prüft, ob die Prämisse jetzt früher fällt).
+
 ## 2026-06-22 (9) — Cross-Check → Einzel-Agent-Übergabe (Bug vom Nutzer gefunden)
 - **Bug:** Cross-Check-Debatte steht nur im sichtbaren Verlauf, nicht in der SDK-Session → schaltet man Cross-Check aus, kann der Einzel-Agent die Debatte nicht lesen (brach den „Debatte → Schluss → lesen → umsetzen"-Workflow).
 - **Fix:** pure `buildCrossCheckHandoff(items)` (transcript.ts) baut aus dem trailing sprecher-getaggten Block einen Kontext-Text; `crossCheckHandoffRef` parkt ihn nach dem Cross-Check; der nächste Einzel-Agent-Aufruf stellt ihn EINMALIG voran. `resetToNew` leert, `openSession` rekonstruiert (auch nach Reload). Text-als-Kontext, kein SDK-Session-Umbau.

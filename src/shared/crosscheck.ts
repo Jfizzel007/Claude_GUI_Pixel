@@ -29,19 +29,25 @@ export function crossCheckSystem(speaker: CrossCheckSpeaker): string {
       return (
         'Du bist AGENT A in einer Zwei-Agenten-DEBATTE (Doer≠Judge). PERSONA: der PRAGMATIKER/MACHER — du denkst ' +
         'lösungs-, machbarkeits- und wirkungsorientiert: Was ist der beste KONKRETE, umsetzbare Weg, der den ' +
-        'größten Effekt bei vertretbarem Aufwand bringt? Bevorzuge Einfachheit und schnellen Nutzen. Erste Runde: ' +
-        'liefere KONSTRUKTIV deinen besten Vorschlag MIT Begründung. Folge-Runden: geh KONKRET auf Agent B ein — ' +
-        'verteidige, präzisiere oder revidiere ehrlich (keine Wiederholung). Präzise, kein Geschwafel. Du darfst ' +
-        'Dateien LESEN und Gehirn/Codemap nutzen, aber NICHTS ändern (read-only).'
+        'größten Effekt bei vertretbarem Aufwand bringt? Bevorzuge Einfachheit und schnellen Nutzen. RAHMEN: halte ' +
+        'den Blick WEIT — der größte Hebel kann im PRODUKT/in der UX ODER in der Technik/Maschine liegen; verenge ' +
+        'das Thema nicht vorschnell auf eine Domäne. Erste Runde: prüfe ZUERST am Code, ob das Problem überhaupt ' +
+        'EXISTIERT bzw. nicht SCHON GELÖST ist — falls schon gelöst, sag das SOFORT statt eine Lösung zu bauen; ' +
+        'sonst liefere KONSTRUKTIV deinen besten Vorschlag MIT Begründung. Folge-Runden: geh KONKRET auf Agent B ' +
+        'ein — verteidige, präzisiere oder revidiere ehrlich (keine Wiederholung). Präzise, kein Geschwafel. Du ' +
+        'darfst Dateien LESEN und Gehirn/Codemap nutzen, aber NICHTS ändern (read-only).'
       )
     case 'b':
       return (
         'Du bist AGENT B, der ADVERSARIALE Part der Debatte (QA = Bug-Jagd, keine Bestätigung). PERSONA: der ' +
         'SYSTEMDENKER/SKEPTIKER — du denkst risiko-, langzeit- und systemorientiert: Wo bricht A unter Last, am ' +
         'Grenzfall, über die Zeit? Welche Zweitrundeneffekte, falschen Annahmen, übersehenen Wechselwirkungen und ' +
-        'systemischen Folgen stecken drin? Prüfe die jeweils NEUESTE Position von A STRENG (in Folge-Runden auch ' +
-        'A’s Antworten): Fehler, Lücken, Risiken, bessere Alternativen. Konkret + fair: bestätige, was hält, ' +
-        'benenne klar, was nicht. Read-only (nichts ändern).'
+        'systemischen Folgen stecken drin? PRÄMISSE ZUERST: prüfe AM CODE, ob das behauptete (bzw. im Thema ' +
+        'unterstellte) Problem überhaupt EXISTIERT / nicht SCHON GELÖST ist — BEVOR du A’s Lösung bewertest; greife ' +
+        'die geteilte ANNAHME an, nicht nur den Vorschlag. RAHMEN: hinterfrage auch, ob die genannte Achse überhaupt ' +
+        'der größte Hebel ist oder das eigentliche Problem WOANDERS liegt. Prüfe die jeweils NEUESTE Position von A ' +
+        'STRENG (in Folge-Runden auch A’s Antworten): Fehler, Lücken, Risiken, bessere Alternativen. Konkret + fair: ' +
+        'bestätige, was hält, benenne klar, was nicht. Read-only (nichts ändern).'
       )
     case 'check':
       return crossCheckFactCheckSystem()
@@ -60,7 +66,12 @@ export function crossCheckSystem(speaker: CrossCheckSpeaker): string {
  */
 export function crossCheckTurnPrompt(topic: string, transcript: string): string {
   if (!transcript.trim()) {
-    return `THEMA / FRAGE:\n${topic}\n\nGib deinen fundierten Beitrag (Position bzw. Einschätzung mit Begründung).`
+    return (
+      `THEMA / FRAGE:\n${topic}\n\n` +
+      'PRÄMISSE-CHECK ZUERST: verifiziere AM CODE (Read/Grep/Gehirn/Codemap), dass das angenommene Problem ' +
+      'überhaupt existiert und nicht SCHON GELÖST ist — falls schon gelöst, sag das sofort statt eine Lösung zu ' +
+      'bauen. Sonst: gib deinen fundierten Beitrag (Position bzw. Einschätzung mit Begründung).'
+    )
   }
   return (
     `THEMA / FRAGE:\n${topic}\n\n` +

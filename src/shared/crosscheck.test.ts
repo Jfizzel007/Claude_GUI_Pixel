@@ -41,10 +41,32 @@ describe('Zwei-Agenten-Cross-Check: Sprecher + Prompts + Runden', () => {
     expect(b).not.toContain('pragmatiker')
   })
 
+  it('Tuning: Prämisse-Check früh + Rahmen-Diversität (A weit, B greift die Annahme an)', () => {
+    const a = crossCheckSystem('a').toLowerCase()
+    const b = crossCheckSystem('b').toLowerCase()
+    // (1) Prämisse-Check früh: A muss in Runde 1 erst prüfen, ob das Problem schon gelöst ist.
+    expect(a).toContain('schon gelöst')
+    // (2) B greift die geteilte Annahme/Prämisse an, nicht nur den Vorschlag.
+    expect(b).toContain('prämisse')
+    expect(b).toContain('annahme')
+    expect(b).toContain('schon gelöst')
+    // (3) Rahmen-Diversität: A hält den Blick weit (Produkt/UX vs Technik), B hinterfragt den Rahmen/Hebel.
+    expect(a).toContain('produkt')
+    expect(a).toContain('rahmen')
+    expect(b).toContain('rahmen')
+    expect(b).toContain('hebel')
+    // Persona-Trennung (Diversität A≠B) bleibt erhalten.
+    expect(a).not.toContain('systemdenker')
+    expect(b).not.toContain('pragmatiker')
+  })
+
   it('crossCheckTurnPrompt: erster Beitrag (leeres Transkript) vs Folge-Beitrag', () => {
     const first = crossCheckTurnPrompt('Soll X passieren?', '')
     expect(first).toContain('Soll X passieren?')
     expect(first).not.toContain('BISHERIGE DISKUSSION')
+    // Tuning (1): der erste Beitrag verlangt zuerst eine Prämisse-Verifikation am Code.
+    expect(first.toLowerCase()).toContain('schon gelöst')
+    expect(first.toUpperCase()).toContain('PRÄMISSE-CHECK')
 
     const follow = crossCheckTurnPrompt('Soll X passieren?', '[Agent A]\nja, weil …')
     expect(follow).toContain('Soll X passieren?')
