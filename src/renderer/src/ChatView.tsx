@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type MouseEvent } from 'react'
+import { memo, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
 import type {
   AgentEvent,
   CatalogEntry,
@@ -21,11 +21,51 @@ import { CrossCheckStage } from './CrossCheckStage'
 import MarkdownIt from 'markdown-it'
 import { appendText, buildCrossCheckHandoff, finalize, finishTool, formatRecapFacts, isTrivialSession, startTool, transcriptToText } from './transcript'
 import { CROSSCHECK_SPEAKERS } from '../../shared/crosscheck'
-import type { TranscriptItem } from './transcript'
+import type { MessageItem, TranscriptItem } from './transcript'
 
 // Chat-Markdown: Claude antwortet in Markdown -> rendern (wie GehirnView). html:false = kein Roh-HTML
 // (XSS-sicher); linkify + breaks für chat-typische URLs/Zeilenumbrüche. Links öffnen extern (s. Handler).
 const md = new MarkdownIt({ html: false, linkify: true, breaks: true })
+
+// Links im gerenderten Markdown extern öffnen, statt im Renderer zu navigieren (wie GehirnView).
+// Modul-scope (zustandslos) → stabile Referenz; bricht so die React.memo-Grenze von MessageBubble NICHT.
+function handleMsgLinkClick(e: MouseEvent<HTMLDivElement>): void {
+  const a = (e.target as HTMLElement).closest('a')
+  if (!a) return
+  e.preventDefault()
+  const href = a.getAttribute('href') ?? ''
+  if (href.startsWith('http://') || href.startsWith('https://')) {
+    void window.api.vault.openExternal(href)
+  }
+}
+
+// Eine Chat-Nachricht (Nutzer/Assistant), MEMOISIERT: re-rendert nur, wenn sich ihr `item` ändert. Die
+// Reducer in transcript.ts halten fertige Items referenzstabil → md.render(text) (per useMemo) läuft für
+// eine fertige Antwort genau EINMAL statt bei jedem Tastendruck/Token im Eltern-ChatView (O(Historie)/Token).
+// Nur die streamende Bubble parst pro Token (ihr Text ändert sich) — das ist korrekt und bounded.
+const MessageBubble = memo(function MessageBubble({ item }: { item: MessageItem }): JSX.Element {
+  const html = useMemo(
+    () => (item.role === 'assistant' && item.text ? md.render(item.text) : ''),
+    [item.role, item.text]
+  )
+  return (
+    <div className={`msg msg--${item.role}${item.speaker ? ` msg--speaker-${item.speaker}` : ''}`}>
+      <span className="msg__role">
+        {item.role === 'user' ? 'Du' : item.speaker ? CROSSCHECK_SPEAKERS[item.speaker].label : 'Claude'}
+      </span>
+      {item.role === 'assistant' && item.text ? (
+        <div
+          className="msg__md"
+          // eslint-disable-next-line react/no-danger
+          dangerouslySetInnerHTML={{ __html: html }}
+          onClick={handleMsgLinkClick}
+        />
+      ) : (
+        <pre className="msg__text">{item.text || (item.state === 'streaming' ? '…' : '')}</pre>
+      )}
+    </div>
+  )
+})
 
 // 7.10: stabile lokale Session-id (Dateiname-tauglich, vom Main per Whitelist geprüft).
 function newSessionId(): string {
@@ -574,17 +614,6 @@ export function ChatView({
     setPendingPrompts((prev) => prev.filter((request) => request.id !== id))
   }
 
-  // Links im gerenderten Markdown extern öffnen, statt im Renderer zu navigieren (wie GehirnView).
-  function handleMsgLinkClick(e: MouseEvent<HTMLDivElement>): void {
-    const a = (e.target as HTMLElement).closest('a')
-    if (!a) return
-    e.preventDefault()
-    const href = a.getAttribute('href') ?? ''
-    if (href.startsWith('http://') || href.startsWith('https://')) {
-      void window.api.vault.openExternal(href)
-    }
-  }
-
   const currentPrompt = pendingPrompts[0]
 
   return (
@@ -960,21 +989,7 @@ export function ChatView({
             item.type === 'tool' ? (
               <ToolBlock key={item.id} item={item} />
             ) : (
-              <div key={item.id} className={`msg msg--${item.role}${item.speaker ? ` msg--speaker-${item.speaker}` : ''}`}>
-                <span className="msg__role">
-                  {item.role === 'user' ? 'Du' : item.speaker ? CROSSCHECK_SPEAKERS[item.speaker].label : 'Claude'}
-                </span>
-                {item.role === 'assistant' && item.text ? (
-                  <div
-                    className="msg__md"
-                    // eslint-disable-next-line react/no-danger
-                    dangerouslySetInnerHTML={{ __html: md.render(item.text) }}
-                    onClick={handleMsgLinkClick}
-                  />
-                ) : (
-                  <pre className="msg__text">{item.text || (item.state === 'streaming' ? '…' : '')}</pre>
-                )}
-              </div>
+              <MessageBubble key={item.id} item={item} />
             )
           )}
         </div>

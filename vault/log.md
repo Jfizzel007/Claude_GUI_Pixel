@@ -2,6 +2,12 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-23 (16) — Umsetzung Cross-Check-Lauf-3 Schritt 1: ChatView-Render-Pfad memoisiert
+- **Erster umgesetzter Hebel aus dem Cross-Check-Backlog** (nach 3 Sammel-Läufen). Bug: `input` lokaler State → jeder Tastendruck re-parste die ganze Historie (`md.render`/`toolInputDiff` im Body), Kosten ∝ Session-Länge.
+- **Fix (rein additiv):** `React.memo(ToolBlock)` (nur item-Prop), modul-scope `MessageBubble = memo(...)` + `useMemo(md.render, [role,text])`, `handleMsgLinkClick` → Modul-Scope (sonst bricht der per-Render-neue onClick die memo-Grenze). Reducer-Referenzstabilität + `item.id`-Keys waren schon da (kein Reducer-Umbau). Streaming bleibt live (kein „plain bis finalize" = wäre Regression). [[lessons/chatview-render-pfad-memo]]
+- **Gate:** verify **653**, test:ui **37**. Reviewer **PASS** (keine Befunde; byte-identisches JSX verschoben). `7c…` (s. Git).
+- **Offen / nächster Schritt:** Lauf-3 Schritt 2 — Syntax-Highlighting (nur Highlight-Pass state===done-gegated, Farben als Theme-Tokens) + Code-Block-Copy/Label. Dann Lauf-2-Reste (Auto-Scroll-Guard, Tab-Registry, Retry) / Lauf-1 (Decider-Karte).
+
 ## 2026-06-23 (15) — Cross-Check-#4: Factory-Naht hermetisch getestet
 - **Anlass:** Die createXMcp-Factories (codemap/measure/gehirn/pixellab) bauen Tools über dyn. SDK-import+zod — diese Bau-Naht war ungetestet (nur die reinen Helfer). Bricht der Import/das Schema → Werkzeug-Schicht fällt still beim Start aus.
 - **Umsetzung:** hermetischer [[../../src/main/tools-factory.test]]: jede Factory bauen, Tool-IDs aus `instance._registeredTools` (Kurznamen) als `mcp__<name>__<kurz>` rekonstruieren, gegen `*_TOOL_IDS` vergleichen (prüft auch name↔Präfix-Drift). Kein Login/Netz/Key. KEIN Built-Main-Smoke (asar:false → keine CJS/asar-Klasse). [[lessons/factory-naht-hermetischer-test]]

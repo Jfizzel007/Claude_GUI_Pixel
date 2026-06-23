@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { memo, useEffect, useState } from 'react'
 import { parseSpritePaths } from './transcript'
 import type { ToolItem } from './transcript'
 import { DiffView } from './DiffView'
@@ -73,7 +73,10 @@ const STATUS_LABEL: Record<ToolItem['state'], string> = {
  * Status; aufgeklappt = vollständige Eingabe (JSON) und Ergebnis. Unbekannte Tool-Namen erhalten
  * ein generisches Icon und denselben Aufbau (kein Sonderweg, Robustheitsregel).
  */
-export function ToolBlock({ item }: { item: ToolItem }): JSX.Element {
+// memo: re-rendert NUR bei neuer `item`-Referenz (Reducer in transcript.ts halten fertige Items stabil) →
+// kein per-Tastendruck/Token-Re-Synth von toolInputDiff/parseSpritePaths für die ganze Historie. Nur die
+// `item`-Prop kreuzt die Grenze (kein Callback) → memo bailt sauber aus.
+export const ToolBlock = memo(function ToolBlock({ item }: { item: ToolItem }): JSX.Element {
   const [open, setOpen] = useState(false)
   const summary = summarize(item.input)
   const sprites = parseSpritePaths(item) // 7.30c: erzeugte Sprites → Vorschau + Export
@@ -125,4 +128,4 @@ export function ToolBlock({ item }: { item: ToolItem }): JSX.Element {
       )}
     </div>
   )
-}
+})
