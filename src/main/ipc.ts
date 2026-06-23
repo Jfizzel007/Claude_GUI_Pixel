@@ -109,6 +109,7 @@ import { generatePixflux, getBalance, isPixellabSpritePath, pngToDataUrl, readPi
 import { createPixellabMcp, PIXELLAB_TOOL_IDS, PIXELLAB_TOOL_CATALOG } from './pixellab-tools'
 import { createGehirnMcp, writeGlobalLesson, GEHIRN_TOOL_IDS, GEHIRN_TOOL_CATALOG } from './gehirn-tools'
 import { createCodemapMcp, CODEMAP_TOOL_IDS, CODEMAP_TOOL_CATALOG } from './codemap-tools'
+import { classifyInProcessTool } from './tool-permission'
 import { createMeasureMcp, MEASURE_TOOL_IDS, MEASURE_TOOL_CATALOG } from './measure-tools'
 import { buildFrictionStub, frictionStubPath, frictionHasContent, buildAutoErrorFriction } from './friction'
 import type { FrictionCapture, FrictionCaptureResult } from '../shared/agent'
@@ -330,19 +331,18 @@ export function registerAgentIpc(window: BrowserWindow): void {
           resolve({ behavior: 'deny', message: 'Abgebrochen.' })
           return
         }
-        if (
-          PIXELLAB_TOOL_IDS.includes(toolName) ||
-          GEHIRN_TOOL_IDS.includes(toolName) ||
-          CODEMAP_TOOL_IDS.includes(toolName) ||
-          MEASURE_TOOL_IDS.includes(toolName)
-        ) {
-          if (disabledTools.has(toolName)) {
-            resolve({ behavior: 'deny', message: 'Werkzeug ist deaktiviert (Werkzeuge-Ansicht).' })
-          } else {
-            resolve({ behavior: 'allow', updatedInput: input })
-          }
+        // In-process-MCP: read-only (codemap/measure) auto-erlauben; schreibend/extern (gehirn:merke_global,
+        // pixellab=Geld) wie Write/Edit hinter den Renderer-Prompt; deaktivierte sperren. Pure Klassifikation.
+        const inProc = classifyInProcessTool(toolName, disabledTools.has(toolName))
+        if (inProc === 'allow') {
+          resolve({ behavior: 'allow', updatedInput: input })
           return
         }
+        if (inProc === 'deny') {
+          resolve({ behavior: 'deny', message: 'Werkzeug ist deaktiviert (Werkzeuge-Ansicht).' })
+          return
+        }
+        // inProc === 'prompt': gehirn/pixellab (aktiviert) ODER ein Built-in → weiter zum Renderer-Prompt unten.
         const id = `perm_${++permissionSeq}`
         let settled = false
         function settle(decision: PermissionDecision): void {

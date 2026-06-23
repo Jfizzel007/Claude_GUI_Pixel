@@ -2,6 +2,13 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-23 (14) — Cross-Check-#2: Permission-Gate (schreibend/extern prompten)
+- **Anlass:** `makeChatCanUseTool` erlaubte alle vier in-process-MCP bedingungslos auto — inkl. `gehirn:merke_global` (globales Gehirn) + `pixellab` (Geld), während Write/Edit prompten. Falsche Asymmetrie.
+- **Umsetzung:** pure `classifyInProcessTool(toolName, disabled)` in [[../../src/main/tool-permission]] (`allow`/`deny`/`prompt`): read-only (codemap/measure) → allow, schreibend/extern (gehirn/pixellab) → prompt (wie Write/Edit), deaktiviert → deny. In ipc.ts die OR-Auto-Allow-Verzweigung ersetzt (Fall-through zum Renderer-Prompt). [[lessons/permission-gate-schreibend-extern-prompten]]
+- **Reviewer-Hinweis (Backlog, kein Blocker):** Gate-Tiefe ist modusabhängig — in acceptEdits/bypass feuert canUseTool nicht (wie bei Write/Edit, keine Regression). Modus-unabhängige Sperre für die kostenpflichtigen pixellab-Tools = Folge-Backlog.
+- **Nicht berührt:** Self-Steering/Training nutzen `allowAll` (anderer canUseTool) → Art-/Trainings-Pipeline unverändert. Cross-Check-Sicherheit sogar verbessert.
+- **Gate:** verify **649** (+5), test:ui **37**. Reviewer **PASS**.
+
 ## 2026-06-23 (13b) — Cross-Check-#3: Selbst-Karte entstalt
 - **Anlass:** Cross-Check fand `app-brain/architecture.md` + `capabilities.md` veraltet (Stand 15.06.): kannten weder die vier in-process-MCP (codemap/measure/gehirn + pixellab) noch ~12 neuere src/main-Module, Slot-Split, Cross-Check, Vision, Mission-Ledger, Auto-Friction, Self-Edit-Affordance. Die Karte ist Orientierungs-Input des interaktiven Self-Steers → falsche Karte = schlechtere Selbst-Änderungen.
 - **Umsetzung:** beide Dateien auf Stand 2026-06-23 neu geschrieben (Module korrekt, Slots, alle Tools, Cross-Check, Review-Queue+Restart-Affordance, Vision, neue Fallen inkl. „nie spawnSync im Main"). Reine Doku, mensch-relevant (Gedächtnis, nie Auto-Merge).

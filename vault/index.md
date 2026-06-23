@@ -105,6 +105,7 @@ Einstiegspunkt — **Karte, nicht Inhalt**: Slug + kurzer Haken; Detail in der S
 - [[lessons/auto-friction-error-only-push]] — engine · Friction-Kanal blieb leer (manueller Pull) → Push aus dem error-Event (nur error, dumm, dedup); Mensch kuratiert
 - [[lessons/self-edit-affordance-restart-vs-reload]] — engine · Apply einer Selbst-Änderung zeigt „⚠ Neustart nötig" (Hauptprozess/Build) vs. „Ctrl+R reicht"; Untertreibung vermeiden; `restartNeeded` nie in Decider-`done` (Anti-Vergiftung)
 - [[lessons/runtime-jank-async-execfile]] — engine · codemap/gitwork raus aus spawnSync (Main-Thread-Freeze + verschluckter STOP) → async execFile mit maxBuffer + Query-Signal→Kill (nur find_symbol), Supersede-Guard im Renderer; execFile-Fehlersemantik; Slot-Schutz beim Reorder
+- [[lessons/permission-gate-schreibend-extern-prompten]] — engine · in-process-MCP: read-only (codemap/measure) auto, schreibend/extern (gehirn/pixellab) hinter den Write/Edit-Prompt; pure `classifyInProcessTool`; Gate-Tiefe ist modusabhängig (acceptEdits/bypass = Backlog)
 - [[lessons/merke-global-mcp-schreibtool]] — engine · 7.22 `merke_global`; Reserved-Name „index" prüfen (Datenverlust)
 - [[lessons/memory-gestuetzter-reviewer]] — engine · 7.21 Reviewer bekommt Lessons-Karten + prüft Diff gegen Fehler
 - [[lessons/globales-gehirn-schichten]] — engine · 7.20 globales Gehirn als 3. Lage; `composeBrainContext` auf `BrainLayer[]`
