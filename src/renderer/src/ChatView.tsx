@@ -158,6 +158,11 @@ export function ChatView({
   // (Stale-Closure-Falle) → Refs spiegeln showDiff/diffPath, damit der Live-Refresh korrekt greift.
   const showDiffRef = useRef(showDiff)
   const diffPathRef = useRef(diffPath)
+  // Supersede-Guard: der tool_result-Handler feuert refreshChanges fire-and-forget pro Mutator-Tool. Bei
+  // async-git würden 20 Edits → 20 parallele `git status`-Kinder (Stampede). Stattdessen: höchstens EIN
+  // Refresh in Flight; kommen währenddessen weitere, läuft danach genau EIN nachgelagerter (Endstand).
+  const refreshInFlightRef = useRef(false)
+  const refreshPendingRef = useRef(false)
   // 7.22c: Lesson-Vorschläge aus dem aktuellen Chat (annehmen/editieren/verwerfen).
   const [showLessons, setShowLessons] = useState(false)
   const [lessonCands, setLessonCands] = useState<LessonCandidate[] | null>(null) // null = noch nicht gesucht
@@ -413,14 +418,28 @@ export function ChatView({
 
   // ── 7.12: Diff-Panel (Chat-Edits sehen/zurücknehmen) ───────────────────────
   async function refreshChanges(): Promise<void> {
-    const res = await window.api.git.changes()
-    setGitRepo(res.isRepo)
-    setChanges(res.files)
-    // Ausgewählte Datei nicht mehr geändert? → Diff leeren. (Ref statt State: diese Funktion wird
-    // auch aus dem einmal registrierten onEvent-Closure aufgerufen — dort ist `diffPath` veraltet.)
-    if (diffPathRef.current && !res.files.some((f) => f.path === diffPathRef.current)) {
-      setDiffPath('')
-      setDiffText('')
+    // Coalescing: läuft schon einer? → nur „dirty" merken, danach genau einmal nachziehen (kein Stampede).
+    if (refreshInFlightRef.current) {
+      refreshPendingRef.current = true
+      return
+    }
+    refreshInFlightRef.current = true
+    try {
+      const res = await window.api.git.changes()
+      setGitRepo(res.isRepo)
+      setChanges(res.files)
+      // Ausgewählte Datei nicht mehr geändert? → Diff leeren. (Ref statt State: diese Funktion wird
+      // auch aus dem einmal registrierten onEvent-Closure aufgerufen — dort ist `diffPath` veraltet.)
+      if (diffPathRef.current && !res.files.some((f) => f.path === diffPathRef.current)) {
+        setDiffPath('')
+        setDiffText('')
+      }
+    } finally {
+      refreshInFlightRef.current = false
+      if (refreshPendingRef.current) {
+        refreshPendingRef.current = false
+        void refreshChanges() // ein nachgelagerter Lauf fängt den Endstand der Salve ab
+      }
     }
   }
 

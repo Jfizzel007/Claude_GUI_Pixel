@@ -291,7 +291,8 @@ export function registerAgentIpc(window: BrowserWindow): void {
   })
 
   // Chat-MCP (pixellab/gehirn/codemap) bauen — geteilt von Chat-Send + Cross-Check (Key/IO bleiben im Main).
-  async function buildChatMcp(): Promise<Record<string, unknown> | undefined> {
+  // `signal` = Abbruch-Signal der laufenden Chat-Query → an codemap durchreichen, damit STOP das git grep-Kind killt.
+  async function buildChatMcp(signal?: AbortSignal): Promise<Record<string, unknown> | undefined> {
     const ssRepo = appRepoRoot()
     const pixellabEnabled = PIXELLAB_TOOL_IDS.some((id) => !disabledTools.has(id))
     const mcpServers: Record<string, unknown> = {}
@@ -306,7 +307,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
     const codemapRoot = targetRepo()
     const codemapEnabled = CODEMAP_TOOL_IDS.some((id) => !disabledTools.has(id))
     if (codemapRoot && codemapEnabled) {
-      mcpServers.codemap = await createCodemapMcp({ root: codemapRoot })
+      mcpServers.codemap = await createCodemapMcp({ root: codemapRoot, signal })
     }
     // measure: read-only Mess-Primitiven (file_stats/list_dir) — v. a. für den Cross-Check-Faktencheck, aber
     // harmlos+nützlich auch im normalen Chat. Wurzel = aktives Projekt.
@@ -387,11 +388,10 @@ export function registerAgentIpc(window: BrowserWindow): void {
             .map((p) => `- ${p}`)
             .join('\n')}`
         : prompt
-    // In-process-MCP-Server für den Chat-Agent (Key/IO bleiben im Main; deaktivierte gar nicht erst anbieten).
-    const mcpServersOpt = await buildChatMcp()
     if (chatJob) {
       return { status: 'busy' }
     }
+    // Session ZUERST (Slot belegen, Race-frei) → dann MCP bauen, damit codemap das Abbruch-Signal bekommt.
     const session: Session = { abort: new AbortController(), stopped: false }
     chatJob = session
 
@@ -412,6 +412,9 @@ export function registerAgentIpc(window: BrowserWindow): void {
     const canUseTool = makeChatCanUseTool(session)
 
     try {
+      // In-process-MCP INNERHALB des try bauen → wirft ein dyn. Import, gibt der finally den Slot wieder frei
+      // (sonst dauerhaft „busy"; Lesson slot-aufteilen-konsumenten-pruefen). deaktivierte gar nicht anbieten.
+      const mcpServersOpt = await buildChatMcp(session.abort.signal)
       await runQuery(fullPrompt, {
         onEvent,
         abortController: session.abort,
@@ -458,9 +461,19 @@ export function registerAgentIpc(window: BrowserWindow): void {
     if (chatJob) {
       return { status: 'busy' }
     }
-    const mcpServersOpt = await buildChatMcp()
+    // Session ZUERST (Slot belegen) → dann MCP bauen, damit codemap das Abbruch-Signal bekommt.
     const session: Session = { abort: new AbortController(), stopped: false }
     chatJob = session
+    // Wirft der MCP-Bau (dyn. Import), den Slot SOFORT freigeben — sonst bliebe der Chat dauerhaft „busy"
+    // (Lesson slot-aufteilen-konsumenten-pruefen). runTurn unten nutzt mcpServersOpt aus diesem Scope.
+    let mcpServersOpt: Record<string, unknown> | undefined
+    try {
+      mcpServersOpt = await buildChatMcp(session.abort.signal)
+    } catch (e) {
+      if (chatJob === session) chatJob = null
+      session.abort.abort()
+      return { status: 'error', error: 'MCP-Init fehlgeschlagen: ' + (e instanceof Error ? e.message : String(e)) }
+    }
     const canUseTool = makeChatCanUseTool(session)
     let result: SendResult = { status: 'done' }
     let errored = false // bricht die Kette ab, wenn eine Runde fehlschlägt (wird in onEvent gesetzt)
@@ -1242,14 +1255,15 @@ export function registerAgentIpc(window: BrowserWindow): void {
   // 7.12: Diff-Ansicht der Chat-Edits — git-Status/Diff/per-Datei-Rücknahme im aktuellen Arbeitsordner.
   // gitwork ist working-tree-fokussiert (nicht Worktree wie selfsteer); Rücknahme ist pro Datei + im UI
   // bestätigungspflichtig (destruktiv: setzt auf den letzten Commit zurück bzw. löscht neue Dateien).
-  ipcMain.handle(IPC.gitChanges, (): GitChangesResult =>
-    isGitRepo(currentCwd) ? { isRepo: true, files: changedFiles(currentCwd) } : { isRepo: false, files: [] }
+  // async (execFile statt spawnSync) → ein Panel-Refresh auf einem großen Arbeitsordner friert das Cockpit nicht ein.
+  ipcMain.handle(IPC.gitChanges, async (): Promise<GitChangesResult> =>
+    (await isGitRepo(currentCwd)) ? { isRepo: true, files: await changedFiles(currentCwd) } : { isRepo: false, files: [] }
   )
-  ipcMain.handle(IPC.gitFileDiff, (_event, relPath: unknown): string =>
-    typeof relPath === 'string' ? fileDiff(currentCwd, relPath) : ''
+  ipcMain.handle(IPC.gitFileDiff, async (_event, relPath: unknown): Promise<string> =>
+    typeof relPath === 'string' ? await fileDiff(currentCwd, relPath) : ''
   )
-  ipcMain.handle(IPC.gitDiscard, (_event, relPath: unknown): { ok: boolean; err: string } =>
-    typeof relPath === 'string' ? discardFile(currentCwd, relPath) : { ok: false, err: 'Kein Pfad.' }
+  ipcMain.handle(IPC.gitDiscard, async (_event, relPath: unknown): Promise<{ ok: boolean; err: string }> =>
+    typeof relPath === 'string' ? await discardFile(currentCwd, relPath) : { ok: false, err: 'Kein Pfad.' }
   )
 
   // 4.1: Vault-Handlers.

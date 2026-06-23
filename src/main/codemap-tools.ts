@@ -2,12 +2,18 @@
 //   find_symbol  → wo ist ein Symbol definiert/benutzt? (via `git grep`, respektiert .gitignore → schnell)
 //   file_imports → Abhängigkeits-Skizze EINER Datei (Import-Zeilen)
 // Deterministisch (kein Embedding-RAG, Simplicity First). SICHERHEIT: Symbol-Name streng validiert
-// (kein Regex-/Shell-Injection; spawnSync ohne shell), file_imports path-traversal-geschützt (nur innerhalb
+// (kein Regex-/Shell-Injection; execFile ohne shell), file_imports path-traversal-geschützt (nur innerhalb
 // root). Pure Logik in codemap.ts. SDK ESM-only → dynamischer import().
-import { spawnSync } from 'child_process'
+// PERF/STOP: `git grep` läuft ASYNCHRON (execFile, nicht spawnSync) → der Electron-Main-Thread friert nicht
+// ein, während es auf einem großen Repo sucht; das durchgereichte AbortSignal (der Chat-Query) killt das
+// git-Kind beim STOP. `maxBuffer` bleibt erhalten (execFile kappt, sonst Großrepo-OOM).
+import { execFile } from 'child_process'
+import { promisify } from 'util'
 import * as fs from 'fs'
 import * as path from 'path'
 import { parseGitGrep, buildSymbolReport, extractImportLines } from './codemap'
+
+const execFileAsync = promisify(execFile)
 
 /** Tool-IDs (Auto-Erlauben/Schalter analog gehirn/pixellab). */
 export const CODEMAP_TOOL_IDS = ['mcp__codemap__find_symbol', 'mcp__codemap__file_imports']
@@ -32,24 +38,37 @@ const VALID_SYMBOL = /^[A-Za-z_][A-Za-z0-9_]*$/
 type ToolText = { content: Array<{ type: 'text'; text: string }> }
 const txt = (s: string): ToolText => ({ content: [{ type: 'text', text: s }] })
 
-/** `git grep -nIE '\b<name>\b'` im Repo-Root (Wort-Grenzen, Zeilennummern, Binär-Dateien überspringen). */
-function gitGrepWord(root: string, name: string): { out: string; err: string } {
-  const r = spawnSync('git', ['-C', root, 'grep', '-nIE', `\\b${name}\\b`], {
-    encoding: 'utf8',
-    maxBuffer: 32 * 1024 * 1024
-  })
-  // git grep: status 1 = „nichts gefunden" (kein Fehler), 0 = Treffer, >1 = echter Fehler.
-  return { out: r.stdout ?? '', err: (r.status ?? 0) > 1 ? r.stderr ?? 'git grep fehlgeschlagen' : '' }
+/**
+ * `git grep -nIE '\b<name>\b'` im Repo-Root (Wort-Grenzen, Zeilennummern, Binär-Dateien überspringen).
+ * Async (execFile) → blockiert den Main-Thread nicht; `signal` killt das git-Kind bei Abbruch (STOP).
+ */
+async function gitGrepWord(root: string, name: string, signal?: AbortSignal): Promise<{ out: string; err: string }> {
+  try {
+    const { stdout } = await execFileAsync('git', ['-C', root, 'grep', '-nIE', `\\b${name}\\b`], {
+      encoding: 'utf8',
+      maxBuffer: 32 * 1024 * 1024,
+      signal
+    })
+    return { out: stdout ?? '', err: '' } // Exit 0 = Treffer
+  } catch (e: unknown) {
+    // git grep: Exit 1 = „nichts gefunden" (kein Fehler, stdout leer), >1 = echter Fehler.
+    // Abbruch (signal) → ABORT_ERR; als Fehler melden (das Ergebnis wird ohnehin verworfen).
+    const err = e as { code?: number; stdout?: string; stderr?: string; name?: string }
+    if (err.code === 1) return { out: err.stdout ?? '', err: '' }
+    if (err.name === 'AbortError') return { out: '', err: 'Abgebrochen.' }
+    return { out: err.stdout ?? '', err: err.stderr || 'git grep fehlgeschlagen' }
+  }
 }
 
 /**
  * Baut den in-process-MCP „codemap". `root` = Repo-Wurzel des aktiven Projekts (per Closure fixiert) →
  * das Modell wählt weder Befehl noch Ort. Async wegen ESM-only SDK/zod. Electron-frei → wiederverwendbar.
  */
-export async function createCodemapMcp(opts: { root: string }): Promise<unknown> {
+export async function createCodemapMcp(opts: { root: string; signal?: AbortSignal }): Promise<unknown> {
   const { createSdkMcpServer, tool } = await import('@anthropic-ai/claude-agent-sdk')
   const { z } = await import('zod')
   const root = opts.root
+  const signal = opts.signal // Chat-Query-Abbruch → killt das git grep-Kind
   return createSdkMcpServer({
     name: 'codemap',
     version: '1.0.0',
@@ -66,7 +85,7 @@ export async function createCodemapMcp(opts: { root: string }): Promise<unknown>
             return txt('Ungültiger Symbol-Name — nur einfache Bezeichner ([A-Za-z_][A-Za-z0-9_]*). ' +
               'Für freie Muster das eingebaute Grep-Werkzeug nutzen.')
           }
-          const { out, err } = gitGrepWord(root, name)
+          const { out, err } = await gitGrepWord(root, name, signal)
           if (err) return txt(`Codemap-Fehler: ${err}`)
           return txt(buildSymbolReport(name, parseGitGrep(out)))
         }

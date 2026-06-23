@@ -2,6 +2,13 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-23 (13) — Cross-Check-#1: Runtime-Jank entblockt (async execFile)
+- **Anlass:** Cross-Check-Debatte (A/B-Test des Tunings, sauber konvergiert) fand: `codemap.find_symbol` + gitwork riefen synchrones `spawnSync` im Electron-Main-Thread → Cockpit friert ein, STOP wird verschluckt. Top-Hebel „GUI läuft besser".
+- **Umsetzung (3-teilig):** (1) `execFile`+`promisify` statt `spawnSync` in [[../../src/main/codemap-tools]] + [[../../src/main/gitwork]], `maxBuffer` erhalten (sonst Großrepo-OOM). (2) Abbruch-`signal` nur für `find_symbol` (läuft in der Query) → `createCodemapMcp({root,signal})`, STOP killt das git-grep-Kind; gitwork ohne Signal (kein STOP zu ehren). (3) Supersede-Guard in [[../../src/renderer/src/ChatView]] (`refreshChanges` Coalescing) gegen die Refresh-Stampede. [[lessons/runtime-jank-async-execfile]]
+- **Reviewer FAIL → Fix:** Reorder (Session vor buildChatMcp) ließ `chatJob=session` vor einem `await` außerhalb try/finally → Slot-Leak („busy" für immer). `buildChatMcp` in den try gezogen (agentSend) bzw. lokales try/catch (Cross-Check). Nachverifiziert PASS. [[lessons/slot-aufteilen-konsumenten-pruefen]]
+- **Gate:** verify **644**, test:ui **37**. Reviewer **PASS** (nach Fix).
+- **Offen / nächster Schritt:** Cross-Check-#3 (Selbst-Karte entstalen) → #2 (Permission-Gate) → #4 (Factory-vitest). selfsteer.ts eigenes git() bewusst außer Scope.
+
 ## 2026-06-23 (12) — Self-Edit-Affordance: „Neustart nötig" vs. „Ctrl+R reicht"
 - **Anlass:** Debatten-#2. Beim Anwenden einer EIGENEN Selbst-Änderung (Review-Queue) wusste der Mensch nicht, ob sie sofort (HMR/Ctrl+R) oder erst nach App-Neustart wirkt → man testet sonst gegen den alten laufenden Hauptprozess.
 - **Umsetzung:** reiner `classifyRestartImpact(diff)` in `selfsteer.ts` (`restart|reload|none`, härtester Treffer gewinnt, parst denselben Diff wie `touchesProtectedPaths`). `ApplyResultMsg.restart?` (`RestartImpact` in shared/agent) → Renderer zeigt den Hinweis im `queueMsg`. Telemetrie `recordRestartNeeded` im Mission-Ledger.

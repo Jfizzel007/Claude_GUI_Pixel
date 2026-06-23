@@ -45,50 +45,50 @@ describe('gitwork IO (Temp-Repo)', () => {
     dir = ''
   })
 
-  it('isGitRepo false außerhalb, true im Repo', () => {
+  it('isGitRepo false außerhalb, true im Repo', async () => {
     const plain = fs.mkdtempSync(path.join(os.tmpdir(), 'cgp-plain-'))
     try {
-      expect(isGitRepo(plain)).toBe(false)
+      expect(await isGitRepo(plain)).toBe(false)
     } finally {
       fs.rmSync(plain, { recursive: true, force: true })
     }
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cgp-git-'))
     g(['init'])
-    expect(isGitRepo(dir)).toBe(true)
+    expect(await isGitRepo(dir)).toBe(true)
   })
 
-  it('changedFiles + fileDiff + discard: modifizierte (tracked) Datei zurücknehmen', () => {
+  it('changedFiles + fileDiff + discard: modifizierte (tracked) Datei zurücknehmen', async () => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cgp-git-'))
     g(['init']); g(['config', 'user.email', 't@e.st']); g(['config', 'user.name', 'Test'])
     fs.writeFileSync(path.join(dir, 'a.txt'), 'eins\n')
     g(['add', '-A']); g(['commit', '-m', 'init'])
     // Agent-Edit simulieren:
     fs.writeFileSync(path.join(dir, 'a.txt'), 'eins\nzwei\n')
-    const files = changedFiles(dir)
+    const files = await changedFiles(dir)
     expect(files).toEqual([{ path: 'a.txt', status: 'modified', staged: false }])
-    expect(fileDiff(dir, 'a.txt')).toContain('+zwei')
+    expect(await fileDiff(dir, 'a.txt')).toContain('+zwei')
     // Zurücknehmen → wieder auf den Commit-Stand (Zeilenenden via autocrlf normalisieren)
-    expect(discardFile(dir, 'a.txt').ok).toBe(true)
+    expect((await discardFile(dir, 'a.txt')).ok).toBe(true)
     expect(fs.readFileSync(path.join(dir, 'a.txt'), 'utf8').replace(/\r\n/g, '\n')).toBe('eins\n')
-    expect(changedFiles(dir)).toEqual([])
+    expect(await changedFiles(dir)).toEqual([])
   })
 
-  it('untracked (neu angelegte) Datei: Diff zeigt sie, discard löscht sie', () => {
+  it('untracked (neu angelegte) Datei: Diff zeigt sie, discard löscht sie', async () => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cgp-git-'))
     g(['init']); g(['config', 'user.email', 't@e.st']); g(['config', 'user.name', 'Test'])
     fs.writeFileSync(path.join(dir, 'keep.txt'), 'x\n')
     g(['add', '-A']); g(['commit', '-m', 'init'])
     fs.writeFileSync(path.join(dir, 'neu.txt'), 'hallo\n')
-    expect(changedFiles(dir)).toEqual([{ path: 'neu.txt', status: 'untracked', staged: false }])
-    expect(fileDiff(dir, 'neu.txt')).toContain('+hallo')
-    expect(discardFile(dir, 'neu.txt').ok).toBe(true)
+    expect(await changedFiles(dir)).toEqual([{ path: 'neu.txt', status: 'untracked', staged: false }])
+    expect(await fileDiff(dir, 'neu.txt')).toContain('+hallo')
+    expect((await discardFile(dir, 'neu.txt')).ok).toBe(true)
     expect(fs.existsSync(path.join(dir, 'neu.txt'))).toBe(false)
   })
 
-  it('discard verweigert Pfad-Ausbruch (../) für untracked', () => {
+  it('discard verweigert Pfad-Ausbruch (../) für untracked', async () => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cgp-git-'))
     g(['init'])
-    const res = discardFile(dir, '../escape.txt')
+    const res = await discardFile(dir, '../escape.txt')
     expect(res.ok).toBe(false)
   })
 })
