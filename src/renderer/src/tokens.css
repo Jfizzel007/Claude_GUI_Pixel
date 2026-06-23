@@ -23,6 +23,16 @@
   /* Schattenfarbe für Tiefenschatten (z. B. Sidebar-Schatten). */
   --shadow-strong: color-mix(in srgb, #000 25%, transparent);
 
+  /* Syntax-Highlighting (Chat-Code-Blöcke). Light-Palette (Atom One Light) — liest auf hellem --bg2.
+     Dark-Werte unter `.dark`. Rollen-basiert: viele hljs-Klassen mappen in App.css auf wenige Tokens. */
+  --hl-keyword: #a626a4;
+  --hl-string: #50a14f;
+  --hl-comment: #a0a1a7;
+  --hl-number: #986801;
+  --hl-function: #4078f2;
+  --hl-variable: #e45649;
+  --hl-meta: #c18401;
+
   /* Graph-Canvas-Chrome (VaultGraph — Kanten, Knoten-Ring, Labels). */
   --graph-edge-active: rgba(0,0,0,0.55);
   --graph-edge-dim: rgba(0,0,0,0.06);
@@ -55,6 +65,14 @@
   --st-ok: #4ac76e;
   --st-err: #ff7a7a;
   --shadow-strong: color-mix(in srgb, #000 40%, transparent);
+  /* Syntax-Highlighting dunkel (Atom One Dark) — liest auf dunklem --bg2. */
+  --hl-keyword: #c678dd;
+  --hl-string: #98c379;
+  --hl-comment: #7f848e;
+  --hl-number: #d19a66;
+  --hl-function: #61afef;
+  --hl-variable: #e06c75;
+  --hl-meta: #e5c07b;
   --graph-edge-active: rgba(255,255,255,0.55);
   --graph-edge-dim: rgba(255,255,255,0.06);
   --graph-edge-base: rgba(255,255,255,0.16);

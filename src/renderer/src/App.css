@@ -251,6 +251,47 @@ body {
   margin: 0 0 0.6em;
 }
 .msg__md pre code { background: transparent; border: none; padding: 0; font-size: 13px; }
+/* Code-Block-Kopf (Sprach-Label + Copy) — Fence-Renderer in ChatView. */
+.code-block { margin: 0 0 0.6em; }
+.code-block__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 3px 8px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-dim);
+  background: var(--panel2);
+  border: var(--ow) solid var(--outline);
+  border-bottom: none;
+  border-radius: var(--radius) var(--radius) 0 0;
+}
+.code-block__lang { text-transform: uppercase; letter-spacing: 0.04em; }
+.code-block__copy {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-dim);
+  background: transparent;
+  border: 1px solid var(--outline);
+  border-radius: 4px;
+  padding: 0 6px;
+  cursor: pointer;
+}
+.code-block__copy:hover { color: var(--text); }
+.code-block pre { margin: 0; border-top: none; border-radius: 0 0 var(--radius) var(--radius); }
+/* Syntax-Highlighting: hljs-Klassen → rollen-basierte Theme-Tokens (tokens.css, Light/Dark-Paar). */
+.msg__md .hljs-comment, .msg__md .hljs-quote { color: var(--hl-comment); font-style: italic; }
+.msg__md .hljs-keyword, .msg__md .hljs-built_in, .msg__md .hljs-type,
+.msg__md .hljs-selector-tag { color: var(--hl-keyword); }
+.msg__md .hljs-string, .msg__md .hljs-regexp { color: var(--hl-string); }
+.msg__md .hljs-number, .msg__md .hljs-literal, .msg__md .hljs-symbol { color: var(--hl-number); }
+.msg__md .hljs-title, .msg__md .hljs-title.function_, .msg__md .hljs-section { color: var(--hl-function); }
+.msg__md .hljs-variable, .msg__md .hljs-attr, .msg__md .hljs-attribute,
+.msg__md .hljs-params, .msg__md .hljs-property { color: var(--hl-variable); }
+.msg__md .hljs-meta, .msg__md .hljs-tag, .msg__md .hljs-name, .msg__md .hljs-doctag { color: var(--hl-meta); }
+.msg__md .hljs-emphasis { font-style: italic; }
+.msg__md .hljs-strong { font-weight: 700; }
 .msg__md blockquote {
   margin: 0 0 0.6em;
   padding: 4px 12px;

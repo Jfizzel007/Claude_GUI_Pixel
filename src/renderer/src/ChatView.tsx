@@ -19,18 +19,64 @@ import { TerminalPanel } from './Terminal'
 import { SpriteDebug } from './SpriteDebug'
 import { CrossCheckStage } from './CrossCheckStage'
 import MarkdownIt from 'markdown-it'
+import hljs from 'highlight.js/lib/common'
 import { appendText, buildCrossCheckHandoff, finalize, finishTool, formatRecapFacts, isTrivialSession, startTool, transcriptToText } from './transcript'
 import { CROSSCHECK_SPEAKERS } from '../../shared/crosscheck'
 import type { MessageItem, TranscriptItem } from './transcript'
 
 // Chat-Markdown: Claude antwortet in Markdown -> rendern (wie GehirnView). html:false = kein Roh-HTML
-// (XSS-sicher); linkify + breaks für chat-typische URLs/Zeilenumbrüche. Links öffnen extern (s. Handler).
+// (XSS-sicher); linkify + breaks für chat-typische URLs/Zeilenumbrüche. Links + Code-Copy laufen über
+// Event-Delegation (s. handleMsgClick). ZWEI Instanzen: `md` ohne Syntax-Highlighting WÄHREND des Token-
+// Stroms (kein Highlighter-Lauf pro Token auf wachsendem Code), `mdHl` mit hljs sobald die Nachricht steht.
+// Beide teilen denselben Fence-Renderer (Sprach-Label + Copy-Button), nur der Code-Body unterscheidet sich.
 const md = new MarkdownIt({ html: false, linkify: true, breaks: true })
+const mdHl = new MarkdownIt({ html: false, linkify: true, breaks: true })
+const escapeHtml = md.utils.escapeHtml
 
-// Links im gerenderten Markdown extern öffnen, statt im Renderer zu navigieren (wie GehirnView).
-// Modul-scope (zustandslos) → stabile Referenz; bricht so die React.memo-Grenze von MessageBubble NICHT.
-function handleMsgLinkClick(e: MouseEvent<HTMLDivElement>): void {
-  const a = (e.target as HTMLElement).closest('a')
+// Fence-Renderer: <div.code-block> mit Kopf (Sprach-Label + Copy) + <pre><code>. `withHighlight` schaltet
+// hljs zu (nur für fertige Nachrichten). Unbekannte/keine Sprache → escaped (kein Highlight). Typen werden
+// aus der RenderRule-Signatur abgeleitet (token.info/.content sauber getypt).
+const makeFence = (withHighlight: boolean): NonNullable<typeof md.renderer.rules.fence> => (tokens, idx) => {
+  const token = tokens[idx]
+  const lang = (token.info || '').trim().split(/\s+/g)[0]
+  let body: string
+  if (withHighlight && lang && hljs.getLanguage(lang)) {
+    try {
+      body = hljs.highlight(token.content, { language: lang, ignoreIllegals: true }).value
+    } catch {
+      body = escapeHtml(token.content)
+    }
+  } else {
+    body = escapeHtml(token.content)
+  }
+  return (
+    `<div class="code-block"><div class="code-block__head">` +
+    `<span class="code-block__lang">${escapeHtml(lang || 'text')}</span>` +
+    `<button class="code-block__copy" type="button">Kopieren</button></div>` +
+    `<pre><code class="hljs">${body}</code></pre></div>`
+  )
+}
+md.renderer.rules.fence = makeFence(false)
+mdHl.renderer.rules.fence = makeFence(true)
+
+// Delegierter Klick im gerenderten Markdown (Modul-scope, zustandslos → stabile Referenz, bricht die
+// React.memo-Grenze von MessageBubble nicht): (1) Code-Block kopieren, (2) Links extern öffnen.
+function handleMsgClick(e: MouseEvent<HTMLDivElement>): void {
+  const target = e.target as HTMLElement
+  const copyBtn = target.closest('.code-block__copy')
+  if (copyBtn) {
+    const code = copyBtn.closest('.code-block')?.querySelector('code')?.textContent ?? ''
+    if (code) {
+      void navigator.clipboard.writeText(code)
+      const prev = copyBtn.textContent
+      copyBtn.textContent = 'Kopiert!'
+      window.setTimeout(() => {
+        copyBtn.textContent = prev
+      }, 1200)
+    }
+    return
+  }
+  const a = target.closest('a')
   if (!a) return
   e.preventDefault()
   const href = a.getAttribute('href') ?? ''
@@ -44,9 +90,11 @@ function handleMsgLinkClick(e: MouseEvent<HTMLDivElement>): void {
 // eine fertige Antwort genau EINMAL statt bei jedem Tastendruck/Token im Eltern-ChatView (O(Historie)/Token).
 // Nur die streamende Bubble parst pro Token (ihr Text ändert sich) — das ist korrekt und bounded.
 const MessageBubble = memo(function MessageBubble({ item }: { item: MessageItem }): JSX.Element {
+  // Streaming → `md` (kein Highlight auf halboffenem Fence); fertig → `mdHl` (Syntax-Highlighting).
   const html = useMemo(
-    () => (item.role === 'assistant' && item.text ? md.render(item.text) : ''),
-    [item.role, item.text]
+    () =>
+      item.role === 'assistant' && item.text ? (item.state === 'streaming' ? md : mdHl).render(item.text) : '',
+    [item.role, item.text, item.state]
   )
   return (
     <div className={`msg msg--${item.role}${item.speaker ? ` msg--speaker-${item.speaker}` : ''}`}>
@@ -58,7 +106,7 @@ const MessageBubble = memo(function MessageBubble({ item }: { item: MessageItem 
           className="msg__md"
           // eslint-disable-next-line react/no-danger
           dangerouslySetInnerHTML={{ __html: html }}
-          onClick={handleMsgLinkClick}
+          onClick={handleMsgClick}
         />
       ) : (
         <pre className="msg__text">{item.text || (item.state === 'streaming' ? '…' : '')}</pre>

@@ -2,6 +2,12 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-23 (17) — Umsetzung Cross-Check-Lauf-3 Schritt 2: Syntax-Highlighting + Code-Block Copy/Label
+- **Zweiter umgesetzter Hebel.** Code-Blöcke waren einfarbig → `highlight.js` (lib/common). Zwei MarkdownIt-Instanzen: `md` (kein Highlight) für die streamende Bubble, `mdHl` (hljs) sobald fertig — `MessageBubble` wählt per `item.state`. Gemeinsamer Fence-Renderer: Sprach-Label + Copy-Button (Event-Delegation). [[lessons/chat-syntax-highlighting]]
+- **Token-konform:** 7 rollen-basierte `--hl-*`-Tokens als Light/Dark-Paar (`:root` + `.dark`, Atom One Light/Dark), App.css nur `var(--hl-*)`. **XSS-sicher:** String-HTML aus Modell-Output → `lang` + Fallback escapen, hljs escaped selbst, `html:false`.
+- **Gate:** verify **653**, test:ui **37** + Node-Render-Probe. Reviewer **PASS** (XSS-Fläche durchgeprüft; nur kosmetische Nicht-Blocker). `highlight.js` neu in deps.
+- **Offen / nächster Schritt:** visuelle Abnahme (App neu starten, Code-Block in Light+Dark ansehen). Dann Lauf-2-Reste (Auto-Scroll-Guard, Tab-Registry, Retry) oder Lauf-1 (Decider-Karte map-only).
+
 ## 2026-06-23 (16) — Umsetzung Cross-Check-Lauf-3 Schritt 1: ChatView-Render-Pfad memoisiert
 - **Erster umgesetzter Hebel aus dem Cross-Check-Backlog** (nach 3 Sammel-Läufen). Bug: `input` lokaler State → jeder Tastendruck re-parste die ganze Historie (`md.render`/`toolInputDiff` im Body), Kosten ∝ Session-Länge.
 - **Fix (rein additiv):** `React.memo(ToolBlock)` (nur item-Prop), modul-scope `MessageBubble = memo(...)` + `useMemo(md.render, [role,text])`, `handleMsgLinkClick` → Modul-Scope (sonst bricht der per-Render-neue onClick die memo-Grenze). Reducer-Referenzstabilität + `item.id`-Keys waren schon da (kein Reducer-Umbau). Streaming bleibt live (kein „plain bis finalize" = wäre Regression). [[lessons/chatview-render-pfad-memo]]
