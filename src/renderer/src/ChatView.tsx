@@ -181,6 +181,10 @@ export function ChatView({
   const [input, setInput] = useState('')
   const [attachments, setAttachments] = useState<string[]>([]) // Bild-Anhänge der nächsten Nachricht
   const [running, setRunning] = useState(false)
+  // Fehler-Retry: schlägt ein Turn fehl, den letzten Prompt merken → „Erneut senden"-Knopf statt nur totem
+  // [Fehler:]-Item. lastPromptRef ist im einmal registrierten onEvent-Closure lesbar (Ref, kein Re-Render).
+  const [retryPrompt, setRetryPrompt] = useState('')
+  const lastPromptRef = useRef('')
   // Zwei-Agenten-Cross-Check (opt-in): A schlägt vor, B prüft adversarial, dann Synthese.
   const [crossCheck, setCrossCheck] = useState<boolean>(() => localStorage.getItem('cgp-crosscheck') === '1')
   // Debatten-Runden (1–3): 1 = A→B→Synthese, 2 = A→B→A→B→Synthese, …
@@ -376,6 +380,7 @@ export function ChatView({
         setRunning(false)
         setItems((prev) => finalize(prev, 'error', `[Fehler: ${event.message}]`, freshId()))
         setPendingPrompts([])
+        if (lastPromptRef.current) setRetryPrompt(lastPromptRef.current) // „Erneut senden" anbieten
       } else if (event.kind === 'aborted') {
         setRunning(false)
         setItems((prev) => finalize(prev, 'aborted', '[abgebrochen]', freshId()))
@@ -479,6 +484,8 @@ export function ChatView({
     crossCheckHandoffRef.current = '' // frische Session → keine alte Cross-Check-Übergabe
     itemsRef.current = []
     setItems([])
+    setRetryPrompt('') // kein alter Fehler-Retry in der neuen Session
+    lastPromptRef.current = '' // kein sessionübergreifender Retry-Prompt (Härtung)
     atBottomRef.current = true // neue Session startet am Ende (Auto-Scroll-Guard)
     usageRef.current = EMPTY_USAGE
     setUsage(EMPTY_USAGE)
@@ -506,6 +513,8 @@ export function ChatView({
     crossCheckHandoffRef.current = buildCrossCheckHandoff(loaded)
     itemsRef.current = loaded
     setItems(loaded)
+    setRetryPrompt('') // Fehler-Retry gilt nur für die zuletzt gesendete Nachricht, nicht über Sessions
+    lastPromptRef.current = '' // kein sessionübergreifender Retry-Prompt (Härtung)
     atBottomRef.current = true // frisch geladene Session ans Ende scrollen (Auto-Scroll-Guard)
     const u = s.usage ?? EMPTY_USAGE // 7.30a: gespeicherten Verbrauch wieder anzeigen
     usageRef.current = u
@@ -577,15 +586,20 @@ export function ChatView({
     } catch {/* ignorieren */}
   }
 
-  async function handleSend(): Promise<void> {
-    const prompt = input.trim()
+  async function handleSend(overridePrompt?: string): Promise<void> {
+    const prompt = (overridePrompt ?? input).trim()
     if (!prompt || running) return
+    lastPromptRef.current = prompt // für „Erneut senden" bei Fehler
+    setRetryPrompt('') // ein neuer/Retry-Sendevorgang löst den alten Fehler ab
     // 7.10: erste Nachricht prägt Titel + Erstellzeit der Session (für Liste/Persistenz).
     if (!titleRef.current) titleRef.current = prompt.slice(0, 60)
     if (!createdAtRef.current) createdAtRef.current = new Date().toISOString()
-    const atts = attachments
-    setInput('')
-    setAttachments([])
+    const fromInput = overridePrompt === undefined
+    const atts = fromInput ? attachments : [] // Retry sendet nur den Text neu, ohne (evtl. fremde) Anhänge
+    if (fromInput) {
+      setInput('')
+      setAttachments([])
+    }
     setRunning(true)
     const userId = freshId()
     const assistantId = freshId()
@@ -1150,6 +1164,17 @@ export function ChatView({
         </div>
       )}
 
+      {retryPrompt && !running && (
+        <div className="chat__retry" data-verify="chat-retry">
+          <span className="chat__retry-text">Anfrage fehlgeschlagen.</span>
+          <button className="chat__retry-btn" onClick={() => void handleSend(retryPrompt)}>
+            ⟳ Erneut senden
+          </button>
+          <button className="chat__retry-x" onClick={() => setRetryPrompt('')} aria-label="Verwerfen" title="Verwerfen">
+            ✕
+          </button>
+        </div>
+      )}
       <div className="composer">
         <button
           className="composer__btn composer__btn--attach"

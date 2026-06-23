@@ -2,6 +2,12 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-23 (19) — Umsetzung Cross-Check-Lauf-2 #6: Fehler-Retry
+- **Vierter umgesetzter Hebel.** Fehlgeschlagener Turn hinterließ nur ein totes `[Fehler:]`-Item. Neu: „⟳ Erneut senden"-Leiste über dem Composer. `handleSend(overridePrompt?)`, `lastPromptRef` synchron gesetzt, `error`-Branch setzt `retryPrompt`. Nur `error` (nicht `aborted`). Reset-Trio (handleSend/resetToNew/openSession). [[lessons/fehler-retry-erneut-senden]]
+- **Reviewer PASS** (Feature korrekt/regressionsfrei/token-konform). Sein substanzieller Punkt: meine „error headless nicht testbar"-Begründung war FALSCH (widerlegt durch [[lessons/event-injektion-visual-demo]]) → deterministische ui-verify-Invariante via `webContents.send('agent:event', {kind:'error'})` ergänzt + `lastPromptRef`-Reset gehärtet.
+- **Gate:** verify **659**, test:ui **42** (+2 Retry-Checks). 
+- **Offen / nächster Schritt:** Lauf-2 Tab-Registry+Keep-alive oder Lauf-1 Decider-Karte map-only. Damit sind 4 Cross-Check-Hebel umgesetzt (Render-Memo · Highlighting · Auto-Scroll · Fehler-Retry).
+
 ## 2026-06-23 (18) — Umsetzung Cross-Check-Lauf-2 #1: Auto-Scroll-Guard
 - **Dritter umgesetzter Hebel.** Autoscroll feuerte unkonditioniert → Hochscrollen riss bei jedem Token zurück. Fix: pure `shouldStickToBottom` + `atBottomRef`, **im onScroll gemessen** (nicht im Effekt — Mehrzeilen-Burst kippt den naiven Effekt-Check). Reset in openSession/resetToNew/**handleSend** (eigene Aktion → ans Ende). [[lessons/auto-scroll-guard]]
 - **Reviewer FAIL → Fix:** (1) handleSend-Reset fehlte → eigene Frage/Antwort unsichtbar nach Hochscrollen; (2) ui-verify-Invariante war vakuum → diskriminierende Stufe (c) ergänzt (senden aus hochgescrollt → springt ans Ende, rot ohne Reset). Nachverifiziert PASS.

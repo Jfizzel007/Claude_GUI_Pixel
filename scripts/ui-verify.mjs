@@ -294,6 +294,23 @@ try {
   check('Auto-Scroll: eigene Nachricht springt ans Ende (handleSend-Reset)', jumpedBack)
   await page.locator('.composer__btn--stop').click().catch(() => {}) // laufenden Agent-Aufruf abbrechen
   await page.evaluate(() => window.api.sessions.remove('eval-scroll'))
+
+  // Invariante (Fehler-Retry, Lauf-2-#6): nach einem `error`-Event erscheint die „Erneut senden"-Leiste.
+  // Deterministisch ohne Login: erst senden (handleSend setzt lastPromptRef SYNCHRON), dann ein synthetisches
+  // error-Event aus dem Main injizieren (Technik wie 7.26 — webContents.send('agent:event', …)).
+  await page.reload()
+  await page.waitForSelector('[data-verify="chat"]', { timeout: 30000 })
+  check('Fehler-Retry: Leiste anfangs abwesend', (await page.locator('[data-verify="chat-retry"]').count()) === 0)
+  await page.fill('.composer__input', 'EVAL retry test')
+  await page.press('.composer__input', 'Enter')
+  await app.evaluate(({ BrowserWindow }) => {
+    BrowserWindow.getAllWindows()[0].webContents.send('agent:event', { kind: 'error', message: 'EVAL injizierter Fehler' })
+  })
+  await page.waitForSelector('[data-verify="chat-retry"]', { timeout: 10000 }).catch(() => {})
+  check(
+    'Fehler-Retry: error-Event zeigt die „Erneut senden"-Leiste',
+    (await page.locator('[data-verify="chat-retry"]').count()) > 0
+  )
 } finally {
   await app.close()
   try {
