@@ -8,7 +8,7 @@ import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
 import { linkDir, unlinkDir } from './platform'
-import type { LoopResult, ScheduleConfig, SelfSteerHistoryEntry, SelfSteerStepRecord } from '../shared/agent'
+import type { LoopResult, RestartImpact, ScheduleConfig, SelfSteerHistoryEntry, SelfSteerStepRecord } from '../shared/agent'
 import type { ProjectProfile } from './project-profile'
 
 /** Branch-/Ordner-Slug aus einer Aufgabenbeschreibung (Umlaute → ascii, Rest → kebab). */
@@ -96,6 +96,35 @@ export function touchesProtectedPaths(diff: string): boolean {
     if (m && (isProtectedPath(m[1]) || isProtectedPath(m[2]))) return true
   }
   return false
+}
+
+// Self-Edit-Affordance: Pfade, deren Änderung erst nach App-Neustart wirkt (Hauptprozess/Preload/Build-
+// Konfig laufen NICHT im Renderer → kein HMR). Alles unter src/renderer/ reicht ein Ctrl+R/HMR.
+// src/shared/ wird in den Hauptprozess-Bundle kompiliert → Änderung braucht Neustart (nicht nur HMR).
+// Untertreibung („Ctrl+R reicht", obwohl der Hauptprozess alt bleibt) ist die schlimmere Fehlklassifikation,
+// darum auch patches/ (node-pty-Patch → npm install) + .npmrc. Config-Namen am Ende verankert, damit
+// `tsconfig-notes/x.md` o. Ä. nicht fälschlich greift.
+const RESTART_PATH_RE = /^(src\/main\/|src\/preload\/|src\/shared\/|patches\/|\.githooks\/|package\.json$|package-lock\.json$|\.npmrc$|electron\.vite\.config\.[cm]?[jt]s$|tsconfig[^/]*\.json$)/
+const RELOAD_PATH_RE = /^src\/renderer\//
+
+/**
+ * Self-Edit-Affordance: Wirkt eine angewandte Änderung erst nach Neustart? Parst dieselben
+ * `diff --git a/… b/…`-Zeilen wie `touchesProtectedPaths`. Härtester Treffer gewinnt sofort:
+ * irgendein Hauptprozess/Build-Pfad → 'restart'; sonst nur Renderer → 'reload'; sonst (Docs/Vault/
+ * Skripte) → 'none'. Rein/testbar, kein git-Aufruf — arbeitet nur auf dem schon vorliegenden Diff.
+ */
+export function classifyRestartImpact(diff: string): RestartImpact {
+  let reload = false
+  for (const line of diff.split('\n')) {
+    const m = /^diff --git a\/(.+) b\/(.+)$/.exec(line)
+    if (!m) continue
+    for (const raw of [m[1], m[2]]) {
+      const f = raw.trim()
+      if (RESTART_PATH_RE.test(f)) return 'restart'
+      if (RELOAD_PATH_RE.test(f)) reload = true
+    }
+  }
+  return reload ? 'reload' : 'none'
 }
 
 /** Ein Pfad ist eine Secret-Datei (`.env*` oder `.mcp.json`) — diese werden NIE angewandt. */

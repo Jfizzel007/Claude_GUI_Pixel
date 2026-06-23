@@ -11,6 +11,7 @@ import {
   readHistory,
   appendHistory,
   touchesProtectedPaths,
+  classifyRestartImpact,
   touchesSecrets,
   parsePlan,
   parseNextStep,
@@ -163,6 +164,45 @@ describe('touchesProtectedPaths (G5.3)', () => {
   })
   it('ähnlicher, aber nicht geschützter Name → false', () => {
     expect(touchesProtectedPaths(diffFor('src/renderer/src/ipc-helper.ts'))).toBe(false)
+  })
+})
+
+describe('classifyRestartImpact (Self-Edit-Affordance)', () => {
+  const diffFor = (...files: string[]): string =>
+    files
+      .map((f) => `diff --git a/${f} b/${f}\nindex 111..222 100644\n--- a/${f}\n+++ b/${f}\n@@ -1 +1 @@\n+x\n`)
+      .join('')
+
+  it('Hauptprozess/Preload/Build → restart', () => {
+    expect(classifyRestartImpact(diffFor('src/main/ipc.ts'))).toBe('restart')
+    expect(classifyRestartImpact(diffFor('src/preload/index.ts'))).toBe('restart')
+    expect(classifyRestartImpact(diffFor('package.json'))).toBe('restart')
+    expect(classifyRestartImpact(diffFor('electron.vite.config.ts'))).toBe('restart')
+    expect(classifyRestartImpact(diffFor('tsconfig.web.json'))).toBe('restart')
+    expect(classifyRestartImpact(diffFor('.githooks/pre-commit'))).toBe('restart')
+    // node-pty-Patch + npm-Konfig → braucht npm install + Neustart (Untertreibung vermeiden)
+    expect(classifyRestartImpact(diffFor('patches/node-pty+1.2.0-beta.13.patch'))).toBe('restart')
+    expect(classifyRestartImpact(diffFor('.npmrc'))).toBe('restart')
+  })
+  it('verankerte Config-Namen greifen nicht bei harmlosen Nachbarn', () => {
+    expect(classifyRestartImpact(diffFor('tsconfig-notes/readme.md'))).toBe('none')
+    expect(classifyRestartImpact(diffFor('electron.vite.config.backup.md'))).toBe('none')
+  })
+  it('nur Renderer → reload', () => {
+    expect(classifyRestartImpact(diffFor('src/renderer/src/SelfSteerView.tsx'))).toBe('reload')
+    expect(classifyRestartImpact(diffFor('src/renderer/src/App.css'))).toBe('reload')
+  })
+  it('nur Docs/Vault/Skripte → none', () => {
+    expect(classifyRestartImpact(diffFor('vault/lessons/x.md'))).toBe('none')
+    expect(classifyRestartImpact(diffFor('scripts/ui-shot.mjs'))).toBe('none')
+    expect(classifyRestartImpact(diffFor('app-brain/core.md'))).toBe('none')
+    expect(classifyRestartImpact('')).toBe('none')
+  })
+  it('härtester Treffer gewinnt: Renderer + Hauptprozess gemischt → restart', () => {
+    expect(classifyRestartImpact(diffFor('src/renderer/src/App.css', 'src/main/index.ts'))).toBe('restart')
+  })
+  it('src/shared/ wird in den Hauptprozess gebündelt → restart (keine Untertreibung)', () => {
+    expect(classifyRestartImpact(diffFor('src/shared/agent.ts'))).toBe('restart')
   })
 })
 

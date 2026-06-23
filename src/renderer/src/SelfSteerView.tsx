@@ -185,7 +185,14 @@ export function SelfSteerView(): JSX.Element {
         force
       )
       if (res.status === 'applied') {
-        setQueueMsg(`✓ Angewandt${res.pushed ? ' + gepusht' : ' (Push fehlgeschlagen)'}: ${run.goal}`)
+        // Self-Edit-Affordance: sagen, ob die Änderung sofort (Ctrl+R) oder erst nach Neustart wirkt.
+        const hint =
+          res.restart === 'restart'
+            ? ' — ⚠ Neustart nötig (Hauptprozess/Build geändert)'
+            : res.restart === 'reload'
+              ? ' — Ctrl+R reicht (nur Renderer)'
+              : ''
+        setQueueMsg(`✓ Angewandt${res.pushed ? ' + gepusht' : ' (Push fehlgeschlagen)'}: ${run.goal}${hint}`)
         setForceBranch(null)
         await loadReviewQueue() // angewandter Branch ist gelöscht → fällt aus der Queue
         await loadHistory() // erscheint jetzt im Verlauf (mit „Rückgängig")

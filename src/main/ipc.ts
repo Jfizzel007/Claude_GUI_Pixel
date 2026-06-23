@@ -2408,6 +2408,8 @@ export function registerAgentIpc(window: BrowserWindow): void {
     }
     const res = selfsteer.applyBranch(repo, branch, `self-steer: ${goal.slice(0, 72)}`, baseBranch)
     if (!res.merged) return { status: 'error', message: res.err }
+    // Self-Edit-Affordance: wirkt die Änderung erst nach Neustart (Hauptprozess/Build) oder reicht Ctrl+R?
+    const restart = selfsteer.classifyRestartImpact(diff)
     selfsteer.appendHistory(selfSteerHistoryFile, {
       task: goal,
       outcome: 'applied',
@@ -2420,7 +2422,16 @@ export function registerAgentIpc(window: BrowserWindow): void {
       diffSnapshot: selfsteer.clampSnapshot(diff)
     })
     writeBrainStub({ kind: 'selfsteer', title: goal, outcome: 'applied' })
-    return { status: 'applied', pushed: res.pushed }
+    // Telemetrie (best-effort): Neustart-Bedarf zählen — eigenes Ledger-Feld, NIE in `done` (Decider-Hygiene).
+    if (restart === 'restart') {
+      try {
+        const led = mission.recordRestartNeeded(mission.readLedger(missionLedgerFile, repo), Date.now())
+        mission.writeLedger(missionLedgerFile, led)
+      } catch {
+        // nicht-kritisch
+      }
+    }
+    return { status: 'applied', pushed: res.pushed, restart }
   })
 
   // Vision-Slice 2: On-Demand-Screenshot, WIE die App auf einem (Review-Queue-)Branch aussieht. Delegiert an

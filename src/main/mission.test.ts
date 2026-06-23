@@ -9,6 +9,7 @@ import {
   priorDoneFor,
   readLedger,
   recordDone,
+  recordRestartNeeded,
   writeLedger
 } from './mission'
 
@@ -58,6 +59,30 @@ describe('recordDone', () => {
     expect(l.done.length).toBe(200)
     expect(l.done[l.done.length - 1]).toBe('t249')
     expect(l.done[0]).toBe('t50')
+  })
+})
+
+describe('recordRestartNeeded (Self-Edit-Affordance-Telemetrie)', () => {
+  it('zählt +1 hoch, setzt updatedAt, rührt done/completedAt NICHT an', () => {
+    const before = { ...emptyLedger('/r'), done: ['x'], completedAt: 5 }
+    const a = recordRestartNeeded(before, 100)
+    expect(a.restartNeeded).toBe(1)
+    expect(a.updatedAt).toBe(100)
+    expect(a.done).toEqual(['x']) // unverändert
+    expect(a.completedAt).toBe(5) // Abschluss-Marker bleibt (anders als recordDone)
+    const b = recordRestartNeeded(a, 200)
+    expect(b.restartNeeded).toBe(2)
+  })
+
+  it('Anti-Vergiftung: restartNeeded ist für priorDoneFor unsichtbar (nie in done)', () => {
+    const l = recordRestartNeeded({ ...emptyLedger('/r'), done: ['echt erledigt'] }, 1)
+    expect(priorDoneFor(l)).toEqual(['echt erledigt']) // Neustart-Zähler taucht nicht auf
+  })
+
+  it('normalizeLedger liest restartNeeded zurück (nur >0)', () => {
+    expect(normalizeLedger({ done: [], restartNeeded: 3 }, '/r').restartNeeded).toBe(3)
+    expect(normalizeLedger({ done: [], restartNeeded: 0 }, '/r').restartNeeded).toBeUndefined()
+    expect(normalizeLedger({ done: [], restartNeeded: 'x' }, '/r').restartNeeded).toBeUndefined()
   })
 })
 

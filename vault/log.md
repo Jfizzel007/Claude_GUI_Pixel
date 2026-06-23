@@ -2,6 +2,13 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-23 (12) — Self-Edit-Affordance: „Neustart nötig" vs. „Ctrl+R reicht"
+- **Anlass:** Debatten-#2. Beim Anwenden einer EIGENEN Selbst-Änderung (Review-Queue) wusste der Mensch nicht, ob sie sofort (HMR/Ctrl+R) oder erst nach App-Neustart wirkt → man testet sonst gegen den alten laufenden Hauptprozess.
+- **Umsetzung:** reiner `classifyRestartImpact(diff)` in `selfsteer.ts` (`restart|reload|none`, härtester Treffer gewinnt, parst denselben Diff wie `touchesProtectedPaths`). `ApplyResultMsg.restart?` (`RestartImpact` in shared/agent) → Renderer zeigt den Hinweis im `queueMsg`. Telemetrie `recordRestartNeeded` im Mission-Ledger.
+- **Scharf:** **Untertreibung ist die schlimmere Fehlklassifikation** → Restart-Liste = alles im Hauptprozess-Bundle (`src/main`, `src/preload`, **`src/shared`**) + Build/Deps (`package*.json`, `.npmrc`, **`patches/`**, `electron.vite.config.*`, `tsconfig*.json`, `.githooks`). **Anti-Vergiftung:** `restartNeeded` ist ein EIGENES Ledger-Feld, NIE in `done`/`priorDoneFor` (sonst läse der Decider „Neustart" als erledigt). [[lessons/self-edit-affordance-restart-vs-reload]]
+- **Gate:** verify **644** (+9), test:ui **37**. Reviewer **PASS** (einziger echter Befund: `patches/` war `none` → direkt zu `restart` nachgezogen; Config-Namen am Ende verankert).
+- **Offen / nächster Schritt:** App neu starten + echte Nutzungs-Session (füllt Friction-Kanal). Dann #4 (PixelLab inpaint+Export) oder #5 (Skills-Toggle/Fidelity). A/B-Test des Cross-Check-Tunings steht noch aus.
+
 ## 2026-06-22 (11) — Auto-Friction (error-only Push) + Backlog entstaubt
 - **Anlass:** Cross-Check fand den Friction-Kanal LEER (manueller Pull → Ordner nie angelegt). Fix: **Push aus dem `error`-Event** — bei fehlgeschlagenem Chat-/Cross-Check-Lauf automatisch einen rohen Kandidaten schreiben (`buildAutoErrorFriction` pure + `captureErrorFriction` best-effort, eingehängt in beide Error-Pfade).
 - **Eng + sicher:** NUR `error` (nicht Deny/Abort/Restart — die würden den Kurator-Kanal vergiften), dumm by design (kein LLM, dumb-guard-Test grün), Anti-Spam-Dedup (identische Meldung <60 s; Anlass: 401-Retry-Storm), Mensch bleibt Judge. Präzedenz [[lessons/lernen-aus-fails-stub]]. [[lessons/auto-friction-error-only-push]]

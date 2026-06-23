@@ -477,9 +477,13 @@ export interface SelfSteerPreview {
   err?: string
 }
 
+/** Self-Edit-Affordance: Wirkt eine angewandte Änderung erst nach Neustart? `restart` = Hauptprozess/
+ *  Build/Preload betroffen → App neu starten; `reload` = nur Renderer → Ctrl+R/HMR; `none` = Docs/Skripte. */
+export type RestartImpact = 'restart' | 'reload' | 'none'
+
 /** Ergebnis von `selfsteer.apply` (Merge → main + Push). `blocked` = Leitplanke gegriffen. */
 export type ApplyResultMsg =
-  | { status: 'applied'; pushed: boolean }
+  | { status: 'applied'; pushed: boolean; restart?: RestartImpact } // restart: Hinweis, ob Neustart nötig
   // FP.7: PR-Modus — Branch gepusht + (optional) Draft-PR; `main` UNBERÜHRT. prUrl null = gh nicht verfügbar.
   | { status: 'pr'; pushed: boolean; prUrl: string | null; ghErr?: string }
   // G5.3/Enforcement: verweigert. `forceable` = manueller Apply berührt Schutzdateien → mit

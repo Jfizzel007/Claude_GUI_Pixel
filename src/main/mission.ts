@@ -18,6 +18,12 @@ export interface MissionLedger {
   completedAt: number | null
   /** Letzte Änderung am Ledger (ms). */
   updatedAt: number | null
+  /**
+   * Self-Edit-Affordance-Telemetrie: wie oft eine angewandte Selbst-Änderung einen App-Neustart
+   * erforderte (Hauptprozess/Build betroffen). REINE Beobachtung — speist NICHT `priorDoneFor` und
+   * landet NIE in `done`, sonst läse der Decider „Neustart nötig" als erledigten Schritt (Vergiftung).
+   */
+  restartNeeded?: number
 }
 
 // Karte bleibt schlank — sie speist nur den Decider-Prompt; mehr als ein paar hundert Titel sind
@@ -40,7 +46,10 @@ export function normalizeLedger(raw: unknown, repo: string): MissionLedger {
         .slice(-DONE_CAP)
     : []
   const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null)
-  return { repo, done, completedAt: num(o.completedAt), updatedAt: num(o.updatedAt) }
+  const led: MissionLedger = { repo, done, completedAt: num(o.completedAt), updatedAt: num(o.updatedAt) }
+  const rn = num(o.restartNeeded)
+  if (rn !== null && rn > 0) led.restartNeeded = rn
+  return led
 }
 
 /**
@@ -66,6 +75,14 @@ export function recordDone(ledger: MissionLedger, titles: string[], now: number)
 /** Abschluss markieren: die Autonomie fand nichts Offenes/Sicheres mehr. `now` injiziert. Rein/testbar. */
 export function markCompleted(ledger: MissionLedger, now: number): MissionLedger {
   return { ...ledger, completedAt: now, updatedAt: now }
+}
+
+/**
+ * Self-Edit-Affordance: einen „Neustart nötig"-Apply zählen (+1). Rührt `done`/`completedAt` NICHT an —
+ * reine Telemetrie, für den Decider unsichtbar. `now` injiziert. Rein/testbar.
+ */
+export function recordRestartNeeded(ledger: MissionLedger, now: number): MissionLedger {
+  return { ...ledger, restartNeeded: (ledger.restartNeeded ?? 0) + 1, updatedAt: now }
 }
 
 /** Titel zum Speisen von `priorDone` (chronologisch, auf die jüngsten `max` begrenzt → Prompt bleibt knapp). */
