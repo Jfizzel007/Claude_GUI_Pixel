@@ -2,6 +2,12 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-24 (22) — Cross-Check-Lauf (6.) + Brain-Health-Sensor
+- **Meta-Befund:** ~95 % aller Vorschläge schon gebaut — die GUI ist reif. Wert lag im Prämisse-Check, nicht im Bauen: „PixelLab-Key im Backup" FALSCH (`.mcp.json` gitignored → kein Leak); codemap-Reviewer = nur Ergonomik (Reviewer hat Grep); recall@k-Fixtures/​/dream-als-Fix verworfen; **Qualitäts-Verfall des Gehirns bewusst NICHT gebaut** (jeder Auto-Trigger = verrauschter Proxy, der den Kurations-Kanal flutet → use-only, Mensch=Judge).
+- **Ein sauberer Build:** `BrainHealthReport.injectedChars` — die pro Anfrage injizierte SUMME (Kern + gekappte Schichten), nicht nur `truncatedChars` pro Index. Sensor, kein Cap; im Gehirn-Tab sichtbar. Real schon relevant: `vault/index.md` 18.455 Z. > Cap 16.000. [[lessons/brain-health-injizierte-summe]]
+- **Reviewer PASS** (rein additiv, kein Cap; diskriminierender Sensor-Test). **Gate:** verify **660** (+1), test:ui **46** (+1).
+- **Offen:** Body-Link-Integrität in Seiten-Bodies (resolveWikilink ist Renderer-seitig → eigener Main-Resolver nötig, größer). Frontier-First-Query / A/B-Eval-Tail (Lauf-1-Reste). PixelLab inpaint+Export. Skills-Toggle. Visuelle Verifikation (Maskottchen-Determinismus zuerst).
+
 ## 2026-06-23 (21) — Umsetzung Cross-Check-Lauf-1 #1: Decider map-only (Autonomie härten)
 - **Sechster umgesetzter Hebel (erster aus Lauf 1).** Die riskanteste Self-Steering-Rolle (Decider) war die blindeste (nur core.md). Neu: Kern + Gehirn-KARTE, aber **map-only erzwungen** für die unbeaufsichtigte Rolle.
 - **Fork (ii):** `composeBrainContext(..., audience:'chat'|'autonomous')` — autonomous emittiert die Karte OHNE rootHint/PLAN/„öffne per Read"-Prosa (Decider HAT Read/Grep/Glob → keine Einladung, Lesson-Bodies als Pseudo-Regeln zu ziehen; load-bearing-Regeln bleiben in core.md). `deciderBrain`-Opt; Builder bleibt core; an allen 3 Aufrufern (interaktiv/Auto/CLI) gesetzt. [[lessons/decider-map-only-autonomous-audience]]

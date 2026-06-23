@@ -613,6 +613,15 @@ export function GehirnView(): JSX.Element {
             <>
               {renderHealth('Projekt-Gehirn', health.project)}
               {renderHealth('Globales Gehirn', health.global)}
+              {/* Injizierte Summe pro Anfrage (Kern + gekappte Schichten) — wächst, wenn das Gehirn
+                  kompoundiert; Sensor, kein Cap. */}
+              <div className="gehirn__health-row" data-verify="brain-injected">
+                <strong>Injiziert pro Anfrage:</strong> {health.injectedChars} Z. (≈{' '}
+                {Math.round(health.injectedChars / 4)} Tokens)
+                {health.injectedChars > 24000 && (
+                  <span className="gehirn__cand-confirm"> · groß → Index verschlanken (/dream) erwägen</span>
+                )}
+              </div>
             </>
           )}
         </div>

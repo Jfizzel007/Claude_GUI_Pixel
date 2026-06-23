@@ -15,9 +15,10 @@ import {
   writebackStubPath,
   resolveNonClobberRel,
   computeBrainHealth,
+  composeBrainContext,
   INDEX_MAX_CHARS
 } from './brain'
-import type { WritebackStub } from './brain'
+import type { WritebackStub, BrainLayer } from './brain'
 import { promoteIndexLine, parseCandidate, promoteBudget, isValidCandidatePath } from './promote'
 import type { PromoteCandidate, PromoteApplyInput, PromoteApplyResult } from '../shared/agent'
 import * as brainfs from './brain-fs'
@@ -1253,7 +1254,22 @@ export function registerAgentIpc(window: BrowserWindow): void {
     const project = root ? measure(path.join(root, 'index.md'), path.join(root, 'lessons'), 'lessons/') : null
     const gdir = appBrainLessonsDir()
     const global = gdir ? measure(path.join(gdir, 'index.md'), gdir, '') : null
-    return { project, global }
+    // Injizierte Summe pro Anfrage: Kern + gekappte Schichten — der Wert, der WIRKLICH ins Kontextfenster geht
+    // (truncatedChars misst nur pro Index). Genau die Komposition, die readBrainContext/composeBrainContext baut.
+    const readText = (p: string): string => {
+      try {
+        return fs.readFileSync(p, 'utf8')
+      } catch {
+        return ''
+      }
+    }
+    const layers: BrainLayer[] = []
+    const globIdx = gdir ? readText(path.join(gdir, 'index.md')) : ''
+    if (globIdx.trim()) layers.push({ title: 'Globales Gehirn (projektübergreifend)', index: globIdx })
+    const projIdx = root ? readText(path.join(root, 'index.md')) : ''
+    if (projIdx.trim()) layers.push({ title: 'Projekt-Gehirn', index: projIdx })
+    const injectedChars = composeBrainContext(readAppBrainCore(), layers).length
+    return { project, global, injectedChars }
   })
 
   // 7.12: Diff-Ansicht der Chat-Edits — git-Status/Diff/per-Datei-Rücknahme im aktuellen Arbeitsordner.

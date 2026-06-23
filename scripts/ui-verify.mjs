@@ -339,6 +339,11 @@ try {
     'Fehler-Retry: error-Event zeigt die „Erneut senden"-Leiste',
     (await page.locator('[data-verify="chat-retry"]').count()) > 0
   )
+
+  // Invariante (Brain-Health-Sensor): die Gehirn-Gesundheit meldet die pro Anfrage injizierte Summe (>0).
+  // Deterministisch via IPC (kein UI-Toggle nötig); diskriminierend: fehlte injectedChars/0 → rot.
+  const bh = await page.evaluate(() => window.api.brain.health())
+  check('Brain-Health: injizierte Summe gemeldet (>0)', typeof bh?.injectedChars === 'number' && bh.injectedChars > 0)
 } finally {
   await app.close()
   try {

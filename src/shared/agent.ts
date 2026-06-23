@@ -674,6 +674,10 @@ export interface BrainHealth {
 export interface BrainHealthReport {
   project: BrainHealth | null
   global: BrainHealth | null
+  // Summe des pro Anfrage WIRKLICH injizierten Gehirn-Kontexts (Kern + gekappte Schichten) in Zeichen.
+  // `truncatedChars` misst nur PRO Index; dieser Wert ist das, was insgesamt ins Kontextfenster geht und
+  // wächst, wenn das Gedächtnis kompoundiert (CLAUDE.md: „volle Kontextfenster verschlechtern die Qualität").
+  injectedChars: number
 }
 
 /** 7.26b: read-only Zugriff aufs Gehirn für die Companion-Figur (lokal, ohne SDK/Kosten). */
