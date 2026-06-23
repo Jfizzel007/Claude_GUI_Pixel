@@ -1,50 +1,63 @@
 # Fähigkeiten — was die GUI heute kann
 
-> Funktions-Inventar (für „was kann ich?" + Lückencheck beim Self-Steering). Stand 2026-06-15.
+> Funktions-Inventar (für „was kann ich?" + Lückencheck beim Self-Steering). Stand 2026-06-23.
 
 ## Dashboard (Chat)
-- Claude-Chat über Max-Abo (Agent-SDK), Tool-Aufrufe als grafische Blöcke, eingebettetes Terminal.
+- Claude-Chat über Max-Abo (Agent-SDK), Tool-Aufrufe als grafische Blöcke, eingebettetes Terminal (node-pty).
 - **Regler (per Nachricht, persistiert):** Modell (Opus 4.8/Sonnet 4.6/Haiku 4.5) · Intelligenz/effort
   (Niedrig–Maximal) · Thinking an/aus · Permission-Modus · Arbeitsordner.
 - **Agent im Dashboard:** im Agents-Tab eine Karte anklicken → Badge, Nachrichten laufen über dessen
-  System-Prompt + Modell (bis „Normal").
-- **Bild-Anhänge** (📎): Bilder anhängen, der Agent sieht sie per Read/Vision (Pfad-Referenz, kein base64-Blob).
-- **In-process-PixelLab-Tools im Chat:** der gewählte Agent (z. B. `pixellab-meister`) kann `generate`/
-  `rotate`/`animate` aufrufen (REST + Key bleiben im Main). Auto-erlaubt, ABER über die Werkzeuge-Ansicht
-  echt abschaltbar. Erzeugte Sprites → `pixellab-out/run-*/`.
-- **Maskottchen (Char-1):** 49-Frame-Animation, reagiert live auf Agent-Events + Sprechblasen. Pixel-Hintergrund.
+  System-Prompt + Modell.
+- **Bild-Anhänge** (📎): der Agent sieht sie per Read/Vision (Pfad-Referenz, kein base64-Blob).
+- **Vier in-process-MCP-Tools im Chat** (echt über die Werkzeuge-Ansicht abschaltbar; Key/IO bleiben im Main):
+  - **pixellab** (`generate`/`rotate`/`animate`) — z. B. für `pixellab-meister`; kostet Geld.
+  - **codemap** (`find_symbol`/`file_imports`) — projektweites Code-Verständnis via `git grep` (async, friert
+    das Cockpit nicht ein; STOP killt die Suche).
+  - **measure** (`file_stats`/`list_dir`) — read-only Mess-Primitiven (v. a. Cross-Check-Faktencheck).
+  - **gehirn** (`merke_global`) — schreibt eine Lesson ins globale Gehirn.
+- **Cross-Check (Zwei-Agenten-Debatte):** Toggle an → A (Pragmatiker/Macher) und B (Systemdenker/Skeptiker)
+  diskutieren ein Thema rundenweise, mit Faktencheck am Code und adaptiver Abschluss-Runde; danach Synthese.
+  **Zwei Pixel-Figuren** zeigen die Sprecher. Das Debatten-Ergebnis wird an einen Einzel-Agenten übergeben,
+  wenn man Cross-Check danach ausschaltet. Diskutanten sind read-only.
+- **Änderungen-Panel:** git-Status/Diff der Chat-Edits + per-Datei-Rücknahme (async, Supersede-Guard gegen
+  Refresh-Stampede). **Maskottchen (Char-1):** 49-Frame-Animation, reagiert live auf Agent-Events + Sprechblasen.
 
 ## Gehirn (Vault)
 - Viewer (Markdown + `[[Wikilinks]]` + Live-Watcher). **Graph-Ansicht** (Knoten/Kanten, Farbe nach area,
   Insights: Hubs/Wissenslücken/kaputte Links). **In-Tab-Editieren** + **„Merk-dir"** (Lesson/Daily Note).
-- Abruf-Disziplin: Skill `gehirn` (`search_brain.py`), Index→grep→lesen.
+- **Lesson-Kandidaten** aus dem Chat (annehmen/editieren/verwerfen) + **Auto-Friction** (error-only): ein
+  fehlgeschlagener Lauf legt automatisch einen rohen Reibungs-Kandidaten an (Mensch kuratiert).
+- Abruf-Disziplin: `composeBrainContext` lädt core.md + Index (nicht den ganzen Vault). Skill `gehirn`.
 
 ## Self-Steering (G5.1–G5.5) — die GUI ändert ihren EIGENEN Code
 - **Isoliert + mit Freigabe:** jeder Lauf in einem Git-Worktree; `main` bleibt unberührt bis Apply.
-- **Drei Modi:** Einzelschritt · Mehrschritt (Planner zerlegt Ziel ≤5) · **autonom** (Decider entscheidet
-  jeden Schritt, 1 Selbstkorrektur, Cap 8). Pro Schritt: Builder → Gate (verify+build) → adversarialer Reviewer.
-- **Auto-Anwenden (Opt-in):** nur bei Reviewer-PASS und ohne Schutzpfade → abbrechbarer Countdown-Neustart.
-- **Leitplanken erzwungen (nicht nur Prompt):** Secrets (`.env*`/`.mcp.json`) werden NIE angewandt;
-  Schutzdateien (Self-Steering/Build) blocken Auto-Apply und verlangen beim manuellen Apply eine Bestätigung.
-- Verlauf der Selbst-Änderungen (userData).
+- **Drei Modi:** Einzelschritt · Mehrschritt (Planner ≤5) · **autonom** (Decider, 1 Selbstkorrektur, Cap 8).
+  Pro Schritt: Builder → Gate (verify→build→gate:eval) → adversarialer Reviewer.
+- **Mission-Ledger:** repo-skopiertes Cross-Session-Gedächtnis erledigter Schritte (gegen Amnesie); speist den
+  Decider. **KEIN struktureller Auto-Merge:** Autonomie endet bei Branch-behalten/verwerfen.
+- **Review-Queue:** fertige Läufe sammeln sich; Apply ist **manuell, pro Eintrag** (nie „Alle"), zeigt am
+  Apply-Moment **„⚠ Neustart nötig" vs. „Ctrl+R reicht"** (Diff-Klassifikator). „Rückgängig" im Verlauf.
+- **Vision:** On-Demand-Screenshot, wie die App auf einem Branch aussieht, + optionales advisory Opus-Urteil.
+- **Leitplanken erzwungen:** Secrets (`.env*`/`.mcp.json`) NIE angewandt; Schutzdateien verlangen Bestätigung.
 
 ## Training (XP/Evals) — läuft echt aus der GUI
-- **„Training starten"** im Tab → Backend-Pipeline im Main: Producer (Specialist) entwirft Spec → PixelLab-REST
-  erzeugt das Sprite → **separater Judge** bewertet (Doer≠Judge). Live-Log (Producer/Judge), Score/Level
-  (rollendes Fenster), Sparkline, Größe (B×H) + freie Hinweise je Auftrag.
+- **„Training starten"** → Producer (Specialist) entwirft Spec → PixelLab-REST erzeugt das Sprite →
+  **separater Judge** bewertet (Doer≠Judge). Live-Log, Score/Level (rollendes Fenster), Sparkline, Größe + Hinweise.
 
 ## Agents / Skills / Ordner / Werkzeuge / TODOs / Notizen
 - **Agents/Skills:** Katalog (Benutzer- + Projekt-Ebene). Spezialisten: `pixellab-meister`, `aseprite-meister`;
   Self-Steering-Rollen: `builder`, `reviewer`, `planner`, `decider`; `researcher`.
-- **Ordner:** Projekte merken + als `cwd` laden. **Werkzeuge:** An/Aus-Schalter für Built-ins **und** die
-  in-process-MCP-Tools (PixelLab) — deaktiviert = in jedem Rechte-Modus wirklich gesperrt. **TODOs/Notizen:** Markdown.
+- **Ordner:** Projekte merken + als `cwd` laden. **Werkzeuge:** An/Aus für Built-ins **und** alle in-process-MCP
+  (pixellab/codemap/measure/gehirn) — deaktiviert = in jedem Rechte-Modus gesperrt. **TODOs/Notizen:** Markdown.
 
 ## Design / Plattform
 - 4 Themes × Dark/Light = reiner Token-Wechsel. UI-Deutsch. Eine Codebase Win/Linux (OS-Weiche nur in `platform.ts`).
 
 ## Noch offen (Roadmap, siehe `vault/decisions/gehirn-architektur.md` + `Verbesserungen.md`)
-- **Gehirn:** Index-First erzwingen, Auto-Write-back aus Self-Steering/Training, /dream als Skript, Graph-Retrieval.
-- **Self-Steering robuster:** ipc.ts-Loop-Logik testen, echtes Rollback nach Apply (`merge --abort`/Pre-Merge-SHA), Audit-Trail.
-- **Training:** objektive Metrik (sprite_diff) in den Score, held-out-Pool, Brain-Destillation.
-- **Infra:** CI (win+ubuntu), `engines`-Pin, CSP, `:focus-visible`. **M7:** CachyOS-Validierung.
+- **Werkzeuge:** PixelLab inpaint + Export (real nur generate/rotate/animate) · Skills im Tab schaltbar +
+  Frontmatter-Fidelity (tools/effort).
+- **Permissions:** merke_global + pixellab aus dem Auto-Allow hinter den Write/Edit-Prompt.
+- **Gehirn:** Index-First weiter erzwingen, Auto-Write-back aus Self-Steering/Training, Graph-Retrieval.
+- **Autonomie:** dem Decider wenigstens den Vault-Index geben (liest heute nur core.md über die Anfrage, nicht den Decider-Prompt).
+- **Infra:** CI (win+ubuntu), `engines`-Pin. **M7:** CachyOS-Validierung.
 Verknüpft: [[app-brain/core]] · [[app-brain/architecture]]

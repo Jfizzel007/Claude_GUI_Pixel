@@ -2,6 +2,11 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-23 (13b) — Cross-Check-#3: Selbst-Karte entstalt
+- **Anlass:** Cross-Check fand `app-brain/architecture.md` + `capabilities.md` veraltet (Stand 15.06.): kannten weder die vier in-process-MCP (codemap/measure/gehirn + pixellab) noch ~12 neuere src/main-Module, Slot-Split, Cross-Check, Vision, Mission-Ledger, Auto-Friction, Self-Edit-Affordance. Die Karte ist Orientierungs-Input des interaktiven Self-Steers → falsche Karte = schlechtere Selbst-Änderungen.
+- **Umsetzung:** beide Dateien auf Stand 2026-06-23 neu geschrieben (Module korrekt, Slots, alle Tools, Cross-Check, Review-Queue+Restart-Affordance, Vision, neue Fallen inkl. „nie spawnSync im Main"). Reine Doku, mensch-relevant (Gedächtnis, nie Auto-Merge).
+- **Gate (Doku = Faktcheck):** Reviewer prüfte 9 tragende Behauptungen gegen den Code → **PASS** (eine Präzisierung: buildCrossCheckHandoff ist Renderer-seitig → nachgezogen).
+
 ## 2026-06-23 (13) — Cross-Check-#1: Runtime-Jank entblockt (async execFile)
 - **Anlass:** Cross-Check-Debatte (A/B-Test des Tunings, sauber konvergiert) fand: `codemap.find_symbol` + gitwork riefen synchrones `spawnSync` im Electron-Main-Thread → Cockpit friert ein, STOP wird verschluckt. Top-Hebel „GUI läuft besser".
 - **Umsetzung (3-teilig):** (1) `execFile`+`promisify` statt `spawnSync` in [[../../src/main/codemap-tools]] + [[../../src/main/gitwork]], `maxBuffer` erhalten (sonst Großrepo-OOM). (2) Abbruch-`signal` nur für `find_symbol` (läuft in der Query) → `createCodemapMcp({root,signal})`, STOP killt das git-grep-Kind; gitwork ohne Signal (kein STOP zu ehren). (3) Supersede-Guard in [[../../src/renderer/src/ChatView]] (`refreshChanges` Coalescing) gegen die Refresh-Stampede. [[lessons/runtime-jank-async-execfile]]
