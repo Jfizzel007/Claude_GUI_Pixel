@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import './App.css'
-import { Sidebar } from './Sidebar'
+import { Sidebar, TABS } from './Sidebar'
 import type { Tab, ThemeName } from './Sidebar'
 import type { CatalogEntry } from '../../shared/agent'
 import { ChatView } from './ChatView'
@@ -13,7 +13,6 @@ import { TrainingView } from './TrainingView'
 import { OrdnerView } from './OrdnerView'
 import { SelfSteerView } from './SelfSteerView'
 import { JobIndicator } from './JobIndicator'
-import { TabPlaceholder } from './TabPlaceholder'
 import { applyFontSet, applySize, loadFontSet, loadSize } from './prefs'
 import type { FontSetId, SizeId } from './prefs'
 
@@ -36,6 +35,10 @@ function App(): JSX.Element {
   const [size, setSize] = useState<SizeId>(loadSize)
   // 3.x: im Agents-Tab gewählter Agent — das Dashboard schreibt dann an diesen Agenten (bis abgewählt).
   const [selectedAgent, setSelectedAgent] = useState<CatalogEntry | null>(null)
+  // Keep-alive: welche Tabs schon besucht wurden. Ein Tab wird beim ERSTEN Besuch gemountet und bleibt dann
+  // gemountet (nur via `hidden` versteckt) → lokaler Zustand (Scroll/Panels) + Graph/Polling überleben den
+  // Tab-Wechsel, und die Mount-Effekte (Graph laden, Ordner scannen, Self-Steer pollen) feuern nicht erneut.
+  const [visited, setVisited] = useState<Set<Tab>>(() => new Set<Tab>(['dashboard']))
 
   // Theme + Hell/Dunkel auf den <body> spiegeln (tokens.css) und persistieren.
   useEffect(() => {
@@ -61,6 +64,55 @@ function App(): JSX.Element {
     return () => clearInterval(id)
   }, [])
 
+  // Keep-alive: aktiven Tab als „besucht" merken (mountet ihn einmalig, danach bleibt er via `hidden`).
+  useEffect(() => {
+    setVisited((prev) => (prev.has(activeTab) ? prev : new Set(prev).add(activeTab)))
+  }, [activeTab])
+
+  // Power-User-Navigation: Ctrl+1..9/0 springt zum n-ten Tab (0 = der zehnte). Fast gratis dank der TABS-Liste.
+  useEffect(() => {
+    function onKey(e: KeyboardEvent): void {
+      if (!e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return
+      if (e.key < '0' || e.key > '9') return
+      const idx = e.key === '0' ? 9 : Number(e.key) - 1
+      if (idx >= 0 && idx < TABS.length) {
+        e.preventDefault()
+        setActiveTab(TABS[idx].id)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
+  // Tab-Inhalt zentral (EINE Quelle). `Record<Tab, …>` → TypeScript erzwingt, dass JEDER Tab Inhalt hat —
+  // keine handgepflegte Negationskette/kein Placeholder mehr (ein neuer Tab ohne Eintrag = Compile-Fehler).
+  const panes: Record<Tab, () => ReactNode> = {
+    dashboard: () => (
+      <ChatView
+        hidden={activeTab !== 'dashboard'}
+        selectedAgent={selectedAgent}
+        onClearAgent={() => setSelectedAgent(null)}
+      />
+    ),
+    gehirn: () => <GehirnView />,
+    werkzeuge: () => <ToolsView />,
+    agents: () => (
+      <CatalogView
+        kind="agents"
+        onPick={(entry) => {
+          setSelectedAgent(entry)
+          setActiveTab('dashboard')
+        }}
+      />
+    ),
+    skills: () => <CatalogView kind="skills" />,
+    todos: () => <TodosView />,
+    notizen: () => <NotesView />,
+    training: () => <TrainingView />,
+    ordner: () => <OrdnerView onOpened={() => setActiveTab('dashboard')} />,
+    selfsteer: () => <SelfSteerView />
+  }
+
   return (
     <div className="app">
       {/* 7.29b/7.31b: Hintergrund-Job-Indikator als schmaler Streifen GANZ OBEN (in Flow → überlappt nie das
@@ -81,29 +133,15 @@ function App(): JSX.Element {
         />
         {/* 7.18: data-verify macht den UI-Zustand maschinenlesbar (Playwright statt Screenshot-Scraping). */}
         <main className="main" data-verify="main" data-verify-tab={activeTab}>
-        <ChatView
-          hidden={activeTab !== 'dashboard'}
-          selectedAgent={selectedAgent}
-          onClearAgent={() => setSelectedAgent(null)}
-        />
-        {activeTab === 'gehirn' && <GehirnView />}
-        {activeTab === 'werkzeuge' && <ToolsView />}
-        {activeTab === 'agents' && (
-          <CatalogView
-            kind="agents"
-            onPick={(entry) => {
-              setSelectedAgent(entry)
-              setActiveTab('dashboard')
-            }}
-          />
-        )}
-        {activeTab === 'skills' && <CatalogView kind="skills" />}
-        {activeTab === 'todos' && <TodosView />}
-        {activeTab === 'notizen' && <NotesView />}
-        {activeTab === 'training' && <TrainingView />}
-        {activeTab === 'ordner' && <OrdnerView onOpened={() => setActiveTab('dashboard')} />}
-        {activeTab === 'selfsteer' && <SelfSteerView />}
-        {activeTab !== 'dashboard' && activeTab !== 'gehirn' && activeTab !== 'werkzeuge' && activeTab !== 'agents' && activeTab !== 'skills' && activeTab !== 'todos' && activeTab !== 'notizen' && activeTab !== 'training' && activeTab !== 'ordner' && activeTab !== 'selfsteer' && <TabPlaceholder tab={activeTab} />}
+          {/* Keep-alive: jeder schon besuchte Tab bleibt gemountet, nur `hidden` versteckt ihn
+              (.tabpane = display:contents → der View bleibt direktes Flex-Kind von .main wie zuvor). */}
+          {TABS.map(({ id }) =>
+            visited.has(id) ? (
+              <div key={id} className="tabpane" hidden={activeTab !== id}>
+                {panes[id]()}
+              </div>
+            ) : null
+          )}
         </main>
       </div>
     </div>

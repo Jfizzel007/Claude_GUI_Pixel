@@ -2,6 +2,12 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-23 (20) — Umsetzung Cross-Check-Lauf-2 #5: Tab-Registry + Keep-alive
+- **Fünfter umgesetzter Hebel.** App.tsx: drei Routing-Quellen (Positiv-Dispatch + 10-gliedrige Negationskette + Sidebar-TABS) → eine zentrale `Record<Tab, () => ReactNode>`-Registry (TS-exhaustiv, Negationskette/TabPlaceholder weg). Lazy **Keep-alive** (`visited`-Set + `hidden`): besuchte Tabs bleiben gemountet → Zustand + Mount-Effekte überleben den Wechsel. `display:contents`-Hülle bewahrt das Flex-Layout (`.tabpane[hidden]` muss gewinnen). Tastatur-Nav Ctrl+1..9/0. [[lessons/tab-registry-keep-alive]]
+- **Reviewer PASS** (keine Korrektheitsprobleme; display:contents-Layout korrekt, keine Doppel-Subscriptions, Tastatur-Nav robust). Verwaiste `TabPlaceholder.tsx` gelöscht.
+- **Gate:** verify **659**, test:ui **45** (+3: Keep-alive, Ctrl+2, Ctrl+1).
+- **Damit 5 Cross-Check-Hebel umgesetzt** (Render-Memo · Highlighting · Auto-Scroll · Fehler-Retry · Tab-Registry/Keep-alive). Offen: Lauf-1 Decider-Karte map-only (Self-Steering-Autonomie); PixelLab inpaint/Export; Skills-Toggle/Fidelity.
+
 ## 2026-06-23 (19) — Umsetzung Cross-Check-Lauf-2 #6: Fehler-Retry
 - **Vierter umgesetzter Hebel.** Fehlgeschlagener Turn hinterließ nur ein totes `[Fehler:]`-Item. Neu: „⟳ Erneut senden"-Leiste über dem Composer. `handleSend(overridePrompt?)`, `lastPromptRef` synchron gesetzt, `error`-Branch setzt `retryPrompt`. Nur `error` (nicht `aborted`). Reset-Trio (handleSend/resetToNew/openSession). [[lessons/fehler-retry-erneut-senden]]
 - **Reviewer PASS** (Feature korrekt/regressionsfrei/token-konform). Sein substanzieller Punkt: meine „error headless nicht testbar"-Begründung war FALSCH (widerlegt durch [[lessons/event-injektion-visual-demo]]) → deterministische ui-verify-Invariante via `webContents.send('agent:event', {kind:'error'})` ergänzt + `lastPromptRef`-Reset gehärtet.

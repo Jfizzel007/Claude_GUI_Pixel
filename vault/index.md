@@ -111,6 +111,7 @@ Einstiegspunkt — **Karte, nicht Inhalt**: Slug + kurzer Haken; Detail in der S
 - [[lessons/chat-syntax-highlighting]] — ui · Code-Blöcke mit hljs (lib/common) + Copy/Sprach-Label; zwei MarkdownIt-Instanzen (md streaming / mdHl fertig); Farben als --hl-* Light/Dark-Tokens (rollen-basiert); XSS: lang+Fallback escapen, html:false
 - [[lessons/auto-scroll-guard]] — ui · Chat reißt beim Hochscrollen nicht mehr zurück: pure shouldStickToBottom + atBottomRef im onScroll messen (NICHT im Effekt — Mehrzeilen-Burst kippt sonst); Reset in openSession/resetToNew/handleSend; data-verify-atbottom Test-Seitenkanal
 - [[lessons/fehler-retry-erneut-senden]] — ui · fehlgeschlagener Turn → „⟳ Erneut senden"-Leiste statt totem [Fehler:]; handleSend(overridePrompt?), lastPromptRef synchron, nur error (nicht aborted); deterministisch testbar via Event-Injektion (webContents.send) — „nicht auslösbar" war falsch
+- [[lessons/tab-registry-keep-alive]] — ui · App-Shell: Record<Tab>-Registry (TS-exhaustiv → Negationskette/Placeholder weg) + lazy Keep-alive (visited-Set + hidden, Zustand/Subscriptions überleben Tab-Wechsel) + display:contents-Hülle (Layout bewahrt, [hidden] muss gewinnen) + Tastatur-Nav Ctrl+1..0
 - [[lessons/merke-global-mcp-schreibtool]] — engine · 7.22 `merke_global`; Reserved-Name „index" prüfen (Datenverlust)
 - [[lessons/memory-gestuetzter-reviewer]] — engine · 7.21 Reviewer bekommt Lessons-Karten + prüft Diff gegen Fehler
 - [[lessons/globales-gehirn-schichten]] — engine · 7.20 globales Gehirn als 3. Lage; `composeBrainContext` auf `BrainLayer[]`

@@ -153,6 +153,34 @@ try {
   await page.waitForSelector('[data-verify="chat"]', { timeout: 10000 }).catch(() => {})
   check('Chat nach Navigation vorhanden', (await page.locator('[data-verify="chat"]').count()) > 0)
 
+  // Invariante (Keep-alive, Lauf-2-#5): ein besuchter Tab bleibt gemountet (nur `hidden`), wenn man weg-
+  // navigiert. DISKRIMINIEREND: ohne Keep-alive wäre der View aus dem DOM (count 0). gehirn wurde im
+  // TAB_CONTENT-Loop besucht; jetzt sind wir auf dashboard → gehirn muss weiter im DOM sein.
+  check(
+    'Keep-alive: besuchter Tab bleibt gemountet (gehirn im DOM auf dashboard)',
+    (await page.locator('[data-verify="gehirn"]').count()) > 0
+  )
+
+  // Invariante (Tastatur-Nav): Ctrl+2 springt zum 2. Tab (gehirn), Ctrl+1 zurück zum Dashboard.
+  await page.keyboard.press('Control+2')
+  await page
+    .waitForFunction(
+      () => document.querySelector('[data-verify="main"]')?.getAttribute('data-verify-tab') === 'gehirn',
+      null,
+      { timeout: 5000 }
+    )
+    .catch(() => {})
+  check('Tastatur-Nav: Ctrl+2 setzt Tab "gehirn"', (await page.getAttribute('[data-verify="main"]', 'data-verify-tab')) === 'gehirn')
+  await page.keyboard.press('Control+1')
+  await page
+    .waitForFunction(
+      () => document.querySelector('[data-verify="main"]')?.getAttribute('data-verify-tab') === 'dashboard',
+      null,
+      { timeout: 5000 }
+    )
+    .catch(() => {})
+  check('Tastatur-Nav: Ctrl+1 zurück zum Dashboard', (await page.getAttribute('[data-verify="main"]', 'data-verify-tab')) === 'dashboard')
+
   // Invariante (Cross-Check): der Zwei-Agenten-Toggle ist im Chat-Composer vorhanden (Default aus).
   check('Chat zeigt den Cross-Check-Toggle', (await page.locator('[data-verify="chat-crosscheck-toggle"]').count()) > 0)
 

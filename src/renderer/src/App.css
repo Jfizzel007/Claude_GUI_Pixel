@@ -43,6 +43,16 @@ body {
   overflow: hidden;
 }
 
+/* Keep-alive-Tab-Hülle: display:contents → die Hülle erzeugt keine Box, der View bleibt direktes Flex-Kind
+   von .main (Layout exakt wie bei direktem Rendern). `hidden` muss hier explizit gewinnen (sonst überschriebe
+   contents die UA-Regel [hidden]{display:none}). */
+.tabpane {
+  display: contents;
+}
+.tabpane[hidden] {
+  display: none;
+}
+
 /* Chat-Tab füllt den Hauptbereich; display (flex/none) steuert App.tsx (gemountet-versteckt). */
 .chatview {
   flex: 1;
