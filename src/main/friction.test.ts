@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import * as fs from 'fs'
 import * as path from 'path'
-import { buildFrictionStub, frictionStubPath, frictionHasContent } from './friction'
+import { buildFrictionStub, frictionStubPath, frictionHasContent, buildAutoErrorFriction } from './friction'
 
 describe('Transducer (friction): rohe Kandidaten, dumm by design', () => {
   it('frictionStubPath: friction/<datum>-<slug>-<stamp>.md, kein Clobber', () => {
@@ -33,6 +33,25 @@ describe('Transducer (friction): rohe Kandidaten, dumm by design', () => {
     expect(frictionHasContent({ actual: '  y ' })).toBe(true)
     expect(frictionHasContent({ action: '', state: '   ' })).toBe(false)
     expect(frictionHasContent({})).toBe(false)
+  })
+
+  it('buildAutoErrorFriction (error-only Push): mappt Fehler → Friction-Felder, kürzt, hat Inhalt', () => {
+    const c = buildAutoErrorFriction('Mach X für mich', 'C:/proj', '401 Invalid authentication credentials')
+    expect(c.action).toBe('Mach X für mich')
+    expect(c.state).toBe('Chat im Ordner: C:/proj')
+    expect(c.actual).toContain('401 Invalid authentication credentials')
+    expect(frictionHasContent(c)).toBe(true) // landet wirklich als Kandidat
+    // Fallbacks + Kürzung
+    const empty = buildAutoErrorFriction('', '', '')
+    expect(empty.action).toBe('Chat-Anfrage')
+    expect(empty.state).toBe('Chat')
+    expect(empty.actual).toContain('(ohne Meldung)')
+    const long = buildAutoErrorFriction('p'.repeat(300), '', 'm'.repeat(500))
+    const longAction = long.action ?? ''
+    const longActual = long.actual ?? ''
+    expect(longAction.length).toBeLessThanOrEqual(140)
+    expect(longAction.endsWith('…')).toBe(true)
+    expect(longActual.length).toBeLessThanOrEqual('Fehler: '.length + 300)
   })
 
   // „Erzwungen dumm" (Anti-Goodhart): der Transducer-Baustein darf KEINEN LLM-/runQuery-Pfad enthalten.

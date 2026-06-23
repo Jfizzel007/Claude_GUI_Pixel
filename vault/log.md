@@ -2,6 +2,13 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-22 (11) — Auto-Friction (error-only Push) + Backlog entstaubt
+- **Anlass:** Cross-Check fand den Friction-Kanal LEER (manueller Pull → Ordner nie angelegt). Fix: **Push aus dem `error`-Event** — bei fehlgeschlagenem Chat-/Cross-Check-Lauf automatisch einen rohen Kandidaten schreiben (`buildAutoErrorFriction` pure + `captureErrorFriction` best-effort, eingehängt in beide Error-Pfade).
+- **Eng + sicher:** NUR `error` (nicht Deny/Abort/Restart — die würden den Kurator-Kanal vergiften), dumm by design (kein LLM, dumb-guard-Test grün), Anti-Spam-Dedup (identische Meldung <60 s; Anlass: 401-Retry-Storm), Mensch bleibt Judge. Präzedenz [[lessons/lernen-aus-fails-stub]]. [[lessons/auto-friction-error-only-push]]
+- **Backlog entstaubt:** `Verbesserungen.md` — „✅ Cross-Check-verifiziert erledigt"-Block (CSP, usage-Plumbing, Slot-Split 7.29a, MCP-Gating, Bash-opt-in, Vision-Slices) + offene Quick-Wins aktualisiert (PixelLab inpaint/Export, Self-Edit-Affordance). Damit re-litigieren künftige Debatten Gelöstes nicht mehr.
+- **Gate:** verify **635** (+1), test:ui **37**. Reviewer **PASS** (einziger Befund: fehlender Lesson-Link → angelegt).
+- **Offen / nächster Schritt:** EINE echte Nutzungs-Session (Runtime vs. Dev-Loop klären) → dann Daten priorisieren #2 (Self-Edit-Affordance) / #4 (PixelLab inpaint+Export). A/B-Test des Cross-Check-Tunings steht auch noch aus.
+
 ## 2026-06-22 (10) — Cross-Check-Tuning: Prämisse zuerst falsifizieren + Frame-Diversität
 - **Anlass:** Live-Debatte baute mehrere Runden auf falscher geteilter Prämisse auf (erst End-Faktencheck fing's). Drei prompt-seitige Hebel in `shared/crosscheck.ts`:
 - (1) **Prämisse-Check früh** — A's Eröffnung prüft ZUERST am Code, ob das Problem existiert/nicht schon gelöst ist (A-System + erster Turn-Prompt). (2) **B greift die Prämisse an** — am Code, vor der Lösungsbewertung. (3) **Frame-Diversität** — A hält den Blick weit (Produkt/UX vs. Technik), B hinterfragt den Rahmen/Hebel (nicht nur Temperament).

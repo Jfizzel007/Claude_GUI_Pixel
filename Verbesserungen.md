@@ -28,7 +28,17 @@
 - [x] **Self-Steering-Lauf als Text kopieren + einklappbare Sektionen** — `buildRunReportMd` + 📋-Button (Live + Verlauf/Nachtläufe), `<details>`-Sektionen (Builder/Gate/Reviewer/Diff); 2026-06-20 (`10275bc`+`94d5a57`).
 - [x] **Builder-Exec Stufe 1 (`run_probe`)** — gegateter read-only Probe-Befehl für den Builder (Selbst-Verifikation des neuen Verhaltens; Gate prüft nur Bestehendes); `createSteerMcp` auch im inline-Loop; rein informativ, Bash gesperrt, Reviewer PASS; 2026-06-21 (`2d2b745`→`3642be8`, verify 552 / test:ui 29). [[lessons/builder-exec-stufe1-run-probe]]
 
-**Noch offen (Quick-Wins):** CSP setzen · `usage.usd` durchreichen (Kostenanzeige) · SpriteDebug hinter DEV-Flag · Score-Fallback-50 abschaffen + objektive `0.6·objektiv + 0.4·Judge`-Metrik · PixelLab-Key rotieren + auf env · app-brain nachziehen + Roh-Zeilen/toten Link fixen · **Review-Bahn beschleunigen statt Autonomie erhöhen** (Ein-Klick-Approve aus Diff/Stub-Ansicht + Batch-Bestätigung + Risiko-Vorsortierung; `applyChange` bleibt aus dem Auto-Pfad — gleicher Zeitgewinn, Mensch im Loop; aus dem Cross-Check, Befund B) → [[lessons/vault-doku-nicht-niedrigrisiko-automerge]].
+### ✅ Cross-Check-verifiziert erledigt (Stand 2026-06-22, am Code gemessen)
+> Eine Cross-Check-Debatte hat den Backlog (15.6.) am echten `src/` gegengeprüft — diese Punkte sind GEBAUT,
+> nicht nochmal anfassen (sonst baut man Gelöstes nach):
+- [x] **CSP gesetzt** — `applyContentSecurityPolicy()` in `src/main/index.ts`.
+- [x] **`usage.usd`/Token durchgereicht + angezeigt** — `SessionUsage`/`costUsd` end-to-end (`mapSdkMessage`→`addUsage`), `formatUsage` im Chat. (costUsd = Verbrauchs-Indikator, keine echte Rechnung — Max-Abo.)
+- [x] **Chat NICHT blockiert während Training/Self-Steering** — Slot-Split 7.29a (`chatJob`/`bgJob` getrennt, Send prüft nur `chatJob`). Die alte „Chat tot"-Annahme (Audit 1.4.2) ist überholt.
+- [x] **MCP-Gating wirkt** (`canUseTool` prüft `disabledTools` vor Auto-Allow) · **Bash als opt-in, permission-gateter Schalter** (default aus).
+- [x] **Visuelle Selbst-Verifikation** (Screenshot + Vision-Reviewer, Slices 1–4) — `ui-shot.mjs`/`ui-preview.mjs`/`ui-vision-review.mjs` + Review-Queue.
+- [x] **Auto-Friction (error-only)** — Push aus dem `error`-Event statt manuellem Pull (s. u.). [[lessons/auto-friction-error-only-push]]
+
+**Noch offen (Quick-Wins):** SpriteDebug hinter DEV-Flag · Score-Fallback-50 abschaffen + objektive `0.6·objektiv + 0.4·Judge`-Metrik · PixelLab-Key rotieren + auf env · app-brain nachziehen + Roh-Zeilen/toten Link fixen · **PixelLab im Chat ausbauen** (real nur 3 Tools generate/rotate/animate → inpaint + Export; einzige verifiziert offene Fähigkeitslücke) · **Self-Edit-Affordance** (Diff-Klassifikator beim Apply: `src/main/**`→„⚠ Neustart nötig" vs. renderer-only→„Ctrl+R/HMR"; Restart-Count als eigenes Mission-Ledger-Feld, NIE in `ledger.done`) · **Review-Bahn beschleunigen statt Autonomie erhöhen** (Ein-Klick-Approve + Batch + Risiko-Vorsortierung; `applyChange` bleibt aus dem Auto-Pfad) → [[lessons/vault-doku-nicht-niedrigrisiko-automerge]].
 
 ---
 

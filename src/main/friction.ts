@@ -44,3 +44,26 @@ export function buildFrictionStub(c: FrictionCapture, when: string): string {
 export function frictionHasContent(c: FrictionCapture): boolean {
   return [c.action, c.state, c.expected, c.actual].some((v) => typeof v === 'string' && v.trim() !== '')
 }
+
+/** Whitespace normalisieren + auf `n` Zeichen kürzen (… am Ende). Rein. */
+function clip(s: string, n: number): string {
+  const t = (s || '').replace(/\s+/g, ' ').trim()
+  return t.length > n ? t.slice(0, n - 1) + '…' : t
+}
+
+/**
+ * Auto-Capture (error-only): aus einem fehlgeschlagenen Chat-/Cross-Check-Lauf einen rohen Friction-Kandidaten
+ * ableiten — PUSH statt manuellem Pull (der Kanal blieb sonst leer, weil niemand das 4-Feld-Formular ausfüllt).
+ * DUMM BY DESIGN: reine String-Zuordnung des schon vorliegenden Kontexts, KEIN LLM (Anti-Goodhart). Bewusst NUR
+ * für `error` (Präzedenz: Fail-Stub des Self-Steering-Loops, Null-False-Positives) — nicht für Deny/Abort/Restart
+ * (das wäre korrektes Verhalten bzw. Dev-Normalfall → würde den Kurator-Kanal vergiften). Mensch kuratiert. Rein/testbar.
+ */
+export function buildAutoErrorFriction(prompt: string, cwd: string, message: string): FrictionCapture {
+  return {
+    action: clip(prompt, 140) || 'Chat-Anfrage',
+    state: cwd ? `Chat im Ordner: ${cwd}` : 'Chat',
+    expected: 'Eine erfolgreiche Antwort.',
+    actual: `Fehler: ${clip(message, 300) || '(ohne Meldung)'}`,
+    context: 'Auto-erfasst aus einem Fehler (error-Event), error-only.'
+  }
+}

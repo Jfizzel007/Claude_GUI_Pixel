@@ -110,7 +110,7 @@ import { createPixellabMcp, PIXELLAB_TOOL_IDS, PIXELLAB_TOOL_CATALOG } from './p
 import { createGehirnMcp, writeGlobalLesson, GEHIRN_TOOL_IDS, GEHIRN_TOOL_CATALOG } from './gehirn-tools'
 import { createCodemapMcp, CODEMAP_TOOL_IDS, CODEMAP_TOOL_CATALOG } from './codemap-tools'
 import { createMeasureMcp, MEASURE_TOOL_IDS, MEASURE_TOOL_CATALOG } from './measure-tools'
-import { buildFrictionStub, frictionStubPath, frictionHasContent } from './friction'
+import { buildFrictionStub, frictionStubPath, frictionHasContent, buildAutoErrorFriction } from './friction'
 import type { FrictionCapture, FrictionCaptureResult } from '../shared/agent'
 import type { BgJobStatus, BrainEntry, BrainHealth, BrainHealthReport, PixelLabExportResult, PixelLabStatus, TodoItem, TrainingProgress, TrainingRequest, TrainingSpecialist, VaultChange } from '../shared/agent'
 
@@ -403,6 +403,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
       if (event.kind === 'error') {
         result = { status: 'error', error: event.message }
         log('error', 'agent:error', { message: event.message }) // 7.31a: Chat-Fehler ins Diagnose-Log
+        captureErrorFriction(prompt, event.message) // Auto-Friction (error-only): rohen Kandidaten festhalten
       }
       sendEvent(event)
     }
@@ -474,6 +475,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
             result = { status: 'error', error: event.message }
             errored = true
             log('error', 'agent:cross-check:error', { message: event.message })
+            captureErrorFriction(topic, event.message) // Auto-Friction (error-only) auch im Cross-Check
             sendEvent(event) // Fehler unverändert weiterreichen (Renderer zeigt ihn)
             return
           }
@@ -909,6 +911,26 @@ export function registerAgentIpc(window: BrowserWindow): void {
     if (res.status !== 'ok') return { status: 'error', message: res.message }
     return { status: 'ok', path: rel, scope: 'project' }
   })
+
+  // Auto-Friction (error-only): bei einem fehlgeschlagenen Chat-/Cross-Check-Lauf einen rohen Kandidaten PUSHEN
+  // (statt manuellem Pull — das 4-Feld-Formular blieb leer, der friction/-Ordner wurde nie angelegt). DUMM (kein
+  // LLM), best-effort: ein Schreibfehler darf die Fehler-Behandlung NIE stören. Anti-Spam: identische Meldung
+  // innerhalb von 60 s nicht doppelt festhalten (z. B. Auth-Retry-Storm). Mensch kuratiert im Gehirn-Tab.
+  let lastErrorFriction = { msg: '', at: 0 }
+  function captureErrorFriction(prompt: string, message: string): void {
+    try {
+      const now = Date.now()
+      if (message === lastErrorFriction.msg && now - lastErrorFriction.at < 60_000) return
+      lastErrorFriction = { msg: message, at: now }
+      const root = appVaultRoot()
+      if (!root) return
+      const c = buildAutoErrorFriction(prompt, currentCwd, message)
+      const when = new Date().toISOString()
+      writeVaultFile(root, frictionStubPath(c.action ?? '', when, now.toString(36)), buildFrictionStub(c, when))
+    } catch {
+      // best-effort — Auto-Capture darf den Fehlerpfad nie brechen
+    }
+  }
 
   // Transducer: einen Reibungs-/Bruch-Fall als rohen Invarianten-Kandidaten nach vault/friction/ schreiben.
   // DUMM BY DESIGN: NUR Serialisierung + fs-Write — KEIN runQuery/LLM (Anti-Goodhart; friction.test.ts erzwingt
