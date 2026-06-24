@@ -2,6 +2,12 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-06-24 (23) — Gehirn-Pflege (/dream A–C) + 2 Entscheidungen + Handover
+- **`/dream` A–C:** Index 18.771 → 15.238 (unter Cap), kaputte Wikilinks 29 → 10 (Rest = Beispiele), 2 transiente Friction-Kandidaten verworfen. Commits `74115f1` · `43f65c9` · `18a5e94`.
+- **Entscheidungen:** [[decisions/area-sharding-aufgeschoben]] (Trigger=Sensor, dann Query→Area-Router zuerst, KEIN FS-Umzug) · Meilenstein „Dashboard = vollwertige Claude-Code-Oberfläche" in `Verbesserungen.md` (SDK-Feasibility verifiziert). Stufe-1 „/dream-Knopf" verworfen.
+- **Tagesnotiz** [[daily/2026-06-24]]. Working Tree sauber, alles gepusht.
+- **Nächster Schritt:** App neu starten + nutzen; `injectedChars`-Sensor beobachten. Weiterbau: PixelLab inpaint+Export oder Dashboard-Vollausbau-Meilenstein.
+
 ## 2026-06-24 (22) — Cross-Check-Lauf (6.) + Brain-Health-Sensor
 - **Meta-Befund:** ~95 % aller Vorschläge schon gebaut — die GUI ist reif. Wert lag im Prämisse-Check, nicht im Bauen: „PixelLab-Key im Backup" FALSCH (`.mcp.json` gitignored → kein Leak); codemap-Reviewer = nur Ergonomik (Reviewer hat Grep); recall@k-Fixtures/​/dream-als-Fix verworfen; **Qualitäts-Verfall des Gehirns bewusst NICHT gebaut** (jeder Auto-Trigger = verrauschter Proxy, der den Kurations-Kanal flutet → use-only, Mensch=Judge).
 - **Ein sauberer Build:** `BrainHealthReport.injectedChars` — die pro Anfrage injizierte SUMME (Kern + gekappte Schichten), nicht nur `truncatedChars` pro Index. Sensor, kein Cap; im Gehirn-Tab sichtbar. Real schon relevant: `vault/index.md` 18.455 Z. > Cap 16.000. [[lessons/brain-health-injizierte-summe]]

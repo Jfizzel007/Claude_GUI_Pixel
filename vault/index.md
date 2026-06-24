@@ -138,6 +138,7 @@ greift die Kappung in `composeBrainContext` (🩺 Gehirn-Gesundheit zeigt den Dr
 
 ## Daily Notes
 <!-- nur kuratierte Handover-Notizen; Auto-Stubs in daily/ sind Promotions-Kandidaten (📥) -->
+- [[daily/2026-06-24]] — 7 Cross-Check-Hebel + /dream-Pflege; Sharding aufgeschoben; Dashboard-Vollausbau als Meilenstein
 - [[daily/2026-06-21]] — Cross-Check gehärtet, Index-Fix, Rückkanal (Transducer/Promotion/Gesundheit)
 - [[daily/2026-06-15]] — Audits → `Verbesserungen.md`; Selbst-Verbesserung Phase 1; PLAN M7/M8
 - [[daily/2026-06-14]] — M5 fertig; PixelLab-Hintergrund; 3.x-Feintuning; Gehirn-Recherche G1/G2
