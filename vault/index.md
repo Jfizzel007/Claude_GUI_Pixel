@@ -25,6 +25,7 @@ greift die Kappung in `composeBrainContext` (🩺 Gehirn-Gesundheit zeigt den Dr
 - [[decisions/cockpit-daily-driver]] — täglich nutzbar; P1 Multi-Turn→P2 Bash→P3 Diff→P4 Packaging
 - [[decisions/zwei-agenten-cross-check]] — Chat A→B→Synthese read-only; 2 Figuren; Mehr-Runden; Faktencheck
 - [[decisions/rueckkanal-nutzung-ins-netz-und-gehirn]] — Nutzung=Sensor, Mensch=Judge, Netz=Governor
+- [[decisions/area-sharding-aufgeschoben]] — Sharding nicht jetzt (Relevanz-Kappung reicht); Trigger=Sensor, dann Query→Area-Router zuerst (kein Umzug)
 
 ## Lessons Learned
 <!-- area-getaggt; Haken = Stichwort, Detail in der Seite (Read). -->
