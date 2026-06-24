@@ -449,3 +449,22 @@ gepacktes Release · zentrales Logging · UI-Politur (Chat-Zustände, Empty-Stat
   (Bild-Content-Block) Opus vor → advisory `VISUAL-VERDICT`. „🔍 Vision-Urteil"-Knopf in der Review-Queue
   (`selfsteerPreview(run, vision)`). Tools hart per Allowlist gesperrt (`tools:[]`+`settingSources:[]`).
   Advisory, menschliches Veto bleibt. [[lessons/visuelle-selbstverifikation-screenshot]]
+
+---
+
+## 🎯 MEILENSTEIN-Backlog: Dashboard-Chat = vollwertige Claude-Code-Oberfläche (Stand 2026-06-24)
+> **Der ursprüngliche End-Plan** ([[decisions/cockpit-daily-driver]] · [[decisions/phase4-cockpit-reife-universelles-gehirn]] · [[decisions/self-steering-gui-endstate]]): die GUI so vollwertig machen, dass der User (der **orchestriert**, kaum hand-codet) fast alles über sie fährt und VSCode für *agentisches* Arbeiten nicht mehr braucht. Schlussstein = dem Dashboard-Chat die Projekt-Skills/Commands geben.
+
+**Feasibility VERIFIZIERT (2026-06-24)** am `@anthropic-ai/claude-agent-sdk` (`sdk.d.ts`): `settingSources?: SettingSource[]` (lädt `.claude/`), **`skills?: string[] | 'all'`** („single place to turn skills on", Namen = SKILL.md-Name/Ordner), `supportedCommands()`. → Der GUI-Chat KANN Skills/Slash-Commands bekommen. Aktuell NICHT verdrahtet (deshalb ignoriert er „/dream").
+
+**Warum Meilenstein, nicht Feature (Sub-Schritte):**
+1. `settingSources` (Projekt) in `runQuery` einhängen — zieht ABER auch Projekt-MCP-Server + Permissions + `.mcp.json` mit → **Security-Scoping-Entscheidung** (was lädt der Chat-Agent?).
+2. **Kuratierte Skill-Allowlist** statt `'all'` (z. B. `gehirn`, `lesson`, `dream`, `gate`, `next`) — bewusst, kein offenes Tor.
+3. **Permission-Flow** für den jetzt mächtigeren Chat-Agenten (er kann dann Vault schreiben/Gates fahren) — „Mensch=Judge, kein unbeaufsichtigtes Memory-Umschreiben" muss halten (`/dream` im Chat = plan→confirm).
+4. **`/security-review`** + Gate + **harte Tests** (genau wie der User verlangt).
+
+**Ehrliche Abgrenzung:** macht die GUI zum vollwertigen **Agent-Cockpit** (Claude treibt alles) — NICHT zum Hand-Coding-IDE (kein Datei-Baum-Editor/Debugger). Für den orchestrierenden Workflow des Users genau richtig.
+
+**Trigger:** wenn der User die GUI zum **primären Cockpit** machen will (statt zwischen Terminal/VSCode und GUI zu wechseln). Nicht dringend (hier ist Claude Code voll verfügbar). → Eigener, frischer Anlauf.
+
+**Verworfen (Stufe 1):** „🧠 /dream-Knopf" — LLM-Variante gegen die Memory-Doktrin (unbeaufsichtigtes Umschreiben), deterministische Variante kann die handgeschriebenen Index-Haken nicht regenerieren (→ schlechterer Index) + überlappt die Gesundheits-Anzeige. Kein guter Wert.
