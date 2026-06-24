@@ -11,7 +11,7 @@ lesen, wurde man bei jeder Antwort-Zeile zurückgerissen — der häufigste täg
 
 ## Der Fix — und der Timing-Knackpunkt
 - Pure `shouldStickToBottom({scrollTop, scrollHeight, clientHeight}, threshold=40)` in
-  [[../../src/renderer/src/transcript]] (`scrollHeight - scrollTop - clientHeight <= threshold`; nicht
+  `src/renderer/src/transcript` (`scrollHeight - scrollTop - clientHeight <= threshold`; nicht
   scrollbar/Abstand ≤ 0 → true = immer folgen). Unit-getestet.
 - **Messen im `onScroll`, NICHT im Effekt.** Der naive Fix (im Effekt `scrollHeight - scrollTop - clientHeight
   < 40` prüfen) kippt: nach dem Anhängen von Höhe H ist der gemessene Abstand ≈ H → ein Mehrzeilen-Burst

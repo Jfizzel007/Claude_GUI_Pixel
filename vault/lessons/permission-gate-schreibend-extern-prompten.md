@@ -13,7 +13,7 @@ Projekt sichtbar, ohne Re-Verifikation abgerufen) und `pixellab` (**kostet Geld*
 
 ## Fix — die Achse ist „schreibend/extern", nicht „MCP vs. Built-in"
 Pure, testbare `classifyInProcessTool(toolName, disabled): 'allow'|'deny'|'prompt'` in
-[[../../src/main/tool-permission]]:
+`src/main/tool-permission`:
 - **read-only (codemap/measure) → `allow`** (auto, kein Prompt).
 - **schreibend/extern (pixellab, gehirn) → `prompt`** (derselbe Renderer-Prompt wie Write/Edit).
 - **deaktiviert (Werkzeuge-Ansicht) → `deny`** (read-only wie gated; in-process-MCP läuft NICHT durch

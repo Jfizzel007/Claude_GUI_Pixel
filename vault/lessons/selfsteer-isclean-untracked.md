@@ -33,4 +33,4 @@ also unnötig streng.
   (die Interaktion Auto-Write-back × isClean entsteht erst zur Laufzeit über zwei Läufe hinweg).
 
 Verknüpft: [[index]] · [[lessons/auto-writeback-gehirn]] (7.8, schreibt den Stub) · [[lessons/echtes-rollback-merge-abort-revert]] (7.16) ·
-[[app-brain/lessons/leitplanke-als-code]]
+[[leitplanke-als-code-nicht-prompt]]

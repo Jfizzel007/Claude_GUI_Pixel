@@ -9,7 +9,7 @@ tags: [self-steering, autonomie, persistenz, mission-ledger, hint-not-truth]
 Sessions, was er schon verifiziert erledigt hatte, und der Decider konnte alte Schritte erneut
 vorschlagen (Cross-Session-Amnesie). Das blockierte „länger an einem Projekt arbeiten".
 
-**Lösung:** Ein persistentes, repo-skopiertes **Mission-Ledger** ([[../../src/main/mission]],
+**Lösung:** Ein persistentes, repo-skopiertes **Mission-Ledger** (`src/main/mission`,
 elektron-frei wie `selfsteer.ts`): kumuliert verifizierte Schritt-Titel pro Repo (eine JSON-Karte
 `repo→Ledger` in userData, Muster wie `readHistory`/`appendHistory`), speist sie als `priorDone`
 in den agentischen Loop (`doneTitles = [...(priorDone ?? [])]`) und setzt einen Abschluss-Marker,

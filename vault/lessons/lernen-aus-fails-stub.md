@@ -24,4 +24,4 @@ gelesen **vor** `selfSteer = null`). Genau **ein** Stub pro Lauf (im Loop-Abschl
   Handler (nur aus `awaiting`) läuft also nicht → keine zwei Stubs.
 
 Verknüpft: [[index]] · [[lessons/auto-writeback-gehirn]] (7.8-Infra) · [[lessons/audit-trail-perstep-aufklappbar]] (7.17, das Loch) ·
-[[app-brain/lessons/doer-not-judge]]
+Doer≠Judge

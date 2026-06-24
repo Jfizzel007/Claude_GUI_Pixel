@@ -36,4 +36,4 @@ Die Extraktions-Qualität (liefert der LLM gute Kandidaten?) ist verhaltensbasie
 zu prüfen; Parsing/Schreiben/Wiring sind voll unit-getestet + adversarial reviewt.
 
 Verknüpft: [[index]] · [[lessons/merke-global-mcp-schreibtool]] (7.22 Schreib-Seite) · [[lessons/globales-gehirn-schichten]] (7.20) ·
-[[app-brain/lessons/index-first-retrieval]]
+[[index-first-dashboard-kontext]]

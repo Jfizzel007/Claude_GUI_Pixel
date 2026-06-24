@@ -11,7 +11,7 @@ des Schreibens**, nicht erst über einen manuellen Umweg.
 
 ## Drei Bausteine
 1. **Per-Tool-Diff aus der Tool-Eingabe synthetisieren** — `toolInputDiff(name, input)` in
-   [[../../src/renderer/src/diffmodel]]: Edit → gemeinsamer Anfang/Ende als Kontext, abweichende Mitte
+   `src/renderer/src/diffmodel`: Edit → gemeinsamer Anfang/Ende als Kontext, abweichende Mitte
    als `-`(alt)/`+`(neu); Write → jede Zeile `+`. Bewusst **pro Aufruf** (zeigt GENAU diese Änderung),
    **nicht** der kumulierte Datei-Stand. Darum hier `old_string`/`new_string` synthetisieren statt
    `gitwork.fileDiff` (das zeigt alle Edits einer Datei zusammen — falsch für „was tat dieser Schritt").

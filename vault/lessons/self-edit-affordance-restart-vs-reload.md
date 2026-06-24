@@ -12,12 +12,12 @@ Renderer-Änderungen wirken per HMR/Ctrl+R, Hauptprozess-/Build-Änderungen erst
 man gegen den alten laufenden Prozess und hält ihn fälschlich für kaputt.
 
 ## Umsetzung (Slice, alles am Apply-Moment der Review-Queue)
-- **Reiner Klassifikator** `classifyRestartImpact(diff)` in [[../../src/main/selfsteer]] → `'restart' | 'reload' | 'none'`.
+- **Reiner Klassifikator** `classifyRestartImpact(diff)` in `src/main/selfsteer` → `'restart' | 'reload' | 'none'`.
   Parst dieselben `diff --git a/… b/…`-Zeilen wie `touchesProtectedPaths`, kein git-Aufruf (arbeitet auf dem
   schon vorliegenden Diff). **Härtester Treffer gewinnt sofort.**
 - **`ApplyResultMsg.restart?`** (Typ `RestartImpact` in `src/shared/agent.ts`) → der Renderer zeigt im
   `queueMsg`: „⚠ Neustart nötig (Hauptprozess/Build)" bzw. „Ctrl+R reicht (nur Renderer)".
-- **Telemetrie** im Mission-Ledger ([[../../src/main/mission]]): `recordRestartNeeded` (+1) bei `'restart'`.
+- **Telemetrie** im Mission-Ledger (`src/main/mission`): `recordRestartNeeded` (+1) bei `'restart'`.
 
 ## Die scharfen Entscheidungen
 - **Untertreibung ist die schlimmere Fehlklassifikation.** Sagt der Hinweis „Ctrl+R reicht", obwohl der

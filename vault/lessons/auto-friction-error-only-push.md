@@ -12,7 +12,7 @@ an und tippt vier Felder → das klassische Instrumentierungs-Loch. „Eine Woch
 leere Mappe produziert, weil der Mechanismus selbst Reibung ist.
 
 **Fix — Push statt Pull, aber eng:** Bei einem fehlgeschlagenen Lauf schreibt das System automatisch
-einen rohen Kandidaten (`buildAutoErrorFriction` in [[../../src/main/friction]], `captureErrorFriction`
+einen rohen Kandidaten (`buildAutoErrorFriction` in `src/main/friction`, `captureErrorFriction`
 in ipc.ts), eingehängt in den Chat-Send- UND Cross-Check-Error-Pfad.
 
 ## Die scharfen Designentscheidungen (alle aus der Debatte)

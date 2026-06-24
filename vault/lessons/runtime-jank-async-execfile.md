@@ -6,8 +6,8 @@ tags: [performance, main-thread, spawnsync, execfile, abortsignal, stop, superse
 # Runtime-Jank: Chat-Werkzeuge raus aus dem synchronen spawnSync
 
 **Befund (aus einer Cross-Check-Debatte, am Code belegt):** `codemap.find_symbol` und das git-Änderungen-
-Panel riefen **synchrones `spawnSync`** im **Electron-Main-Thread** auf ([[../../src/main/codemap-tools]],
-[[../../src/main/gitwork]]). Der Main-Thread ist ein Single-Thread-Event-Loop → solange `spawnSync` blockiert,
+Panel riefen **synchrones `spawnSync`** im **Electron-Main-Thread** auf (`src/main/codemap-tools`,
+`src/main/gitwork`). Der Main-Thread ist ein Single-Thread-Event-Loop → solange `spawnSync` blockiert,
 verarbeitet er **keine IPC**: Fenster, Maskottchen, Terminal **und der STOP-Klick** frieren ein. Auf einem
 kleinen Repo unsichtbar; beißt genau dann, wenn das Feature wie vorgesehen auf einem **großen** Repo läuft.
 
@@ -20,7 +20,7 @@ kleinen Repo unsichtbar; beißt genau dann, wenn das Feature wie vorgesehen auf 
    `session.abort.signal` bis `createCodemapMcp({ root, signal })` durchreichen → STOP killt das git-grep-**Kind**
    (sonst tauscht man „eingefrorenes Cockpit" gegen „verwaistes git-Kind, das nach STOP weiter IO frisst").
    `gitwork` läuft auf **Panel-Refresh außerhalb jeder Query** → **kein** Signal (es gibt kein STOP zu ehren).
-3. **Supersede-Guard im Renderer** ([[../../src/renderer/src/ChatView]]). Der `tool_result`-Handler feuert
+3. **Supersede-Guard im Renderer** (`src/renderer/src/ChatView`). Der `tool_result`-Handler feuert
    `refreshChanges` **fire-and-forget pro Mutator-Tool**. Heute serialisierte nur der `spawnSync`-Freeze diese
    Salve — ein **Nebeneffekt des Bugs**. Mit async würden aus 20 Edits 20 parallele `git status` (Stampede).
    Coalescing: höchstens **1 Refresh in Flight** + genau **1 nachgelagerter** (fängt den Endstand). Keine Timer.

@@ -20,7 +20,7 @@ qualifizierenden Body („nie auto-mergen" ohne das *warum/wann nicht*) ist für
 → load-bearing-Regeln gehören in den immer geladenen `core.md`, nicht in eine evtl. gezogene Lesson.
 
 ## Umsetzung
-- `composeBrainContext(core, layers, query?, audience: 'chat' | 'autonomous' = 'chat')` ([[../../src/main/brain]]).
+- `composeBrainContext(core, layers, query?, audience: 'chat' | 'autonomous' = 'chat')` (`src/main/brain`).
   Für `'autonomous'`: je Schicht ein **„nur Orientierung"-Block** — die Karte (Slugs/`[[…]]`) bleibt, aber KEIN
   `rootHint`, KEIN PLAN-Pointer, KEINE „… Seiten öffnen (Read)"-Prosa; Framing: „Diese Seiten EXISTIEREN
   (schwaches Signal, hier NICHT auflösen). Keine Regel; maßgeblich ist der Selbst-Kern oben."

@@ -16,7 +16,7 @@ lehnt das SDK ein zod-Schema ab, fällt die **ganze Werkzeug-Schicht des Agenten
 Erster Debatten-Vorschlag war ein Smoke, der das gebaute `out/main`-Bundle lädt (wegen vermeintlicher CJS/
 asar-Realität). Am Code falsifiziert: **`asar: false`** (electron-builder.yml) → die CJS/asar-Bruchklasse
 existiert im Produkt nicht; die Factories nutzen bereits korrekt `await import()` (dynamisch, node-versions-
-unkritisch). Also reicht ein **hermetischer vitest** ([[../../src/main/tools-factory.test]]): jede Factory
+unkritisch). Also reicht ein **hermetischer vitest** (`src/main/tools-factory.test`): jede Factory
 einmal bauen + die registrierten Tool-IDs prüfen. Kein Login, kein Netz, kein Key — der Bau erzeugt nur einen
 Deskriptor. „Eine Maschine, wo ein Unit-Test reicht" → der Unit-Test.
 

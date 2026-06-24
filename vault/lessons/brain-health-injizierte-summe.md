@@ -13,7 +13,7 @@ Invariante im Moat, die bei Erfolg degradiert und bisher ungemessen war. (Real b
 = 18.455 Z. > `INDEX_MAX_CHARS` 16.000 → die Projekt-Karte wird jeden Turn live gekappt.)
 
 ## Fix (rein additiv)
-- `BrainHealthReport.injectedChars` ([[../../src/shared/agent]]) = `composeBrainContext(readAppBrainCore(), layers).length`
+- `BrainHealthReport.injectedChars` (`src/shared/agent`) = `composeBrainContext(readAppBrainCore(), layers).length`
   (global + projekt-Index, dieselben Dateien/Reihenfolge wie `readBrainContext` real injiziert). Im brainHealth-
   Handler berechnet.
 - Anzeige im Gehirn-Tab: „Injiziert pro Anfrage: X Z. (≈ Y Tokens)" + soft Hinweis bei >24000.
@@ -40,4 +40,4 @@ Prämisse-Check, nicht im Bauen:
 Main-seitig → bräuchte eigenen FS-Walk + Resolver (größer als die Debatte annahm).
 
 Gate: verify **660** (+1), test:ui **46** (+1). Reviewer **PASS** (rein additiv, diskriminierender Sensor-Test).
-Verwandt: [[selbst-diagnose-passiv-beobachtbar]] · [[index-first-retrieval]] · [[decider-map-only-autonomous-audience]]
+Verwandt: [[selbst-diagnose-passiv-beobachtbar]] · [[index-first-dashboard-kontext]] · [[decider-map-only-autonomous-audience]]

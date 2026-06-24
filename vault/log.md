@@ -48,13 +48,13 @@ Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
 ## 2026-06-23 (15) — Cross-Check-#4: Factory-Naht hermetisch getestet
 - **Anlass:** Die createXMcp-Factories (codemap/measure/gehirn/pixellab) bauen Tools über dyn. SDK-import+zod — diese Bau-Naht war ungetestet (nur die reinen Helfer). Bricht der Import/das Schema → Werkzeug-Schicht fällt still beim Start aus.
-- **Umsetzung:** hermetischer [[../../src/main/tools-factory.test]]: jede Factory bauen, Tool-IDs aus `instance._registeredTools` (Kurznamen) als `mcp__<name>__<kurz>` rekonstruieren, gegen `*_TOOL_IDS` vergleichen (prüft auch name↔Präfix-Drift). Kein Login/Netz/Key. KEIN Built-Main-Smoke (asar:false → keine CJS/asar-Klasse). [[lessons/factory-naht-hermetischer-test]]
+- **Umsetzung:** hermetischer `src/main/tools-factory.test`: jede Factory bauen, Tool-IDs aus `instance._registeredTools` (Kurznamen) als `mcp__<name>__<kurz>` rekonstruieren, gegen `*_TOOL_IDS` vergleichen (prüft auch name↔Präfix-Drift). Kein Login/Netz/Key. KEIN Built-Main-Smoke (asar:false → keine CJS/asar-Klasse). [[lessons/factory-naht-hermetischer-test]]
 - **Gate:** verify **653** (+4), test:ui **37**. Reviewer **PASS** (empirisch nicht-vakuum: 4 Defektklassen werden rot, hermetisch).
 - **Alle vier Cross-Check-Hebel umgesetzt** (#1 Runtime-Jank · #3 Selbst-Karte · #2 Permission-Gate · #4 Factory-Test). Offener Backlog: pixellab modus-unabhängig sperren (H1), Decider-Index.
 
 ## 2026-06-23 (14) — Cross-Check-#2: Permission-Gate (schreibend/extern prompten)
 - **Anlass:** `makeChatCanUseTool` erlaubte alle vier in-process-MCP bedingungslos auto — inkl. `gehirn:merke_global` (globales Gehirn) + `pixellab` (Geld), während Write/Edit prompten. Falsche Asymmetrie.
-- **Umsetzung:** pure `classifyInProcessTool(toolName, disabled)` in [[../../src/main/tool-permission]] (`allow`/`deny`/`prompt`): read-only (codemap/measure) → allow, schreibend/extern (gehirn/pixellab) → prompt (wie Write/Edit), deaktiviert → deny. In ipc.ts die OR-Auto-Allow-Verzweigung ersetzt (Fall-through zum Renderer-Prompt). [[lessons/permission-gate-schreibend-extern-prompten]]
+- **Umsetzung:** pure `classifyInProcessTool(toolName, disabled)` in `src/main/tool-permission` (`allow`/`deny`/`prompt`): read-only (codemap/measure) → allow, schreibend/extern (gehirn/pixellab) → prompt (wie Write/Edit), deaktiviert → deny. In ipc.ts die OR-Auto-Allow-Verzweigung ersetzt (Fall-through zum Renderer-Prompt). [[lessons/permission-gate-schreibend-extern-prompten]]
 - **Reviewer-Hinweis (Backlog, kein Blocker):** Gate-Tiefe ist modusabhängig — in acceptEdits/bypass feuert canUseTool nicht (wie bei Write/Edit, keine Regression). Modus-unabhängige Sperre für die kostenpflichtigen pixellab-Tools = Folge-Backlog.
 - **Nicht berührt:** Self-Steering/Training nutzen `allowAll` (anderer canUseTool) → Art-/Trainings-Pipeline unverändert. Cross-Check-Sicherheit sogar verbessert.
 - **Gate:** verify **649** (+5), test:ui **37**. Reviewer **PASS**.
@@ -66,7 +66,7 @@ Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
 ## 2026-06-23 (13) — Cross-Check-#1: Runtime-Jank entblockt (async execFile)
 - **Anlass:** Cross-Check-Debatte (A/B-Test des Tunings, sauber konvergiert) fand: `codemap.find_symbol` + gitwork riefen synchrones `spawnSync` im Electron-Main-Thread → Cockpit friert ein, STOP wird verschluckt. Top-Hebel „GUI läuft besser".
-- **Umsetzung (3-teilig):** (1) `execFile`+`promisify` statt `spawnSync` in [[../../src/main/codemap-tools]] + [[../../src/main/gitwork]], `maxBuffer` erhalten (sonst Großrepo-OOM). (2) Abbruch-`signal` nur für `find_symbol` (läuft in der Query) → `createCodemapMcp({root,signal})`, STOP killt das git-grep-Kind; gitwork ohne Signal (kein STOP zu ehren). (3) Supersede-Guard in [[../../src/renderer/src/ChatView]] (`refreshChanges` Coalescing) gegen die Refresh-Stampede. [[lessons/runtime-jank-async-execfile]]
+- **Umsetzung (3-teilig):** (1) `execFile`+`promisify` statt `spawnSync` in `src/main/codemap-tools` + `src/main/gitwork`, `maxBuffer` erhalten (sonst Großrepo-OOM). (2) Abbruch-`signal` nur für `find_symbol` (läuft in der Query) → `createCodemapMcp({root,signal})`, STOP killt das git-grep-Kind; gitwork ohne Signal (kein STOP zu ehren). (3) Supersede-Guard in `src/renderer/src/ChatView` (`refreshChanges` Coalescing) gegen die Refresh-Stampede. [[lessons/runtime-jank-async-execfile]]
 - **Reviewer FAIL → Fix:** Reorder (Session vor buildChatMcp) ließ `chatJob=session` vor einem `await` außerhalb try/finally → Slot-Leak („busy" für immer). `buildChatMcp` in den try gezogen (agentSend) bzw. lokales try/catch (Cross-Check). Nachverifiziert PASS. [[lessons/slot-aufteilen-konsumenten-pruefen]]
 - **Gate:** verify **644**, test:ui **37**. Reviewer **PASS** (nach Fix).
 - **Offen / nächster Schritt:** Cross-Check-#3 (Selbst-Karte entstalen) → #2 (Permission-Gate) → #4 (Factory-vitest). selfsteer.ts eigenes git() bewusst außer Scope.

@@ -97,7 +97,7 @@ Auftrag: P0+P1 in `tools/verify.ps1` + `tests/run_tests.gd` umsetzen (korrekter 
   rekursiver `_list_gd_files` + `reload(true)`-Compile-Check korrekt; LASTEXITCODE nicht überschrieben;
   Regex trifft echte Fehler ohne benigne Headless-Meldungen rot zu färben; Fallback sauber.
 - **Capability-Highlight:** Der **memory-gestützte Reviewer (7.21) zog die PROJEKT-EIGENE Lesson**
-  `[[class-name-in-headless-tests]]` aus dem IDLE-Game-Vault und prüfte gezielt den class_name-Cache-
+  ``class-name-in-headless-tests`` aus dem IDLE-Game-Vault und prüfte gezielt den class_name-Cache-
   False-Positive (würde headless ohne `.godot` fälschlich failen) → korrekt als sicher befunden
   (preload/Duck-Typing statt globalem class_name). **Der Reviewer nutzt das Gehirn des Fremd-Projekts.**
 - **Fazit der Serie:** Diagnose→Chat, Umsetzung→Self-Steering (Worktree+Reviewer+Commit) funktioniert

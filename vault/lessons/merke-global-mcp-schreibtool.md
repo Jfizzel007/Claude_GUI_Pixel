@@ -30,12 +30,12 @@ mit dem Lesson-Body **überschrieben** (stiller Datenverlust). Pfad-Traversal wa
   *gewöhnlichen* Datei = gewolltes Update (ok, sofern der Index idempotent bleibt) — die *Sonderdatei* ist die Falle.
 
 ## Idempotenz
-`appendGlobalIndexLine` prüft `includes('[[slug]]')` (mit beiden Klammern → kein Teilstring-Fehlalarm, `[[cache]]`
-≠ Teil von `[[cache-ttl]]`). Gleicher Titel zweimal → Datei überschrieben (Update), genau **ein** Index-Bullet.
+`appendGlobalIndexLine` prüft `includes('[[slug]]')` (mit beiden Klammern → kein Teilstring-Fehlalarm, ``cache``
+≠ Teil von ``cache-ttl``). Gleicher Titel zweimal → Datei überschrieben (Update), genau **ein** Index-Bullet.
 
 ## Live-Grenze
 Der Agent-Aufruf von `merke_global` im echten Chat (braucht Login) wurde nicht live getrieben; Schreiblogik +
 Wiring sind voll getestet/reviewt, die Cross-Projekt-Sichtbarkeit ist 7.20 (separat bewiesen).
 
 Verknüpft: [[index]] · [[lessons/globales-gehirn-schichten]] (7.20, Lese-Seite) · [[lessons/in-process-mcp-chat-faehigkeiten]] ·
-[[app-brain/lessons/leitplanke-als-code]]
+[[leitplanke-als-code-nicht-prompt]]

@@ -19,7 +19,7 @@ Diff-Synth)**, NICHT die DOM-Knotenzahl → Fix ist **Memoisierung**, nicht Virt
 
 ## Die zwei unsichtbaren Bedingungen (sonst ist memo ein stiller No-Op)
 1. **Referenzstabilität der Items.** `memo` bailt nur aus, wenn fertige Items über `setItems` ihre Referenz
-   behalten. Die Reducer in [[../../src/renderer/src/transcript]] tun das schon: `appendText` = `items.slice()`
+   behalten. Die Reducer in `src/renderer/src/transcript` tun das schon: `appendText` = `items.slice()`
    + nur `next[len-1]` neu; `startTool`/`finishTool`/`finalize` = `.map(... : item)`-Fallthrough → O(1) neue
    Identität pro Event, nicht O(Historie). Plus `key={item.id}` (content-basiert). **Verifizieren, nicht
    annehmen** ([[reducer-rein-aber-event-sequenz-bricht]]: reiner Reducer grün ≠ Live-Sequenz korrekt).

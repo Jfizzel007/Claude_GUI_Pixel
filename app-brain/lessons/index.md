@@ -13,3 +13,4 @@ ist (kompoundierendes Lernen). Abruf: erst hier schauen, dann nur die 1–3 rele
 - [[test-harness-muss-src-skripte-aktiv-kompilieren]] — Test-Harness muss src/-Skripte aktiv kompilieren
 - [[review-schwere-braucht-daten-nicht-nur-code-bele]] — Code zeigt die Möglichkeit eines Bugs — für Schwere/„aktiver Schaden" die Daten prüfen
 - [[in-manchen-sessions-ist-shell-zugriff-deaktivier]] — In manchen Sessions ist Shell-Zugriff deaktiviert — Gate kann nicht selbst gelaufen werden
+- [[per-pixel-transparenz-auf-windows-ist-renderer-t]] — Per-Pixel-Transparenz auf Windows ist renderer-/treiberabhängig
