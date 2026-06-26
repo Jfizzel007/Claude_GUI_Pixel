@@ -187,10 +187,10 @@ export function ChatView({
   const lastPromptRef = useRef('')
   // Zwei-Agenten-Cross-Check (opt-in): A schlägt vor, B prüft adversarial, dann Synthese.
   const [crossCheck, setCrossCheck] = useState<boolean>(() => localStorage.getItem('cgp-crosscheck') === '1')
-  // Debatten-Runden (1–3): 1 = A→B→Synthese, 2 = A→B→A→B→Synthese, …
+  // Debatten-Runden (1–5): 1 = A→B→Synthese, 2 = A→B→A→B→Synthese, … 5 = sehr tiefe Recherche-Debatte.
   const [crossCheckRounds, setCrossCheckRounds] = useState<number>(() => {
     const n = parseInt(localStorage.getItem('cgp-crosscheck-rounds') ?? '2', 10)
-    return n >= 1 && n <= 3 ? n : 2
+    return n >= 1 && n <= 5 ? n : 2
   })
   // Diversität A≠B: Modell pro Sprecher (Default beide Opus → max. Denkleistung + verschiedene Personas;
   // umstellbar, um Modell-Mix wie Opus/Sonnet selbst zu testen). Fallback im Handler auf das Default-Modell.
@@ -1204,7 +1204,7 @@ export function ChatView({
           <label
             className="composer__crosscheck"
             data-verify="chat-crosscheck-rounds"
-            title="Debatten-Runden: 1 = A→B→Synthese · 2 = A→B→A→B→Synthese · 3 = noch tiefer (mehr Aufrufe)."
+            title="Debatten-Runden: 1 = A→B→Synthese · 2 = A→B→A→B→Synthese · 3–5 = immer tiefer (mehr Aufrufe, höhere Kosten)."
           >
             Runden
             <select
@@ -1218,6 +1218,8 @@ export function ChatView({
               <option value={1}>1</option>
               <option value={2}>2</option>
               <option value={3}>3</option>
+              <option value={4}>4</option>
+              <option value={5}>5</option>
             </select>
           </label>
         )}

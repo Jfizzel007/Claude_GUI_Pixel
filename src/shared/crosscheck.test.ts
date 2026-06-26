@@ -87,15 +87,16 @@ describe('Zwei-Agenten-Cross-Check: Sprecher + Prompts + Runden', () => {
     expect(crossCheckTranscriptLine('b', 'kritik')).toBe('[Agent B]\nkritik')
   })
 
-  it('clampRounds: Default 2, geklemmt auf [1,3]', () => {
+  it('clampRounds: Default 2, geklemmt auf [1,5]', () => {
     expect(clampRounds(undefined)).toBe(2)
     expect(clampRounds(NaN)).toBe(2)
     expect(clampRounds('x')).toBe(2)
     expect(clampRounds(0)).toBe(1)
-    expect(clampRounds(5)).toBe(3)
+    expect(clampRounds(99)).toBe(5)
     expect(clampRounds(1)).toBe(1)
     expect(clampRounds(2)).toBe(2)
     expect(clampRounds(3)).toBe(3)
+    expect(clampRounds(5)).toBe(5)
   })
 })
 

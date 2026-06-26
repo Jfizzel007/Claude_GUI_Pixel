@@ -12,10 +12,11 @@ export const CROSSCHECK_SPEAKERS: Record<CrossCheckSpeaker, { label: string }> =
   synth: { label: 'Synthese' }
 }
 
-/** Debatten-Runden auf [1,3] begrenzen (Default 2). 1 = A→B→Synthese, 2 = A→B→A→B→Synthese, 3 = noch tiefer. */
+/** Debatten-Runden auf [1,5] begrenzen (Default 2). 1 = A→B→Synthese, 2 = A→B→A→B→Synthese, …,
+ *  5 = sehr tiefe Debatte (10 Diskutanten-Turns + Faktencheck + Synthese — viele Aufrufe, höhere Kosten). */
 export function clampRounds(n: unknown): number {
   const r = typeof n === 'number' && Number.isFinite(n) ? Math.floor(n) : 2
-  return Math.max(1, Math.min(3, r))
+  return Math.max(1, Math.min(5, r))
 }
 
 /**
