@@ -319,11 +319,12 @@ export function registerAgentIpc(window: BrowserWindow): void {
       mcpServers.codemap = await createCodemapMcp({ root: codemapRoot, signal })
     }
     // measure: read-only Mess-Primitiven (file_stats/list_dir) — v. a. für den Cross-Check-Faktencheck, aber
-    // harmlos+nützlich auch im normalen Chat. Wurzel = aktives Projekt.
+    // harmlos+nützlich auch im normalen Chat. Wurzel = aktives Projekt. `run_probe` führt zusätzlich den vom
+    // MENSCHEN gesetzten Analyse-Befehl des Projekts aus (Closure-fixiert) → Debatten können echt messen.
     const measureRoot = targetRepo()
     const measureEnabled = MEASURE_TOOL_IDS.some((id) => !disabledTools.has(id))
     if (measureRoot && measureEnabled) {
-      mcpServers.measure = await createMeasureMcp({ root: measureRoot })
+      mcpServers.measure = await createMeasureMcp({ root: measureRoot, probeCommand: probeFor(measureRoot) })
     }
     return Object.keys(mcpServers).length > 0 ? mcpServers : undefined
   }

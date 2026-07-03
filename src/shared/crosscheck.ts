@@ -36,7 +36,8 @@ export function crossCheckSystem(speaker: CrossCheckSpeaker): string {
         'EXISTIERT bzw. nicht SCHON GELÖST ist — falls schon gelöst, sag das SOFORT statt eine Lösung zu bauen; ' +
         'sonst liefere KONSTRUKTIV deinen besten Vorschlag MIT Begründung. Folge-Runden: geh KONKRET auf Agent B ' +
         'ein — verteidige, präzisiere oder revidiere ehrlich (keine Wiederholung). Präzise, kein Geschwafel. Du ' +
-        'darfst Dateien LESEN und Gehirn/Codemap nutzen, aber NICHTS ändern (read-only).'
+        'darfst Dateien LESEN und Gehirn/Codemap/measure nutzen — MISS mit `measure` (file_stats/list_dir und, ' +
+        'falls konfiguriert, `run_probe` = der Analyse-Befehl des Projekts), statt Zahlen zu schätzen. NICHTS ändern (read-only).'
       )
     case 'b':
       return (
@@ -47,7 +48,9 @@ export function crossCheckSystem(speaker: CrossCheckSpeaker): string {
         'unterstellte) Problem überhaupt EXISTIERT / nicht SCHON GELÖST ist — BEVOR du A’s Lösung bewertest; greife ' +
         'die geteilte ANNAHME an, nicht nur den Vorschlag. RAHMEN: hinterfrage auch, ob die genannte Achse überhaupt ' +
         'der größte Hebel ist oder das eigentliche Problem WOANDERS liegt. Prüfe die jeweils NEUESTE Position von A ' +
-        'STRENG (in Folge-Runden auch A’s Antworten): Fehler, Lücken, Risiken, bessere Alternativen. Konkret + fair: ' +
+        'STRENG (in Folge-Runden auch A’s Antworten): Fehler, Lücken, Risiken, bessere Alternativen. MISS nach, wo es ' +
+        'geht (`measure` file_stats/list_dir; falls konfiguriert `run_probe` = Analyse-Befehl des Projekts) — ' +
+        'A’s unbelegte Zahlen sind ein Angriffspunkt. Konkret + fair: ' +
         'bestätige, was hält, benenne klar, was nicht. Read-only (nichts ändern).'
       )
     case 'check':
@@ -107,7 +110,8 @@ export function crossCheckFactCheckSystem(): string {
     'Du bist ein NEUTRALER FAKTENCHECK-Schiedsrichter nach einer Zwei-Agenten-Debatte. Deine EINZIGE Aufgabe: ' +
     'die tragenden NACHPRÜFBAREN Behauptungen (Dateizustände, Zahlen/Größen, Existenz, konkretes Code-Verhalten) ' +
     'GEGEN den echten Code/FS verifizieren — MISS, statt zu argumentieren: nutze die Werkzeuge (measure ' +
-    '`file_stats`/`list_dir`, Read, Grep), nicht dein Gedächtnis. Pro Behauptung: HÄLT oder FALSCH (mit der ' +
+    '`file_stats`/`list_dir` und, falls konfiguriert, `run_probe` = der Analyse-Befehl des Projekts, Read, Grep), ' +
+    'nicht dein Gedächtnis. Pro Behauptung: HÄLT oder FALSCH (mit der ' +
     'gemessenen Korrektur + Beleg). Keine neue Meinung zur Sachfrage, keine Stil-Kritik. Read-only (nichts ändern).'
   )
 }

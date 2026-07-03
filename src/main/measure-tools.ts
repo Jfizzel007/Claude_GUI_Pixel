@@ -6,9 +6,11 @@
 // fs-Zugriffe dünn in den Tool-Handlern. SDK ESM-only → dynamischer import().
 import * as fs from 'fs'
 import * as path from 'path'
+import { runProbe } from './selfsteer'
+import { formatProbeToolResult } from './steer-tools'
 
 /** Tool-IDs (Auto-Erlauben/Schalter analog codemap/gehirn). */
-export const MEASURE_TOOL_IDS = ['mcp__measure__file_stats', 'mcp__measure__list_dir']
+export const MEASURE_TOOL_IDS = ['mcp__measure__file_stats', 'mcp__measure__list_dir', 'mcp__measure__run_probe']
 
 /** Anzeige-Katalog für die Werkzeuge-Ansicht (3.1) — echt schaltbar. */
 export const MEASURE_TOOL_CATALOG: { id: string; label: string; description: string }[] = [
@@ -21,6 +23,13 @@ export const MEASURE_TOOL_CATALOG: { id: string; label: string; description: str
     id: 'mcp__measure__list_dir',
     label: 'Messen: Verzeichnis zählen',
     description: 'Zählt die Einträge eines Verzeichnisses (+ Namensliste, gekappt) — z. B. „wie viele Dateien?".'
+  },
+  {
+    id: 'mcp__measure__run_probe',
+    label: 'Messen: Analyse-Befehl (Probe)',
+    description:
+      'Führt den im Self-Steering-Tab gesetzten READ-ONLY Probe-Befehl im Projektordner aus (fixiert, keine ' +
+      'Argumente) — damit Chat/Cross-Check-Debatten echte Messungen fahren können statt zu schätzen.'
   }
 ]
 
@@ -60,8 +69,11 @@ const txt = (s: string): ToolText => ({ content: [{ type: 'text', text: s }] })
 /**
  * Baut den in-process-MCP „measure". `root` = Repo-Wurzel des aktiven Projekts (per Closure fixiert) → das
  * Modell wählt weder Ort noch Befehl, nur den (innerhalb root liegenden) relativen Pfad. Async (ESM-only SDK/zod).
+ * `probeCommand` (optional) = der vom MENSCHEN im Self-Steering-Tab gesetzte read-only Analyse-Befehl des
+ * Projekts — `run_probe` führt GENAU diesen im Live-Repo aus (Closure-fixiert, keine Modell-Argumente; dieselbe
+ * Sicherheits-Doktrin wie Builder-run_probe: Befehl menschlich getippt, kein Agent-Pfad). Kein Befehl → Hinweis.
  */
-export async function createMeasureMcp(opts: { root: string }): Promise<unknown> {
+export async function createMeasureMcp(opts: { root: string; probeCommand?: string | null }): Promise<unknown> {
   const { createSdkMcpServer, tool } = await import('@anthropic-ai/claude-agent-sdk')
   const { z } = await import('zod')
   const root = opts.root
@@ -69,6 +81,18 @@ export async function createMeasureMcp(opts: { root: string }): Promise<unknown>
     name: 'measure',
     version: '1.0.0',
     tools: [
+      tool(
+        'run_probe',
+        'Führt den vom Nutzer konfigurierten READ-ONLY Analyse-/Probe-Befehl dieses Projekts im Projektordner ' +
+          'aus und gibt die Ausgabe zurück (KEINE Argumente — Befehl und Ort sind fixiert). Nutze ihn für echte ' +
+          'MESSUNGEN (Statistiken, Datenprüfungen), statt Zahlen zu schätzen. Nicht konfiguriert → Hinweis.',
+        {},
+        async (): Promise<ToolText> => {
+          let output = ''
+          const res = await runProbe(root, (t) => (output += t), opts.probeCommand ?? null)
+          return txt(formatProbeToolResult({ ok: res.ok, ran: res.ran, output }))
+        }
+      ),
       tool(
         'file_stats',
         'Misst eine Datei: Bytes, Zeichen, Zeilen (+ existiert ja/nein). Für QUANTITATIVE Belege statt Schätzung ' +

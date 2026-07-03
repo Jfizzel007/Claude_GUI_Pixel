@@ -168,6 +168,12 @@ describe('Verifikations-Schiedsrichter (Faktencheck)', () => {
     expect(s).toContain('miss')
   })
 
+  it('Mess-Werkzeug run_probe (Analyse-Befehl des Projekts) ist A, B und dem Faktencheck bekannt', () => {
+    expect(crossCheckSystem('a')).toContain('run_probe')
+    expect(crossCheckSystem('b')).toContain('run_probe')
+    expect(crossCheckFactCheckSystem()).toContain('run_probe')
+  })
+
   it('Faktencheck-Prompt: Thema + Transkript + HÄLT/FALSCH-Format', () => {
     const p = crossCheckFactCheckPrompt('Soll X?', '[Agent A]\nDatei ist leer\n\n[Agent B]\nnein')
     expect(p).toContain('Soll X?')
