@@ -5,7 +5,9 @@ import * as path from 'path'
 import {
   parseFrontmatter,
   listAgents,
+  listCommandNames,
   listSkills,
+  orderCommands,
   stripFrontmatter,
   parseFrontmatterValue,
   loadAgentDefinition
@@ -337,5 +339,51 @@ describe('loadAgentDefinition: Dateisystem-Integration', () => {
     fs.mkdirSync(agentsDir, { recursive: true })
     fs.writeFileSync(path.join(agentsDir, 'leer.md'), '---\nname: leer\n---\n')
     expect(loadAgentDefinition(homeDir, projectDir, 'leer')).toBeNull()
+  })
+})
+
+// ── Command-Sichtbarkeit: listCommandNames + orderCommands ───────────────────
+
+describe('listCommandNames + orderCommands (eigene Befehle zuerst, Union mit init-Liste)', () => {
+  let homeDir = ''
+  let projectDir = ''
+  beforeEach(() => {
+    homeDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cgp-cmd-home-'))
+    projectDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cgp-cmd-proj-'))
+  })
+  afterEach(() => {
+    fs.rmSync(homeDir, { recursive: true, force: true })
+    fs.rmSync(projectDir, { recursive: true, force: true })
+  })
+
+  it('liest *.md-Basenamen aus User- + Projekt-commands, dedupe, sortiert; fehlende Ordner → leer', () => {
+    expect(listCommandNames(homeDir, projectDir)).toEqual([])
+    const proj = path.join(projectDir, '.claude', 'commands')
+    fs.mkdirSync(proj, { recursive: true })
+    fs.writeFileSync(path.join(proj, 'dream.md'), 'x')
+    fs.writeFileSync(path.join(proj, 'gate.md'), 'x')
+    fs.writeFileSync(path.join(proj, 'notizen.txt'), 'x') // kein .md → ignoriert
+    const user = path.join(homeDir, '.claude', 'commands')
+    fs.mkdirSync(user, { recursive: true })
+    fs.writeFileSync(path.join(user, 'dream.md'), 'x') // Duplikat → dedupe
+    fs.writeFileSync(path.join(user, 'alltag.md'), 'x')
+    expect(listCommandNames(homeDir, projectDir)).toEqual(['alltag', 'dream', 'gate'])
+  })
+
+  it('orderCommands: KERN des Live-Befunds — eigene Befehle VOR den Built-ins, Rest alphabetisch', () => {
+    const init = ['aseprite', 'batch', 'claude-api', 'clear', 'code-review', 'dream', 'gate']
+    expect(orderCommands(init, ['dream', 'gate'])).toEqual([
+      'dream', 'gate', // eigene zuerst → fallen nicht mehr der Kappung zum Opfer
+      'aseprite', 'batch', 'claude-api', 'clear', 'code-review'
+    ])
+  })
+
+  it('orderCommands: eigene Befehle erscheinen auch, wenn die init-Liste sie NICHT führt (Union)', () => {
+    expect(orderCommands(['clear'], ['dream'])).toEqual(['dream', 'clear'])
+  })
+
+  it('orderCommands: Dedupe case-insensitiv + führender / egal; leere Einträge raus', () => {
+    expect(orderCommands(['/Dream', 'clear', ''], ['dream'])).toEqual(['dream', 'clear'])
+    expect(orderCommands(['b', 'a'], [])).toEqual(['a', 'b'])
   })
 })

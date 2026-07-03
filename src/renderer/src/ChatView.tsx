@@ -1207,6 +1207,7 @@ export function ChatView({
           ) : (
             <span>
               Befehle hier: {slash.matches.map((c) => `/${c}`).join(' · ')}
+              {slash.extra > 0 && ` · +${slash.extra} weitere (weitertippen filtert)`}
             </span>
           )}
         </div>

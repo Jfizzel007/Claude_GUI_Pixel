@@ -15,8 +15,11 @@ export function isSlashInput(input: string): boolean {
 }
 
 export interface SlashHint {
-  /** Passende bekannte Befehle (Präfix-Match, alphabetisch, gekappt). */
+  /** Passende bekannte Befehle (Präfix-Match, LISTEN-Reihenfolge erhalten — der Main sortiert eigene
+   *  Projekt-Befehle nach vorn), gekappt auf `cap`. */
   matches: string[]
+  /** Wie viele weitere Treffer der Kappung zum Opfer fielen („+N weitere" — nie still abschneiden). */
+  extra: number
   /** true = Befehle sind bekannt UND der getippte Token matcht KEINEN (→ Warnung anzeigen). */
   unknown: boolean
 }
@@ -24,17 +27,19 @@ export interface SlashHint {
 /**
  * Hinweis für den Composer: Präfix-Treffer + Unbekannt-Warnung. `commands` leer (noch keine init-Message
  * gesehen) → nie „unknown" behaupten (wir WISSEN es nicht) und keine Treffer. Vergleich case-insensitiv;
- * Befehle können mit oder ohne führenden „/" geliefert werden.
+ * Befehle können mit oder ohne führenden „/" geliefert werden. Reihenfolge bleibt die der Liste
+ * (Main stellt eigene Befehle voran) — hier wird NICHT neu sortiert.
  */
 export function slashHint(input: string, commands: readonly string[], cap = 8): SlashHint {
-  if (!isSlashInput(input) || commands.length === 0) return { matches: [], unknown: false }
+  if (!isSlashInput(input) || commands.length === 0) return { matches: [], extra: 0, unknown: false }
   const token = parseSlashToken(input)
   const norm = commands
     .map((c) => c.replace(/^\//, '').trim())
     .filter((c) => c !== '')
-  const matches = [...new Set(norm.filter((c) => c.toLowerCase().startsWith(token)))].sort().slice(0, cap)
-  // „unbekannt" erst behaupten, wenn der Token abgeschlossen wirkt (Leerzeichen folgt) ODER kein
-  // bekannter Befehl mehr mit ihm beginnt — beim Tippen von „/dre" ist „dream" noch ein Treffer.
-  const unknown = token !== '' && matches.length === 0
-  return { matches, unknown }
+  const all = [...new Set(norm.filter((c) => c.toLowerCase().startsWith(token)))]
+  const matches = all.slice(0, cap)
+  // „unbekannt" erst behaupten, wenn kein bekannter Befehl mehr mit dem Token beginnt —
+  // beim Tippen von „/dre" ist „dream" noch ein Treffer.
+  const unknown = token !== '' && all.length === 0
+  return { matches, extra: all.length - matches.length, unknown }
 }

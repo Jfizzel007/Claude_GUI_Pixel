@@ -158,6 +158,54 @@ export function listAgents(homeDir: string, projectDir: string): CatalogEntry[] 
   return [...userEntries, ...projectEntries]
 }
 
+/**
+ * Command-Sichtbarkeit: Namen der EIGENEN Slash-Befehle (`.claude/commands/*.md`, User- + Projekt-Ebene,
+ * dedupliziert). Diese sind dem Nutzer wichtiger als die vielen Built-ins → der Composer zeigt sie zuerst;
+ * außerdem Fallback, falls die SDK-init-Liste sie nicht führt (getippt expandieren sie trotzdem).
+ */
+export function listCommandNames(homeDir: string, projectDir: string): string[] {
+  const dirs = [path.join(homeDir, '.claude', 'commands')]
+  const projDir = path.join(projectDir, '.claude', 'commands')
+  if (path.resolve(projDir) !== path.resolve(dirs[0])) dirs.push(projDir)
+  const names = new Set<string>()
+  for (const dir of dirs) {
+    let files: string[]
+    try {
+      files = fs.readdirSync(dir)
+    } catch {
+      continue
+    }
+    for (const f of files) {
+      if (f.toLowerCase().endsWith('.md')) names.add(f.slice(0, -3))
+    }
+  }
+  return [...names].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }))
+}
+
+/**
+ * Reine Ordnung für die Composer-Befehlsliste: EIGENE Befehle (custom) zuerst (alphabetisch), dann die
+ * restlichen aus der SDK-init-Liste (alphabetisch). Union + Dedupe (case-insensitiv, führender `/` egal)
+ * — eigene Befehle erscheinen auch dann, wenn die init-Liste sie nicht führt.
+ */
+export function orderCommands(fromInit: readonly string[], custom: readonly string[]): string[] {
+  const norm = (s: string): string => s.replace(/^\//, '').trim()
+  const customNorm = [...new Set(custom.map(norm).filter((s) => s !== ''))].sort((a, b) =>
+    a.localeCompare(b, undefined, { sensitivity: 'base' })
+  )
+  const customKeys = new Set(customNorm.map((s) => s.toLowerCase()))
+  const seen = new Set<string>(customKeys)
+  const rest: string[] = []
+  for (const raw of fromInit) {
+    const s = norm(raw)
+    const key = s.toLowerCase()
+    if (s === '' || seen.has(key)) continue
+    seen.add(key)
+    rest.push(s)
+  }
+  rest.sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }))
+  return [...customNorm, ...rest]
+}
+
 /** System-Prompt (Markdown-Body ohne Frontmatter) + optionales Modell eines Agenten. */
 export interface AgentDefinition {
   systemPrompt: string

@@ -69,7 +69,7 @@ import type {
 } from '../shared/agent'
 import type { CanUseTool, PermissionResult } from '@anthropic-ai/claude-agent-sdk'
 import { runQuery, shouldRetryFresh } from './agent'
-import { listAgents, listSkills, loadAgentDefinition } from './catalog'
+import { listAgents, listCommandNames, listSkills, loadAgentDefinition, orderCommands } from './catalog'
 import { readTodos, writeTodos, readNote, writeNote } from './notes'
 import { buildVaultGraph, listMarkdownFiles, parseTitle, readVaultFile, writeVaultFile } from './vault'
 import { listSessions, loadSession, saveSession, deleteSession } from './sessions'
@@ -262,6 +262,12 @@ const enabledSkills = new Set<string>()
 /** Registriert alle IPC-Handler für Chat, Self-Steering, Training und Vault am gegebenen BrowserWindow. */
 export function registerAgentIpc(window: BrowserWindow): void {
   const sendEvent = (event: AgentEvent): void => {
+    // Command-Sichtbarkeit: EIGENE Befehle (.claude/commands, User+Projekt) zuerst + in die init-Liste
+    // gemergt (sie expandieren getippt auch dann, wenn die init-Liste sie nicht führt). Zentral hier —
+    // gilt für Chat UND Cross-Check.
+    if (event.kind === 'commands') {
+      event = { kind: 'commands', commands: orderCommands(event.commands, listCommandNames(app.getPath('home'), getCurrentCwd())) }
+    }
     if (!window.isDestroyed()) window.webContents.send(IPC.agentEvent, event)
   }
   // 7.29b: tab-übergreifender Hintergrund-Job-Indikator — Status (Self-Steering/Training läuft) an die Shell pushen.

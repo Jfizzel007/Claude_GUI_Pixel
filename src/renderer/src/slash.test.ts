@@ -23,16 +23,17 @@ describe('parseSlashToken / isSlashInput', () => {
 describe('slashHint', () => {
   const CMDS = ['/dream', 'gate', '/gehirn', 'lesson', 'next', 'handover']
 
-  it('Präfix-Treffer beim Tippen („/g" → gate+gehirn), sortiert + normalisiert (führender / egal)', () => {
+  it('Präfix-Treffer beim Tippen („/g") — LISTEN-Reihenfolge erhalten (Main sortiert vor), / normalisiert', () => {
     const h = slashHint('/g', CMDS)
     expect(h.matches).toEqual(['gate', 'gehirn'])
     expect(h.unknown).toBe(false)
     expect(slashHint('/ge', CMDS).matches).toEqual(['gehirn'])
   })
 
-  it('leerer Token („/") → alle (gekappt), nie unknown', () => {
+  it('leerer Token („/") → alle in Reihenfolge, gekappt + extra-Zähler (Live-Befund: /dream fiel still raus)', () => {
     const h = slashHint('/', CMDS, 4)
-    expect(h.matches.length).toBe(4)
+    expect(h.matches).toEqual(['dream', 'gate', 'gehirn', 'lesson']) // Reihenfolge der Liste, NICHT neu sortiert
+    expect(h.extra).toBe(2) // next + handover gekappt — aber sichtbar als „+2 weitere"
     expect(h.unknown).toBe(false)
   })
 
@@ -43,10 +44,10 @@ describe('slashHint', () => {
   })
 
   it('KEINE bekannten Befehle (vor der ersten init-Message) → nie Treffer, nie unknown (wir wissen es nicht)', () => {
-    expect(slashHint('/dream', [])).toEqual({ matches: [], unknown: false })
+    expect(slashHint('/dream', [])).toEqual({ matches: [], extra: 0, unknown: false })
   })
 
   it('Nicht-Slash-Eingabe → neutral', () => {
-    expect(slashHint('normaler text', CMDS)).toEqual({ matches: [], unknown: false })
+    expect(slashHint('normaler text', CMDS)).toEqual({ matches: [], extra: 0, unknown: false })
   })
 })
