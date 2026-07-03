@@ -15,8 +15,9 @@ Orchestrator-Gegenprüfung (Bash `wc -m`/`ls`) machte den Befund hart → [[less
 ## Regel
 **In einer Debatten-/Multi-Agenten-Schleife reicht Argument nicht — gib ihr Messung.** Zwei Bausteine, beide
 read-only (Sicherheitsmodell „Agenten ändern nie etwas" bleibt):
-1. **Read-only Mess-Tool** (`measure`-MCP: `file_stats`=Bytes/Zeichen/Zeilen, `list_dir`=count) — eng gefasst,
-   path-traversal-sicher, Wurzel per Closure fixiert. Genau die Philosophie aus FP.3/`run_probe`:
+1. **Read-only Mess-Tool** (`measure`-MCP: `file_stats`=Bytes/Zeichen/Zeilen, `list_dir`=count; seit
+   2026-06-27 auch `run_probe` = der vom Menschen gesetzte Analyse-Befehl des Projekts, Closure-fixiert) —
+   eng gefasst, path-traversal-sicher, Wurzel per Closure fixiert. Genau die Philosophie aus FP.3/`run_probe`:
    *„enger als Bash, nicht weiter"* — quantifizieren ohne Shell.
 2. **Verifikations-Schiedsrichter** (Sprecher `check`): ein Turn **vor der Synthese**, der die 3–5 tragenden
    nachprüfbaren Behauptungen am echten Code/FS **misst** (HÄLT/FALSCH + Beleg) statt zu argumentieren; die

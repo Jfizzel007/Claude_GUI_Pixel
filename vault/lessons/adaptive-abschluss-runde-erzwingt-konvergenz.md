@@ -4,7 +4,7 @@ tags: [crosscheck, debatte, konvergenz, doer-judge, schiedsrichter, live-bestaet
 ---
 # Adaptive Abschluss-Runde erzwingt Konvergenz statt ausgelaufener Runden (live bestätigt)
 
-**Kontext:** Mehr-Runden-Cross-Check (A↔B-Debatte, Runden-Wähler 1–3) lief bei fester Rundenzahl oft in eine
+**Kontext:** Mehr-Runden-Cross-Check (A↔B-Debatte, Runden-Wähler 1–5; bis 2026-06-27 max 3) lief bei fester Rundenzahl oft in eine
 **ausgelaufene Debatte**: die letzte Runde brachte noch neue, starke Befunde, die dann **unbeantwortet** als
 „offene Punkte" in der Synthese landeten — die wertvollsten Einsichten blieben gerade ungelöst. Fix:
 **Adaptive Abschluss-Runde** ([[decisions/zwei-agenten-cross-check]]) — ein stiller, neutraler Schiedsrichter

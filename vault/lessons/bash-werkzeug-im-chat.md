@@ -26,7 +26,9 @@ tags: [bash, werkzeuge, permissions, sicherheit, daily-driver, chat, gate, cross
 ## Sicherheits-Modell (schärfer als „Toggle = sicher")
 Der Toggle ist eine **echte, erzwungene** Sperre (aus = das SDK bietet Bash gar nicht an, jeder Modus). ABER:
 - **„An = sicher" hängt am Permission-Modus:** `default` = Nachfrage pro Befehl (in der Schleife); `bypass`
-  = ohne Nachfrage (gefährlich, von der Bypass-Warnung abgedeckt).
+  = ohne Nachfrage (gefährlich, von der Bypass-Warnung abgedeckt). **Ergonomie-Erweiterung (2026-06-27):**
+  „<exe> immer erlauben (bis Neustart)" — nur einfache Befehle ohne Shell-Metazeichen, s.
+  [[lessons/bash-session-allowlist-metazeichen]].
 - **Bash ist ein Master-Schalter:** mit Shell kann der Agent auch schreiben/löschen, selbst wenn Write/Edit
   aus sind. Kein gleichrangiges Werkzeug.
 - **Daraus die Leitplanke:** Shell gibt es **NUR im (prompted) Chat**. Autonome/`bypassPermissions`-Kontexte

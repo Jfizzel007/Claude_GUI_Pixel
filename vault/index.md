@@ -25,15 +25,15 @@ greift die Kappung in `composeBrainContext` (🩺 Gehirn-Gesundheit zeigt den Dr
 - [[decisions/cockpit-daily-driver]] — täglich nutzbar; P1 Multi-Turn→P2 Bash→P3 Diff→P4 Packaging
 - [[decisions/zwei-agenten-cross-check]] — Chat A→B→Synthese read-only; 2 Figuren; Mehr-Runden; Faktencheck
 - [[decisions/rueckkanal-nutzung-ins-netz-und-gehirn]] — Nutzung=Sensor, Mensch=Judge, Netz=Governor
-- [[decisions/area-sharding-aufgeschoben]] — Sharding nicht jetzt (Relevanz-Kappung reicht); Trigger=Sensor, dann Query→Area-Router zuerst (kein Umzug)
+- [[decisions/area-sharding-aufgeschoben]] — Sharding vertagt (Kappung reicht); Trigger=Sensor → erst Query-Router
 - [[decisions/chat-skills-scoping]] — Skills im Chat: opt-in-Allowlist (kein 'all'), Skill-Tool prompt-frei, Aktionen gated
 
 ## Lessons Learned
 <!-- area-getaggt; Haken = Stichwort, Detail in der Seite (Read). -->
 - [[lessons/startfaehigkeit-erzwingen-precommit-prestart]] — infra · pre-commit verify&&build + prestart=build
-- [[lessons/agent-import-ohne-paket-crasht-dev-start]] — infra · Import ohne npm install → Vite-Crash; zoom≠1 bricht Playwright
+- [[lessons/agent-import-ohne-paket-crasht-dev-start]] — infra · Import ohne npm install → Vite-Crash; zoom≠1 bricht PW
 - [[lessons/selbst-diagnose-passiv-beobachtbar]] — engine · Invarianten als read-only Dauer-Metrik `brain:health`
-- [[lessons/slugify-kollision-stiller-clobber]] — engine · slugify+ungeguardeter Write = stiller Clobber; `resolveNonClobberRel`
+- [[lessons/slugify-kollision-stiller-clobber]] — engine · slugify+Write ohne Guard = stiller Clobber; resolveNonClobberRel
 - [[lessons/schreibende-kappung-size-neutral]] — engine · Promote size-neutral; Verdrängtes archivieren
 - [[lessons/css-token-existenz-pruefen-nicht-verwendung]] — ui · Token-Existenz an der DEFINITION prüfen
 - [[lessons/faktencheck-schiedsrichter-misst-statt-argumentiert]] — engine · `measure`-MCP misst Behauptungen am Code
@@ -78,9 +78,9 @@ greift die Kappung in `composeBrainContext` (🩺 Gehirn-Gesundheit zeigt den Dr
 - [[lessons/auto-writeback-gehirn]] — engine · 7.8 Auto-Write-back → Stub nach `vault/daily/`
 - [[lessons/chat-sessions-multiturn-persistenz]] — engine · 7.10 Multi-Turn via SDK `session_id`→resume; Mirror-Refs
 - [[lessons/bash-werkzeug-im-chat]] — engine · 7.11 Bash-Toggle (default aus, gated)
-- [[lessons/bash-session-allowlist-metazeichen]] — engine · „immer erlauben" nur erster Token + KEINE Shell-Metazeichen (bash∪PS)
+- [[lessons/bash-session-allowlist-metazeichen]] — engine · „immer erlauben": nur 1. Token + keine Shell-Metazeichen
 - [[lessons/diff-ansicht-chat-edits]] — engine · 7.12 Änderungen-Panel + Diff + per-Datei zurücknehmen; `gitwork.ts`
-- [[lessons/resizeobserver-ref-conditional-mount]] — ui · ResizeObserver hängt nie an wenn Ref erst nach Async → immer rendern
+- [[lessons/resizeobserver-ref-conditional-mount]] — ui · ResizeObserver: Ref erst nach Async = hängt nie → immer rendern
 - [[lessons/persistenz-whitelist-neues-feld]] — engine · 7.30a neues persistiertes Feld MIT in Whitelist + Round-Trip-Test
 - [[lessons/slot-aufteilen-konsumenten-pruefen]] — engine · Slot aufteilen → ALLE Konsumenten umverdrahten; synchroner begin
 - [[lessons/test-darf-nicht-von-ambient-env-abhaengen]] — infra · Test las `process.env` → env in beforeEach sichern
@@ -91,10 +91,10 @@ greift die Kappung in `composeBrainContext` (🩺 Gehirn-Gesundheit zeigt den Dr
 - [[lessons/builder-verifiziert-via-gate-tool-kein-shell]] — engine · FP.3 Builder = gegatetes `run_gate` statt Bash
 - [[lessons/builder-exec-stufe1-run-probe]] — engine · Builder-Exec 1: `run_probe` (read-only) prüft NEUES Verhalten
 - [[lessons/gui-auf-fremd-projekten-faehigkeiten-grenzen]] — engine · Fremd-Projekte: Diagnose ja, Shell/Gate nein
-- [[lessons/gate-blind-fuer-neue-funktion-reviewer-faengt-crash]] — engine · Gate grün ≠ Neues korrekt; Reviewer + Eigen-Probe
+- [[lessons/gate-blind-fuer-neue-funktion-reviewer-faengt-crash]] — engine · Gate grün ≠ Neues korrekt; Reviewer+Probe
 - [[lessons/selfsteer-reviewer-grund-nicht-persistiert]] — engine · Reviewer-FAIL-Grund persistiert (`reviewNote`)
 - [[lessons/auto-loop-ist-gui-self-scoped]] — engine · G5 Auto-Loop GUI-self-scoped (Fremd→DONE); manuelle Modi global
-- [[lessons/mission-ledger-anti-amnesie]] — engine · repo-skopiertes Mission-Ledger speist `priorDone` (Hinweis, nicht Wahrheit)
+- [[lessons/mission-ledger-anti-amnesie]] — engine · Mission-Ledger je Repo speist priorDone (Hinweis, nicht Wahrheit)
 - [[lessons/mission-review-queue-branch-apply]] — engine · Review-Queue + worktree-loser `applyBranch`; CLI↔Loop-Symmetrie
 - [[lessons/event-injektion-visual-demo]] — infra · event-getriebene UI beweisen via `_electron` + webContents.send
 - [[lessons/headless-apply-zweite-engstelle]] — engine · Leitplanken an der EINEN Engstelle (`applyChange`)
@@ -106,23 +106,23 @@ greift die Kappung in `composeBrainContext` (🩺 Gehirn-Gesundheit zeigt den Dr
 - [[lessons/auto-lesson-vorschlag-ui]] — ui · Chat-Button → editierbare Lesson-Kandidaten ins Gehirn
 - [[lessons/lernen-aus-fails-stub]] — engine · gescheiterte Läufe → Fehler-Stub; Erfolg UND Misserfolg
 - [[lessons/auto-friction-error-only-push]] — engine · Friction: Push aus dem error-Event (nur error, dumm, dedup)
-- [[lessons/self-edit-affordance-restart-vs-reload]] — engine · Apply zeigt „⚠ Neustart nötig" vs. „Ctrl+R"; `restartNeeded` nie in `done`
-- [[lessons/runtime-jank-async-execfile]] — engine · codemap/gitwork raus aus spawnSync → async execFile+Signal; Supersede-Guard
-- [[lessons/permission-gate-schreibend-extern-prompten]] — engine · schreibend/extern (gehirn/pixellab) hinter Prompt; `classifyInProcessTool`
-- [[lessons/factory-naht-hermetischer-test]] — engine · createXMcp-Bau-Naht hermetisch testen (Tool-IDs vs *_TOOL_IDS), fail-loud
-- [[lessons/chatview-render-pfad-memo]] — ui · React.memo(ToolBlock/MessageBubble)+useMemo(md.render); Referenz-+Prop-Stabilität
+- [[lessons/self-edit-affordance-restart-vs-reload]] — engine · Apply: „Neustart nötig" vs. „Ctrl+R"; restartNeeded nie in done
+- [[lessons/runtime-jank-async-execfile]] — engine · spawnSync → async execFile+Signal; Supersede-Guard
+- [[lessons/permission-gate-schreibend-extern-prompten]] — engine · schreibend/extern hinter Prompt; classifyInProcessTool
+- [[lessons/factory-naht-hermetischer-test]] — engine · createXMcp-Naht hermetisch testen (IDs vs *_TOOL_IDS)
+- [[lessons/chatview-render-pfad-memo]] — ui · React.memo+useMemo(md.render); Referenz-/Prop-Stabilität
 - [[lessons/chat-syntax-highlighting]] — ui · Code-Blöcke mit hljs + Copy/Label; --hl-* Light/Dark-Tokens; XSS escapen
 - [[lessons/auto-scroll-guard]] — ui · `shouldStickToBottom` + atBottomRef im onScroll (nicht im Effekt); 3 Resets
-- [[lessons/fehler-retry-erneut-senden]] — ui · „⟳ Erneut senden" bei error; handleSend(overridePrompt?); Event-Injektion testbar
-- [[lessons/tab-registry-keep-alive]] — ui · Record<Tab>-Registry (TS-exhaustiv) + lazy Keep-alive + display:contents + Ctrl+1..0
-- [[lessons/decider-map-only-autonomous-audience]] — engine · Decider bekommt KARTE map-only (`audience='autonomous'`, keine Read-Einladung)
-- [[lessons/brain-health-injizierte-summe]] — engine · Brain-Health misst die pro-Anfrage injizierte SUMME (Sensor, kein Cap)
+- [[lessons/fehler-retry-erneut-senden]] — ui · „⟳ Erneut senden" bei error; handleSend(overridePrompt?)
+- [[lessons/tab-registry-keep-alive]] — ui · Tab-Registry + lazy Keep-alive + display:contents + Ctrl+1..0
+- [[lessons/decider-map-only-autonomous-audience]] — engine · Decider: Karte map-only, keine Read-Einladung (audience)
+- [[lessons/brain-health-injizierte-summe]] — engine · misst die pro Anfrage injizierte SUMME (Sensor, kein Cap)
 - [[lessons/merke-global-mcp-schreibtool]] — engine · `merke_global`; Reserved-Name „index" prüfen
 - [[lessons/memory-gestuetzter-reviewer]] — engine · Reviewer bekommt Lessons-Karten; Decider jetzt KARTE map-only (s.o.)
 - [[lessons/globales-gehirn-schichten]] — engine · globales Gehirn als 3. Lage; `composeBrainContext` auf `BrainLayer[]`
 - [[lessons/pro-projekt-gehirn-cwd]] — engine · Projekt-Index folgt cwd (`resolveProjectBrain`)
-- [[lessons/agent-native-ui-verify-playwright]] — infra · `data-verify` + `ui-verify.mjs` startet echte App; ehrlich (Exit 1)
-- [[lessons/visuelle-selbstverifikation-screenshot]] — infra · `ui-shot.mjs`: PNG-Screenshots der Tabs (Fundament fürs „Sehen")
+- [[lessons/agent-native-ui-verify-playwright]] — infra · data-verify + ui-verify.mjs an echter App; ehrlich (Exit 1)
+- [[lessons/visuelle-selbstverifikation-screenshot]] — infra · ui-shot.mjs: Tab-Screenshots (Fundament fürs „Sehen")
 - [[lessons/audit-trail-perstep-aufklappbar]] — engine · Audit-Trail (`perStep`/SHAs); diff VOR discard lesen
 - [[lessons/echtes-rollback-merge-abort-revert]] — engine · git-sicher: `merge --abort`; Rollback `revert -m 1`
 - [[lessons/selfsteer-zustandsautomat]] — engine · reiner Reducer `steerTransition`; schließt Worktree-Leak
@@ -137,11 +137,14 @@ greift die Kappung in `composeBrainContext` (🩺 Gehirn-Gesundheit zeigt den Dr
 ## Concepts
 - [[concepts/agent-event-mapping]] — ein Eventstrom speist Chat, Charaktere, Status
 - [[concepts/xp-training-loop]] — Training/XP: Eval-Schleife, ehrliche Grenzen, Inflations-Schutz
+- [[concepts/debatten-prompt-datenprojekte]] — Vorlage: 3-Phasen-Recherche-Debatte für Datenprojekte (Leakage/OOS)
 
 ## Daily Notes
 <!-- nur kuratierte Handover-Notizen; Auto-Stubs in daily/ sind Promotions-Kandidaten (📥) -->
 - [[daily/2026-06-24]] — 7 Cross-Check-Hebel + /dream-Pflege; Sharding aufgeschoben; Dashboard-Vollausbau als Meilenstein
 - [[daily/2026-06-21]] — Cross-Check gehärtet, Index-Fix, Rückkanal (Transducer/Promotion/Gesundheit)
+- [[daily/2026-06-20]] — G5-Endausbau komplett (Scheduler live) + Custom-Gate + Stufe 2 FP.1–FP.8
+- [[daily/2026-06-17]] — Phase 4 Block C+D („großer Tag"); Nachtrag 7.30/7.31a
 - [[daily/2026-06-15]] — Audits → `Verbesserungen.md`; Selbst-Verbesserung Phase 1; PLAN M7/M8
 - [[daily/2026-06-14]] — M5 fertig; PixelLab-Hintergrund; 3.x-Feintuning; Gehirn-Recherche G1/G2
 

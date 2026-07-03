@@ -36,11 +36,12 @@ ungetaggte `aborted` erreicht gefilterte Figuren nicht. Fix: beim Stop im Cross-
 `status:'idle'` für A+B senden → [[lessons/sprecher-filter-braucht-getaggtes-idle]].
 
 ## Mehr-Runden-Debatte (umgesetzt 2026-06-21)
-Aus dem einmaligen A→B→Synthese wurde eine **echte Debatte**: N Runden je A→B (Runden-Wähler 1–3 im Chat,
-Default 2), danach die Synthese. Jede Runde bekommt die **komplette bisherige Diskussion** als Kontext
+Aus dem einmaligen A→B→Synthese wurde eine **echte Debatte**: N Runden je A→B (Runden-Wähler **1–5** im Chat,
+Default 2; Maximum 3→5 angehoben 2026-06-27 für tiefe Recherche-Läufe, Commit `87b4249`), danach die Synthese.
+Jede Runde bekommt die **komplette bisherige Diskussion** als Kontext
 (`crossCheckTurnPrompt(topic, transcript)` + `crossCheckTranscriptLine`), sodass A auf B's Kritik antwortet und
 B auf A's Antwort reagiert. System-Prompts debatten-tauglich (Folge-Runden gehen auf die Gegenseite ein);
-Labels „Agent A"/„Agent B". `clampRounds` (1–3) im Renderer **und** Main (Defense-in-Depth). Figuren wechseln
+Labels „Agent A"/„Agent B". `clampRounds` (1–5) im Renderer **und** Main (Defense-in-Depth). Figuren wechseln
 automatisch pro Runde (Sprecher-Filter), Bubbles trennen pro Sprecher-Wechsel. Reviewer VERDICT PASS (Abbruch
 bei Stop/Fehler korrekt, Read-only erzwungen, kein Single-Chat-Regress).
 
@@ -92,6 +93,9 @@ per **Messung** → empirische Behauptungen rutschten durch (`daily/`-Zahl, Inde
 1. **`measure`-MCP** (`measure-tools.ts`, read-only): `file_stats` (Bytes/Zeichen/Zeilen) + `list_dir` (count),
    path-traversal-sicher (`resolveWithinRoot`), Wurzel = aktives Projekt; in `buildChatMcp` verdrahtet +
    `canUseTool` auto-allow + Werkzeuge-Katalog **und** Schalter-Whitelist (`toolsSetEnabled`).
+   **Seit 2026-06-27 zusätzlich `run_probe`** (Commit `7f73089`): führt den vom MENSCHEN im Self-Steering-Tab
+   gesetzten read-only Analyse-Befehl im Live-Repo aus (Closure-fixiert, keine Modell-Argumente, läuft ohne
+   Nachfrage) — Debatten über Datenprojekte können echt messen statt schätzen.
 2. **Faktencheck-Turn** (neuer Sprecher `check`, Label „Faktencheck"): `runTurn('check', …)` **vor der Synthese**
    (nach der adaptiven Runde), misst die 3–5 tragenden Behauptungen am echten Code/FS (`crossCheckFactCheck*`),
    `record('check', …)` → Synthese rechnet mit den Korrekturen. Neutral auf `modelDefault`; sichtbare Bubble
