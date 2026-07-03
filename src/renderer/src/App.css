@@ -866,6 +866,26 @@ body {
 }
 .chat__retry-x:hover { color: var(--text); }
 
+/* Debatten-Export: schmale Leiste über dem Composer, sobald eine Cross-Check-Debatte abgeschlossen ist. */
+.chat__ccexport {
+  display: flex;
+  justify-content: flex-end;
+  padding: 4px 10px;
+  border-top: var(--ow) solid var(--outline);
+  background: var(--panel2);
+}
+.chat__ccexport-btn {
+  font-family: var(--font-ui);
+  font-size: 12px;
+  color: var(--text);
+  background: var(--panel);
+  border: var(--ow) solid var(--outline);
+  border-radius: var(--radius);
+  padding: 2px 10px;
+  cursor: pointer;
+}
+.chat__ccexport-btn:hover { background: color-mix(in srgb, var(--c-cyan) 14%, var(--panel)); }
+
 .composer__crosscheck {
   display: inline-flex;
   align-items: center;

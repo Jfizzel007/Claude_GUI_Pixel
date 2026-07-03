@@ -20,7 +20,7 @@ import { SpriteDebug } from './SpriteDebug'
 import { CrossCheckStage } from './CrossCheckStage'
 import MarkdownIt from 'markdown-it'
 import hljs from 'highlight.js/lib/common'
-import { appendText, buildCrossCheckHandoff, finalize, finishTool, formatRecapFacts, isTrivialSession, shouldStickToBottom, startTool, transcriptToText } from './transcript'
+import { appendText, buildCrossCheckHandoff, buildCrossCheckReportMd, finalize, finishTool, formatRecapFacts, isTrivialSession, shouldStickToBottom, startTool, transcriptToText } from './transcript'
 import { CROSSCHECK_SPEAKERS } from '../../shared/crosscheck'
 import type { MessageItem, TranscriptItem } from './transcript'
 
@@ -200,6 +200,10 @@ export function ChatView({
   const [crossCheckModelB, setCrossCheckModelB] = useState<string>(
     () => localStorage.getItem('cgp-crosscheck-model-b') || 'claude-opus-4-8'
   )
+  // Debatten-Export: steht am Verlaufs-Ende eine abgeschlossene Cross-Check-Debatte, biete „Bericht kopieren".
+  // Nur im Leerlauf berechnen (im Stream ändert sich items pro Token); normale Chats brechen O(1) ab.
+  const crossCheckReport = useMemo(() => (running ? '' : buildCrossCheckReportMd(items)), [running, items])
+  const [reportCopied, setReportCopied] = useState(false)
   // Transducer: „Reibung festhalten" → roher Invarianten-Kandidat (dumm, kein LLM; vault/friction/).
   const [frictionOpen, setFrictionOpen] = useState(false)
   const [frictionFields, setFrictionFields] = useState({ action: '', state: '', expected: '', actual: '' })
@@ -1172,6 +1176,21 @@ export function ChatView({
           </button>
           <button className="chat__retry-x" onClick={() => setRetryPrompt('')} aria-label="Verwerfen" title="Verwerfen">
             ✕
+          </button>
+        </div>
+      )}
+      {crossCheckReport !== '' && !running && (
+        <div className="chat__ccexport" data-verify="chat-crosscheck-export">
+          <button
+            className="chat__ccexport-btn"
+            title="Die komplette Debatte (Thema, alle Beiträge, Synthese) als Markdown in die Zwischenablage kopieren."
+            onClick={() => {
+              void navigator.clipboard.writeText(crossCheckReport)
+              setReportCopied(true)
+              window.setTimeout(() => setReportCopied(false), 1500)
+            }}
+          >
+            {reportCopied ? '✓ Kopiert!' : '📋 Debatte als Bericht kopieren'}
           </button>
         </div>
       )}

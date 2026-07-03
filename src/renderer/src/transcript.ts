@@ -223,6 +223,53 @@ export function transcriptToText(items: TranscriptItem[]): string {
 }
 
 /**
+ * Debatten-Export: die ZULETZT geführte Cross-Check-Debatte als lesbarer Markdown-Bericht (zum Kopieren/
+ * Ablegen — z. B. Recherche-Ergebnis sichern). Läuft rückwärts über den Verlauf und sammelt die sprecher-
+ * getaggten Assistant-Beiträge; Tool-Aufrufe INNERHALB der Debatte werden übersprungen (nur gezählt),
+ * die User-Nachricht davor wird das „Thema". Kein Cross-Check-Block am Ende → '' (Knopf bleibt weg). Rein.
+ */
+export function buildCrossCheckReportMd(items: TranscriptItem[]): string {
+  const block: { speaker: NonNullable<MessageItem['speaker']>; text: string }[] = []
+  let toolCalls = 0
+  let topic = ''
+  for (let i = items.length - 1; i >= 0; i--) {
+    const it = items[i]
+    if (it.type === 'message' && it.role === 'assistant' && it.speaker) {
+      const text = it.text.trim()
+      if (text) block.unshift({ speaker: it.speaker, text })
+      continue
+    }
+    if (it.type === 'tool') {
+      // Tool-Aufrufe der Diskutanten gehören zur Debatte — überspringen, aber nur solange wir noch
+      // VOR sprecher-getaggten Beiträgen stehen könnten (Zählung nur, wenn schon Block-Beiträge da sind).
+      if (block.length > 0) {
+        toolCalls++
+        continue
+      }
+      break // Tool-Block NACH der Debatte (normaler Chat) → kein Cross-Check-Ende
+    }
+    if (it.type === 'message' && it.role === 'user') {
+      topic = it.text.trim()
+      break // die Frage vor der Debatte = Thema; Block ist komplett
+    }
+    break // normale Assistant-Nachricht (ohne Sprecher) beendet den Block
+  }
+  if (block.length === 0) return ''
+  const seen: Record<string, number> = {}
+  const sections = block.map((b) => {
+    seen[b.speaker] = (seen[b.speaker] ?? 0) + 1
+    const label = CROSSCHECK_SPEAKERS[b.speaker]?.label ?? 'Diskutant'
+    const round = seen[b.speaker] > 1 ? ` · Beitrag ${seen[b.speaker]}` : ''
+    return `## ${label}${round}\n\n${b.text}`
+  })
+  const head = ['# Cross-Check-Debatte', topic ? `**Thema:** ${topic}` : '']
+    .filter((s) => s !== '')
+    .join('\n\n')
+  const foot = toolCalls > 0 ? `\n\n---\n*${toolCalls} Tool-Aufruf${toolCalls === 1 ? '' : 'e'} während der Debatte.*` : ''
+  return `${head}\n\n${sections.join('\n\n')}${foot}\n`
+}
+
+/**
  * Cross-Check-Übergabe: Eine abgeschlossene Cross-Check-Debatte steht NUR im sichtbaren Verlauf (`items`),
  * nicht in der fortsetzbaren SDK-Session (sichtbarer Verlauf ≠ Modell-Gedächtnis). Diese Funktion baut aus
  * dem ZULETZT angehängten, zusammenhängenden Block sprecher-getaggter Assistant-Bubbles (a/b/check/synth)

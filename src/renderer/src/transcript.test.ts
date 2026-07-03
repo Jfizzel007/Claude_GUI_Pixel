@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import {
   appendText,
   buildCrossCheckHandoff,
+  buildCrossCheckReportMd,
   finalize,
   finishTool,
   formatRecapFacts,
@@ -99,6 +100,67 @@ describe('buildCrossCheckHandoff (Cross-Check → Einzel-Agent-Übergabe)', () =
   it('kein Cross-Check am Ende (normaler Chat) → leer; leerer Verlauf → leer', () => {
     expect(buildCrossCheckHandoff([user('hi'), { type: 'message', id: 'a', role: 'assistant', text: 'Antwort', state: 'done' }])).toBe('')
     expect(buildCrossCheckHandoff([])).toBe('')
+  })
+})
+
+describe('buildCrossCheckReportMd (Debatten-Export als Markdown-Bericht)', () => {
+  const sp = (speaker: 'a' | 'b' | 'check' | 'synth', text: string): TranscriptItem => ({
+    type: 'message',
+    id: speaker + Math.random().toString(36).slice(2, 6),
+    role: 'assistant',
+    text,
+    state: 'done',
+    speaker
+  })
+  const tool = (): TranscriptItem => ({ type: 'tool', id: 't' + Math.random().toString(36).slice(2, 6), name: 'Read', input: {}, result: 'ok', state: 'done' })
+
+  it('kompletter Bericht: Thema + alle Sprecher-Sektionen in Reihenfolge + Tool-Zählung (Tools INNERHALB der Debatte)', () => {
+    const items: TranscriptItem[] = [
+      user('Wie verbessern wir die Winrate?'),
+      sp('a', 'Vorschlag: Feature X.'),
+      tool(),
+      sp('b', 'Einwand: Overfitting.'),
+      tool(),
+      sp('check', 'Behauptung hält.'),
+      sp('synth', 'Fazit: X testen.')
+    ]
+    const out = buildCrossCheckReportMd(items)
+    expect(out).toContain('# Cross-Check-Debatte')
+    expect(out).toContain('**Thema:** Wie verbessern wir die Winrate?')
+    expect(out.indexOf('## Agent A')).toBeLessThan(out.indexOf('## Agent B'))
+    expect(out.indexOf('## Agent B')).toBeLessThan(out.indexOf('## Faktencheck'))
+    expect(out.indexOf('## Faktencheck')).toBeLessThan(out.indexOf('## Synthese'))
+    expect(out).toContain('Fazit: X testen.')
+    expect(out).toContain('2 Tool-Aufrufe während der Debatte')
+  })
+
+  it('mehrere Runden desselben Sprechers → nummerierte Beiträge (nur ab dem 2.)', () => {
+    const items: TranscriptItem[] = [user('Frage'), sp('a', 'A1'), sp('b', 'B1'), sp('a', 'A2'), sp('b', 'B2'), sp('synth', 'S')]
+    const out = buildCrossCheckReportMd(items)
+    expect(out).toContain('## Agent A\n')
+    expect(out).toContain('## Agent A · Beitrag 2')
+    expect(out).toContain('## Agent B · Beitrag 2')
+    expect(out).not.toContain('## Synthese · Beitrag')
+  })
+
+  it('nur die LETZTE Debatte: ältere Debatte vor einer normalen Antwort bleibt draußen', () => {
+    const items: TranscriptItem[] = [
+      user('alt'),
+      sp('synth', 'Alte Debatte'),
+      user('Neues Thema'),
+      sp('a', 'Neu A'),
+      sp('synth', 'Neu S')
+    ]
+    const out = buildCrossCheckReportMd(items)
+    expect(out).toContain('**Thema:** Neues Thema')
+    expect(out).toContain('Neu A')
+    expect(out).not.toContain('Alte Debatte')
+  })
+
+  it('kein Cross-Check am Ende → leer (normale Antwort, Tool-Block am Ende, leerer Verlauf)', () => {
+    expect(buildCrossCheckReportMd([user('hi'), { type: 'message', id: 'x', role: 'assistant', text: 'Antwort', state: 'done' }])).toBe('')
+    expect(buildCrossCheckReportMd([user('hi'), tool()])).toBe('')
+    expect(buildCrossCheckReportMd([])).toBe('')
   })
 })
 
