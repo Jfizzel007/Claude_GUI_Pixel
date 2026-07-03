@@ -261,12 +261,16 @@ const enabledSkills = new Set<string>()
 
 /** Registriert alle IPC-Handler für Chat, Self-Steering, Training und Vault am gegebenen BrowserWindow. */
 export function registerAgentIpc(window: BrowserWindow): void {
+  // Command-Sichtbarkeit: letzte init-Befehlsliste des AKTUELLEN Ordners (Built-ins + was die CLI meldet).
+  // Seed-Events (leer) fallen auf diesen Cache zurück, damit ein Re-Seed (z. B. folder.get beim Mount)
+  // die volle Liste nie auf „nur eigene" zurückstutzt. Ordnerwechsel resettet (alte Liste wäre stale).
+  let lastInitCommands: string[] = []
   const sendEvent = (event: AgentEvent): void => {
-    // Command-Sichtbarkeit: EIGENE Befehle (.claude/commands, User+Projekt) zuerst + in die init-Liste
-    // gemergt (sie expandieren getippt auch dann, wenn die init-Liste sie nicht führt). Zentral hier —
-    // gilt für Chat UND Cross-Check.
+    // EIGENE Befehle (.claude/commands, User+Projekt) zuerst + in die Liste gemergt (sie expandieren
+    // getippt auch dann, wenn die init-Liste sie nicht führt). Zentral hier — gilt für Chat UND Cross-Check.
     if (event.kind === 'commands') {
-      event = { kind: 'commands', commands: orderCommands(event.commands, listCommandNames(app.getPath('home'), getCurrentCwd())) }
+      if (event.commands.length > 0) lastInitCommands = event.commands
+      event = { kind: 'commands', commands: orderCommands(lastInitCommands, listCommandNames(app.getPath('home'), getCurrentCwd())) }
     }
     if (!window.isDestroyed()) window.webContents.send(IPC.agentEvent, event)
   }
@@ -713,8 +717,18 @@ export function registerAgentIpc(window: BrowserWindow): void {
     return result.canceled ? [] : result.filePaths
   })
 
+  // Command-Sichtbarkeit: die EIGENEN Befehle (.claude/commands) kennt die GUI ohne CLI — beim Ordner-
+  // Lesen/-Wechsel sofort in die Composer-Leiste seeden (leeres Event; der sendEvent-Interceptor
+  // uniont die custom-Namen). Die Built-ins ergänzt später die init-Message des ersten Turns.
+  const seedCommands = (): void => {
+    sendEvent({ kind: 'commands', commands: [] })
+  }
+
   // 1.3: Ordner-Handlers.
-  ipcMain.handle(IPC.folderGet, (): string => currentCwd)
+  ipcMain.handle(IPC.folderGet, (): string => {
+    seedCommands() // ChatView ruft folder.get beim Mount → Leiste kennt eigene Befehle VOR der ersten Nachricht
+    return currentCwd
+  })
 
   ipcMain.handle(IPC.folderChoose, async (): Promise<ChooseFolderResult> => {
     // Wechsel während laufender Query verweigern (Chat ODER Hintergrund-Job — Backend-Sicherheitsnetz).
@@ -729,6 +743,8 @@ export function registerAgentIpc(window: BrowserWindow): void {
       return { status: 'canceled', cwd: currentCwd }
     }
     currentCwd = result.filePaths[0]
+    lastInitCommands = [] // Ordnerwechsel: alte init-Liste wäre stale → nur eigene Befehle bis zum nächsten Turn
+    seedCommands()
     return { status: 'changed', cwd: currentCwd }
   })
 
@@ -744,6 +760,8 @@ export function registerAgentIpc(window: BrowserWindow): void {
       return { status: 'notfound', cwd: currentCwd }
     }
     currentCwd = target
+    lastInitCommands = [] // Ordnerwechsel: alte init-Liste wäre stale → nur eigene Befehle bis zum nächsten Turn
+    seedCommands()
     return { status: 'changed', cwd: currentCwd }
   })
 
