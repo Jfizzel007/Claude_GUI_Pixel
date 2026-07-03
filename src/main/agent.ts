@@ -99,6 +99,13 @@ export function mapSdkMessage(message: unknown): AgentEvent[] {
     return [{ kind: 'tool_result', toolUseId: message['tool_use_id'], content: reason, isError: true }]
   }
 
+  // 4b) init-Message → verfügbare Slash-Befehle des aktuellen Ordners (Command-Sichtbarkeit im Composer).
+  //     Defensiv: fehlend/malformt → kein Event (nie Crash, Liste bleibt einfach leer).
+  if (type === 'system' && message['subtype'] === 'init' && Array.isArray(message['slash_commands'])) {
+    const commands = message['slash_commands'].filter((c): c is string => typeof c === 'string' && c !== '')
+    return commands.length > 0 ? [{ kind: 'commands', commands }] : []
+  }
+
   // 5) 7.30a: finale `result`-Message trägt den Token-/Kosten-Verbrauch des Turns (`usage` + `total_cost_usd`).
   //    Ein Event je Turn — defensiv gelesen (Erfolg UND Fehler kosten Tokens; fehlende Felder → 0).
   if (type === 'result') {
@@ -164,6 +171,18 @@ export interface ToolPermissionOptions {
   allowedTools: string[]
   permissionMode: PermissionMode
   allowDangerouslySkipPermissions?: boolean
+}
+
+/**
+ * Self-Healing-Resume (Live-Bug 2026-07-03): Ein Turn, der als LOKALER Slash-Befehl bypassed wurde
+ * (z. B. getipptes `/dream` im falschen Ordner), liefert eine `session_id`, zu der die CLI NIE eine
+ * Konversation schreibt → jedes spätere `resume` scheitert hart mit „No conversation found" und die
+ * Chat-Session ist dauerhaft vergiftet. Reine Entscheidung: Frisch (ohne resume) neu senden GENAU dann,
+ * wenn (a) mit resume gesendet wurde, (b) noch KEIN Inhalt geflossen ist (Fehler kommt beim Start) und
+ * (c) die Meldung das Stale-Resume-Muster trägt. Alles andere bleibt ein echter Fehler.
+ */
+export function shouldRetryFresh(opts: { resumed: boolean; sawContent: boolean; message: string }): boolean {
+  return opts.resumed && !opts.sawContent && /no conversation found with session id/i.test(opts.message)
 }
 
 /**

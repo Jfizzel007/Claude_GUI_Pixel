@@ -32,6 +32,10 @@ export type AgentEvent =
   // 7.10: SDK-`session_id` des laufenden Streams (für Multi-Turn-`resume` + Persistenz). Früh im
   // Stream emittiert (jede SDK-Nachricht trägt sie), damit der Renderer auch bei Abbruch resumen kann.
   | { kind: 'session'; sessionId: string }
+  // Command-Sichtbarkeit: die im aktuellen Ordner WIRKLICH verfügbaren Slash-Befehle (aus der SDK-
+  // init-Message). Der Composer zeigt sie beim Tippen von „/" und warnt bei unbekannten Befehlen —
+  // gegen den Live-Befund „getipptes /dream → leerer Turn, GUI sagt erfolgreich".
+  | { kind: 'commands'; commands: string[] }
   // 7.30a: Token-/Kosten-Verbrauch eines Turns — kommt aus der finalen SDK-`result`-Message (ein Event je Turn).
   | { kind: 'usage'; usage: SessionUsage; speaker?: 'a' | 'b' | 'check' | 'synth' }
   | { kind: 'done' }

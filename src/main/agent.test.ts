@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { buildToolOptions, mapSdkMessage } from './agent'
+import { buildToolOptions, mapSdkMessage, shouldRetryFresh } from './agent'
 import { addUsage, EMPTY_USAGE } from '../shared/agent'
 import type { PermissionMode } from '../shared/agent'
 
@@ -217,6 +217,40 @@ describe('buildToolOptions: deaktivierte Tools (Werkzeuge-Schalter 3.1)', () => 
     const o = buildToolOptions('default', everyTool)
     expect(o.tools).toEqual([])
     expect(o.allowedTools).toEqual([])
+  })
+})
+
+describe('mapSdkMessage: init → verfügbare Slash-Befehle (Command-Sichtbarkeit)', () => {
+  it('system/init mit slash_commands → commands-Event (nur Strings, leere raus)', () => {
+    const msg = { type: 'system', subtype: 'init', slash_commands: ['/dream', 'gate', '', 42, 'next'] }
+    expect(mapSdkMessage(msg)).toEqual([{ kind: 'commands', commands: ['/dream', 'gate', 'next'] }])
+  })
+
+  it('init ohne/mit leerer Liste bzw. malformt → kein Event (kein Crash)', () => {
+    expect(mapSdkMessage({ type: 'system', subtype: 'init' })).toEqual([])
+    expect(mapSdkMessage({ type: 'system', subtype: 'init', slash_commands: [] })).toEqual([])
+    expect(mapSdkMessage({ type: 'system', subtype: 'init', slash_commands: 'nope' })).toEqual([])
+  })
+})
+
+describe('shouldRetryFresh: Self-Healing bei verwaister resume-id (Live-Bug 2026-07-03)', () => {
+  const MSG = 'Claude Code returned an error result: No conversation found with session ID: abe4d700-728d-46c2-8e08-daad46b15958'
+
+  it('KERN: resumed + kein Inhalt + Stale-Muster → frisch neu senden', () => {
+    expect(shouldRetryFresh({ resumed: true, sawContent: false, message: MSG })).toBe(true)
+  })
+
+  it('ohne resume gesendet → nie heilen (echter Fehler)', () => {
+    expect(shouldRetryFresh({ resumed: false, sawContent: false, message: MSG })).toBe(false)
+  })
+
+  it('Inhalt floss schon (Fehler mitten im Turn) → nicht heilen (kein Doppel-Senden)', () => {
+    expect(shouldRetryFresh({ resumed: true, sawContent: true, message: MSG })).toBe(false)
+  })
+
+  it('anderer Fehler → nicht heilen', () => {
+    expect(shouldRetryFresh({ resumed: true, sawContent: false, message: 'rate limit exceeded' })).toBe(false)
+    expect(shouldRetryFresh({ resumed: true, sawContent: false, message: '' })).toBe(false)
   })
 })
 

@@ -68,7 +68,7 @@ import type {
   VaultWriteResult
 } from '../shared/agent'
 import type { CanUseTool, PermissionResult } from '@anthropic-ai/claude-agent-sdk'
-import { runQuery } from './agent'
+import { runQuery, shouldRetryFresh } from './agent'
 import { listAgents, listSkills, loadAgentDefinition } from './catalog'
 import { readTodos, writeTodos, readNote, writeNote } from './notes'
 import { buildVaultGraph, listMarkdownFiles, parseTitle, readVaultFile, writeVaultFile } from './vault'
@@ -425,10 +425,26 @@ export function registerAgentIpc(window: BrowserWindow): void {
     chatJob = session
 
     let result: SendResult = { status: 'done' }
+    // Self-Healing-Resume: scheitert der Start an einer verwaisten resume-id („No conversation found",
+    // z. B. nach einem bypassten Slash-Turn), den Fehler SCHLUCKEN und einmal frisch (ohne resume) senden.
+    const resumeId = typeof o.resumeSessionId === 'string' && o.resumeSessionId ? o.resumeSessionId : undefined
+    let allowStaleRetry = Boolean(resumeId) // nur der ERSTE Versuch darf heilen (kein Retry-Loop)
+    let sawContent = false
+    let staleResume = false
     const onEvent = (event: AgentEvent): void => {
       // Nach Stop nichts mehr an die UI weiterleiten -> der Abbruch wirkt sofort, auch wenn der
       // SDK-Subprozess noch ein paar gepufferte Tokens nachliefert.
       if (session.stopped) return
+      if (event.kind === 'text' || event.kind === 'tool_use') sawContent = true
+      if (
+        event.kind === 'error' &&
+        allowStaleRetry &&
+        shouldRetryFresh({ resumed: true, sawContent, message: event.message })
+      ) {
+        staleResume = true
+        log('warn', 'agent:resume-stale', { resumeId }) // geheilt, kein Fehler + keine Friction
+        return
+      }
       if (event.kind === 'error') {
         result = { status: 'error', error: event.message }
         log('error', 'agent:error', { message: event.message }) // 7.31a: Chat-Fehler ins Diagnose-Log
@@ -447,7 +463,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
       // Skills: nur freigeschaltete UND aktuell existierende (cwd-Wechsel kann Projekt-Skills entfernen).
       const knownSkillNames = enabledSkills.size > 0 ? new Set(discoverSkills().map((s) => s.name)) : null
       const activeSkills = knownSkillNames ? [...enabledSkills].filter((n) => knownSkillNames.has(n)) : []
-      await runQuery(fullPrompt, {
+      const queryOpts = {
         onEvent,
         abortController: session.abort,
         cwd: currentCwd,
@@ -460,11 +476,18 @@ export function registerAgentIpc(window: BrowserWindow): void {
         effort: o.effort,
         appBrainCore: readBrainContext(currentCwd, fullPrompt), // Index relevanz-bewusst zur Frage kappen
         mcpServers: mcpServersOpt,
-        // 7.10: Multi-Turn — fortzusetzende SDK-Session (ab der 2. Nachricht / beim Öffnen einer
-        // gespeicherten Session). Leerer/fehlender Wert = neue Unterhaltung.
-        resume: typeof o.resumeSessionId === 'string' && o.resumeSessionId ? o.resumeSessionId : undefined,
         skills: activeSkills.length > 0 ? activeSkills : undefined
-      })
+      }
+      // 7.10: Multi-Turn — fortzusetzende SDK-Session (ab der 2. Nachricht / beim Öffnen einer
+      // gespeicherten Session). Leerer/fehlender Wert = neue Unterhaltung.
+      await runQuery(fullPrompt, { ...queryOpts, resume: resumeId })
+      // Self-Healing: verwaiste resume-id erkannt → GENAU EIN frischer Versuch ohne resume. Das neue
+      // `session`-Event überschreibt die kaputte id im Renderer (persistiert am Turn-Ende) → geheilt.
+      if (staleResume && !session.stopped) {
+        allowStaleRetry = false
+        result = { status: 'done' } // der frische Versuch entscheidet den Ausgang
+        await runQuery(fullPrompt, queryOpts)
+      }
     } finally {
       // Etwaige noch offene Permission-Prompts dieser Session schließen (deny). Greift, falls die
       // Query mit einem Fehler endete, WÄHREND ein Prompt offen war — sonst bliebe ein Map-Eintrag
@@ -526,6 +549,11 @@ export function registerAgentIpc(window: BrowserWindow): void {
             return
           }
           if (event.kind === 'done' || event.kind === 'aborted' || event.kind === 'session') return
+          // Befehlsliste ist sprecher-los → ungetaggt durchreichen (Composer-Hinweis aktualisiert sich).
+          if (event.kind === 'commands') {
+            sendEvent(event)
+            return
+          }
           if (event.kind === 'text') captured += event.text
           sendEvent({ ...event, speaker })
         },

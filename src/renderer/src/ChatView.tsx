@@ -21,6 +21,7 @@ import { CrossCheckStage } from './CrossCheckStage'
 import MarkdownIt from 'markdown-it'
 import hljs from 'highlight.js/lib/common'
 import { appendText, buildCrossCheckHandoff, buildCrossCheckReportMd, finalize, finishTool, formatRecapFacts, isTrivialSession, shouldStickToBottom, startTool, transcriptToText } from './transcript'
+import { slashHint } from './slash'
 import { CROSSCHECK_SPEAKERS } from '../../shared/crosscheck'
 import type { MessageItem, TranscriptItem } from './transcript'
 
@@ -204,6 +205,10 @@ export function ChatView({
   // Nur im Leerlauf berechnen (im Stream ändert sich items pro Token); normale Chats brechen O(1) ab.
   const crossCheckReport = useMemo(() => (running ? '' : buildCrossCheckReportMd(items)), [running, items])
   const [reportCopied, setReportCopied] = useState(false)
+  // Command-Sichtbarkeit: echte Slash-Befehle des aktuellen Ordners (SDK-init-Message, füllt sich ab dem
+  // ersten Turn). Der Composer zeigt Treffer beim Tippen von „/" und warnt bei unbekannten Befehlen.
+  const [slashCommands, setSlashCommands] = useState<string[]>([])
+  const slash = useMemo(() => slashHint(input, slashCommands), [input, slashCommands])
   // Transducer: „Reibung festhalten" → roher Invarianten-Kandidat (dumm, kein LLM; vault/friction/).
   const [frictionOpen, setFrictionOpen] = useState(false)
   const [frictionFields, setFrictionFields] = useState({ action: '', state: '', expected: '', actual: '' })
@@ -369,6 +374,9 @@ export function ChatView({
       } else if (event.kind === 'session') {
         // 7.10: SDK-session_id merken → die nächste Nachricht setzt den Chat fort (Multi-Turn).
         sdkSessionRef.current = event.sessionId
+      } else if (event.kind === 'commands') {
+        // Command-Sichtbarkeit: echte Slash-Befehle des aktuellen Ordners (aus der SDK-init-Message).
+        setSlashCommands(event.commands)
       } else if (event.kind === 'usage') {
         // 7.30a: Turn-Verbrauch aufaddieren. Ref direkt (sofort frisch für saveCurrent) + State (Anzeige).
         usageRef.current = addUsage(usageRef.current, event.usage)
@@ -1186,6 +1194,21 @@ export function ChatView({
           <button className="chat__retry-x" onClick={() => setRetryPrompt('')} aria-label="Verwerfen" title="Verwerfen">
             ✕
           </button>
+        </div>
+      )}
+      {(slash.matches.length > 0 || slash.unknown) && (
+        <div className={`chat__slash${slash.unknown ? ' chat__slash--warn' : ''}`} data-verify="chat-slash-hint">
+          {slash.unknown ? (
+            <span>
+              {'⚠ Dieser Befehl ist im aktuellen Ordner '}
+              <strong>nicht verfügbar</strong>
+              {' — er würde ohne Wirkung verpuffen. Projekt-Befehle kommen über „Ordner wählen“.'}
+            </span>
+          ) : (
+            <span>
+              Befehle hier: {slash.matches.map((c) => `/${c}`).join(' · ')}
+            </span>
+          )}
         </div>
       )}
       {crossCheckReport !== '' && !running && (
