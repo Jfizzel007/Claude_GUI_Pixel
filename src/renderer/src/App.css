@@ -676,6 +676,12 @@ body {
   color: var(--on-accent);
 }
 
+/* Bash-Session-Allowlist: „<exe> immer erlauben (bis Neustart)" — neutral zwischen Erlauben/Ablehnen. */
+.perm__btn--session {
+  background: color-mix(in srgb, var(--st-ok) 22%, var(--panel));
+  color: var(--text);
+}
+
 /* ---------- Charakter-Leiste (5.1 Player / 5.4 Sprechblasen): Mascot + Zustandsschalter ---------- */
 .sprite-debug {
   position: relative;

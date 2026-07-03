@@ -110,7 +110,7 @@ import { generatePixflux, getBalance, isPixellabSpritePath, pngToDataUrl, readPi
 import { createPixellabMcp, PIXELLAB_TOOL_IDS, PIXELLAB_TOOL_CATALOG } from './pixellab-tools'
 import { createGehirnMcp, writeGlobalLesson, GEHIRN_TOOL_IDS, GEHIRN_TOOL_CATALOG } from './gehirn-tools'
 import { createCodemapMcp, CODEMAP_TOOL_IDS, CODEMAP_TOOL_CATALOG } from './codemap-tools'
-import { classifyInProcessTool } from './tool-permission'
+import { bashSessionKey, classifyInProcessTool, sessionAllowCovers } from './tool-permission'
 import { createMeasureMcp, MEASURE_TOOL_IDS, MEASURE_TOOL_CATALOG } from './measure-tools'
 import { buildFrictionStub, frictionStubPath, frictionHasContent, buildAutoErrorFriction } from './friction'
 import type { FrictionCapture, FrictionCaptureResult } from '../shared/agent'
@@ -251,6 +251,9 @@ const disabledTools = new Set<string>(['Bash'])
 // beim Abbruch auf deny aufgelöst -> ein Tool-Prompt bleibt nie hängen (stop-abort-Lesson).
 const pendingPermissions = new Map<string, (decision: PermissionDecision) => void>()
 let permissionSeq = 0
+// Bash-Session-Allowlist: vom Nutzer per „<exe> immer erlauben" freigegebene erste Tokens (z. B. „python").
+// In-memory, gilt bis zum App-Neustart; greift NUR für einfache Befehle ohne Metazeichen (tool-permission.ts).
+const sessionBashAllow = new Set<string>()
 
 /** Registriert alle IPC-Handler für Chat, Self-Steering, Training und Vault am gegebenen BrowserWindow. */
 export function registerAgentIpc(window: BrowserWindow): void {
@@ -347,6 +350,12 @@ export function registerAgentIpc(window: BrowserWindow): void {
           resolve({ behavior: 'deny', message: 'Werkzeug ist deaktiviert (Werkzeuge-Ansicht).' })
           return
         }
+        // Bash-Session-Allowlist: vom Nutzer freigegebenes Programm + einfacher Befehl (keine Verkettungs-/
+        // Umleitungs-Metazeichen) → ohne Nachfrage erlauben. Alles andere läuft in den Prompt unten.
+        if (toolName === 'Bash' && sessionAllowCovers(input['command'], sessionBashAllow)) {
+          resolve({ behavior: 'allow', updatedInput: input })
+          return
+        }
         // inProc === 'prompt': gehirn/pixellab (aktiviert) ODER ein Built-in → weiter zum Renderer-Prompt unten.
         const id = `perm_${++permissionSeq}`
         let settled = false
@@ -355,10 +364,16 @@ export function registerAgentIpc(window: BrowserWindow): void {
           settled = true
           pendingPermissions.delete(id)
           session.abort.signal.removeEventListener('abort', onAbort)
+          // „Immer erlauben (bis Neustart)": ersten Token merken — künftige einfache Befehle dieses
+          // Programms laufen ohne Prompt. Nur für Bash sinnvoll; danach wie 'allow' auflösen.
+          if (decision === 'allowSession' && toolName === 'Bash') {
+            const key = bashSessionKey(input['command'])
+            if (key) sessionBashAllow.add(key)
+          }
           resolve(
-            decision === 'allow'
-              ? { behavior: 'allow', updatedInput: input }
-              : { behavior: 'deny', message: 'Vom Benutzer abgelehnt.' }
+            decision === 'deny'
+              ? { behavior: 'deny', message: 'Vom Benutzer abgelehnt.' }
+              : { behavior: 'allow', updatedInput: input }
           )
         }
         function onAbort(): void {
@@ -367,7 +382,9 @@ export function registerAgentIpc(window: BrowserWindow): void {
         pendingPermissions.set(id, settle)
         session.abort.signal.addEventListener('abort', onAbort)
         if (!window.isDestroyed()) {
-          const request: PermissionRequest = { id, toolName, input }
+          // sessionKey: der UI anbieten, dieses Programm für die App-Laufzeit freizugeben (nur Bash).
+          const sessionKey = toolName === 'Bash' ? bashSessionKey(input['command']) : ''
+          const request: PermissionRequest = { id, toolName, input, ...(sessionKey ? { sessionKey } : {}) }
           window.webContents.send(IPC.permissionRequest, request)
         }
       })
@@ -773,7 +790,7 @@ export function registerAgentIpc(window: BrowserWindow): void {
   })
 
   ipcMain.on(IPC.permissionRespond, (_event, id: unknown, decision: unknown): void => {
-    if (typeof id !== 'string' || (decision !== 'allow' && decision !== 'deny')) return
+    if (typeof id !== 'string' || (decision !== 'allow' && decision !== 'deny' && decision !== 'allowSession')) return
     const settle = pendingPermissions.get(id)
     if (settle) settle(decision)
   })

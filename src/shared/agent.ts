@@ -190,8 +190,9 @@ export interface ProjectApi {
 /** Permission-Modus der Session — steuert, ob/wie vor Tool-Ausführungen gefragt wird. */
 export type PermissionMode = 'default' | 'acceptEdits' | 'plan' | 'bypassPermissions'
 
-/** Antwort der UI auf eine `PermissionRequest`: Tool-Ausführung erlauben oder verweigern. */
-export type PermissionDecision = 'allow' | 'deny'
+/** Antwort der UI auf eine `PermissionRequest`: erlauben, verweigern — oder (nur Bash, einfacher Befehl)
+ *  dieses Programm für den Rest der App-Laufzeit erlauben (`allowSession`, s. tool-permission.ts). */
+export type PermissionDecision = 'allow' | 'deny' | 'allowSession'
 
 /** Anfrage des Hauptprozesses an die UI: darf dieses (mutierende) Tool laufen? `id` korreliert die Antwort. */
 export interface PermissionRequest {
@@ -199,6 +200,9 @@ export interface PermissionRequest {
   toolName: string
   input: Record<string, unknown>
   title?: string
+  // Bash-Session-Allowlist: erster Token des Befehls (z. B. „python") — gesetzt, wenn die UI
+  // „<exe> immer erlauben (bis Neustart)" anbieten soll. Fehlt bei anderen Tools.
+  sessionKey?: string
 }
 
 /** Permission-Gate-API: Modus lesen/setzen + eingehende Tool-Freigabe-Anfragen verwalten. */

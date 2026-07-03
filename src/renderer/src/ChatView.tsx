@@ -1119,6 +1119,15 @@ export function ChatView({
             >
               Erlauben
             </button>
+            {currentPrompt.sessionKey && (
+              <button
+                className="perm__btn perm__btn--session"
+                title={`Alle einfachen „${currentPrompt.sessionKey}"-Befehle bis zum App-Neustart ohne Nachfrage erlauben. Befehle mit Verkettung/Umleitung (&&, |, >, …) fragen weiterhin.`}
+                onClick={() => respondPermission(currentPrompt.id, 'allowSession')}
+              >
+                {`✓ „${currentPrompt.sessionKey}“ immer erlauben`}
+              </button>
+            )}
             <button
               className="perm__btn perm__btn--deny"
               onClick={() => respondPermission(currentPrompt.id, 'deny')}

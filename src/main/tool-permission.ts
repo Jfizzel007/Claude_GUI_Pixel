@@ -30,3 +30,37 @@ export function classifyInProcessTool(toolName: string, disabled: boolean): Tool
   if (disabled) return 'deny' // abgeschaltetes Werkzeug: kein Prompt, hart sperren
   return isReadOnly ? 'allow' : 'prompt' // read-only auto; schreibend/extern → Renderer fragt
 }
+
+// ── Bash-Session-Allowlist (Daily-Driver-Ergonomie) ────────────────────────────────────────────────
+// Analyse-Läufe feuern viele gleichartige Befehle (`python analyse_x.py`, `python analyse_y.py` …) —
+// jeder einzeln bestätigen nervt. Der Nutzer kann im Permission-Prompt „<exe> immer erlauben" wählen:
+// ab dann laufen Befehle mit DIESEM ersten Token ohne Nachfrage — aber NUR einfache Befehle. Alles mit
+// Verkettung/Umleitung/Subshell (`&&`, `;`, `|`, `>`, `<`, Backtick, `$`, Klammern, Zeilenumbruch —
+// Union der bash- UND PowerShell-Metazeichen) fällt auf den Prompt zurück: `python x.py && del *`
+// wird also NICHT still erlaubt. Rein/testbar; Speicher lebt in ipc.ts (in-memory, bis App-Neustart).
+
+/** Metazeichen, die einen Befehl verketten/umleiten/auswerten können (bash ∪ PowerShell). */
+const SHELL_META = /[;&|<>`$()\r\n]/
+
+/** Erster Token eines Befehls (auch `"C:\Pfad mit Leerzeichen\python.exe"`), lowercased. Kein String/leer → ''. */
+export function bashSessionKey(command: unknown): string {
+  if (typeof command !== 'string') return ''
+  const m = command.match(/^\s*(?:"([^"]+)"|'([^']+)'|(\S+))/)
+  if (!m) return ''
+  return (m[1] ?? m[2] ?? m[3] ?? '').toLowerCase()
+}
+
+/** Einfacher Befehl ohne Verkettungs-/Umleitungs-/Auswertungs-Metazeichen? Nur solche sind auto-erlaubbar. */
+export function isPlainCommand(command: string): boolean {
+  return !SHELL_META.test(command)
+}
+
+/**
+ * Deckt die Session-Allowlist diesen Bash-Aufruf ab? TRUE nur wenn: String + einfacher Befehl (keine
+ * Metazeichen) + erster Token in `allowed`. Alles andere → false (der normale Prompt bleibt).
+ */
+export function sessionAllowCovers(command: unknown, allowed: ReadonlySet<string>): boolean {
+  if (typeof command !== 'string' || !isPlainCommand(command)) return false
+  const key = bashSessionKey(command)
+  return key !== '' && allowed.has(key)
+}
