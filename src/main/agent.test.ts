@@ -220,6 +220,29 @@ describe('buildToolOptions: deaktivierte Tools (Werkzeuge-Schalter 3.1)', () => 
   })
 })
 
+describe('buildToolOptions: Skills-Allowlist (Meilenstein Dashboard-Chat)', () => {
+  it('KEINE Skills freigeschaltet (Default) → kein Skill-Tool, exakt bisheriges Verhalten', () => {
+    expect(buildToolOptions('default')).toEqual(buildToolOptions('default', [], []))
+    expect(buildToolOptions('default').tools).not.toContain('Skill')
+    expect(buildToolOptions('default').allowedTools).not.toContain('Skill')
+  })
+
+  it('Skills freigeschaltet → Skill-Tool in tools UND allowedTools (Skill-Aufruf prompt-frei, Aktionen bleiben gated)', () => {
+    const o = buildToolOptions('default', [], ['gehirn', 'training'])
+    expect(o.tools).toContain('Skill')
+    expect(o.allowedTools).toContain('Skill')
+    // die normalen Tool-Listen bleiben unangetastet
+    expect(o.tools).toContain('Write')
+    expect(o.allowedTools).not.toContain('Write')
+  })
+
+  it('Skills + deaktivierte Tools kombinieren unabhängig (Bash aus, Skill trotzdem da)', () => {
+    const o = buildToolOptions('default', ['Bash'], ['gehirn'])
+    expect(o.tools).not.toContain('Bash')
+    expect(o.tools).toContain('Skill')
+  })
+})
+
 describe('mapSdkMessage: Token-/Kosten-Verbrauch (7.30a, result-Message)', () => {
   it('extrahiert usage + total_cost_usd aus der result-Message', () => {
     const msg = {

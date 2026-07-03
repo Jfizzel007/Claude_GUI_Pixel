@@ -147,6 +147,10 @@ export interface RunQueryOptions {
   // 7.10: SDK-`session_id` einer fortzusetzenden Unterhaltung (Multi-Turn). Lädt CLI-seitig den
   // bisherigen Verlauf (`~/.claude/projects/…/<id>.jsonl`). Undefined = neue Unterhaltung.
   resume?: string
+  // Meilenstein „Dashboard-Chat = vollwertige Claude-Code-Oberfläche": vom Menschen freigeschaltete
+  // Skills (Werkzeuge-Ansicht, opt-in). Nicht-leer → SDK-`skills`-Allowlist + `Skill`-Tool verfügbar
+  // (+ Härtung: inline-Shell in Skill-Markdown deaktiviert). Leer/undefined = exakt bisheriges Verhalten.
+  skills?: readonly string[]
 }
 
 // Lese-Tools laufen ohne Nachfrage (in allowedTools -> kein canUseTool-Aufruf). Aus dem zentralen
@@ -163,21 +167,30 @@ export interface ToolPermissionOptions {
 }
 
 /**
- * Reine Abbildung Permission-Modus (+ deaktivierte Tools) -> SDK-Tool-/Permission-Optionen
- * (ohne SDK/Netz testbar).
+ * Reine Abbildung Permission-Modus (+ deaktivierte Tools, + freigeschaltete Skills) -> SDK-Tool-/
+ * Permission-Optionen (ohne SDK/Netz testbar).
  * - `tools` = alle (Lese + Write/Edit) MINUS deaktivierte, `allowedTools` = Lese-Tools MINUS
  *   deaktivierte (überspringen den Prompt).
  * - **Deaktivierte Tools fliegen aus BEIDEN Listen** -> das SDK stellt sie dem Modell gar nicht
  *   bereit, also in JEDEM Modus gesperrt (auch acceptEdits/bypass, wo `canUseTool` übersprungen
  *   wird und daher KEINE verlässliche Sperre wäre). Das ist „in der Session wirklich gesperrt".
+ * - `skills` nicht-leer → das `Skill`-Tool kommt in BEIDE Listen (das Ausführen eines freigeschalteten
+ *   Skills lädt nur dessen Instruktionen — prompt-frei; alles, was der Skill dann TUT, läuft weiter
+ *   durch die normalen Tool-Gates: Write/Edit/Bash fragen im default-Modus). Leer → kein Skill-Tool
+ *   (exakt bisheriges Verhalten; Skills sind dann strukturell unbenutzbar, nicht nur versteckt).
  * - `bypassPermissions` verlangt zusätzlich `allowDangerouslySkipPermissions: true` (sdk.d.ts:1720)
  *   — die UI lässt diesen Modus nur nach einem Warn-Dialog zu.
  */
-export function buildToolOptions(mode: PermissionMode, disabledTools: readonly string[] = []): ToolPermissionOptions {
+export function buildToolOptions(
+  mode: PermissionMode,
+  disabledTools: readonly string[] = [],
+  skills: readonly string[] = []
+): ToolPermissionOptions {
   const off = new Set(disabledTools)
+  const skillTool = skills.length > 0 ? ['Skill'] : []
   const options: ToolPermissionOptions = {
-    tools: ALL_TOOLS.filter((tool) => !off.has(tool)),
-    allowedTools: READ_ONLY_TOOLS.filter((tool) => !off.has(tool)),
+    tools: [...ALL_TOOLS.filter((tool) => !off.has(tool)), ...skillTool],
+    allowedTools: [...READ_ONLY_TOOLS.filter((tool) => !off.has(tool)), ...skillTool],
     permissionMode: mode
   }
   if (mode === 'bypassPermissions') options.allowDangerouslySkipPermissions = true
@@ -212,7 +225,13 @@ export async function runQuery(prompt: string, options: RunQueryOptions): Promis
         abortController,
         includePartialMessages: true,
         canUseTool,
-        ...buildToolOptions(permissionMode, disabledTools),
+        ...buildToolOptions(permissionMode, disabledTools, options.skills ?? []),
+        // Skills (opt-in Allowlist aus der Werkzeuge-Ansicht): nur die freigeschalteten Namen laden;
+        // Härtung: inline-Shell-Ausführung in Skill-/Command-Markdown aus (managedSettings ist der
+        // Embedding-Kanal des SDK; wird der Schlüssel dort gefiltert, bleibt die Allowlist die Leitplanke).
+        ...(options.skills && options.skills.length > 0
+          ? { skills: [...options.skills], managedSettings: { disableSkillShellExecution: true } }
+          : {}),
         // Selbst-Kern (immer) + ggf. Agent-Instruktionen an den claude_code-Preset anhängen.
         ...(appends.length > 0
           ? {

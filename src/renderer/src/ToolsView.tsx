@@ -27,6 +27,7 @@ export function ToolsView(): JSX.Element {
 
   const builtin = tools.filter((tool) => tool.kind === 'builtin')
   const mcp = tools.filter((tool) => tool.kind === 'mcp')
+  const skills = tools.filter((tool) => tool.kind === 'skill')
   // 7.30b: ohne Key sind die PixelLab-Tools sinnlos (Calls scheitern) → gesperrt anzeigen, kein Schein-Schalter.
   const plLocked = pl !== null && !pl.hasKey
 
@@ -92,6 +93,20 @@ export function ToolsView(): JSX.Element {
           <p className="tools__empty">Keine MCP-Werkzeuge verfügbar.</p>
         ) : (
           <ul className="tools__list">{mcp.map((tool) => renderTool(tool, plLocked))}</ul>
+        )}
+      </section>
+
+      <section className="tools__section" data-verify="tools-skills">
+        <h3 className="tools__section-title">Skills für den Chat (Slash-Commands)</h3>
+        <p className="tools__hint">
+          Standard: <strong>aus</strong>. Freigeschaltete Skills kann der Chat-Agent ausführen
+          (Skill-Tool) — was ein Skill dann <em>tut</em> (Schreiben, Befehle), fragt weiterhin über die
+          normalen Rechte nach. Gilt ab der nächsten Anfrage.
+        </p>
+        {skills.length === 0 ? (
+          <p className="tools__empty">Keine Skills gefunden (~/.claude/skills bzw. .claude/skills im Projekt).</p>
+        ) : (
+          <ul className="tools__list">{skills.map((tool) => renderTool(tool))}</ul>
         )}
       </section>
 

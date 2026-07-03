@@ -142,6 +142,10 @@ try {
     check(`Tab "${tab}" rendert Inhalt`, tabOk && contentOk)
   }
 
+  // Invariante (Meilenstein Skills im Chat): die Werkzeuge-Ansicht rendert die Skills-Sektion
+  // (opt-in-Allowlist). Werkzeuge wurde im TAB_CONTENT-Loop besucht + ist keep-alive → im DOM.
+  check('Werkzeuge: Skills-Sektion (opt-in Allowlist) rendert', (await page.locator('[data-verify="tools-skills"]').count()) > 0)
+
   // Invariante FP.5: Onboarding-Sektion beim GUI-Eigenprojekt (vault/ vorhanden → nicht applicable) ABWESEND.
   // Das letzte Tab im Loop war "training" — Ordner-Tab gezielt öffnen.
   await page.click('[data-verify="tab-ordner"]')

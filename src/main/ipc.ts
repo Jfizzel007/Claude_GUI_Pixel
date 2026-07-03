@@ -254,6 +254,10 @@ let permissionSeq = 0
 // Bash-Session-Allowlist: vom Nutzer per „<exe> immer erlauben" freigegebene erste Tokens (z. B. „python").
 // In-memory, gilt bis zum App-Neustart; greift NUR für einfache Befehle ohne Metazeichen (tool-permission.ts).
 const sessionBashAllow = new Set<string>()
+// Meilenstein „Dashboard-Chat = vollwertige Claude-Code-Oberfläche": vom Menschen freigeschaltete Skills
+// (Werkzeuge-Ansicht). Opt-in wie Bash: Standard LEER = kein Skill-Tool, exakt bisheriges Verhalten.
+// Bewusst KEIN `skills:'all'` — kuratierte Allowlist, kein offenes Tor (Verbesserungen.md, Meilenstein-Backlog).
+const enabledSkills = new Set<string>()
 
 /** Registriert alle IPC-Handler für Chat, Self-Steering, Training und Vault am gegebenen BrowserWindow. */
 export function registerAgentIpc(window: BrowserWindow): void {
@@ -438,6 +442,9 @@ export function registerAgentIpc(window: BrowserWindow): void {
       // In-process-MCP INNERHALB des try bauen → wirft ein dyn. Import, gibt der finally den Slot wieder frei
       // (sonst dauerhaft „busy"; Lesson slot-aufteilen-konsumenten-pruefen). deaktivierte gar nicht anbieten.
       const mcpServersOpt = await buildChatMcp(session.abort.signal)
+      // Skills: nur freigeschaltete UND aktuell existierende (cwd-Wechsel kann Projekt-Skills entfernen).
+      const knownSkillNames = enabledSkills.size > 0 ? new Set(discoverSkills().map((s) => s.name)) : null
+      const activeSkills = knownSkillNames ? [...enabledSkills].filter((n) => knownSkillNames.has(n)) : []
       await runQuery(fullPrompt, {
         onEvent,
         abortController: session.abort,
@@ -453,7 +460,8 @@ export function registerAgentIpc(window: BrowserWindow): void {
         mcpServers: mcpServersOpt,
         // 7.10: Multi-Turn — fortzusetzende SDK-Session (ab der 2. Nachricht / beim Öffnen einer
         // gespeicherten Session). Leerer/fehlender Wert = neue Unterhaltung.
-        resume: typeof o.resumeSessionId === 'string' && o.resumeSessionId ? o.resumeSessionId : undefined
+        resume: typeof o.resumeSessionId === 'string' && o.resumeSessionId ? o.resumeSessionId : undefined,
+        skills: activeSkills.length > 0 ? activeSkills : undefined
       })
     } finally {
       // Etwaige noch offene Permission-Prompts dieser Session schließen (deny). Greift, falls die
@@ -796,6 +804,14 @@ export function registerAgentIpc(window: BrowserWindow): void {
     if (settle) settle(decision)
   })
 
+  // Skills des aktiven Kontexts (User-Ebene + Projekt), dedupliziert nach Name (erste Fundstelle gewinnt).
+  const discoverSkills = (): CatalogEntry[] => {
+    const seen = new Set<string>()
+    return listSkills(app.getPath('home'), getCurrentCwd()).filter((s) =>
+      seen.has(s.name) ? false : (seen.add(s.name), true)
+    )
+  }
+
   // 3.1: Werkzeuge-Ansicht — Katalog mit aktuellem An/Aus-Zustand lesen und einzelne Tools schalten.
   ipcMain.handle(IPC.toolsList, (): ToolInfo[] => [
     ...BUILTIN_TOOLS.map((tool) => ({
@@ -812,12 +828,29 @@ export function registerAgentIpc(window: BrowserWindow): void {
       description: tool.description,
       kind: 'mcp' as const,
       enabled: !disabledTools.has(tool.id)
+    })),
+    // Skills (Meilenstein Dashboard-Chat): opt-in-Allowlist — Standard AUS; nur freigeschaltete Namen
+    // gehen als SDK-`skills` in den Chat (agent.ts). id-Präfix 'skill:' trennt vom Tool-Namensraum.
+    ...discoverSkills().map((s) => ({
+      id: `skill:${s.name}`,
+      label: `Skill: /${s.name}`,
+      description: s.description || `${s.scope === 'user' ? 'Benutzer' : 'Projekt'}-Skill (ohne Beschreibung)`,
+      kind: 'skill' as const,
+      enabled: enabledSkills.has(s.name)
     }))
   ])
 
   ipcMain.handle(IPC.toolsSetEnabled, (_event, id: unknown, enabled: unknown): void => {
     // Nur bekannte Tool-IDs akzeptieren (kein Schreiben beliebiger Strings in die Sperrliste).
     if (typeof id !== 'string' || typeof enabled !== 'boolean') return
+    // Skills: eigener Namensraum ('skill:<name>'), eigene OPT-IN-Liste (enabledSkills statt disabledTools).
+    if (id.startsWith('skill:')) {
+      const name = id.slice('skill:'.length)
+      if (!discoverSkills().some((s) => s.name === name)) return // nur real existierende Skills
+      if (enabled) enabledSkills.add(name)
+      else enabledSkills.delete(name)
+      return
+    }
     const known =
       BUILTIN_TOOLS.some((tool) => tool.id === id) ||
       PIXELLAB_TOOL_IDS.includes(id) ||
