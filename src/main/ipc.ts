@@ -375,10 +375,12 @@ export function registerAgentIpc(window: BrowserWindow): void {
             const key = bashSessionKey(input['command'])
             if (key) sessionBashAllow.add(key)
           }
+          // Fail-closed (Reviewer-Befund N1): NUR die bekannten Erlauben-Werte führen zu allow —
+          // ein künftig neuer, hier unbehandelter Decision-Wert defaultet auf deny, nie auf allow.
           resolve(
-            decision === 'deny'
-              ? { behavior: 'deny', message: 'Vom Benutzer abgelehnt.' }
-              : { behavior: 'allow', updatedInput: input }
+            decision === 'allow' || decision === 'allowSession'
+              ? { behavior: 'allow', updatedInput: input }
+              : { behavior: 'deny', message: 'Vom Benutzer abgelehnt.' }
           )
         }
         function onAbort(): void {

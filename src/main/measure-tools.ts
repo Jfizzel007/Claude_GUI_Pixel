@@ -29,7 +29,8 @@ export const MEASURE_TOOL_CATALOG: { id: string; label: string; description: str
     label: 'Messen: Analyse-Befehl (Probe)',
     description:
       'Führt den im Self-Steering-Tab gesetzten READ-ONLY Probe-Befehl im Projektordner aus (fixiert, keine ' +
-      'Argumente) — damit Chat/Cross-Check-Debatten echte Messungen fahren können statt zu schätzen.'
+      'Argumente) — damit Chat/Cross-Check-Debatten echte Messungen fahren können statt zu schätzen. ' +
+      'Läuft OHNE Nachfrage im echten Projektordner: nur wirklich lesende Befehle als Probe eintragen.'
   }
 ]
 

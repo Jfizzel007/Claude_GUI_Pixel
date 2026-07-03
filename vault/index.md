@@ -26,6 +26,7 @@ greift die Kappung in `composeBrainContext` (🩺 Gehirn-Gesundheit zeigt den Dr
 - [[decisions/zwei-agenten-cross-check]] — Chat A→B→Synthese read-only; 2 Figuren; Mehr-Runden; Faktencheck
 - [[decisions/rueckkanal-nutzung-ins-netz-und-gehirn]] — Nutzung=Sensor, Mensch=Judge, Netz=Governor
 - [[decisions/area-sharding-aufgeschoben]] — Sharding nicht jetzt (Relevanz-Kappung reicht); Trigger=Sensor, dann Query→Area-Router zuerst (kein Umzug)
+- [[decisions/chat-skills-scoping]] — Skills im Chat: opt-in-Allowlist (kein 'all'), Skill-Tool prompt-frei, Aktionen gated
 
 ## Lessons Learned
 <!-- area-getaggt; Haken = Stichwort, Detail in der Seite (Read). -->
@@ -77,6 +78,7 @@ greift die Kappung in `composeBrainContext` (🩺 Gehirn-Gesundheit zeigt den Dr
 - [[lessons/auto-writeback-gehirn]] — engine · 7.8 Auto-Write-back → Stub nach `vault/daily/`
 - [[lessons/chat-sessions-multiturn-persistenz]] — engine · 7.10 Multi-Turn via SDK `session_id`→resume; Mirror-Refs
 - [[lessons/bash-werkzeug-im-chat]] — engine · 7.11 Bash-Toggle (default aus, gated)
+- [[lessons/bash-session-allowlist-metazeichen]] — engine · „immer erlauben" nur erster Token + KEINE Shell-Metazeichen (bash∪PS)
 - [[lessons/diff-ansicht-chat-edits]] — engine · 7.12 Änderungen-Panel + Diff + per-Datei zurücknehmen; `gitwork.ts`
 - [[lessons/resizeobserver-ref-conditional-mount]] — ui · ResizeObserver hängt nie an wenn Ref erst nach Async → immer rendern
 - [[lessons/persistenz-whitelist-neues-feld]] — engine · 7.30a neues persistiertes Feld MIT in Whitelist + Round-Trip-Test

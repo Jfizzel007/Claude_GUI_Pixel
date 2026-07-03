@@ -452,7 +452,20 @@ gepacktes Release · zentrales Logging · UI-Politur (Chat-Zustände, Empty-Stat
 
 ---
 
-## 🎯 MEILENSTEIN-Backlog: Dashboard-Chat = vollwertige Claude-Code-Oberfläche (Stand 2026-06-24)
+## 🎯 MEILENSTEIN: Dashboard-Chat = vollwertige Claude-Code-Oberfläche (Stand 2026-06-27: KERN GEBAUT)
+
+> **✅ Umgesetzt 2026-06-27** (Commits `b4b683c`·`f750fcf`·`7f73089`·`37e79e4`, verify 671 / test:ui **47**):
+> **Skills per kuratierter OPT-IN-Allowlist im Chat** (Werkzeuge-Ansicht, Standard aus, kein `'all'`;
+> Skill-Tool prompt-frei, Aktionen bleiben permission-gated; `disableSkillShellExecution` best-effort;
+> ohne Skills byte-gleiches Verhalten — per Test fixiert) → [[decisions/chat-skills-scoping]].
+> Dazu drei Quick-Wins aus echter Nutzung: **Debatten-Export** (📋 Cross-Check als Markdown-Bericht),
+> **Bash-Session-Allowlist** („<exe> immer erlauben", nur einfache Befehle ohne Shell-Metazeichen →
+> [[lessons/bash-session-allowlist-metazeichen]]), **measure `run_probe`** (menschlich konfigurierter
+> Analyse-Befehl für Chat + Debatten — Datenprojekte messbar statt geschätzt).
+> **Offen:** Live-Gate Skill-Aufruf (Login nötig) · getippte `/command`-Expansion live prüfen ·
+> `settingSources`-Feinscoping + `supportedCommands()`-UI (Composer-Hinweis) als Folge-Schritte.
+
+### Ursprüngliche Meilenstein-Notiz (2026-06-24)
 > **Der ursprüngliche End-Plan** ([[decisions/cockpit-daily-driver]] · [[decisions/phase4-cockpit-reife-universelles-gehirn]] · [[decisions/self-steering-gui-endstate]]): die GUI so vollwertig machen, dass der User (der **orchestriert**, kaum hand-codet) fast alles über sie fährt und VSCode für *agentisches* Arbeiten nicht mehr braucht. Schlussstein = dem Dashboard-Chat die Projekt-Skills/Commands geben.
 
 **Feasibility VERIFIZIERT (2026-06-24)** am `@anthropic-ai/claude-agent-sdk` (`sdk.d.ts`): `settingSources?: SettingSource[]` (lädt `.claude/`), **`skills?: string[] | 'all'`** („single place to turn skills on", Namen = SKILL.md-Name/Ordner), `supportedCommands()`. → Der GUI-Chat KANN Skills/Slash-Commands bekommen. Aktuell NICHT verdrahtet (deshalb ignoriert er „/dream").
