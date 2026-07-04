@@ -429,8 +429,17 @@ export function ChatView({
       if (el && atBottomRef.current) el.scrollTop = el.scrollHeight
     })
   }, [items])
-  // Unmount: ein noch ausstehendes Frame aufräumen (cancel mit 0 ist ein No-Op).
-  useEffect(() => () => cancelAnimationFrame(scrollRafRef.current), [])
+  // Unmount: ausstehendes Frame aufräumen UND das Ref zurücksetzen (cancel mit 0 ist ein No-Op).
+  // Ohne Reset klemmt der StrictMode-Doppel-Mount (setup→cleanup→setup) das Ref auf einer gecancelten
+  // Frame-id → der Guard oben blockiert dauerhaft jedes neue Frame = Auto-Scroll im Dev tot
+  // (Reviewer-Blocker; [[lessons/pty-lifecycle-strictmode-race]]).
+  useEffect(
+    () => () => {
+      cancelAnimationFrame(scrollRafRef.current)
+      scrollRafRef.current = 0
+    },
+    []
+  )
 
   // 7.31b: Escape schließt offene Overlay-Panels (Sessions/Diff/Lessons/Recap) — Tastatur-Bedienbarkeit.
   useEffect(() => {

@@ -39,4 +39,12 @@ Cleanup + Re-Setup synchron im selben Commit ausführt). Animation von vorne via
 - Cleanup ist Pflicht (`cancelAnimationFrame`/`clearInterval`) — sonst Leak/Doppel-Loop.
 - UI mit rAF/Canvas IMMER real anklicken/ansehen, nicht nur `verify` vertrauen.
 
+## Nachtrag (2026-07-04, Reviewer-Blocker am rAF-Auto-Scroll): auch das HANDLE-Ref zurücksetzen
+Zweite Instanz derselben Fehlerklasse: ein Guard `if (ref.current !== 0) return` + Unmount-Cleanup, das
+`cancelAnimationFrame(ref.current)` ruft, aber das **Ref nicht auf 0 zurücksetzt**. StrictMode-Doppel-Mount
+(setup→cleanup→setup): Frame gecancelt, Ref klemmt auf der toten id → der Guard blockiert **für immer** jedes
+neue Frame (Auto-Scroll im Dev tot; Prod ok, weil StrictMode dort No-Op — DOPPELT maskiert, da test:ui gegen
+den Prod-Build läuft). Regel geschärft: **Cleanup = cancel + Ref-Reset (`ref.current = 0`), immer beides**;
+Guard-Zustand muss den Doppel-Mount überleben. Empirisch je mit Simulator belegt (kaputt: 0 Writes → Fix: n/n).
+
 Verknüpft: [[index]] · [[pty-lifecycle-strictmode-race]] · [[debounced-autosave-flush-unmount]] · [[cjs-main-esm-dep-startfehler]]

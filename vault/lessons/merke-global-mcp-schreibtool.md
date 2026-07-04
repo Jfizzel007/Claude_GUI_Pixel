@@ -37,5 +37,16 @@ mit dem Lesson-Body **überschrieben** (stiller Datenverlust). Pfad-Traversal wa
 Der Agent-Aufruf von `merke_global` im echten Chat (braucht Login) wurde nicht live getrieben; Schreiblogik +
 Wiring sind voll getestet/reviewt, die Cross-Projekt-Sichtbarkeit ist 7.20 (separat bewiesen).
 
+## Nachtrag (2026-07-04, Commit `c166d55`): `recall` — die LESE-Hälfte ist jetzt da
+Cross-Check-Befund #4 (23.06.) geschlossen: `merke_global` schrieb, aber nichts zog gezielt Wissen
+(`search_brain.py` hatte 0 Code-Aufrufer). Neu im selben MCP: **`mcp__gehirn__recall`** — deterministisches
+Term-Scoring (Titel/Slug gewichtet, Spam-Kappung max 5/Term) über **globale app-brain-Lessons + Projekt-vault**
+(`<cwd>/vault`), Top 3 Seiten mit Fundstellen; danach gezielt `Read` (Memory-Store-Muster, kein Voll-Dump).
+- **Klassifikation aufgetrennt:** `GEHIRN_GATED_IDS` (merke_global → Prompt) vs. `GEHIRN_READONLY_IDS`
+  (recall → auto-allow); Toggle-aus bleibt für beide harte Sperre. **Chat-only** (gehirn-MCP hängt nur am Chat) —
+  aktiv-instruierte Body-Reads im autonomen Loop bleiben bewusst draußen (Befund-#4-Bedingung).
+- Bounded IO: max 400 Dateien, 20k Zeichen/Datei, versteckte Ordner übersprungen; kein Treffer → **ehrliche**
+  Meldung (nicht „nichts gefunden = gibt es nicht"). Pure (`recallTerms`/`recallResults`/`formatRecall`) + 5 Tests.
+
 Verknüpft: [[index]] · [[lessons/globales-gehirn-schichten]] (7.20, Lese-Seite) · [[lessons/in-process-mcp-chat-faehigkeiten]] ·
 [[leitplanke-als-code-nicht-prompt]]

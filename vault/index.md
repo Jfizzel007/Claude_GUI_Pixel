@@ -118,7 +118,7 @@ greift die Kappung in `composeBrainContext` (🩺 Gehirn-Gesundheit zeigt den Dr
 - [[lessons/tab-registry-keep-alive]] — ui · Tab-Registry + lazy Keep-alive + display:contents + Ctrl+1..0
 - [[lessons/decider-map-only-autonomous-audience]] — engine · Decider: Karte map-only, keine Read-Einladung (audience)
 - [[lessons/brain-health-injizierte-summe]] — engine · misst die pro Anfrage injizierte SUMME (Sensor, kein Cap)
-- [[lessons/merke-global-mcp-schreibtool]] — engine · `merke_global`; Reserved-Name „index" prüfen
+- [[lessons/merke-global-mcp-schreibtool]] — engine · merke_global + recall (Lese-Hälfte); Reserved-Name „index"
 - [[lessons/memory-gestuetzter-reviewer]] — engine · Reviewer bekommt Lessons-Karten; Decider jetzt KARTE map-only (s.o.)
 - [[lessons/globales-gehirn-schichten]] — engine · globales Gehirn als 3. Lage; `composeBrainContext` auf `BrainLayer[]`
 - [[lessons/pro-projekt-gehirn-cwd]] — engine · Projekt-Index folgt cwd (`resolveProjectBrain`)
