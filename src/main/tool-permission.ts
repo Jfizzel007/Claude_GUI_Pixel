@@ -8,15 +8,15 @@
 // Gedächtnis / keine heimlichen Kosten". Deaktivierte (Werkzeuge-Ansicht) werden gesperrt — in-process-MCP
 // läuft NICHT durch buildToolOptions, darum hier explizit.
 import { PIXELLAB_TOOL_IDS } from './pixellab-tools'
-import { GEHIRN_TOOL_IDS } from './gehirn-tools'
+import { GEHIRN_GATED_IDS, GEHIRN_READONLY_IDS } from './gehirn-tools'
 import { CODEMAP_TOOL_IDS } from './codemap-tools'
 import { MEASURE_TOOL_IDS } from './measure-tools'
 
 /** allow = ohne Nachfrage · deny = gesperrt · prompt = Renderer fragt (wie Write/Edit). */
 export type ToolDecision = 'allow' | 'deny' | 'prompt'
 
-const READ_ONLY_IN_PROC = [...CODEMAP_TOOL_IDS, ...MEASURE_TOOL_IDS]
-const GATED_IN_PROC = [...PIXELLAB_TOOL_IDS, ...GEHIRN_TOOL_IDS]
+const READ_ONLY_IN_PROC = [...CODEMAP_TOOL_IDS, ...MEASURE_TOOL_IDS, ...GEHIRN_READONLY_IDS]
+const GATED_IN_PROC = [...PIXELLAB_TOOL_IDS, ...GEHIRN_GATED_IDS]
 
 /**
  * Entscheidet, wie ein in-process-MCP-Tool behandelt wird. Built-ins / unbekannte Namen → `'prompt'`

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { bashSessionKey, classifyInProcessTool, isPlainCommand, sessionAllowCovers } from './tool-permission'
 import { PIXELLAB_TOOL_IDS } from './pixellab-tools'
-import { GEHIRN_TOOL_IDS } from './gehirn-tools'
+import { GEHIRN_GATED_IDS, GEHIRN_READONLY_IDS } from './gehirn-tools'
 import { CODEMAP_TOOL_IDS } from './codemap-tools'
 import { MEASURE_TOOL_IDS } from './measure-tools'
 
@@ -11,15 +11,20 @@ describe('classifyInProcessTool (Permission-Gate)', () => {
     expect(classifyInProcessTool(MEASURE_TOOL_IDS[0], false)).toBe('allow')
   })
 
-  it('schreibend/extern (gehirn/pixellab), aktiviert → prompt (NICHT auto-allow)', () => {
-    expect(classifyInProcessTool(GEHIRN_TOOL_IDS[0], false)).toBe('prompt')
+  it('schreibend/extern (gehirn:merke_global/pixellab), aktiviert → prompt (NICHT auto-allow)', () => {
+    expect(classifyInProcessTool(GEHIRN_GATED_IDS[0], false)).toBe('prompt')
     expect(classifyInProcessTool(PIXELLAB_TOOL_IDS[0], false)).toBe('prompt')
+  })
+
+  it('gehirn:recall (Lese-Hälfte) → allow (read-only, deterministisch)', () => {
+    expect(classifyInProcessTool(GEHIRN_READONLY_IDS[0], false)).toBe('allow')
+    expect(classifyInProcessTool(GEHIRN_READONLY_IDS[0], true)).toBe('deny') // Toggle aus → hart gesperrt
   })
 
   it('deaktiviert → deny (read-only wie gated, MCP läuft nicht durch buildToolOptions)', () => {
     expect(classifyInProcessTool(CODEMAP_TOOL_IDS[0], true)).toBe('deny')
     expect(classifyInProcessTool(MEASURE_TOOL_IDS[0], true)).toBe('deny')
-    expect(classifyInProcessTool(GEHIRN_TOOL_IDS[0], true)).toBe('deny')
+    expect(classifyInProcessTool(GEHIRN_GATED_IDS[0], true)).toBe('deny')
     expect(classifyInProcessTool(PIXELLAB_TOOL_IDS[0], true)).toBe('deny')
   })
 
@@ -30,10 +35,10 @@ describe('classifyInProcessTool (Permission-Gate)', () => {
   })
 
   it('Vollständigkeit: KEIN pixellab/gehirn-Tool ist auto-allow; ALLE codemap/measure schon', () => {
-    for (const id of [...PIXELLAB_TOOL_IDS, ...GEHIRN_TOOL_IDS]) {
+    for (const id of [...PIXELLAB_TOOL_IDS, ...GEHIRN_GATED_IDS]) {
       expect(classifyInProcessTool(id, false)).toBe('prompt') // schreibend/extern → immer Prompt
     }
-    for (const id of [...CODEMAP_TOOL_IDS, ...MEASURE_TOOL_IDS]) {
+    for (const id of [...CODEMAP_TOOL_IDS, ...MEASURE_TOOL_IDS, ...GEHIRN_READONLY_IDS]) {
       expect(classifyInProcessTool(id, false)).toBe('allow') // read-only → immer auto
     }
   })

@@ -2,7 +2,7 @@ import { describe, it, expect, afterEach } from 'vitest'
 import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
-import { writeGlobalLesson, GEHIRN_TOOL_IDS, GEHIRN_TOOL_CATALOG } from './gehirn-tools'
+import { collectRecallPages, formatRecall, recallResults, recallTerms, writeGlobalLesson, GEHIRN_TOOL_IDS, GEHIRN_TOOL_CATALOG } from './gehirn-tools'
 
 // writeGlobalLesson ist dünne IO (fs) über die puren Builder aus brain.ts → mit echtem Temp-Ordner testbar.
 // (createGehirnMcp importiert das ESM-only SDK dynamisch und wird hier NICHT angefasst.)
@@ -77,5 +77,35 @@ describe('writeGlobalLesson (7.22 — Temp-Ordner)', () => {
   it('Katalog/IDs konsistent (merke_global)', () => {
     expect(GEHIRN_TOOL_IDS).toContain('mcp__gehirn__merke_global')
     expect(GEHIRN_TOOL_CATALOG.map((t) => t.id)).toEqual(GEHIRN_TOOL_IDS)
+  })
+})
+
+describe('recall (Lese-Hälfte der Memory-Doktrin): Scoring + Format, rein', () => {
+  const pages = [
+    { rel: 'app-brain/lessons/node-pty-windows.md', layer: 'global' as const, text: '# node-pty unter Windows bauen\nSpectre-Mitigation + C++20 nötig.\nelectron-rebuild zickt.' },
+    { rel: 'vault/lessons/design-tokens.md', layer: 'projekt' as const, text: '# Design-Tokens\nFarben nur über Tokens.' },
+    { rel: 'vault/lessons/pty-race.md', layer: 'projekt' as const, text: '# Terminal-Race\nnode-pty StrictMode Doppel-Mount windows.' }
+  ]
+
+  it('rankt die Seite mit Titel-+Slug-Treffern zuerst; irrelevante Seiten fehlen', () => {
+    const hits = recallResults('node-pty windows', pages)
+    expect(hits[0].rel).toBe('app-brain/lessons/node-pty-windows.md')
+    expect(hits.map((h) => h.rel)).not.toContain('vault/lessons/design-tokens.md')
+    expect(hits[0].lines.length).toBeGreaterThan(0) // Fundstellen dabei
+  })
+
+  it('formatRecall: Treffer mit Schicht+Pfad; kein Treffer → ehrliche Meldung (kein leerer Erfolg)', () => {
+    const out = formatRecall('node-pty', recallResults('node-pty', pages))
+    expect(out).toContain('[global] app-brain/lessons/node-pty-windows.md')
+    expect(formatRecall('xyz-unbekannt', recallResults('xyz-unbekannt', pages))).toContain('Kein Treffer')
+  })
+
+  it('recallTerms: lowercased, ≥2 Zeichen, dedupe; leere Query → keine Ergebnisse', () => {
+    expect(recallTerms('Node-pty  a NODE-PTY!')).toEqual(['node-pty'])
+    expect(recallResults('', pages)).toEqual([])
+  })
+
+  it('collectRecallPages: fehlende Ordner → leer (kein Crash); versteckte Ordner übersprungen', () => {
+    expect(collectRecallPages(path.join(os.tmpdir(), 'cgp-gibt-es-nicht-' + Date.now()), null)).toEqual([])
   })
 })

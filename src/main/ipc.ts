@@ -325,7 +325,9 @@ export function registerAgentIpc(window: BrowserWindow): void {
     const lessonsDir = appBrainLessonsDir()
     const gehirnEnabled = GEHIRN_TOOL_IDS.some((id) => !disabledTools.has(id))
     if (lessonsDir && gehirnEnabled) {
-      mcpServers.gehirn = await createGehirnMcp(lessonsDir)
+      // recall (Lese-Hälfte) durchsucht zusätzlich das Projekt-Gehirn: <cwd>/vault, falls vorhanden.
+      const projectVault = path.join(getCurrentCwd(), 'vault')
+      mcpServers.gehirn = await createGehirnMcp(lessonsDir, fs.existsSync(projectVault) ? projectVault : null)
     }
     const codemapRoot = targetRepo()
     const codemapEnabled = CODEMAP_TOOL_IDS.some((id) => !disabledTools.has(id))
