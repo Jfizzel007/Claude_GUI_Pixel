@@ -24,8 +24,8 @@ import type { PromoteCandidate, PromoteApplyInput, PromoteApplyResult } from '..
 import * as brainfs from './brain-fs'
 import { readSelfsteerRuns, openAutoRunAudit } from './selfsteer-runs-fs'
 import { buildOnboardingStatus, gitignoreCoversEnv, vaultIndexStub, planStub } from './onboarding'
-import { buildRunRecapFacts } from '../shared/selfsteer-runs'
-import type { RunSummary } from '../shared/selfsteer-runs'
+import { buildRunRecapFacts, sortReviewQueue } from '../shared/selfsteer-runs'
+import type { ReviewQueueEntry, RunSummary } from '../shared/selfsteer-runs'
 import type {
   AdviseResult,
   AgentEvent,
@@ -2511,9 +2511,17 @@ export function registerAgentIpc(window: BrowserWindow): void {
   // Sprint E: Mission-Review-Queue = Auto-Läufe mit Ausgang 'awaiting-review', deren Branch NOCH existiert
   // (applyChange/discard löschen ihn → erledigte fallen automatisch raus). Branch-Existenz wird im Main
   // geprüft, damit der Renderer kein git braucht. Best-effort: kaputte Audits werden von readSelfsteerRuns übersprungen.
-  ipcMain.handle(IPC.selfsteerReviewQueue, (): RunSummary[] =>
-    readSelfsteerRuns(appRepoRoot()).filter(
-      (r) => r.outcome === 'awaiting-review' && !!r.branch && selfsteer.branchExists(r.repo, r.branch)
+  // Review-Bahn: jeder Eintrag wird beim Laden mit RISIKO annotiert (Dateizahl + Schutzpfade aus
+  // git diff base...branch) und risikoarm-zuerst vorsortiert (sortReviewQueue, rein). Nur Anzeige/
+  // Reihenfolge — die harten Apply-Leitplanken (Secrets nie, Schutzpfade nur force) bleiben in applyRun.
+  ipcMain.handle(IPC.selfsteerReviewQueue, (): ReviewQueueEntry[] =>
+    sortReviewQueue(
+      readSelfsteerRuns(appRepoRoot())
+        .filter((r) => r.outcome === 'awaiting-review' && !!r.branch && selfsteer.branchExists(r.repo, r.branch))
+        .map((r): ReviewQueueEntry => {
+          const files = selfsteer.branchChangedFiles(r.repo, r.baseBranch, r.branch as string)
+          return files === null ? r : { ...r, risk: { files: files.length, protected: selfsteer.anyProtectedPath(files) } }
+        })
     )
   )
 

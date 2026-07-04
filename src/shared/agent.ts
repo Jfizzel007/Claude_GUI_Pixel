@@ -3,7 +3,7 @@
 // PURE Typen/Konstanten, KEIN Node-/Electron-Import — von main, preload und renderer nutzbar.
 
 // 7.27c: nur als Typ (Zyklus wird beim Kompilieren gelöscht); selfsteer-runs.ts importiert SelfSteerStepRecord von hier.
-import type { RunSummary } from './selfsteer-runs'
+import type { ReviewQueueEntry, RunSummary } from './selfsteer-runs'
 
 /** Zustand des Agenten: denkt gerade nach (`thinking`) oder wartet auf Eingabe (`idle`). */
 export type AgentStatus = 'thinking' | 'idle'
@@ -637,7 +637,7 @@ export interface SelfSteerApi {
   restart: () => Promise<void> // app.relaunch()
   history: () => Promise<SelfSteerHistoryEntry[]> // G5.2: Verlauf der Selbst-Änderungen
   runs: () => Promise<RunSummary[]> // 7.27c: Headless-Audits (Nachtläufe) als lesbare Summaries
-  reviewQueue: () => Promise<RunSummary[]> // Sprint E: awaiting-review-Läufe, deren Branch noch existiert (zum Anwenden)
+  reviewQueue: () => Promise<ReviewQueueEntry[]> // Sprint E: awaiting-review-Läufe (Branch existiert), risiko-annotiert + vorsortiert
   applyRun: (run: { repo: string; branch: string; baseBranch: string; goal: string }, force?: boolean) => Promise<ApplyResultMsg> // Sprint E: einen Review-Queue-Branch mergen + pushen (Branch-only, gleiche Leitplanken wie manueller Apply)
   preview: (run: { repo: string; branch: string; goal?: string }, vision?: boolean) => Promise<SelfSteerPreview> // Vision-Slice 2/3: On-Demand-Screenshots (+ optional Opus-Vision-Urteil)
   onEvent: (cb: (e: SelfSteerEvent) => void) => () => void

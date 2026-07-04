@@ -10,6 +10,7 @@ import {
   parseVerdict,
   readHistory,
   appendHistory,
+  anyProtectedPath,
   touchesProtectedPaths,
   classifyRestartImpact,
   touchesSecrets,
@@ -1071,5 +1072,16 @@ describe('isScheduleDue (G5)', () => {
     const last = 1_000_000
     expect(isScheduleDue({ ...cfg, lastRun: last }, last + 59 * 60_000)).toBe(false)
     expect(isScheduleDue({ ...cfg, lastRun: last }, last + 60 * 60_000)).toBe(true)
+  })
+})
+
+describe('anyProtectedPath (Review-Bahn: Risiko-Annotation aus Datei-Listen)', () => {
+  it('Schutzliste, .env-Substring, tsconfig*, auch verschachtelt — sonst false', () => {
+    expect(anyProtectedPath(['src/renderer/src/App.tsx', 'vault/index.md'])).toBe(false)
+    expect(anyProtectedPath(['src/main/ipc.ts'])).toBe(true) // PROTECTED_PATHS
+    expect(anyProtectedPath(['sub/dir/package.json'])).toBe(true) // endsWith('/…')
+    expect(anyProtectedPath(['config/.env.local'])).toBe(true) // .env-Substring
+    expect(anyProtectedPath(['tsconfig.web.json'])).toBe(true) // tsconfig*
+    expect(anyProtectedPath([])).toBe(false)
   })
 })

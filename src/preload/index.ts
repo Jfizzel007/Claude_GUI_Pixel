@@ -56,7 +56,7 @@ import type {
   VaultReadResult,
   VaultWriteResult
 } from '../shared/agent'
-import type { RunSummary } from '../shared/selfsteer-runs'
+import type { ReviewQueueEntry, RunSummary } from '../shared/selfsteer-runs'
 
 // Sichere Bridge Haupt<->Renderer. Der Renderer bekommt KEINEN direkten ipcRenderer-/Node-Zugriff
 // (contextIsolation: true) — nur diese schmale, getypte Oberfläche.
@@ -264,7 +264,7 @@ const api: ExposedApi = {
     restart: (): Promise<void> => ipcRenderer.invoke(IPC.selfsteerRestart),
     history: (): Promise<SelfSteerHistoryEntry[]> => ipcRenderer.invoke(IPC.selfsteerHistory),
     runs: (): Promise<RunSummary[]> => ipcRenderer.invoke(IPC.selfsteerRuns),
-    reviewQueue: (): Promise<RunSummary[]> => ipcRenderer.invoke(IPC.selfsteerReviewQueue),
+    reviewQueue: (): Promise<ReviewQueueEntry[]> => ipcRenderer.invoke(IPC.selfsteerReviewQueue),
     applyRun: (
       run: { repo: string; branch: string; baseBranch: string; goal: string },
       force?: boolean

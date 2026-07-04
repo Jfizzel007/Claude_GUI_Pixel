@@ -241,3 +241,33 @@ export function buildRunReportMd(r: RunReportInput): string {
   if (r.diff && r.diff.trim()) out.push('', '### Diff', '```diff', r.diff.trim(), '```')
   return out.join('\n')
 }
+
+// ── Review-Bahn beschleunigen: Risiko-Annotation + Vorsortierung (Verbesserungen.md Quick-Win) ────────
+
+/** Risiko eines Review-Queue-Branches — beim LADEN gemessen (git diff base...branch), NICHT persistiert. */
+export interface RunRisk {
+  files: number // Anzahl Dateien, die der Merge bringen würde
+  protected: boolean // berührt Schutzpfade → Apply verlangt ohnehin `force` (harte Prüfung bleibt dort)
+}
+
+/** Queue-Eintrag = persistierter RunSummary + transiente Risiko-Annotation (fehlt = git konnte nicht messen). */
+export interface ReviewQueueEntry extends RunSummary {
+  risk?: RunRisk
+}
+
+/**
+ * Pure Vorsortierung der Review-Queue: der Mensch arbeitet von oben = von risikoarm nach riskant.
+ * Klassen: 🟢 sicher (kein Schutzpfad) → unbekannt (keine Messung) → ⚠ Schutzpfade. Innerhalb einer
+ * Klasse: weniger Dateien zuerst, dann neuere zuerst. Reine Anzeige-/Reihenfolge-Logik — die harten
+ * Leitplanken (Secrets nie, Schutzpfade nur mit force) prüft applyRun unverändert selbst.
+ */
+export function sortReviewQueue<T extends { when: string; risk?: RunRisk }>(entries: readonly T[]): T[] {
+  const cls = (e: T): number => (e.risk ? (e.risk.protected ? 2 : 0) : 1)
+  return [...entries].sort((a, b) => {
+    const c = cls(a) - cls(b)
+    if (c !== 0) return c
+    const f = (a.risk?.files ?? 0) - (b.risk?.files ?? 0)
+    if (f !== 0) return f
+    return b.when.localeCompare(a.when) // zuletzt Abgeschlossenes zuerst
+  })
+}

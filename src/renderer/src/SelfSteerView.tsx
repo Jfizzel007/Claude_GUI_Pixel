@@ -6,7 +6,7 @@ import type {
   SelfSteerTarget
 } from '../../shared/agent'
 import type { AutoGoalRecord, ScheduleConfig } from '../../shared/agent'
-import type { RunSummary } from '../../shared/selfsteer-runs'
+import type { ReviewQueueEntry, RunSummary } from '../../shared/selfsteer-runs'
 import { buildAutoSessionRecap, buildRunReportMd, formatRunFacts, formatUsage, runOutcomeMeta, summarizeRuns } from '../../shared/selfsteer-runs'
 import { DiffView } from './DiffView'
 
@@ -87,7 +87,7 @@ export function SelfSteerView(): JSX.Element {
   const [expanded, setExpanded] = useState<number | null>(null) // 7.17: aufgeklappter Verlauf-Eintrag
   const [runs, setRuns] = useState<RunSummary[]>([]) // 7.27c: Headless-Audits (Nachtläufe)
   const [runOpen, setRunOpen] = useState<number | null>(null) // 7.27c: aufgeklappter Nachtlauf
-  const [reviewQueue, setReviewQueue] = useState<RunSummary[]>([]) // Sprint E: awaiting-review-Läufe (Branch existiert)
+  const [reviewQueue, setReviewQueue] = useState<ReviewQueueEntry[]>([]) // Sprint E: awaiting-review-Läufe, risiko-annotiert + vorsortiert
   const [queueOpen, setQueueOpen] = useState<number | null>(null) // Sprint E: aufgeklappter Queue-Eintrag
   const [applyingRun, setApplyingRun] = useState<string | null>(null) // Sprint E: Branch, der gerade angewandt wird
   const [queueMsg, setQueueMsg] = useState('') // Sprint E: Status/Fehler der letzten Anwende-Aktion
@@ -1438,6 +1438,30 @@ export function SelfSteerView(): JSX.Element {
                       <span className="selfsteer__hist-task" title={r.goal}>
                         {r.goal}
                       </span>
+                      {/* Review-Bahn: Risiko-Badge (beim Laden gemessen) — die Queue ist risikoarm-zuerst sortiert. */}
+                      {r.risk && (
+                        <span
+                          className={`selfsteer__risk${r.risk.protected ? ' selfsteer__risk--warn' : ''}`}
+                          title={r.risk.protected ? 'Berührt Schutzpfade — Anwenden verlangt Bestätigung (force)' : 'Keine Schutzpfade im Diff'}
+                        >
+                          {r.risk.protected ? '⚠' : '🟢'} {r.risk.files} Datei{r.risk.files === 1 ? '' : 'en'}
+                        </span>
+                      )}
+                      {/* Ein-Klick-Approve: direkt von der Zeile anwenden; klappt zur Rückmeldung gezielt AUF
+                          (Status/force-Bestätigung/Vorschau werden sichtbar), statt zu togglen. */}
+                      <button
+                        className="selfsteer__btn selfsteer__btn--primary selfsteer__row-apply"
+                        data-verify="selfsteer-queue-apply-row"
+                        disabled={busyRow}
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          setQueueOpen(i)
+                          void applyReviewRun(r)
+                        }}
+                        title="Diesen verifizierten Branch nach main/master mergen + pushen (Rückgängig im Verlauf)"
+                      >
+                        {busyRow ? '…' : '✓ Anwenden'}
+                      </button>
                       <span className="selfsteer__hist-time">{new Date(r.when).toLocaleString('de-DE')}</span>
                     </div>
                     <div className="selfsteer__runs-facts">{formatRunFacts(r)}</div>

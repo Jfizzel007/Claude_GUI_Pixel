@@ -10,6 +10,7 @@ import {
   formatUsage,
   normalizeUsage,
   buildRunReportMd,
+  sortReviewQueue,
   type RunSummary
 } from './selfsteer-runs'
 
@@ -289,5 +290,35 @@ describe('buildRunReportMd (Quick-Win: Lauf als Text kopieren)', () => {
     const md = buildRunReportMd({ goal: 'g', builder: 'run_probe\nProbe: lief durch (exit 0)' })
     expect(md).toContain('### Builder')
     expect(md).toContain('run_probe')
+  })
+})
+
+describe('sortReviewQueue (Review-Bahn: risikoarm zuerst)', () => {
+  const e = (when: string, risk?: { files: number; protected: boolean }): { when: string; risk?: { files: number; protected: boolean } } => ({ when, risk })
+
+  it('Klassen-Reihenfolge: sicher (🟢) → unbekannt (keine Messung) → Schutzpfade (⚠)', () => {
+    const sorted = sortReviewQueue([
+      e('2026-07-01T10:00:00Z', { files: 3, protected: true }),
+      e('2026-07-02T10:00:00Z'), // risk fehlt = git konnte nicht messen
+      e('2026-07-03T10:00:00Z', { files: 5, protected: false })
+    ])
+    expect(sorted.map((x) => (x.risk ? (x.risk.protected ? 'warn' : 'safe') : 'unknown'))).toEqual(['safe', 'unknown', 'warn'])
+  })
+
+  it('innerhalb einer Klasse: weniger Dateien zuerst, bei Gleichstand neuere zuerst', () => {
+    const sorted = sortReviewQueue([
+      e('2026-07-01T10:00:00Z', { files: 9, protected: false }),
+      e('2026-07-01T10:00:00Z', { files: 2, protected: false }),
+      e('2026-07-02T10:00:00Z', { files: 2, protected: false })
+    ])
+    expect(sorted.map((x) => `${x.risk?.files}-${x.when.slice(8, 10)}`)).toEqual(['2-02', '2-01', '9-01'])
+  })
+
+  it('rein: Eingabe-Array bleibt unangetastet; leere Liste ok', () => {
+    const input = [e('2026-07-01T10:00:00Z', { files: 1, protected: true }), e('2026-07-02T10:00:00Z', { files: 1, protected: false })]
+    const before = [...input]
+    sortReviewQueue(input)
+    expect(input).toEqual(before)
+    expect(sortReviewQueue([])).toEqual([])
   })
 })

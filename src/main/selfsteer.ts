@@ -677,6 +677,24 @@ export function branchExists(repo: string, branch: string): boolean {
 }
 
 /**
+ * Review-Bahn: Dateien, die ein Merge des Branches bringen würde (`base...branch` = seit merge-base,
+ * name-only). null = git-Fehler → Risiko unbekannt (die harten Apply-Leitplanken prüfen ohnehin erneut).
+ */
+export function branchChangedFiles(repo: string, base: string, branch: string): string[] | null {
+  const r = git(repo, ['diff', '--name-only', `${base}...${branch}`])
+  if (!r.ok) return null
+  return r.out
+    .split('\n')
+    .map((s) => s.trim())
+    .filter((s) => s !== '')
+}
+
+/** Pure: enthält die Datei-Liste einen geschützten Pfad? (Namens-Liste statt Diff-Text — Queue-Annotation.) */
+export function anyProtectedPath(files: readonly string[]): boolean {
+  return files.some((f) => isProtectedPath(f))
+}
+
+/**
  * G5.4: Eigen-Diff des LETZTEN Commits im Worktree (`HEAD~1..HEAD`) — die Änderung genau eines
  * Loop-Schritts (für den per-Schritt-Reviewer). `getDiff` bleibt der kumulative End-Diff.
  */
