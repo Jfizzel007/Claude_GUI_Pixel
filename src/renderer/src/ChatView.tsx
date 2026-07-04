@@ -416,10 +416,21 @@ export function ChatView({
 
   // Autoscroll ans Ende — NUR wenn der Nutzer vor dem neuen Inhalt am Boden war (sonst bliebe man beim
   // Hochscrollen/Lesen nicht stehen, sondern würde pro Token zurückgerissen). Auto-Scroll-Guard, Lauf-2-#1.
+  // rAF-koalesziert (Lauf-2-#2): der scrollTop-Write erzwingt einen Layout-Flush — bei Token-Rate über
+  // der Framerate liefen sonst N Flushes/Frame (Layout-Thrashing). Ein bereits angefordertes Frame deckt
+  // alle Token bis dahin ab; scrollHeight + Guard werden IM Callback frisch gelesen (Refs, kein Stale-
+  // Closure — [[lessons/raf-loop-stale-closure-react]]).
+  const scrollRafRef = useRef(0)
   useEffect(() => {
-    const el = transcriptRef.current
-    if (el && atBottomRef.current) el.scrollTop = el.scrollHeight
+    if (!atBottomRef.current || scrollRafRef.current !== 0) return
+    scrollRafRef.current = requestAnimationFrame(() => {
+      scrollRafRef.current = 0
+      const el = transcriptRef.current
+      if (el && atBottomRef.current) el.scrollTop = el.scrollHeight
+    })
   }, [items])
+  // Unmount: ein noch ausstehendes Frame aufräumen (cancel mit 0 ist ein No-Op).
+  useEffect(() => () => cancelAnimationFrame(scrollRafRef.current), [])
 
   // 7.31b: Escape schließt offene Overlay-Panels (Sessions/Diff/Lessons/Recap) — Tastatur-Bedienbarkeit.
   useEffect(() => {
