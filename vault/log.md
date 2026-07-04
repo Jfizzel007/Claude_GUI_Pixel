@@ -2,6 +2,18 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-07-04 (24) — Chat-Robustheit: Self-Healing-Resume + Command-Sichtbarkeit + Slash-Reihenfolge
+- **Live-Befund (getipptes `/dream` im Home-Ordner):** verwaiste `session_id` (nie persistiert) vergiftete die
+  Session → jede Folgenachricht „No conversation found". Fix `b8c2b09`: `shouldRetryFresh` (agent.ts, rein+getestet)
+  heilt genau einmal frisch ohne resume; `slash_commands` aus init → `commands`-Event → Composer zeigt echte
+  Ordner-Befehle + warnt bei unbekannten (`slashHint`). [[lessons/stale-resume-selbstheilung]]
+- **Rückkanal geschlossen:** Auto-Friction-Kandidat → Lesson (`add89fe`).
+- **`92bd8a3`:** eigene Projekt-Befehle zuerst (`orderCommands(fromInit, custom)`) + „+N weitere"-Kappung —
+  `/dream` fiel sonst aus der 8er-Trefferliste. Nachtrag in derselben Lesson.
+- **Gehirn-Pflege (dieser `/dream`):** Index 99↔99 sauber, keine Waisen/toten Links; Größe 96 % (unter Cap,
+  `truncatedChars=0`); Protokoll-Lücke seit 2026-06-24 geschlossen. Keine Merges/Prune (Kappung reicht;
+  [[decisions/area-sharding-aufgeschoben]]).
+
 ## 2026-06-24 (23) — Gehirn-Pflege (/dream A–C) + 2 Entscheidungen + Handover
 - **`/dream` A–C:** Index 18.771 → 15.238 (unter Cap), kaputte Wikilinks 29 → 10 (Rest = Beispiele), 2 transiente Friction-Kandidaten verworfen. Commits `74115f1` · `43f65c9` · `18a5e94`.
 - **Entscheidungen:** [[decisions/area-sharding-aufgeschoben]] (Trigger=Sensor, dann Query→Area-Router zuerst, KEIN FS-Umzug) · Meilenstein „Dashboard = vollwertige Claude-Code-Oberfläche" in `Verbesserungen.md` (SDK-Feasibility verifiziert). Stufe-1 „/dream-Knopf" verworfen.

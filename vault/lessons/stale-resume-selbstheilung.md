@@ -6,7 +6,7 @@ tags: [chat, sessions, resume, slash-commands, self-healing, live-befund, fricti
 # Lesson: Verwaiste resume-id vergiftet die Session — heilen statt erroren (Live-Befund)
 
 - **Datum:** 2026-07-04 · **Quelle:** Auto-Friction-Kandidat vom User-Live-Test (getipptes `/dream`),
-  Fix-Commit `b8c2b09`. Der Rückkanal hat funktioniert: error-only-Push → Promotions-Kandidat → dieser Fix.
+  Fix-Commit `b8c2b09` (+ Nachtrag `92bd8a3`). Der Rückkanal hat funktioniert: error-only-Push → Promotions-Kandidat → dieser Fix.
 
 ## Was passierte (am echten Session-Store verifiziert)
 Getipptes `/dream` bei cwd=Home: der Befehl existiert dort nicht → die CLI **bypasst** den Turn als
@@ -32,3 +32,16 @@ Folgenachricht scheitert hart: „No conversation found with session ID …". Di
 Wenn ein gespeicherter Zustands-Verweis (resume-id, Pfad, Handle) ins Leere zeigt, ist die robuste
 Daily-Driver-Antwort **verwerfen + frisch versuchen + neu speichern** — nicht dem User zweimal denselben
 roten Fehler zeigen. [[lessons/chat-sessions-multiturn-persistenz]] · [[lessons/auto-friction-error-only-push]]
+
+## Nachtrag (2026-07-04, Commit `92bd8a3`): eigene Befehle überleben die Kappung
+Folgebefund beim Live-Test: tippt man „/d", zeigt der Composer nur die ersten `cap`=8 Treffer — und
+`/dream` (ein PROJEKT-Befehl) fiel raus, weil Built-ins die Liste füllten. Fix:
+- `orderCommands(fromInit, custom)` ([catalog.ts](src/main/catalog.ts) ~190) stellt die eigenen
+  `.claude/commands/`-Namen (`custom`) **voran** (`[...customNorm, ...rest]`, beide alphabetisch); verdrahtet
+  in `ipc.ts:273` (`slash_commands` der init-Message durch `orderCommands` mit den Ordner-Befehlen).
+- `slashHint(cap=8)` ([slash.ts](src/renderer/src/slash.ts)) zeigt **„+N weitere"** (`extra`) statt still
+  abzuschneiden — nie den letzten Treffer heimlich schlucken.
+
+**Übertragbar:** Kappt man eine dem Nutzer gezeigte Liste, müssen SEINE eigenen Einträge den Schnitt
+überleben — voranstellen + Rest als „+N" sichtbar machen. Reimt sich auf die relevanz-bewusste
+Index-Kappung `capIndexToBudget` („nicht blind das Letzte") → [[lessons/index-first-dashboard-kontext]].
