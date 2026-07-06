@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { buildToolOptions, mapSdkMessage, shouldRetryFresh } from './agent'
+import { buildToolOptions, ISOLATION_DENY_RULES, mapSdkMessage, shouldRetryFresh } from './agent'
 import { addUsage, EMPTY_USAGE } from '../shared/agent'
 import type { PermissionMode } from '../shared/agent'
 
@@ -307,5 +307,22 @@ describe('addUsage (7.30a Summen)', () => {
     expect(
       addUsage({ inputTokens: 10, outputTokens: 5, costUsd: 0.5 }, { inputTokens: 3, outputTokens: 2, costUsd: 0.25 })
     ).toEqual({ inputTokens: 13, outputTokens: 7, costUsd: 0.75 })
+  })
+})
+
+describe('ISOLATION_DENY_RULES (Reviewer-Fix: Schutz-deny bei settingSources:[] zurückholen)', () => {
+  it('enthält die kritischen Secret-Lese-Sperren (.env/secrets/.mcp.json) + Force-Push', () => {
+    const j = ISOLATION_DENY_RULES.join(' ')
+    expect(j).toContain('Read(.env*)')
+    expect(j).toContain('secrets/**')
+    expect(j).toContain('.mcp.json')
+    expect(j.toLowerCase()).toContain('git push --force')
+    expect(j.toLowerCase()).toContain('git push -f')
+  })
+
+  it('NUR deny-Muster — keine allow (sonst kämen die Bypass-Regeln zurück)', () => {
+    // reine Struktur-Zusicherung: die Konstante ist eine deny-Liste, kein allow-Vehikel.
+    for (const r of ISOLATION_DENY_RULES) expect(typeof r).toBe('string')
+    expect(ISOLATION_DENY_RULES.length).toBeGreaterThanOrEqual(4)
   })
 })

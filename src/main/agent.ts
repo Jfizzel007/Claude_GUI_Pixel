@@ -158,7 +158,26 @@ export interface RunQueryOptions {
   // Skills (Werkzeuge-Ansicht, opt-in). Nicht-leer → SDK-`skills`-Allowlist + `Skill`-Tool verfügbar
   // (+ Härtung: inline-Shell in Skill-Markdown deaktiviert). Leer/undefined = exakt bisheriges Verhalten.
   skills?: readonly string[]
+  // SICHERHEIT (Live-Befund 2026-07-06): welche Datei-Settings die Engine laden darf. `[]` = SDK-Isolation
+  // → KEINE `.claude/settings*.json`-`permissions.allow`-Regeln → sie können `canUseTool` nicht mehr umgehen
+  // (der Chat-Agent nutzt das, damit unsere App-Nachfrage die ALLEINIGE Bash-Instanz ist). undefined = SDK-
+  // Default (alle Quellen — inkl. CLAUDE.md UND fremder Bash-Allowlists). Skills hängen NICHT hieran.
+  settingSources?: readonly ('user' | 'project' | 'local')[]
 }
+
+// SICHERHEIT (Reviewer-Befund zum settingSources-Fix): `settingSources: []` wirft ALLE Datei-Settings weg —
+// also auch die `permissions.deny`-Schutzregeln (`.env`/secrets nie lesen, kein Force-Push). Diese bringen
+// wir über den `settings`-Flag-Layer zurück, der UNABHÄNGIG von settingSources gilt und immer greift (deny
+// schlägt allow UND `allowedTools`, deshalb blockt es auch das sonst auto-erlaubte `Read`). WICHTIG: nur
+// `deny` (restriktiv) — keine `allow`, sonst holten wir die Bypass-Regeln zurück. Gilt, sobald isoliert wird.
+export const ISOLATION_DENY_RULES: readonly string[] = [
+  'Read(.env*)',
+  'Read(**/.env*)',
+  'Read(**/secrets/**)',
+  'Read(.mcp.json)',
+  'Bash(git push --force*)',
+  'Bash(git push -f*)'
+]
 
 // Lese-Tools laufen ohne Nachfrage (in allowedTools -> kein canUseTool-Aufruf). Aus dem zentralen
 // Katalog (shared) abgeleitet, damit Werkzeuge-Ansicht und Enforcement nie auseinanderlaufen.
@@ -263,6 +282,16 @@ export async function runQuery(prompt: string, options: RunQueryOptions): Promis
           : {}),
         ...(model ? { model } : {}),
         ...(options.resume ? { resume: options.resume } : {}),
+        // SICHERHEIT: gesetzt (auch `[]`!) → Engine lädt nur diese Settings-Quellen. `[]` schaltet die
+        // fremden `permissions.allow`-Regeln ab → canUseTool ist die alleinige Instanz für die gated Tools.
+        // `!== undefined`, damit das leere Array NICHT verschluckt wird. UND: die Schutz-`deny`-Regeln über
+        // den unabhängigen `settings`-Flag-Layer zurückholen (sonst wären .env/secrets über auto-Read frei).
+        ...(options.settingSources !== undefined
+          ? {
+              settingSources: [...options.settingSources],
+              settings: { permissions: { deny: [...ISOLATION_DENY_RULES] } }
+            }
+          : {}),
         ...(options.mcpServers ? { mcpServers: options.mcpServers as never } : {}),
         // thinking: true→adaptiv, false→aus, undefined→SDK-Default (nicht setzen).
         ...(options.thinking === true

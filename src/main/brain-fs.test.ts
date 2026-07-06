@@ -10,6 +10,7 @@ import {
   readBrainContext,
   readGlobalBrainIndex,
   readProjectBrain,
+  readProjectClaudeMd,
   readVaultIndex
 } from './brain-fs'
 
@@ -123,5 +124,31 @@ describe('brain-fs (Temp-Ordner)', () => {
     } finally {
       fs.rmSync(bare, { recursive: true, force: true })
     }
+  })
+})
+
+describe('readProjectClaudeMd (Sicherheits-Kompensation: CLAUDE.md selbst laden bei settingSources:[])', () => {
+  let dir = ''
+  beforeEach(() => { dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cgp-claudemd-')) })
+  afterEach(() => { if (dir) fs.rmSync(dir, { recursive: true, force: true }) })
+
+  it('liest <cwd>/CLAUDE.md mit Kontext-Kopf; fehlt → leer', () => {
+    expect(readProjectClaudeMd(dir)).toBe('')
+    fs.writeFileSync(path.join(dir, 'CLAUDE.md'), 'Nutze pnpm, nicht npm.')
+    const out = readProjectClaudeMd(dir)
+    expect(out).toContain('CLAUDE.md des Projekts')
+    expect(out).toContain('Nutze pnpm, nicht npm.')
+  })
+
+  it('kappt überlange CLAUDE.md (kein Kontext-Überlauf)', () => {
+    fs.writeFileSync(path.join(dir, 'CLAUDE.md'), 'x'.repeat(20000))
+    const out = readProjectClaudeMd(dir, 5000)
+    expect(out).toContain('…(gekürzt)')
+    expect(out.length).toBeLessThan(5200)
+  })
+
+  it('leere/whitespace-CLAUDE.md → leer (kein sinnloser Header)', () => {
+    fs.writeFileSync(path.join(dir, 'CLAUDE.md'), '   \n  \t ')
+    expect(readProjectClaudeMd(dir)).toBe('')
   })
 })

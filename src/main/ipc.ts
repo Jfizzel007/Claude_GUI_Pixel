@@ -163,6 +163,25 @@ function readBrainContext(
   return brainfs.readBrainContext(cwd, app.getPath('home'), brainRoots(), query, audience)
 }
 
+// Chat-Kontext = Gehirn + CLAUDE.md des cwd. Der Chat läuft mit `settingSources: []` (Sicherheit — s. u.),
+// wodurch die Engine die CLAUDE.md NICHT mehr automatisch lädt → wir hängen sie selbst an (ohne die
+// fremden Permission-Regeln mitzuladen). Nur der Chat/Cross-Check nutzt das; die autonomen Pfade nicht.
+function readChatBrainContext(cwd: string, query?: string): string {
+  const brain = readBrainContext(cwd, query)
+  const claudeMd = brainfs.readProjectClaudeMd(cwd)
+  if (!claudeMd) return brain
+  return brain ? `${brain}\n\n---\n\n${claudeMd}` : claudeMd
+}
+// SICHERHEIT (Live-Befund 2026-07-06): Der Chat-Agent lädt KEINE Datei-Settings. Ohne das würden die über
+// die Zeit angesammelten `.claude/settings*.json`-`permissions.allow`-Regeln (Ordner + `~/.claude`) Bash-
+// Befehle in der Engine erlauben, BEVOR unser `canUseTool` gefragt wird → unsere App-Nachfrage wäre teils
+// wirkungslos (belegt: `python --version` lief ohne Prompt, `&&` rutschte durch). `[]` macht canUseTool zur
+// alleinigen Instanz für die GATED Tools (Bash/Write/Edit). Die Secret-/Force-Push-`deny`-Regeln, die dabei
+// auch verloren gingen, holt runQuery über den `settings`-Flag-Layer zurück (ISOLATION_DENY_RULES) — die
+// schützen auch das auto-erlaubte `Read`. CLAUDE.md wird per readChatBrainContext kompensiert; Skills
+// hängen nicht an settingSources.
+const CHAT_SETTING_SOURCES: readonly ('user' | 'project' | 'local')[] = []
+
 // 7.8 (Auto-Write-back): Wurzel des EIGENEN App-Vault (<repo>/vault), unabhängig von index.md. '' = keiner.
 function appVaultRoot(): string {
   return brainfs.appVaultRoot(brainRoots())
@@ -502,9 +521,10 @@ export function registerAgentIpc(window: BrowserWindow): void {
         model: typeof o.model === 'string' && o.model ? o.model : undefined,
         thinking: typeof o.thinking === 'boolean' ? o.thinking : undefined,
         effort: o.effort,
-        appBrainCore: readBrainContext(currentCwd, fullPrompt), // Index relevanz-bewusst zur Frage kappen
+        appBrainCore: readChatBrainContext(currentCwd, fullPrompt), // Gehirn + CLAUDE.md (relevanz-gekappt)
         mcpServers: mcpServersOpt,
-        skills: activeSkills.length > 0 ? activeSkills : undefined
+        skills: activeSkills.length > 0 ? activeSkills : undefined,
+        settingSources: CHAT_SETTING_SOURCES // SICHERHEIT: canUseTool = alleinige Instanz (keine Settings-allow-Regeln)
       }
       // 7.10: Multi-Turn — fortzusetzende SDK-Session (ab der 2. Nachricht / beim Öffnen einer
       // gespeicherten Session). Leerer/fehlender Wert = neue Unterhaltung.
@@ -593,8 +613,9 @@ export function registerAgentIpc(window: BrowserWindow): void {
         agent: { systemPrompt: system },
         model: modelFor(speaker), // Diversität A≠B: A→modelA, B→modelB, synth→modelDefault
         effort: o.effort,
-        appBrainCore: readBrainContext(currentCwd, topic), // Index relevanz-bewusst zum Debatten-Topic kappen
-        mcpServers: mcpServersOpt
+        appBrainCore: readChatBrainContext(currentCwd, topic), // Gehirn + CLAUDE.md (relevanz-gekappt)
+        mcpServers: mcpServersOpt,
+        settingSources: CHAT_SETTING_SOURCES // SICHERHEIT: keine Settings-allow-Regeln (Diskutanten sind ohnehin read-only)
       })
       return captured
     }
@@ -625,8 +646,9 @@ export function registerAgentIpc(window: BrowserWindow): void {
         agent: { systemPrompt: system },
         model: modelDefault, // Schiedsrichter ist neutral → immer das Default-Modell
         effort: o.effort,
-        appBrainCore: readBrainContext(currentCwd, topic),
-        mcpServers: mcpServersOpt
+        appBrainCore: readChatBrainContext(currentCwd, topic),
+        mcpServers: mcpServersOpt,
+        settingSources: CHAT_SETTING_SOURCES // SICHERHEIT: keine Settings-allow-Regeln
       })
       return captured
     }

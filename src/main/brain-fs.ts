@@ -8,6 +8,23 @@ import type { BrainLayer } from './brain'
 import { composeBrainContext, resolveProjectBrain } from './brain'
 import { detectProjectProfile, formatProfileForContext, type ProjectProfile } from './project-profile'
 
+/**
+ * Sicherheits-Kompensation (Live-Befund 2026-07-06): Läuft der Chat mit `settingSources: []` (damit fremde
+ * `permissions.allow`-Regeln canUseTool nicht mehr umgehen), lädt die Engine die CLAUDE.md NICHT mehr
+ * automatisch. Diese Funktion holt sie stattdessen selbst (nur `<cwd>/CLAUDE.md`, gekappt) → Projekt-Kontext
+ * bleibt, ohne die Permission-Regeln mitzuladen. best-effort: fehlt/unlesbar → ''.
+ */
+export function readProjectClaudeMd(cwd: string, cap = 12000): string {
+  try {
+    const raw = fs.readFileSync(join(cwd, 'CLAUDE.md'), 'utf8').trim()
+    if (!raw) return ''
+    const body = raw.length > cap ? `${raw.slice(0, cap)}\n…(gekürzt)` : raw
+    return `# CLAUDE.md des Projekts (Konventionen/Anweisungen des aktuellen Ordners)\n\n${body}`
+  } catch {
+    return ''
+  }
+}
+
 /** FP.1: heuristisches Projekt-Profil des `cwd` (Top-Level-Listing + package.json-Inhalt; Rest per Präsenz).
  * best-effort: FS-Fehler → leeres Profil. Wird vom Gehirn-Kontext (FP.1) UND vom Decider (FP.2) genutzt. */
 export function readProjectProfile(cwd: string): ProjectProfile {

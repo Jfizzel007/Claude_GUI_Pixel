@@ -80,6 +80,7 @@ greift die Kappung in `composeBrainContext` (🩺 Gehirn-Gesundheit zeigt den Dr
 - [[lessons/bash-werkzeug-im-chat]] — engine · 7.11 Bash-Toggle (default aus, gated)
 - [[lessons/bash-session-allowlist-metazeichen]] — engine · „immer erlauben": nur 1. Token + keine Shell-Metazeichen
 - [[lessons/stale-resume-selbstheilung]] — engine · verwaiste resume-id → einmal frisch senden statt erroren; Commands ≠ Skills
+- [[lessons/canusetool-nicht-alleinige-permission-instanz]] — engine · Engine-Settings-allow umgeht canUseTool → settingSources:[] + deny via Flag-Layer
 - [[lessons/diff-ansicht-chat-edits]] — engine · 7.12 Änderungen-Panel + Diff + per-Datei zurücknehmen; `gitwork.ts`
 - [[lessons/resizeobserver-ref-conditional-mount]] — ui · ResizeObserver: Ref erst nach Async = hängt nie → immer rendern
 - [[lessons/persistenz-whitelist-neues-feld]] — engine · 7.30a neues persistiertes Feld MIT in Whitelist + Round-Trip-Test
