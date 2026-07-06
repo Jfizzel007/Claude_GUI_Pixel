@@ -224,6 +224,9 @@ export function ChatView({
   )
   // Queue offener Permission-Anfragen (Claude kann mehrere Tools in einem Turn anstoßen).
   const [pendingPrompts, setPendingPrompts] = useState<PermissionRequest[]>([])
+  // Sichtbare Bash-Session-Freigaben: die vom Main gepushte Allowlist (echte Wahrheit, nicht die
+  // Renderer-Vermutung). Zeigt „🔓 ohne Nachfrage: python" — beweist, dass „immer erlauben" griff.
+  const [sessionAllow, setSessionAllow] = useState<string[]>([])
   const [bypassConfirm, setBypassConfirm] = useState(false)
   const [showTerminal, setShowTerminal] = useState(false)
   const transcriptRef = useRef<HTMLDivElement>(null)
@@ -354,6 +357,9 @@ export function ChatView({
       setPendingPrompts((prev) => [...prev, request])
     })
   }, [])
+
+  // Bash-Session-Freigaben sichtbar halten: der Main pusht die aktuelle Allowlist nach jeder Freigabe.
+  useEffect(() => window.api.permission.onSessionAllow(setSessionAllow), [])
 
   // Den EINEN Eventstrom abonnieren und in Verlaufs-Items übersetzen (Logik in transcript.ts).
   useEffect(() => {
@@ -1214,6 +1220,12 @@ export function ChatView({
           <button className="chat__retry-x" onClick={() => setRetryPrompt('')} aria-label="Verwerfen" title="Verwerfen">
             ✕
           </button>
+        </div>
+      )}
+      {sessionAllow.length > 0 && (
+        <div className="chat__sessionallow" data-verify="chat-session-allow">
+          🔓 Ohne Nachfrage bis Neustart: {sessionAllow.map((p) => `„${p}"`).join(', ')}
+          <span className="chat__sessionallow-hint"> (nur einfache Befehle — Verkettung/Umleitung fragt weiter)</span>
         </div>
       )}
       {(slash.matches.length > 0 || slash.unknown) && (

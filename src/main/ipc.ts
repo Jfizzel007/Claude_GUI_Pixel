@@ -278,6 +278,11 @@ export function registerAgentIpc(window: BrowserWindow): void {
   const sendJobStatus = (status: BgJobStatus | null): void => {
     if (!window.isDestroyed()) window.webContents.send(IPC.jobsStatus, status)
   }
+  // Bash-Session-Freigaben sichtbar machen: die aktuelle Allowlist an den Renderer pushen (nach jeder
+  // Freigabe + initial). So sieht der Nutzer, welche Programme „bis Neustart" ohne Nachfrage laufen.
+  const pushSessionAllow = (): void => {
+    if (!window.isDestroyed()) window.webContents.send(IPC.permissionSessionAllow, [...sessionBashAllow])
+  }
   // Langen Hintergrund-Job starten: Slot belegen + sichtbaren Status pushen (nur für Self-Steering/Training).
   const startBgJob = (session: Session, status: BgJobStatus): void => {
     bgJob = session
@@ -369,9 +374,16 @@ export function registerAgentIpc(window: BrowserWindow): void {
         }
         // Bash-Session-Allowlist: vom Nutzer freigegebenes Programm + einfacher Befehl (keine Verkettungs-/
         // Umleitungs-Metazeichen) → ohne Nachfrage erlauben. Alles andere läuft in den Prompt unten.
-        if (toolName === 'Bash' && sessionAllowCovers(input['command'], sessionBashAllow)) {
-          resolve({ behavior: 'allow', updatedInput: input })
-          return
+        if (toolName === 'Bash') {
+          // Diagnose (Live-Befund 2026-07-04): jede Bash-Entscheidung mit ihrer Grundlage protokollieren,
+          // damit „warum fragt Befehl X, aber Y nicht" MESSBAR ist statt geraten.
+          const cmd = typeof input['command'] === 'string' ? (input['command'] as string) : ''
+          const covered = sessionAllowCovers(cmd, sessionBashAllow)
+          log('info', 'bash:permission', { key: bashSessionKey(cmd), covered, list: [...sessionBashAllow] })
+          if (covered) {
+            resolve({ behavior: 'allow', updatedInput: input })
+            return
+          }
         }
         // inProc === 'prompt': gehirn/pixellab (aktiviert) ODER ein Built-in → weiter zum Renderer-Prompt unten.
         const id = `perm_${++permissionSeq}`
@@ -385,7 +397,11 @@ export function registerAgentIpc(window: BrowserWindow): void {
           // Programms laufen ohne Prompt. Nur für Bash sinnvoll; danach wie 'allow' auflösen.
           if (decision === 'allowSession' && toolName === 'Bash') {
             const key = bashSessionKey(input['command'])
-            if (key) sessionBashAllow.add(key)
+            if (key) {
+              sessionBashAllow.add(key)
+              log('info', 'bash:session-grant', { key, list: [...sessionBashAllow] })
+              pushSessionAllow() // sichtbar machen: der Renderer zeigt die Freigabe sofort an
+            }
           }
           // Fail-closed (Reviewer-Befund N1): NUR die bekannten Erlauben-Werte führen zu allow —
           // ein künftig neuer, hier unbehandelter Decision-Wert defaultet auf deny, nie auf allow.

@@ -872,6 +872,16 @@ body {
 }
 .chat__retry-x:hover { color: var(--text); }
 
+/* Bash-Session-Freigaben sichtbar: welche Programme „bis Neustart" ohne Nachfrage laufen. */
+.chat__sessionallow {
+  padding: 4px 10px;
+  border-top: var(--ow) solid var(--outline);
+  background: color-mix(in srgb, var(--st-ok) 12%, var(--panel2));
+  font-size: 12px;
+  color: var(--text);
+}
+.chat__sessionallow-hint { color: var(--text-dim); }
+
 /* Command-Sichtbarkeit: beim Tippen von „/" die echten Befehle des Ordners zeigen; unbekannt = Warnton. */
 .chat__slash {
   padding: 4px 10px;

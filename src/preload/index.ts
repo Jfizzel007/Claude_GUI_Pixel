@@ -153,6 +153,13 @@ const api: ExposedApi = {
     },
     respond: (id: string, decision: PermissionDecision): void => {
       ipcRenderer.send(IPC.permissionRespond, id, decision)
+    },
+    onSessionAllow: (callback: (programs: string[]) => void): (() => void) => {
+      const listener = (_event: IpcRendererEvent, payload: string[]): void => callback(payload)
+      ipcRenderer.on(IPC.permissionSessionAllow, listener)
+      return () => {
+        ipcRenderer.removeListener(IPC.permissionSessionAllow, listener)
+      }
     }
   },
   tools: {

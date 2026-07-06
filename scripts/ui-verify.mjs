@@ -344,6 +344,16 @@ try {
     (await page.locator('[data-verify="chat-retry"]').count()) > 0
   )
 
+  // Invariante (Bash-Session-Freigabe sichtbar): kommt die Main-Push-Liste an, erscheint die „🔓 ohne
+  // Nachfrage"-Leiste; leere Liste → abwesend. Deterministisch: das permission:session-allow-Event injizieren.
+  check('Session-Freigabe: Leiste anfangs abwesend', (await page.locator('[data-verify="chat-session-allow"]').count()) === 0)
+  await app.evaluate(({ BrowserWindow }) => {
+    BrowserWindow.getAllWindows()[0].webContents.send('permission:session-allow', ['python'])
+  })
+  await page.waitForSelector('[data-verify="chat-session-allow"]', { timeout: 10000 }).catch(() => {})
+  const sa = page.locator('[data-verify="chat-session-allow"]')
+  check('Session-Freigabe: gepushte Liste zeigt die Leiste mit dem Programm', (await sa.count()) > 0 && (await sa.innerText()).includes('python'))
+
   // Invariante (Brain-Health-Sensor): die Gehirn-Gesundheit meldet die pro Anfrage injizierte Summe (>0).
   // Deterministisch via IPC (kein UI-Toggle nötig); diskriminierend: fehlte injectedChars/0 → rot.
   const bh = await page.evaluate(() => window.api.brain.health())

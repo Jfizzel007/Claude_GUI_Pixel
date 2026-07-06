@@ -215,6 +215,9 @@ export interface PermissionApi {
   set: (mode: PermissionMode) => Promise<void>
   onRequest: (callback: (request: PermissionRequest) => void) => () => void
   respond: (id: string, decision: PermissionDecision) => void
+  // Bash-Session-Allowlist sichtbar machen: der Main pusht die aktuelle Liste freigegebener Programme
+  // (z. B. ['python']) nach jeder „immer erlauben"-Freigabe. Gibt Unsubscribe zurück.
+  onSessionAllow: (callback: (programs: string[]) => void) => () => void
 }
 
 /** Werkzeuge (3.1): Kategorie eines schaltbaren Eintrags. */
@@ -837,6 +840,7 @@ export const IPC = {
   permissionSet: 'permission:set',
   permissionRequest: 'permission:request',
   permissionRespond: 'permission:respond',
+  permissionSessionAllow: 'permission:session-allow', // Main → Renderer: aktuelle Bash-Session-Freigaben (sichtbar machen)
   toolsList: 'tools:list',
   toolsSetEnabled: 'tools:set-enabled',
   catalogAgents: 'catalog:agents',
