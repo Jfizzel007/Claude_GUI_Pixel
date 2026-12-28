@@ -2,6 +2,13 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-12-28 (26) — Verspätete Dateiliste nach Ordnerwechsel + CI-Warnungen
+- **Fehler (externer Review):** lief beim Ordnerwechsel noch `git:changes` für den alten Ordner, erschien dessen Liste
+  kurz im neuen. Eintrag (25) hatte nur den Diff-Inhalt abgesichert, nicht die Liste.
+- **Fix (`ChatView.tsx`):** `folderGenRef` zählt Ordnerwechsel; `refreshChanges` verwirft Antworten aus dem vorigen Ordner.
+- **CI:** `checkout`/`setup-node` v4 → v7 (Node-20-Laufzeit abgekündigt); bewusst leere Effect-Abhängigkeit begründet.
+- **Gate:** verify **702**, test:ui **51** (+1, gegen den alten Build rot).
+
 ## 2026-12-28 (25) — Änderungen-Panel: überholte Diffs + Ordnerwechsel, Reibung-Knopf, README-Screenshots
 - **Fehler:** Datei A (langsam) → B (schnell) gewählt: die verspätete Antwort von A überschrieb den Diff von B.
   Nach einem Ordnerwechsel blieben Liste, Diff und eine offene Rücknahme-Rückfrage des alten Ordners stehen.

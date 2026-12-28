@@ -271,6 +271,7 @@ export function ChatView({
   // Refresh in Flight; kommen währenddessen weitere, läuft danach genau EIN nachgelagerter (Endstand).
   const refreshInFlightRef = useRef(false)
   const refreshPendingRef = useRef(false)
+  const folderGenRef = useRef(0) // zählt Ordnerwechsel: eine Liste aus dem vorigen Ordner wird verworfen
   // 7.22c: Lesson-Vorschläge aus dem aktuellen Chat (annehmen/editieren/verwerfen).
   const [showLessons, setShowLessons] = useState(false)
   const [lessonCands, setLessonCands] = useState<LessonCandidate[] | null>(null) // null = noch nicht gesucht
@@ -408,6 +409,7 @@ export function ChatView({
       }
     })
     return off
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- genau EIN Abo; refreshChanges liest nur Refs
   }, [])
 
   // Auto-Scroll-Guard: bei echtem Nutzer-Scroll merken, ob (nahezu) am Boden — der Wert wird VOR dem
@@ -476,6 +478,7 @@ export function ChatView({
 
   // Ordner gewechselt → Liste und Diff gehören zum alten Ordner: leeren und bei offenem Panel neu laden.
   useEffect(() => {
+    folderGenRef.current++
     clearDiff()
     setChanges([])
     setConfirmDiscard('') // sonst nähme eine offene Rückfrage die Datei im NEUEN Ordner zurück
@@ -586,8 +589,10 @@ export function ChatView({
       return
     }
     refreshInFlightRef.current = true
+    const gen = folderGenRef.current
     try {
       const res = await window.api.git.changes()
+      if (gen !== folderGenRef.current) return // Ordner inzwischen gewechselt; `finally` zieht bei Bedarf nach
       setGitRepo(res.isRepo)
       setChanges(res.files)
       // Ausgewählte Datei nicht mehr geändert? → Diff leeren. (Ref statt State: diese Funktion wird

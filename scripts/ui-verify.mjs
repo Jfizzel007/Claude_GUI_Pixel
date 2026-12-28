@@ -360,7 +360,7 @@ try {
   check('Brain-Health: injizierte Summe gemeldet (>0)', typeof bh?.injectedChars === 'number' && bh.injectedChars > 0)
 
   // Invariante (Diff-Auswahl): antwortet die zuerst gewählte Datei A erst NACH der danach gewählten B, bleiben
-  // Markierung und Inhalt bei B. Deterministisch über ersetzte IPC-Handler — darum bewusst als letzter Check.
+  // Markierung und Inhalt bei B. Deterministisch über ersetzte IPC-Handler — darum bewusst am Ende.
   await app.evaluate(({ ipcMain }) => {
     ipcMain.removeHandler('git:changes')
     ipcMain.handle('git:changes', () => ({
@@ -384,6 +384,35 @@ try {
   const diffShown = await page.locator('.diffpanel__diff').innerText()
   const diffMarked = await page.locator('.diffpanel__file--active .diffpanel__path').innerText()
   check('Diff-Auswahl: verspätete Antwort überschreibt die neuere nicht', diffMarked === 'b.ts' && diffShown.includes('INHALT b.ts'))
+
+  // Invariante (Ordnerwechsel): lädt beim Wechsel noch die Liste des ALTEN Ordners, darf deren verspätete Antwort
+  // auch nicht kurz erscheinen — ein Klick auf ↩ träfe sonst die gleichnamige Datei im NEUEN Ordner. Der Observer
+  // hält jedes Aufblitzen fest, statt auf den richtigen Moment zu hoffen.
+  await app.evaluate(({ ipcMain }) => {
+    let calls = 0
+    ipcMain.removeHandler('git:changes')
+    ipcMain.handle('git:changes', async () => {
+      const path = ++calls === 1 ? 'alter-ordner.ts' : 'neuer-ordner.ts'
+      await new Promise((r) => setTimeout(r, 600))
+      return { isRepo: true, files: [{ path, status: 'modified' }] }
+    })
+    ipcMain.removeHandler('folder:choose')
+    ipcMain.handle('folder:choose', () => ({ status: 'changed', cwd: 'EVAL-neuer-ordner' }))
+  })
+  await page.evaluate(() => {
+    window.__altGesehen = false
+    new MutationObserver(() => {
+      if (document.querySelector('.diffpanel')?.textContent?.includes('alter-ordner.ts')) window.__altGesehen = true
+    }).observe(document.body, { childList: true, subtree: true, characterData: true })
+  })
+  await page.click('.diffpanel__btn[aria-label="Aktualisieren"]') // Anfrage für den alten Ordner läuft …
+  await page.click('.app__folder-btn[title="Arbeitsordner wählen"]') // … und kommt erst nach dem Wechsel an
+  const neueListe = page.locator('.diffpanel__path', { hasText: 'neuer-ordner.ts' })
+  await neueListe.waitFor({ timeout: 10000 }).catch(() => {})
+  check(
+    'Ordnerwechsel: verspätete Dateiliste des alten Ordners erscheint nicht',
+    (await neueListe.count()) === 1 && !(await page.evaluate(() => window.__altGesehen))
+  )
 } finally {
   await app.close()
   try {
