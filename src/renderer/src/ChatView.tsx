@@ -259,7 +259,8 @@ export function ChatView({
   const [gitRepo, setGitRepo] = useState(true)
   const [changes, setChanges] = useState<ChangedFile[]>([])
   const [diffPath, setDiffPath] = useState('') // aktuell ausgewählte Datei
-  const [diffText, setDiffText] = useState('')
+  const [diffText, setDiffText] = useState<string | null>('') // null = Diff lädt noch
+  const diffReqRef = useRef(0) // laufende Nummer: nur die Antwort zur jüngsten Auswahl darf anzeigen
   const [confirmDiscard, setConfirmDiscard] = useState('') // relPath, dessen Rücknahme bestätigt werden soll
   // Sprint A: der einmal registrierte onEvent-Closure muss den aktuellen Panel-Zustand sehen
   // (Stale-Closure-Falle) → Refs spiegeln showDiff/diffPath, damit der Live-Refresh korrekt greift.
@@ -473,6 +474,15 @@ export function ChatView({
     diffPathRef.current = diffPath
   }, [diffPath])
 
+  // Ordner gewechselt → Liste und Diff gehören zum alten Ordner: leeren und bei offenem Panel neu laden.
+  useEffect(() => {
+    clearDiff()
+    setChanges([])
+    setConfirmDiscard('') // sonst nähme eine offene Rückfrage die Datei im NEUEN Ordner zurück
+    if (showDiffRef.current) void refreshChanges()
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- soll nur auf den Ordnerwechsel reagieren
+  }, [cwd])
+
   // 7.10: gespeicherte Sessions beim Mount in die Liste laden.
   useEffect(() => {
     void refreshSessions()
@@ -583,8 +593,7 @@ export function ChatView({
       // Ausgewählte Datei nicht mehr geändert? → Diff leeren. (Ref statt State: diese Funktion wird
       // auch aus dem einmal registrierten onEvent-Closure aufgerufen — dort ist `diffPath` veraltet.)
       if (diffPathRef.current && !res.files.some((f) => f.path === diffPathRef.current)) {
-        setDiffPath('')
-        setDiffText('')
+        clearDiff()
       }
     } finally {
       refreshInFlightRef.current = false
@@ -602,18 +611,25 @@ export function ChatView({
   }
 
   async function selectDiffFile(p: string): Promise<void> {
+    const req = ++diffReqRef.current
     setDiffPath(p)
-    setDiffText(await window.api.git.fileDiff(p))
+    setDiffText(null)
+    const text = await window.api.git.fileDiff(p)
+    if (req === diffReqRef.current) setDiffText(text) // überholte Antwort (A nach B) verwerfen
+  }
+
+  /** Auswahl leeren und eine noch laufende Diff-Anfrage entwerten. */
+  function clearDiff(): void {
+    diffReqRef.current++
+    setDiffPath('')
+    setDiffText('')
   }
 
   async function doDiscard(p: string): Promise<void> {
     setConfirmDiscard('')
     const res = await window.api.git.discard(p)
     if (!res.ok) return // Fehler: nichts kaputt, Liste bleibt
-    if (diffPath === p) {
-      setDiffPath('')
-      setDiffText('')
-    }
+    if (diffPath === p) clearDiff()
     await refreshChanges()
   }
 
@@ -999,8 +1015,10 @@ export function ChatView({
                   ))}
                 </div>
                 <div className="diffpanel__diff">
-                  {diffPath ? (
-                    <DiffView diff={diffText} />
+                  {diffPath && diffText === null ? (
+                    <p className="diffpanel__empty">Lade Diff…</p>
+                  ) : diffPath ? (
+                    <DiffView diff={diffText ?? ''} />
                   ) : (
                     <p className="diffpanel__empty">Eine Datei wählen, um den Diff zu sehen.</p>
                   )}

@@ -358,6 +358,32 @@ try {
   // Deterministisch via IPC (kein UI-Toggle nötig); diskriminierend: fehlte injectedChars/0 → rot.
   const bh = await page.evaluate(() => window.api.brain.health())
   check('Brain-Health: injizierte Summe gemeldet (>0)', typeof bh?.injectedChars === 'number' && bh.injectedChars > 0)
+
+  // Invariante (Diff-Auswahl): antwortet die zuerst gewählte Datei A erst NACH der danach gewählten B, bleiben
+  // Markierung und Inhalt bei B. Deterministisch über ersetzte IPC-Handler — darum bewusst als letzter Check.
+  await app.evaluate(({ ipcMain }) => {
+    ipcMain.removeHandler('git:changes')
+    ipcMain.handle('git:changes', () => ({
+      isRepo: true,
+      files: ['a.ts', 'b.ts'].map((path) => ({ path, status: 'modified' }))
+    }))
+    ipcMain.removeHandler('git:file-diff')
+    ipcMain.handle('git:file-diff', async (_e, p) => {
+      await new Promise((r) => setTimeout(r, p === 'a.ts' ? 700 : 50))
+      return `@@ -1 +1 @@\n+INHALT ${p}\n`
+    })
+  })
+  if ((await page.getAttribute('[data-verify="chat"]', 'data-verify-changes')) !== 'true') {
+    await page.click('[data-verify="chat-changes-toggle"]')
+  } else {
+    await page.click('.diffpanel__btn[aria-label="Aktualisieren"]')
+  }
+  await page.locator('.diffpanel__path', { hasText: 'a.ts' }).click({ timeout: 10000 })
+  await page.locator('.diffpanel__path', { hasText: 'b.ts' }).click({ timeout: 10000 })
+  await page.waitForTimeout(1200) // A ist jetzt sicher (verspätet) eingetroffen
+  const diffShown = await page.locator('.diffpanel__diff').innerText()
+  const diffMarked = await page.locator('.diffpanel__file--active .diffpanel__path').innerText()
+  check('Diff-Auswahl: verspätete Antwort überschreibt die neuere nicht', diffMarked === 'b.ts' && diffShown.includes('INHALT b.ts'))
 } finally {
   await app.close()
   try {

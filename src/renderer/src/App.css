@@ -944,9 +944,16 @@ body {
 }
 /* Transducer „Reibung festhalten": Warn-Knopf + roher Kandidaten-Erfassungs-Form (nur Token-Farben). */
 .composer__friction-btn {
-  color: var(--c-yellow);
+  align-self: center;
+  padding: 4px 10px;
+  font-family: var(--font-ui);
   font-weight: 700;
+  color: var(--text);
+  background: var(--panel);
+  border: var(--ow) solid var(--outline);
+  border-radius: var(--radius);
 }
+.composer__friction-btn:hover { background: color-mix(in srgb, var(--c-yellow) 18%, var(--panel)); }
 .composer__friction-msg {
   color: var(--c-green);
   font-size: 11px;

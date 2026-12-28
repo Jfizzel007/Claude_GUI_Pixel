@@ -2,6 +2,13 @@
 
 Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
+## 2026-12-28 (25) — Änderungen-Panel: überholte Diffs + Ordnerwechsel, Reibung-Knopf, README-Screenshots
+- **Fehler:** Datei A (langsam) → B (schnell) gewählt: die verspätete Antwort von A überschrieb den Diff von B.
+  Nach einem Ordnerwechsel blieben Liste, Diff und eine offene Rücknahme-Rückfrage des alten Ordners stehen.
+- **Fix (`ChatView.tsx`):** fortlaufende Anfragenummer (`diffReqRef`), nur die jüngste Antwort darf anzeigen; dazu
+  Ladezustand und Leeren beim Ordnerwechsel. Reibung-Knopf nutzt jetzt die Design-Tokens statt Browser-Standard.
+- **Gate:** verify **702**, test:ui **50** (+1: „verspätete Antwort überschreibt die neuere nicht", gegen den alten Build rot).
+
 ## 2026-07-04 (24) — Chat-Robustheit: Self-Healing-Resume + Command-Sichtbarkeit + Slash-Reihenfolge
 - **Live-Befund (getipptes `/dream` im Home-Ordner):** verwaiste `session_id` (nie persistiert) vergiftete die
   Session → jede Folgenachricht „No conversation found". Fix `897a1d0`: `shouldRetryFresh` (agent.ts, rein+getestet)
