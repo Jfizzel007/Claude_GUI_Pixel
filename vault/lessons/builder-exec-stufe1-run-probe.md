@@ -43,9 +43,9 @@ Reviewer PASS. **Die Eigen-Verifikations-Lücke aus dem Datenprojekt-Test ist li
 
 **Befund aus dem Live-Test (warum testen zählt):** Der ERSTE Versuch meldete „no run_probe tool available" — der
 **Einzelschritt**-Handler (`selfsteerStart`) ist ein **DRITTER** Builder-`runQuery`, der bei der Verdrahtung
-fehlte (nur Mehrschritt-Loop + agentic waren dran). Fix `cbfa23e`: `createSteerMcp` auch dort. **Lehre: ALLE
+fehlte (nur Mehrschritt-Loop + agentic waren dran). Fix `a6c5726`: `createSteerMcp` auch dort. **Lehre: ALLE
 Builder-Eingänge zählen, nicht nur der „Haupt"-Loop.** (Zudem zeigte das 📋-Copy-Format den Builder-Tool-Aufruf
-nicht → `### Builder`-Abschnitt ergänzt, `e14fb95`.)
+nicht → `### Builder`-Abschnitt ergänzt, `353cbe4`.)
 
 **Tiefere Tests (2026-06-21, alle live grün auf der Datenprojekt-Kopie):**
 - **(A) Output-Nutzung:** Builder liest die Probe-**Ausgabe** und meldet den echten Wert (0 Abweichungen) — nicht nur exit 0.
@@ -53,6 +53,6 @@ nicht → `### Builder`-Abschnitt ergänzt, `e14fb95`.)
 - **(A2/A3) Erzwungene Fehler abgefangen:** falscher Variablenname (`recon`) → Builder liest Code → nutzt `sr`; `sr[0]` auf leerer Liste → Builder **antizipiert** den IndexError per Reasoning → `if sr:`-Guard + `.get(…, '?')`. Die literale rot→fix-Schleife feuerte **nie, weil der Builder zu kompetent ist** (fängt Fehler durch Lesen/Reasoning ab).
 - **Merksatz:** Alle **Komponenten** der Korrektur-Schleife sind einzeln belegt (Probe läuft, rot wird korrekt + nicht-blockierend empfangen [B], Builder handelt auf Output [A/A2/A3]) → das Netz greift, falls der Builder je doch falsch liegt. **Feature über alle Pfade wasserdicht.**
 
-*Gate: verify 553 + test:ui 29 grün; unabhängiger Reviewer VERDICT PASS. Commits 2d2b745→e14fb95.
+*Gate: verify 553 + test:ui 29 grün; unabhängiger Reviewer VERDICT PASS. Commits d7c132b→353cbe4.
 Verallgemeinert [[lessons/builder-verifiziert-via-gate-tool-kein-shell]] vom Gate-Schritt auf die Eigen-Probe.*
 Verknüpft: [[lessons/gui-auf-fremd-projekten-faehigkeiten-grenzen]] · [[index]]

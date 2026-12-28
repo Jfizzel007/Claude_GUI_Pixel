@@ -46,7 +46,7 @@ Ohne Charakter, ohne Pixel-Design — Funktion vor Stil. (CachyOS-Validierung sp
 
 - [x] 5.1 Sprite-Player in der UI: Zustände idle/think/read/write/tool/success/failure, Frames aus Sprite-Sheets — *Gate:* Test-Sprite durchläuft per Debug-Menü alle Zustände flüssig — *Modell:* Sonnet
 - [x] 5.2 Event-Mapping live: SDK-Events → Charakter-Zustände (siehe `vault/concepts/agent-event-mapping.md`) — *Gate:* echte Session → Animationen wechseln passend; **Probe:** unbekanntes Event → idle, kein Hängen nach Session-Ende — *Modell:* Opus (Zustandsmaschine)
-- [x] 5.3 Charakter-1-Assets im Chibi-Pixel-Stil, alle Zustände — *Gate:* User-Abnahme; jede Animation hat ≥2 Frames und loopt sauber — *Modell:* Opus + Vision — **ERLEDIGT 2026-06-14:** Profi-Figur (Anime-Chibi-Teufelmädchen, Twin-Tails/Hörner/rote Schleife) via **PixelLab** (Agent-Hand-Pixel-Ceiling ~65 → PixelLab löste die Qualität). **49-Frame-Spritesheet** (`character-1.png` 4704×96) mit **7 voll animierten Zuständen**: idle (Atmen), think (Hand-an-Wange + Blinzeln), read (Buch blättern), write (auf Block schreiben), tool (Schweißermaske + Bunsenbrenner-Flamme nach unten), success (freudiges Hüpfen), failure (trauriges Absacken). Je Zustand eigener `frameTag` (7-Frame-Loop) + Tempo. Player/Event-Mapping (5.1/5.2) greifen ohne Umbau. Commit 3f2ebe8.
+- [x] 5.3 Charakter-1-Assets im Chibi-Pixel-Stil, alle Zustände — *Gate:* User-Abnahme; jede Animation hat ≥2 Frames und loopt sauber — *Modell:* Opus + Vision — **ERLEDIGT 2026-06-14:** Profi-Figur (Anime-Chibi-Teufelmädchen, Twin-Tails/Hörner/rote Schleife) via **PixelLab** (Agent-Hand-Pixel-Ceiling ~65 → PixelLab löste die Qualität). **49-Frame-Spritesheet** (`character-1.png` 4704×96) mit **7 voll animierten Zuständen**: idle (Atmen), think (Hand-an-Wange + Blinzeln), read (Buch blättern), write (auf Block schreiben), tool (Schweißermaske + Bunsenbrenner-Flamme nach unten), success (freudiges Hüpfen), failure (trauriges Absacken). Je Zustand eigener `frameTag` (7-Frame-Loop) + Tempo. Player/Event-Mapping (5.1/5.2) greifen ohne Umbau. Commit 41ede00.
 - [x] 5.4 Sprechblasen: kurze Kommentare zu Ereignissen — *Gate:* erscheinen/verschwinden animiert; **Probe:** viele Events schnell hintereinander → keine Blasen-Flut (Queue/Drosselung) — *Modell:* Opus — **ERLEDIGT 2026-06-14:** `speech-bubble.ts` (reine Logik: `shouldSpeak` mit Drosselung THROTTLE_MS=1600, success/failure umgehen die Drossel; `lineFor` Text-Pool je Zustand) + Hook `useSpeechBubble` (HOLD→`out`→entfernen, Timer-Cleanup). Blase über dem Kopf, CSS-Ein-/Ausblend-Animation (`bubble-in`/`bubble-out`) + umrandeter Zipfel. **Probe bestanden:** Test „7 schnelle Wechsel in 600 ms → genau 1 Blase". Live verifiziert (Screenshot: „Läuft!" über dem Kopf). Zusätzlich: Figur auf **scale 2 (192px)**, absolut verankert → ragt nach oben in den Chat (User-Wunsch). verify grün (182).
 
 ## Meilenstein 6 — Training (XP-System)
@@ -64,8 +64,8 @@ Ohne Charakter, ohne Pixel-Design — Funktion vor Stil. (CachyOS-Validierung sp
 > getesteter Code. Leitsatz: *die Autonomie-Leiter nicht höher bauen als das Sicherheitsnetz trägt.*
 
 ### Phase 1 — Leitplanken hart + Fundament (ERLEDIGT 2026-06-15)
-Billigste Hoch-Impact-Fixes zuerst (chirurgisch, auf sauberer Architektur). Commits `fad9010` ·
-`15fc503` · `dae533c` · `3dfa9e4`; Gate je grün (249 Tests + build).
+Billigste Hoch-Impact-Fixes zuerst (chirurgisch, auf sauberer Architektur). Commits `f748b86` ·
+`ad99604` · `b7fc8f4` · `0753385`; Gate je grün (249 Tests + build).
 
 - [x] 7.1 **MCP-Gating + Sichtbarkeit** — `canUseTool` prüft `disabledTools` VOR dem Auto-Allow; die
   kostenpflichtigen PixelLab-Tools sind jetzt in der Werkzeuge-Ansicht sichtbar + echt schaltbar (MCP
@@ -102,7 +102,7 @@ Ziel: die zwei offenen Lern-Schleifen schließen, die das System sonst still ver
   **ERLEDIGT 2026-06-15:** pure `composeBrainContext` ([src/main/brain.ts](src/main/brain.ts), 5 Tests) +
   dünne IO `readVaultIndex`/`readBrainContext`; chirurgisch nur an der Dashboard-Stelle ([ipc.ts](src/main/ipc.ts)).
   verify grün (254). **Live-Gate bestanden** (Screenshot-Automation): Frage nach Tool-Gating/Permission-Lessons
-  → Agent zog die 4 korrekten Slugs **wortgleich** aus dem Index, ohne Gehirn-Tab. Commit `58fdb41`.
+  → Agent zog die 4 korrekten Slugs **wortgleich** aus dem Index, ohne Gehirn-Tab. Commit `bcdf2aa`.
   [[lessons/index-first-dashboard-kontext]]
 - [x] 7.8 **Auto-Write-back ins Gehirn** — nach jedem Self-Steering-/Trainings-Lauf automatisch einen
   Lesson-/Daily-Stub in `vault/` schreiben (Outcome+Verdict+Score; `writeVaultFile` existiert, pfadsicher),
@@ -118,7 +118,7 @@ Ziel: die zwei offenen Lern-Schleifen schließen, die das System sonst still ver
   (fehlender/leerer Vault → Skip statt Crash) im Code (Früh-`return` + try/catch). **Live-Gate bestanden**
   (Screenshot-Automation): Self-Steering-Einzelschritt → Builder legte Probe-Datei an, Gate grün/Reviewer
   PASS → **Verwerfen** → Stub `daily/…-selfsteer-…md` (Ausgang: discarded, Reviewer: pass) erschien **live
-  im Gehirn-Tab ohne Reload**; main unberührt (`81b935c`), Worktree+Branch sauber entfernt, Probe-Stub danach
+  im Gehirn-Tab ohne Reload**; main unberührt (`4104d1f`), Worktree+Branch sauber entfernt, Probe-Stub danach
   gelöscht. (Discard statt Apply gewählt — kein Repo-Eingriff, keine Credits; Training-Hook gleichartig.)
   [[lessons/auto-writeback-gehirn]]
 
@@ -141,7 +141,7 @@ Ziel: die zwei offenen Lern-Schleifen schließen, die das System sonst still ver
   *Gate:* Folgefrage nutzt nachweislich den Kontext der vorigen Antwort; App-Neustart → alte Session wieder
   öffnen + weiterschreiben. *Probe:* leerer/fehlender Store → kein Crash. *Modell:* Opus (engine+ui, IPC/Sicherheit).
   **Wozu:** ohne Gedächtnis kein Daily Driver — und kein Treibstoff für 7.8/Training. —
-  **ERLEDIGT 2026-06-15** (2 Commits `d416072`+`6a46e68`): runQuery fängt `session_id` (neues `session`-Event),
+  **ERLEDIGT 2026-06-15** (2 Commits `db192f2`+`2c2a117`): runQuery fängt `session_id` (neues `session`-Event),
   Renderer reicht `resumeSessionId` mit → `query({resume})`; `src/main/sessions.ts` (pure + dünne IO, pfadsicher
   via id-Whitelist, 11 Tests) speichert `{id,title,createdAt,updatedAt,sdkSessionId,items}` als JSON in
   `userData/sessions/`; UI: Verlauf-Drawer (Liste/neu/öffnen/löschen), speichert am Turn-Ende, lädt Verlauf +

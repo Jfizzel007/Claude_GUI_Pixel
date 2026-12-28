@@ -41,7 +41,7 @@ CLI) und bei apply/discard/auto persistiert. **Lese-Seite abgesichert:** `normal
 `reviewNote` (Nachtläufe), `readHistory` ist roher Parse (Verlauf) → beide Pfade round-trippen.
 **UI:** ausklappbarer „Reviewer-Text"-Block in Verlauf **und** Nachtläufen (nur Design-Tokens,
 `data-verify="reviewer-note"`). **Tests:** Round-Trip für History *und* `normalizeRunSummary` (+2).
-Gate: `verify` 540 grün, `test:ui` 26 grün. Commits `6b3ac1a` (Backend) + `a003d34` (UI+Tests).
+Gate: `verify` 540 grün, `test:ui` 26 grün. Commits `7fcefcc` (Backend) + `8156dda` (UI+Tests).
 
 **Selbst-Verbesserung:** die GUI hat exakt die Lücke geschlossen, die im Datenprojekt-Test (Test 6) auffiel —
 gefunden → ins Gehirn → von der GUI **selbst** behoben → verifiziert. Der memory-gestützte Reviewer traf

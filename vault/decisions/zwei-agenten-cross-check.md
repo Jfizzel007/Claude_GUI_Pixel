@@ -37,7 +37,7 @@ ungetaggte `aborted` erreicht gefilterte Figuren nicht. Fix: beim Stop im Cross-
 
 ## Mehr-Runden-Debatte (umgesetzt 2026-06-21)
 Aus dem einmaligen A→B→Synthese wurde eine **echte Debatte**: N Runden je A→B (Runden-Wähler **1–5** im Chat,
-Default 2; Maximum 3→5 angehoben 2026-06-27 für tiefe Recherche-Läufe, Commit `87b4249`), danach die Synthese.
+Default 2; Maximum 3→5 angehoben 2026-06-27 für tiefe Recherche-Läufe, Commit `c4f6fa9`), danach die Synthese.
 Jede Runde bekommt die **komplette bisherige Diskussion** als Kontext
 (`crossCheckTurnPrompt(topic, transcript)` + `crossCheckTranscriptLine`), sodass A auf B's Kritik antwortet und
 B auf A's Antwort reagiert. System-Prompts debatten-tauglich (Folge-Runden gehen auf die Gegenseite ein);
@@ -93,7 +93,7 @@ per **Messung** → empirische Behauptungen rutschten durch (`daily/`-Zahl, Inde
 1. **`measure`-MCP** (`measure-tools.ts`, read-only): `file_stats` (Bytes/Zeichen/Zeilen) + `list_dir` (count),
    path-traversal-sicher (`resolveWithinRoot`), Wurzel = aktives Projekt; in `buildChatMcp` verdrahtet +
    `canUseTool` auto-allow + Werkzeuge-Katalog **und** Schalter-Whitelist (`toolsSetEnabled`).
-   **Seit 2026-06-27 zusätzlich `run_probe`** (Commit `7f73089`): führt den vom MENSCHEN im Self-Steering-Tab
+   **Seit 2026-06-27 zusätzlich `run_probe`** (Commit `177b1c2`): führt den vom MENSCHEN im Self-Steering-Tab
    gesetzten read-only Analyse-Befehl im Live-Repo aus (Closure-fixiert, keine Modell-Argumente, läuft ohne
    Nachfrage) — Debatten über Datenprojekte können echt messen statt schätzen.
 2. **Faktencheck-Turn** (neuer Sprecher `check`, Label „Faktencheck"): `runTurn('check', …)` **vor der Synthese**
@@ -112,6 +112,6 @@ Reviewer FAIL (measure fehlte in der Schalter-Whitelist → Toggle funktionslos)
 *Gate: Stufe 1 verify 560/test:ui 30 (Reviewer PASS) · Stufe 2 verify 563/test:ui 31 (Reviewer FAIL→behoben) ·
 Mehr-Runden-Debatte verify 564/test:ui 32 (Reviewer PASS) · Adaptive Abschluss-Runde verify 572/test:ui 32
 (Reviewer PASS) · Diversität A≠B verify 573/test:ui 33 (Reviewer PASS) · Verifikations-Schiedsrichter/
-Faktencheck + measure-Tool verify 587/test:ui 33 (Reviewer FAIL→PASS). Commits ddab0fa→c397fde.
+Faktencheck + measure-Tool verify 587/test:ui 33 (Reviewer FAIL→PASS). Commits c540fa2→cbb9e53.
 Verallgemeinert Doer≠Judge vom Self-Steering-Reviewer auf den Chat.*
 Verknüpft: [[index]]

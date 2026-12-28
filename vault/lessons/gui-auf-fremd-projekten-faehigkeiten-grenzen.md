@@ -142,7 +142,7 @@ Start belegt: `git remote -v` leer + grep „kein `.py` referenziert das Origina
 
 **Befund-Phase (GUI-Chat):** GUI verstand das System ohne Vorwissen, fand 4 Schwächen — überstufte sie aber
 (🔴 aus Code-Möglichkeit ohne Daten-Beleg). Mit **Bash an** verifizierte sie die Daten **selbst**
-(`verify_parity.py` PASS, Bankroll-Kette `chain_ok`, keine Doppelbuchung) → korrekt re-klassifiziert →
+(`verify_parity.py` PASS, Buchungs-Kette `chain_ok`, keine Doppelbuchung) → korrekt re-klassifiziert →
 schrieb sich daraus eine Lesson. **Ausführung schließt die Verifikationslücke** (vorher war eine zweite KI nötig).
 
 **Fix-Phase (Self-Steering → dann Orchestrator direkt):** Ziel = rein additive `check_settlement_reconciliation`

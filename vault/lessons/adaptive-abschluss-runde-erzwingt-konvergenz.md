@@ -37,6 +37,6 @@ Abschluss-Runde selbst wieder neue Fronten und das Problem verschiebt sich nur. 
 fixed-round Multi-Agent-Loop (Training-Judge, Self-Steering-Decider): **Terminierung an Konvergenz koppeln,
 nicht nur an einen Zähler.**
 
-*Quelle: Adaptive Abschluss-Runde, Commit 116b999 (verify 572/test:ui 32, Reviewer PASS); Live-A/B-Vergleich
+*Quelle: Adaptive Abschluss-Runde, Commit e7ec802 (verify 572/test:ui 32, Reviewer PASS); Live-A/B-Vergleich
 2026-06-21. Verknüpft:* [[decisions/zwei-agenten-cross-check]] · [[lessons/sprecher-filter-braucht-getaggtes-idle]] ·
 [[lessons/gate-blind-fuer-neue-funktion-reviewer-faengt-crash]] · [[index]]

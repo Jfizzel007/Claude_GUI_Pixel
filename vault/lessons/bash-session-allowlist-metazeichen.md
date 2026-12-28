@@ -6,7 +6,7 @@ tags: [bash, permissions, sicherheit, allowlist, daily-driver, shell, metazeiche
 # Lesson: Session-Allowlist nur für „einfache" Befehle — Metazeichen-Union als Leitplanke
 
 - **Datum:** 2026-06-27 · **Kontext:** Daily-Driver-Reibung aus echter Nutzung (Datenprojekt-Analyse: viele
-  gleichartige `python analyse_*.py`-Freigaben). Commit `f750fcf`.
+  gleichartige `python analyse_*.py`-Freigaben). Commit `5f816d0`.
 
 ## Kern
 „**<exe> immer erlauben**" darf NICHT heißen „alles, was mit `python` beginnt" — sonst rutscht

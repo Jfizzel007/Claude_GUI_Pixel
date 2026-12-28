@@ -42,7 +42,7 @@ könnte. Darum: **mehr Eval-Abdeckung = höhere Autonomie-Decke** — Netz spann
 Agents/Skills/Notizen-Tabs rendern Inhalt (`catalog-agents`/`catalog-skills`/`notizen`), **Job-Indikator im Leerlauf
 abwesend** (`.jobind` rendert null), **Dark/Hell-Toggle** setzt/entfernt `body.dark` bei intaktem Layout (sichert das
 „nur Paletten-Wechsel"-Versprechen aus [[lessons/design-tokens-theme-system]]). Muster identisch zu Inkrement 1
-(data-verify-Haken + Bruch-Probe → Exit 1). Gate: test:ui grün (21), verify grün (429). Commit `bc737ac`.
+(data-verify-Haken + Bruch-Probe → Exit 1). Gate: test:ui grün (21), verify grün (429). Commit `cc16bbd`.
 
 ## Inkrement 3 (7.32c, 21 → 22)
 **Session-Persistenz** headless abgesichert (erstes „zustandsveränderndes" Eval): im Test eine Session via

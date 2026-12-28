@@ -77,7 +77,7 @@ gefunden+gefixt** → echtes node_modules bleibt intakt). **Live-E2E erfolgreich
 echter Self-Edit über die GUI lief sauber — Builder editierte `capabilities.md` im Worktree → Gate grün →
 korrekter Diff → Verwerfen → `main` makellos + node_modules intakt. UX-Fix: Aktionsleiste als fixe Fußzeile
 (war bei normaler Fenstergröße unter dem Rand). **G5.2 gebaut** (2026-06-14, Gate grün + committed/gepusht
-`72ca6bc`): **Reviewer-Agent** (Doer≠Judge) prüft den Diff nach grünem Gate read-only (eigener `runQuery`,
+`a96a567`): **Reviewer-Agent** (Doer≠Judge) prüft den Diff nach grünem Gate read-only (eigener `runQuery`,
 `reviewer`-Agent opus/max, `disabledTools:['Write','Edit']` erzwingt read-only — `loadAgentDefinition`
 liest `tools:` nicht; zusätzlich greift erst der committete Branch beim Merge, Review-Edits erreichen `main` nie).
 `parseVerdict` liest das LETZTE `VERDICT: PASS|FAIL` (advisory — User entscheidet weiter). **Verlauf** in
@@ -86,7 +86,7 @@ SelfSteerView: Reviewer-Stream + Verdict-Badge + Verlauf-Liste, Flow `gate→rev
 **Live-E2E erfolgreich** (2026-06-14, echte LLM-Calls, 64s): Builder editierte `capabilities.md` → Gate grün
 → **Reviewer lief read-only** (nur `Read`, nie `Write`/`Edit` — assertiert) → strukturierte Befunde +
 `VERDICT: PASS` → `parseVerdict`→`pass` → Discard → `main` makellos + `node_modules/.bin` intakt.
-**G5.3 gebaut** (2026-06-14, Gate grün + `d42bf27` gepusht): **Auto-Anwenden als Opt-in-Schalter**
+**G5.3 gebaut** (2026-06-14, Gate grün + `d2c0a29` gepusht): **Auto-Anwenden als Opt-in-Schalter**
 (`localStorage cgp-selfsteer-autoapply`, Kill-Switch via Ref). Feuert NUR bei Reviewer-`pass` UND ohne
 **Schutzpfade** (`touchesProtectedPaths`: selfsteer.ts/ipc.ts/platform.ts/agent.ts/package.json/.env*/
 .mcp.json/electron.vite.config/tsconfig* → erzwingen manuelle Freigabe auch bei PASS, damit die Autonomie
@@ -96,11 +96,11 @@ Countdown-Neustart** + Transparenz-Banner + „auto"-Tag im Verlauf. +7 Tests (2
 (echter Builder editiert `platform.ts`) live bestanden: Auto-Anwenden blockiert, `main` makellos.
 **🎉 Happy-Path live (2026-06-14, user-getrieben in der echten UI):** Schalter an → Builder editierte
 `app-brain/capabilities.md` → Gate grün → Reviewer **PASS** → **automatisch übernommen auf `main` + gepusht**
-(`a12d471`+Merge `09e63c7`), Diff transparent, Countdown erschien + wurde abgebrochen, Worktree/Branch
+(`4c34d6e`+Merge `753d5a3`), Diff transparent, Countdown erschien + wurde abgebrochen, Worktree/Branch
 sauber aufgeräumt. **Erste echte autonome Selbst-Übernahme** — die GUI hat ihr eigenes Gehirn ohne
-manuellen Apply-Klick erweitert. **Bugfix** (`a24afb0`): `app.relaunch()` weißer Screen im electron-vite-Dev
+manuellen Apply-Klick erweitert. **Bugfix** (`a855c8a`): `app.relaunch()` weißer Screen im electron-vite-Dev
 → Dev lädt Renderer neu, Prod relauncht ([[lessons/selfsteer-restart-dev-weisser-screen]]).
-**G5.4 gebaut** (2026-06-14, Gate grün + `11597bd` gepusht): **Mehrschritt-Loop** — `planner`-Agent
+**G5.4 gebaut** (2026-06-14, Gate grün + `dd423fe` gepusht): **Mehrschritt-Loop** — `planner`-Agent
 (opus/max, read-only) zerlegt ein ZIEL in ≤5 Schritte (`parsePlan`), die nach **Freigabe** sequentiell auf
 EINEM Branch laufen (Builder→Gate→Reviewer je Schritt; `getStepDiff`=`HEAD~1..HEAD` pro Schritt, `getDiff`
 kumulativ am Ende). Stopp bei Gate rot / Reviewer≠PASS / keine Änderung / Stop / Cap; `resetHard` hält den
@@ -109,9 +109,9 @@ Auto-Apply im Loop v1). UI: Modus-Umschalter, Plan-Freigabe, Schritt-Tracker, St
 **2-Schritt-Loop-E2E** (echt, 60s): `getStepDiff` inkrementell, `getDiff` kumulativ, discard→`main` makellos.
 **🎉 Happy-Path Mehrschritt live (2026-06-14, echte UI):** Ziel → Planner (sinnvoll **1 Schritt**, nicht
 künstlich gesplittet) → Loop (Builder→Gate grün→Reviewer **PASS**) → manueller Apply → **atomarer `--no-ff`-Merge
-auf `main` + gepusht** (`131ccb1`+Merge `a380eb9`); Verlauf-Eintrag `outcome:applied, verdict:pass, auto:false,
+auf `main` + gepusht** (`734e7da`+Merge `640ade9`); Verlauf-Eintrag `outcome:applied, verdict:pass, auto:false,
 steps:1`; „App neu starten" lud instant (Dev-Reload-Fix). **Erste echte Mehrschritt-Loop-Selbst-Übernahme.**
-**G5.5 gebaut** (2026-06-14, Gate grün + `5547020` gepusht): **autonomer agentischer Loop** — `decider`-Agent
+**G5.5 gebaut** (2026-06-14, Gate grün + `ba39918` gepusht): **autonomer agentischer Loop** — `decider`-Agent
 (opus/max, read-only) entscheidet je Iteration den nächsten Schritt ODER `DONE` (`parseNextStep`; leer/unklar
 → done = sicherer Abbruch), kein fester Plan. Loop auf EINEM Branch, **Cap 8 Iterationen**: Decider→Builder→
 Gate→Reviewer (`getDiffSince` = Schritt-Netto-Diff über Korrektur-Commits). **Selbstkorrektur** (1×): bei
@@ -123,8 +123,8 @@ Gate rot / Reviewer≠PASS bekommt der Builder die Fehlerursache zurück; sonst 
 **Damit ist die Self-Steering-Leiter G5.1–G5.5 vollständig** (sichere Basis → Reviewer → Auto-Anwenden →
 Mehrschritt → autonom). **🎉 Happy-Path autonom live (2026-06-14, echte UI):** Ziel → „Autonom" an →
 Decider (1 Schritt) → Gate grün → Reviewer PASS → Decider `DONE` → manueller Apply → atomarer Merge auf
-`main` + gepusht (`5ee6f0d`+Merge `18d45f8`); App neu starten = instant. **Erste autonome agentische
-Selbst-Übernahme.** **UX-Fix** (`24ed902`): `.selfsteer` nutzte als einzige View `height:100%` statt
+`main` + gepusht (`aa5951c`+Merge `9c5c75b`); App neu starten = instant. **Erste autonome agentische
+Selbst-Übernahme.** **UX-Fix** (`774fe69`): `.selfsteer` nutzte als einzige View `height:100%` statt
 `flex:1` → Body bekam in der auto-hohen Grid-Zeile keine begrenzte Höhe → keine Scrollbar (Diff/Verlauf
 abgeschnitten); jetzt `flex:1` wie `.gehirn`/`.tools` → Body scrollt. **Offen:** optional Auto-Apply im
 Loop / >1 Korrektur (nur bei Bedarf).

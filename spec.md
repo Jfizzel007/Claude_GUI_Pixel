@@ -13,7 +13,7 @@ verkörpern. „Mein eigenes Interface ohne Einschränkungen, nach meinem Design
 
 ## Für wen
 
-Jfizzel007 persönlich (privat). GitHub-Repo privat: `https://github.com/Jfizzel007/Claude_GUI_Pixel`.
+Persönliches Projekt. GitHub-Repo: `https://github.com/Jfizzel007/Claude_GUI_Pixel`.
 Evtl. später kostenlos öffentlich — keine Anforderung für jetzt.
 
 ## Architektur

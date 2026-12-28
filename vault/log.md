@@ -4,18 +4,18 @@ Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 
 ## 2026-07-04 (24) — Chat-Robustheit: Self-Healing-Resume + Command-Sichtbarkeit + Slash-Reihenfolge
 - **Live-Befund (getipptes `/dream` im Home-Ordner):** verwaiste `session_id` (nie persistiert) vergiftete die
-  Session → jede Folgenachricht „No conversation found". Fix `b8c2b09`: `shouldRetryFresh` (agent.ts, rein+getestet)
+  Session → jede Folgenachricht „No conversation found". Fix `897a1d0`: `shouldRetryFresh` (agent.ts, rein+getestet)
   heilt genau einmal frisch ohne resume; `slash_commands` aus init → `commands`-Event → Composer zeigt echte
   Ordner-Befehle + warnt bei unbekannten (`slashHint`). [[lessons/stale-resume-selbstheilung]]
-- **Rückkanal geschlossen:** Auto-Friction-Kandidat → Lesson (`add89fe`).
-- **`92bd8a3`:** eigene Projekt-Befehle zuerst (`orderCommands(fromInit, custom)`) + „+N weitere"-Kappung —
+- **Rückkanal geschlossen:** Auto-Friction-Kandidat → Lesson (`012bed1`).
+- **`93b9169`:** eigene Projekt-Befehle zuerst (`orderCommands(fromInit, custom)`) + „+N weitere"-Kappung —
   `/dream` fiel sonst aus der 8er-Trefferliste. Nachtrag in derselben Lesson.
 - **Gehirn-Pflege (dieser `/dream`):** Index 99↔99 sauber, keine Waisen/toten Links; Größe 96 % (unter Cap,
   `truncatedChars=0`); Protokoll-Lücke seit 2026-06-24 geschlossen. Keine Merges/Prune (Kappung reicht;
   [[decisions/area-sharding-aufgeschoben]]).
 
 ## 2026-06-24 (23) — Gehirn-Pflege (/dream A–C) + 2 Entscheidungen + Handover
-- **`/dream` A–C:** Index 18.771 → 15.238 (unter Cap), kaputte Wikilinks 29 → 10 (Rest = Beispiele), 2 transiente Friction-Kandidaten verworfen. Commits `74115f1` · `43f65c9` · `18a5e94`.
+- **`/dream` A–C:** Index 18.771 → 15.238 (unter Cap), kaputte Wikilinks 29 → 10 (Rest = Beispiele), 2 transiente Friction-Kandidaten verworfen. Commits `8e83475` · `a28b71b` · `e0cc9e8`.
 - **Entscheidungen:** [[decisions/area-sharding-aufgeschoben]] (Trigger=Sensor, dann Query→Area-Router zuerst, KEIN FS-Umzug) · Meilenstein „Dashboard = vollwertige Claude-Code-Oberfläche" in `Verbesserungen.md` (SDK-Feasibility verifiziert). Stufe-1 „/dream-Knopf" verworfen.
 - **Tagesnotiz** [[daily/2026-06-24]]. Working Tree sauber, alles gepusht.
 - **Nächster Schritt:** App neu starten + nutzen; `injectedChars`-Sensor beobachten. Weiterbau: PixelLab inpaint+Export oder Dashboard-Vollausbau-Meilenstein.
@@ -139,27 +139,27 @@ Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 - **Gate:** verify **630**, `npm run shot` → 3 PNGs. Reviewer **PASS** (nur akzeptable Minors). [[lessons/visuelle-selbstverifikation-screenshot]]
 - **Offen / nächster Schritt:** Slices 2–4 (Screenshot in Review-Queue · Vision-Reviewer-Runde · Aufnahme aus dem Lauf-Worktree). In `Verbesserungen.md` notieren.
 
-## 2026-06-22 (5) — Sprint E: Mission-Review-Queue + Branch-only-Apply (Roadmap A–E komplett) — `a35bfd3`→…
+## 2026-06-22 (5) — Sprint E: Mission-Review-Queue + Branch-only-Apply (Roadmap A–E komplett) — `622e32d`→…
 - **Review-Queue** (`selfsteerReviewQueue`): awaiting-review-Läufe mit noch existierendem Branch (Branch-Check im Main) als eigene „🔬 Review-Queue"-Sektion + Diff. Angewandte/verworfene fallen via Branch-Löschung raus.
 - **Branch-only-Apply** (`applyBranch`): frischer Temp-Worktree auf dem behaltenen Branch → reicht an `applyChange` (erbt Härtung: main makellos bei jedem Fehler). IPC `selfsteerApplyRun` mit IDENTISCHEN Leitplanken (Secrets nie · Schutzpfade nur force · isClean · kein aktiver Lauf). **Pro Eintrag, KEIN „Alle anwenden", kein Auto-Pfad.**
 - **Reviewer FAIL→PASS:** CLI ließ den Worktree bei awaiting-review registriert → Branch ausgecheckt → `applyBranch` scheiterte (Sackgasse). Fix: CLI gibt Worktree frei (`keepBranchReleaseWorktree`, wie In-Process-Loop) + `worktree prune` in `applyBranch`. Symmetrie CLI↔GUI-Loop. [[lessons/mission-review-queue-branch-apply]]
 - **Gate:** verify **630** (+2), test:ui **37**. Reviewer **PASS** (nach Fix).
 - **Offen / nächster Schritt:** Sprint-Roadmap **A–E vollständig umgesetzt**. Live ausprobieren (Inline-Diff, Mission-Ledger, Review-Queue). Backlog unverändert (Grok-Diskutant, Builder-Exec Stufe 2).
 
-## 2026-06-22 (4) — Sprint D: Self-Steering-UX (progressive Disclosure „⚙ Erweitert") — `241f075`→…
+## 2026-06-22 (4) — Sprint D: Self-Steering-UX (progressive Disclosure „⚙ Erweitert") — `78c8c13`→…
 - **„⚙ Erweitert"**: Gate-/Probe-Befehl + Apply-Modus + Zeitplan in einen einklappbaren Block gefaltet (Default eingeklappt) — adressiert „die 2 Scripts oben". Primär-Pfad aufgeräumt: Ziel-Repo → „🤖 Auto-Verbessern starten" (nach oben) → Modus/Aufgabe.
 - **Auto-Aufklappen einmalig** (`didAutoExpand`-Ref + `hasSavedConfig`) + Badge ●, damit gesetzte Config nicht „verschwindet". **`SelfSteerTarget.gateSuggestion`** (Profil-`gateHints[0]`, nur Fremd) NUR als Placeholder — nie auto-persistiert.
 - **ui-verify**: klappt „⚙ Erweitert" für die Apply/Probe/Zeitplan-Checks auf + neue Schalter-Invariante, klappt danach wieder ein (offener Block → Layout-Shift → still geschluckter `.click()` auf Verlauf-Zeile; kein Produkt-Bug). [[lessons/selfsteer-progressive-disclosure]]
 - **Gate:** verify **628**, test:ui **37** (+1). Reviewer **PASS** (nur Nits).
 - **Offen / nächster Schritt:** Sprint **E** (Mission-Review-Queue: awaiting-review-Branches anzeigen + Diff; dann echter Branch-only-Merge-Apply, KEIN „Alle anwenden").
 
-## 2026-06-22 (3) — Sprint C: Decider sieht vergangene Ziele + sauberer Mission-Abschluss — `430b314`→…
+## 2026-06-22 (3) — Sprint C: Decider sieht vergangene Ziele + sauberer Mission-Abschluss — `6b6f227`→…
 - **Anti-Re-Pick (Ziel-Ebene):** `chooseAutoGoal` speist die probierten Ziele dieses Repos (aus `readSelfsteerRuns`, via NEUer pure `formatTriedGoals`) als „BEREITS PROBIERT"-Block in `buildDeciderPrompt` → Decider wählt nicht erneut dasselbe (komplementär zu Sprint-B `priorDone`: Ledger=Schritt-Titel, Records=Ziel-Titel+Ausgang).
 - **`missionComplete`:** expliziter Stop in `autoLoopContinue` + `AutoSessionResult.missionComplete` → UI kann „Mission abgeschlossen" von „gestoppt/Budget" trennen. Reiner Prompt-Kontext, Sicherheit (`isSafeAutoGoal`-Nachfilter/PROTECTED_PATHS/No-Merge) unberührt.
 - **Gate:** verify **628** (+3), test:ui **36**. Reviewer **PASS** (keine Befunde). [[lessons/mission-ledger-anti-amnesie]]
 - **Offen / nächster Schritt:** **PAUSE** (User-Wunsch). Danach Sprint **D** (SelfSteer-UX: Gate/Probe/Autonomie in „⚙ Erweitert" falten, gateHint-Placeholder, EIN Primär-Pfad) + Sprint **E** (Mission-Review-Queue: Display zuerst, Apply = neuer Branch-only-Merge-Pfad, KEIN „Alle anwenden").
 
-## 2026-06-22 (2) — Sprint B: Mission-Ledger (Cross-Session-Gedächtnis der Autonomie) — `bf3a46d`→…
+## 2026-06-22 (2) — Sprint B: Mission-Ledger (Cross-Session-Gedächtnis der Autonomie) — `ee9a746`→…
 - **Mission-Ledger** (`src/main/mission.ts`, elektron-frei): repo-skopierte JSON-Karte in userData kumuliert verifizierte Schritt-Titel → speist sie als `priorDone` in den agentischen Loop (`doneTitles=[...(priorDone??[])]`) gegen Cross-Session-Amnesie. Abschluss-Marker + EINMALIGER kuratierbarer Stub, wenn „nichts Offenes/Sicheres mehr".
 - **Hinweis-nicht-Wahrheit:** Aufzeichnung beim Worktree-Verify (Gate+Reviewer grün), nicht beim Merge — menschliche Freigabe bleibt Wahrheit. `priorDone` vergibt KEINE Rechte (nur Decider-Prompt; `isSafeAutoGoal`/`PROTECTED_PATHS`/No-Merge/`resetHard`/`completed` unberührt).
 - **Pure Transitions + gekapselte fs** (dedupe case-insensitiv, cap 200, completedAt-Reset, best-effort) + 10 Unit-Tests (pure + fs-Roundtrip). Headless-CLI bewusst nicht verdrahtet (deterministisch).
@@ -174,7 +174,7 @@ Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 - **Offen / nächster Schritt:** Sprint **B** (Mission-Ledger: priorDone-Seed + Mission-Abschluss-Status/Stub), dann C–E. Working tree nach Commit clean.
 
 ## 2026-06-21 (4) — Verwerfen-Knopf + Clobber-Bugfix (2. Cross-Check-Selbstdiagnose) — `/next`
-- **Verwerfen-Knopf** (`a014afb`): Kandidaten-Panel → „Verwerfen" (Inline-Bestätigung, pfad-sicher via geteiltem `isValidCandidatePath`) löscht Alt-Stubs ohne Promoten.
+- **Verwerfen-Knopf** (`c210194`): Kandidaten-Panel → „Verwerfen" (Inline-Bestätigung, pfad-sicher via geteiltem `isValidCandidatePath`) löscht Alt-Stubs ohne Promoten.
 - **Challenge-Frage** an den Cross-Check gestellt („größter Selbst-Verschlechterungs-Mechanismus in 6 Monaten?"). Ergebnis: **2. echte Selbstdiagnose** — `writeGlobalLesson`-**Clobber**: `slugify`-48-Kappung + ungeguardeter Write → zwei verschiedene Titel mit gleichem 48er-Präfix = stiller, irreversibler Body-Verlust, Index behält alten Hook (lügt über die Datei). Von mir am Code verifiziert (4 Fakten halten).
 - **Fix:** `resolveNonClobberRel` (pure, titel-basiert: gleicher Titel=Update, fremder=Suffix) an **ALLEN 3** Lesson-Schreibpfaden (writeGlobalLesson, promote:apply, lessonsSave). Reviewer FAIL (3. Pfad zuerst übersehen) → nachgezogen → PASS. FS-Kollisionstest + pure Tests. verify **602**. [[lessons/slugify-kollision-stiller-clobber]]
 - **Offen / nächster Schritt:** Rückkanal real anwerfen (App nutzen → Reibung/Promotion); Backlog (Grok-Diskutant, Builder-Exec Stufe 2). Working tree clean.
@@ -186,20 +186,20 @@ Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 - **Offen / nächster Schritt:** Rückkanal **real anwerfen** (App für echte Arbeit nutzen → Reibung festhalten → Kandidaten promoten/kuratieren). Backlog unverändert (Grok-Diskutant, Builder-Exec Stufe 2, „Letzte Antwort gegenprüfen"). Working tree clean.
 
 ## 2026-06-21 (2) — Cross-Check gehärtet + Gehirn-Retrieval-Fix + Nutzungs-Rückkanal (Transducer + Promotion-Kern)
-- **Diversität A≠B** (`a4fb40d`): komplementäre Personas (A=Pragmatiker/Macher ↔ B=Systemdenker/Skeptiker) + Modell **pro Sprecher** (`modelA`/`modelB`, Default beide Opus, in der UI umstellbar; synth/Schiedsrichter neutral). User-Entscheidung: beide Opus + Personas (Modell-Mix empirisch testbar). [[lessons/diversitaet-vs-denkleistung-debatte]] · verify 573/test:ui 33, Reviewer PASS.
-- **MEILENSTEIN — Cross-Check fand realen Moat-Bug** (`c5f2ed7`): Debatte zur „größter-Hebel"-Frage + meine Code-Gegenprüfung deckten auf, dass `composeBrainContext` den Index mit blindem `slice(0,12000)` kappte, **vault/index.md = 30.535 Z (2,5× über Limit)** → ~60 % der Karte fielen still weg. Fix: `capIndexToBudget` relevanz-/positions-/header-bewusst (Query: Chat=Prompt, Cross-Check=Topic; autonome Pfade Recency). Reviewer FAIL (Struktur-Overflow) → Fix → PASS. [[lessons/cross-check-fand-eigenen-moat-bug]] · verify 580.
-- **/dream-Aufhollauf** (`7af5edc`): Index 30.535 → **14.801 Z (−52 %)**, alle 105 Einträge erhalten (terse Karte). Rest-Überhang dank relevanz-Schnitt unkritisch.
-- **Verifikations-Schiedsrichter / Faktencheck + measure-Tool** (`b1cf32d`): Diskutanten sind shell-frei → prüften sich per Argument, nicht per Messung. NEU: read-only `measure`-MCP (file_stats/list_dir) + Faktencheck-Turn (Sprecher `check`) **vor der Synthese**, misst tragende Behauptungen am Code/FS. **Live bewährt:** fing A's „22 Invarianten/429 Tests" als FALSCH (real ~33/~580). Reviewer FAIL (measure fehlte in Schalter-Whitelist) → Fix → PASS. [[lessons/faktencheck-schiedsrichter-misst-statt-argumentiert]] · verify 587/test:ui 33.
+- **Diversität A≠B** (`b824c0a`): komplementäre Personas (A=Pragmatiker/Macher ↔ B=Systemdenker/Skeptiker) + Modell **pro Sprecher** (`modelA`/`modelB`, Default beide Opus, in der UI umstellbar; synth/Schiedsrichter neutral). User-Entscheidung: beide Opus + Personas (Modell-Mix empirisch testbar). [[lessons/diversitaet-vs-denkleistung-debatte]] · verify 573/test:ui 33, Reviewer PASS.
+- **MEILENSTEIN — Cross-Check fand realen Moat-Bug** (`2d5298b`): Debatte zur „größter-Hebel"-Frage + meine Code-Gegenprüfung deckten auf, dass `composeBrainContext` den Index mit blindem `slice(0,12000)` kappte, **vault/index.md = 30.535 Z (2,5× über Limit)** → ~60 % der Karte fielen still weg. Fix: `capIndexToBudget` relevanz-/positions-/header-bewusst (Query: Chat=Prompt, Cross-Check=Topic; autonome Pfade Recency). Reviewer FAIL (Struktur-Overflow) → Fix → PASS. [[lessons/cross-check-fand-eigenen-moat-bug]] · verify 580.
+- **/dream-Aufhollauf** (`a4ee78c`): Index 30.535 → **14.801 Z (−52 %)**, alle 105 Einträge erhalten (terse Karte). Rest-Überhang dank relevanz-Schnitt unkritisch.
+- **Verifikations-Schiedsrichter / Faktencheck + measure-Tool** (`beda455`): Diskutanten sind shell-frei → prüften sich per Argument, nicht per Messung. NEU: read-only `measure`-MCP (file_stats/list_dir) + Faktencheck-Turn (Sprecher `check`) **vor der Synthese**, misst tragende Behauptungen am Code/FS. **Live bewährt:** fing A's „22 Invarianten/429 Tests" als FALSCH (real ~33/~580). Reviewer FAIL (measure fehlte in Schalter-Whitelist) → Fix → PASS. [[lessons/faktencheck-schiedsrichter-misst-statt-argumentiert]] · verify 587/test:ui 33.
 - **Rückkanal-Architektur** (aus fakten-geprüfter Debatte): Nutzung=Sensor, Mensch=Judge (exogen, bricht Goodhart), Netz/Gehirn=Governor. [[decisions/rueckkanal-nutzung-ins-netz-und-gehirn]].
-  - **Transducer** (`6661d3b`): „⚠ Reibung festhalten"-Knopf → roher Kandidat nach `vault/friction/`, **dumm by design** (kein LLM, per Test erzwungen). Reviewer FAIL (`--c-orange` undefiniert → `--c-yellow`) → PASS. verify 591/test:ui 34. [[lessons/css-token-existenz-pruefen-nicht-verwendung]].
-  - **Promotions-Loop KERN** (`baedb64`): `promote.ts` Einfügen-und-Verdrängen gegen beschränkte Karte + `isRetrievable` + End-to-End-Test „promoted⇒retrieved". Reviewer PASS. verify 596.
-- **Offen / nächster Schritt:** **Promotions-Loop UI** (Kandidaten-Review im Gehirn-Tab: daily/+friction/-Stubs listen → editieren → promoten via `promoteIndexLine`+`writeVaultFile`+Stub löschen) — bewusst abgetrennt, **frische Session**. Danach: Rückkanal real in Betrieb nehmen (App für echte Arbeit nutzen → Reibung festhalten → kuratiert ins Netz). Backlog unverändert (Builder-Exec Stufe 2, „Letzte Antwort gegenprüfen", externer Diskutant). Working tree clean, alles gepusht (`baedb64`).
+  - **Transducer** (`43bd636`): „⚠ Reibung festhalten"-Knopf → roher Kandidat nach `vault/friction/`, **dumm by design** (kein LLM, per Test erzwungen). Reviewer FAIL (`--c-orange` undefiniert → `--c-yellow`) → PASS. verify 591/test:ui 34. [[lessons/css-token-existenz-pruefen-nicht-verwendung]].
+  - **Promotions-Loop KERN** (`e1a5114`): `promote.ts` Einfügen-und-Verdrängen gegen beschränkte Karte + `isRetrievable` + End-to-End-Test „promoted⇒retrieved". Reviewer PASS. verify 596.
+- **Offen / nächster Schritt:** **Promotions-Loop UI** (Kandidaten-Review im Gehirn-Tab: daily/+friction/-Stubs listen → editieren → promoten via `promoteIndexLine`+`writeVaultFile`+Stub löschen) — bewusst abgetrennt, **frische Session**. Danach: Rückkanal real in Betrieb nehmen (App für echte Arbeit nutzen → Reibung festhalten → kuratiert ins Netz). Backlog unverändert (Builder-Exec Stufe 2, „Letzte Antwort gegenprüfen", externer Diskutant). Working tree clean, alles gepusht (`e1a5114`).
 
 ## 2026-06-21 (1) — Builder-Exec Stufe 1 + Zwei-Agenten-Cross-Check (Stufe 1/2/Debatte/Adaptive Runde)
 - **Builder-Exec Stufe 1 (`run_probe`)**: read-only Probe-Tool analog `run_gate` (FP.3), Closure-fixiert/no-args, per-Repo `userData/selfsteer-probes.json`; in ALLE drei Builder-Pfade verkabelt (Einzelschritt `selfsteerStart`, Multi-Step, agentic). Live: Builder rief run_probe selbst; Copy-as-Text bekam `### Builder`. [[lessons/builder-exec-stufe1-run-probe]]
 - **Zwei-Agenten-Cross-Check** komplett: Stufe 1 (Chat A→B→Synthese, farbcodierte Sprecher-Bubbles, `READ_ONLY_DISABLED`, ein `chatJob`) · Stufe 2 (zwei Pixel-Figuren, sprecher-gefilterte Hooks; Reviewer-FAIL→Fix: getaggtes Idle beim Stop [[lessons/sprecher-filter-braucht-getaggtes-idle]]) · Mehr-Runden-Debatte (Runden-Wähler 1–3, je Runde volle Historie) · **Adaptive Abschluss-Runde** (stiller Konvergenz-Schiedsrichter → max. 1 gezielte Runde auf offene Punkte → Synthese; best-effort, fail-closed, eng skopiert). Alle gegated + adversarial reviewt (PASS). [[decisions/zwei-agenten-cross-check]]
 - **Live empirisch belegt** (User, frischer Chat = kein Bias, A/B-Vergleich derselben Industrie-Daten-Frage): die Adaptive Runde wandelt „ehrlich offen" (4 dangling Punkte) → echte Konvergenz; Lauf wurde technisch tiefer. → Lesson [[lessons/adaptive-abschluss-runde-erzwingt-konvergenz]]. Außerdem App-Gehirn-Befund aus der Live-Debatte: Vault-als-kompoundierendes-Gedächtnis [[lessons/vault-doku-nicht-niedrigrisiko-automerge]].
-- **Gate (Endstand):** verify **572**, test:ui **32**. Working tree clean, alles gepusht (zuletzt `5bc9701`).
+- **Gate (Endstand):** verify **572**, test:ui **32**. Working tree clean, alles gepusht (zuletzt `91c9ea1`).
 - **Offen / nächster Schritt:** Cross-Check-Backlog (s. Decision „Bewusst offen"): „Letzte Antwort gegenprüfen"-Button · Konvergenz→Auto-Lesson · externer VSCode-Agent als 2. Diskutant · **Diversität A≠B** (Modell oder Persona — vom User noch nicht gewählt, höchster Qualitäts-Hebel). Plus Builder-Exec **Stufe 2** (mensch-freigegebene beliebige Befehle). Einstieg nächste Session: eines dieser Backlog-Items wählen — kein offener `/next`-PLAN-Schritt blockiert.
 
 ## 2026-06-20 (10) — FP.8 Verbrauch pro Lauf → STUFE 2 KOMPLETT
@@ -584,7 +584,7 @@ Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
   (`merge --abort`+Pre-Merge-SHA) · Audit-Trail · `data-verify`+Playwright. Quelle `Verbesserungen.md`.
 - **Offen / nächster Schritt:** `/next` → **7.14** (Self-Steering-Loop-Logik extrahieren + testen). Polish-
   Backlog: cwd per Pfad-Eingabe (macht 7.12-Panel live-testbar), App-Icon (Pixel-`.ico`). Alle Commits
-  gepusht (`…→0d40911`). Verify durchgehend grün (zuletzt 277).
+  gepusht (`…→5b1e645`). Verify durchgehend grün (zuletzt 277).
 
 ## 2026-06-15 — Phase-1-Rest: CI + Node-Pin + CSP + Tastatur-Fokus ⚙️
 - **CI** (`.github/workflows/ci.yml`): `verify`+`build` auf **windows + ubuntu**, Node 20 (= Electron-31-
@@ -607,7 +607,7 @@ Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
   kennen jetzt selfsteer/Training-Backend/in-process-MCP. Toter Wikilink `[[self-steering-gui-endstate]]`
   (3×) → Vault-Seite. Lektion: [[lessons/leitplanke-als-code-nicht-prompt]].
 - **Befund:** Audit-Subagenten widersprachen sich (Reviewer-„Bash"-Loch war Fehlbefund — `tools` lässt
-  nur die 7 Built-ins zu) → vor dem Fix am Code verifiziert. Gate grün (249 Tests + build), `fad9010`.
+  nur die 7 Built-ins zu) → vor dem Fix am Code verifiziert. Gate grün (249 Tests + build), `f748b86`.
 
 ## 2026-06-15 — Chat-Anhänge + PixelLab-Tools im Chat (Figur ausproduzieren) 🎨
 - **Wunsch:** im Chat Bild anhängen + pixellab-meister bitten „4 Richtungen + animiert" (getrennt vom Training).
@@ -617,7 +617,7 @@ Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
   `mcp__pixellab__*` auto-allow. Output → `pixellab-out/` (gitignored). Lektion:
   [[lessons/in-process-mcp-chat-faehigkeiten]].
 - **REST live verifiziert:** `rotate` süd→ost liefert dieselbe Figur gedreht (konsistent, per Vision geprüft),
-  `animate` 4 Frames; Input = rohes base64 (kein `data:`-Prefix → sonst HTTP 500). +6 Tests (245 grün), `3cd2bd8`.
+  `animate` 4 Frames; Input = rohes base64 (kein `data:`-Prefix → sonst HTTP 500). +6 Tests (245 grün), `ed7abc6`.
 - **Offen:** Happy-Path im Chat (user-getrieben).
 
 ## 2026-06-15 — Training-Backend-Runner (Training läuft echt aus der GUI) 🏋️
@@ -627,9 +627,9 @@ Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 - Fix: Training als **Main-Prozess-Pipeline** (wie Self-Steering). `src/main/pixellab.ts` (REST, Key aus
   `.mcp.json`) · `ipc.ts training:start` (Producer-`runQuery` → PixelLab-REST → **separater** Judge-`runQuery`
   = Doer≠Judge → stats/brain/progress) · `training:stop` · TrainingView „Training starten"/Stop + Live-Log.
-- +10 Tests (237 grün), build grün, `75d8882` gepusht. **PixelLab-REST live verifiziert** (32×32 PNG aus dem
+- +10 Tests (237 grün), build grün, `eeafbbf` gepusht. **PixelLab-REST live verifiziert** (32×32 PNG aus dem
   Main). Auftrag wieder auf `queued` für den User-Test des Buttons.
-- Vorher (14.6.): `training`-Skill (`46c722d`) + erster pixellab-meister-Lauf (Score 60) — Skill bleibt als
+- Vorher (14.6.): `training`-Skill (`fdba970`) + erster pixellab-meister-Lauf (Score 60) — Skill bleibt als
   Orchestrator-Pfad gültig.
 
 ## 2026-06-14 — G5.5: Self-Steering autonom (agentischer Loop + Selbstkorrektur) 🤖🔁
@@ -638,11 +638,11 @@ Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
   (`getDiffSince` = Schritt-Netto-Diff). **Selbstkorrektur 1×** (Builder bekommt Fehlerursache); sonst
   Schritt verwerfen (`resetHard`) + Decider weiter. Branch = nur verifizierte Schritte; `completed=0`→auto-discard.
 - Abschluss **immer manuell**. UI: „Autonom"-Schalter (Ziel-Modus), dynamischer Tracker, Korrektur-Anzeige, Stop.
-- +4 Tests (227 grün), build grün, `5547020` gepusht. **Agentisch-E2E** (echt, 65s): iter1 Schritt→Gate grün→
+- +4 Tests (227 grün), build grün, `ba39918` gepusht. **Agentisch-E2E** (echt, 65s): iter1 Schritt→Gate grün→
   Reviewer pass→iter2 `DONE`; kumulativer Diff korrekt; discard→`main` makellos. **Leiter G5.1–G5.5 komplett.**
 - **🎉 Happy-Path autonom live (echte UI):** Ziel → „Autonom" an → Decider→Gate grün→Reviewer PASS→`DONE` →
-  manueller Apply → Merge auf `main` (`5ee6f0d`+`18d45f8`). **Erste autonome agentische Selbst-Übernahme.**
-- **UX-Fix** (`24ed902`): `.selfsteer` `height:100%`→`flex:1` (wie andere Views) → Body scrollt wieder
+  manueller Apply → Merge auf `main` (`aa5951c`+`9c5c75b`). **Erste autonome agentische Selbst-Übernahme.**
+- **UX-Fix** (`774fe69`): `.selfsteer` `height:100%`→`flex:1` (wie andere Views) → Body scrollt wieder
   (Diff/Verlauf waren abgeschnitten, keine Scrollbar). Siehe [[decisions/gehirn-architektur]].
 
 ## 2026-06-14 — G5.4: Self-Steering Mehrschritt-Loop (Ziel→Plan→Schritte) 🔁
@@ -652,10 +652,10 @@ Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 - **Atomar:** `resetHard` hält den Branch auf nur verifizierten Schritten; am Ende kumulativer Diff →
   **manueller** Apply (1 Merge+push) oder Verwerfen; `completed=0`→auto-discard. Kein Auto-Apply im Loop v1.
 - UI: Modus-Umschalter Einzelschritt/Ziel, Plan-Freigabe, Schritt-Tracker (○/⏳/✓/✖) + Live-Streams, Stop.
-- +5 Tests (223 grün), build grün, `11597bd` gepusht. **2-Schritt-Loop-E2E** (echt, 60s): `getStepDiff`
+- +5 Tests (223 grün), build grün, `dd423fe` gepusht. **2-Schritt-Loop-E2E** (echt, 60s): `getStepDiff`
   inkrementell, `getDiff` kumulativ (beide Schritte), Reviewer pass, discard→`main` makellos.
 - **🎉 Happy-Path Mehrschritt live (echte UI):** Ziel → Planner (1 sinnvoller Schritt) → Loop (Gate grün,
-  Reviewer PASS) → manueller Apply → atomarer `--no-ff`-Merge auf `main` + gepusht (`131ccb1`+`a380eb9`);
+  Reviewer PASS) → manueller Apply → atomarer `--no-ff`-Merge auf `main` + gepusht (`734e7da`+`640ade9`);
   Verlauf `applied/pass/steps:1`; Neustart instant. **Erste Mehrschritt-Loop-Selbst-Übernahme.**
 - **Offen:** G5.5. Siehe [[decisions/gehirn-architektur]].
 
@@ -666,10 +666,10 @@ Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 - **Defense-in-Depth:** Main erzwingt Verdict+Schutzpfade erneut (`apply(auto)`) — UI kann auto nicht
   durchdrücken; manuelles Anwenden unverändert. **Countdown-Neustart** (abbrechbar) + Transparenz-Banner +
   „auto"-Tag im Verlauf. `touchesProtectedPaths` rein/testbar.
-- +7 Tests (218 grün), build grün, `d42bf27` gepusht. **Schutzrail-E2E** (echter Builder editiert
+- +7 Tests (218 grün), build grün, `d2c0a29` gepusht. **Schutzrail-E2E** (echter Builder editiert
   `platform.ts`, 29s): Auto-Anwenden blockiert, `main` makellos, `.bin` intakt.
 - **🎉 Happy-Path live (echte UI):** Schalter an → Builder editierte `capabilities.md` → Gate grün →
-  Reviewer PASS → **automatisch auf `main` übernommen + gepusht** (`a12d471`+Merge `09e63c7`), Countdown
+  Reviewer PASS → **automatisch auf `main` übernommen + gepusht** (`4c34d6e`+Merge `753d5a3`), Countdown
   abgebrochen, Worktree sauber. **Erste autonome Selbst-Übernahme** — GUI erweitert ihr Gehirn ohne Apply-Klick.
 - **Offen:** G5.4 (autonomer Mehrschritt-Loop). Siehe [[decisions/gehirn-architektur]].
 
@@ -680,7 +680,7 @@ Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
   bereits committeten Branch, Review-Edits erreichen `main` nie.
 - `parseVerdict` (letztes `VERDICT: PASS|FAIL`, advisory) + **Verlauf** in `userData/self-steer-history.json`
   (kein Repo-Dirty), Outcome `applied`/`discarded`/`gatefail` + Urteil. SelfSteerView: Reviewer-Stream,
-  Verdict-Badge, Verlauf-Liste; Flow `gate→review→diff`. +10 Tests (211 grün), build grün, `72ca6bc` gepusht.
+  Verdict-Badge, Verlauf-Liste; Flow `gate→review→diff`. +10 Tests (211 grün), build grün, `a96a567` gepusht.
 - **Live-E2E erfolgreich** (echte LLM-Calls, 64s): Builder→Gate grün→Reviewer **read-only** (nur `Read`,
   Write/Edit assertiert blockiert)→`VERDICT: PASS`→`parseVerdict`=`pass`→Discard→`main` makellos, `.bin` intakt.
 - **Offen:** G5.3 (mehr Autonomie). Siehe [[decisions/gehirn-architektur]].
@@ -703,14 +703,14 @@ Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 ## 2026-06-14 — M5 fertig: Char-1 voll animiert · 5.4 Sprechblasen · PixelLab-Hintergrund 🔥
 - **5.3 [x]** Char-1 voll animiert: 49-Frame-Sheet (4704×96) via PixelLab `animate_character`,
   7 Zustände mit Aktionen (idle/think Hand-an-Wange+blinzeln/read Buch/write Block/tool
-  Schweißermaske+Brenner-Flamme nach unten/success Hüpfen/failure Absacken). Commit `3f2ebe8`.
+  Schweißermaske+Brenner-Flamme nach unten/success Hüpfen/failure Absacken). Commit `41ede00`.
 - **5.2 Fix** Chat-Text-Ausgabe → `write` statt `think` (sie schreibt die Antwort); think bleibt
-  reine Denkphase (`status:'thinking'`). Commit `a707593`.
+  reine Denkphase (`status:'thinking'`). Commit `80b4d51`.
 - **Figur scale 2** (192px), `.mascot` absolut → ragt nach oben in den Chat (User-Wunsch),
   `pointer-events:none`.
 - **5.4 [x]** Sprechblasen: `speech-bubble.ts` (rein: `shouldSpeak` Drosselung THROTTLE_MS=1600,
   success/failure umgehen sie; `lineFor` Pool) + `useSpeechBubble` (Timer ein/aus). CSS-Animation +
-  Zipfel. Probe „7 Wechsel/600 ms → 1 Blase". Live verifiziert. Commit `5ad07bc`. → **M5 komplett**.
+  Zipfel. Probe „7 Wechsel/600 ms → 1 Blase". Live verifiziert. Commit `1c24284`. → **M5 komplett**.
 - **Hintergrund via PixelLab** (REST `pixflux`, MCP war nicht geladen): 7 transparente Einzel-Elemente
   → `compose.py` zu Boden-Streifen 560×120 (Hütte/Feuer/4 Bäume/Busch/Steine/Stumpf + Funken/Blätter).
   `App.css` `no-repeat bottom center`. Quellen reproduzierbar in `tools/scenery/` (Key aus Env).
@@ -719,7 +719,7 @@ Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
   (in [[lessons/gui-gate-screenshot-automation-windows]] ergänzt).
 
 ## 2026-06-14 — 6.4 erledigt: Loop v2 (referenz-getrieben) + GUI-Steuerung + diivi + Char-1-Saga 🎨
-- **GUI-Trainings-Steuerung** (committed `a23c733`): Status-Pille (grün aktiv/grau bereit) + „Lauf x/N" +
+- **GUI-Trainings-Steuerung** (committed `5f5e15e`): Status-Pille (grün aktiv/grau bereit) + „Lauf x/N" +
   Balken + Konfig-Formular (Referenz-Picker/Läufe/Judge-Dropdown/Inspiration) + „Auftrag erstellen" →
   `request.json` (Mechanismus „Auftrag + weiter"). 173 Tests grün; IPC pickFiles/saveRequest/getRequest.
 - **Methodik referenz-getrieben** (Recherche: Video kloworks + Dead-Cells/GG + Repos): TRACING/Downsample
@@ -732,7 +732,7 @@ Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
   mauve-Farbkorrektur). **Plateau ~56–69 über 5 Ansätze** (PIL/sel_out/diivi-Lua/Hybrid/Clean-Pass) =
   **Agent-Ceiling** für komplexes Anime-Gesicht @96px; roher Downsample konkurrenzfähig. **Doer-Selbst-Judge
   74 vs unabhängig 56** → Selbst-Bewertung inflationiert (Doer≠Judge bestätigt). Pro-Figur → PixelLab/Mensch.
-  Unterwegs Crash-Fix (`5cd39a9`, White-Screen durch stale Preload-HMR).
+  Unterwegs Crash-Fix (`438dbb0`, White-Screen durch stale Preload-HMR).
 - **Stand:** System (Training/GUI/Judge/diivi/Tools) steht; Char-1 gut-genug (~65) in App. PLAN: 6.4 [x],
   5.3 [~] (idle integriert, 7 Animationen + 5.4 offen). Pause/Finalize (User-Entscheid).
 - Lessons: [[lessons/aseprite-agent-ceiling-und-methodik]] · [[lessons/mcp-server-projekt-einrichten]].
@@ -1167,12 +1167,12 @@ Chronologisches Arbeitsprotokoll. Kurze Einträge, neueste oben.
 - **Nächster Schritt:** 0.3 (Electron-Grundgerüst, TypeScript strict, `npm run verify` einrichten).
 
 ## 2026-06-13 — 0.1 erledigt: Scaffold auf GitHub gepusht
-- **Gate 0.1 grün:** `git push -u origin main --force` → Remote `main` = `75c50f5` (alle 29
+- **Gate 0.1 grün:** `git push -u origin main --force` → Remote `main` = `5b5f92c` (alle 29
   Scaffold-Dateien liegen auf `github.com/Jfizzel007/Claude_GUI_Pixel`).
 - **Stolperstein (area: infra):** Repo war *nicht* leer — GitHub hatte beim Anlegen einen
   Auto-Commit `128d68a` „Initial commit" mit 2-Zeilen-`README.md`. Unabhängige Historie (kein
   gemeinsamer Vorfahr) → normaler Push abgelehnt (non-fast-forward). Mit `--force` die wertlose
-  Stub-README überschrieben (User-OK eingeholt). Für den CachyOS-Klon irrelevant (klont `75c50f5`).
+  Stub-README überschrieben (User-OK eingeholt). Für den CachyOS-Klon irrelevant (klont `5b5f92c`).
 - Hinweis: `git fetch`/`ls-remote` über HTTPS dauert hier ~30 s (Auth-Aushandlung) — kein Hänger.
 - **Nächster Schritt:** 0.2 (Windows-Dev-Umgebung: `node`/`git`/`claude --version` prüfen).
 

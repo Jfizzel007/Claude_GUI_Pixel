@@ -6,7 +6,7 @@ tags: [chat, sessions, resume, slash-commands, self-healing, live-befund, fricti
 # Lesson: Verwaiste resume-id vergiftet die Session — heilen statt erroren (Live-Befund)
 
 - **Datum:** 2026-07-04 · **Quelle:** Auto-Friction-Kandidat vom User-Live-Test (getipptes `/dream`),
-  Fix-Commit `b8c2b09` (+ Nachtrag `92bd8a3`). Der Rückkanal hat funktioniert: error-only-Push → Promotions-Kandidat → dieser Fix.
+  Fix-Commit `897a1d0` (+ Nachtrag `93b9169`). Der Rückkanal hat funktioniert: error-only-Push → Promotions-Kandidat → dieser Fix.
 
 ## Was passierte (am echten Session-Store verifiziert)
 Getipptes `/dream` bei cwd=Home: der Befehl existiert dort nicht → die CLI **bypasst** den Turn als
@@ -33,7 +33,7 @@ Wenn ein gespeicherter Zustands-Verweis (resume-id, Pfad, Handle) ins Leere zeig
 Daily-Driver-Antwort **verwerfen + frisch versuchen + neu speichern** — nicht dem User zweimal denselben
 roten Fehler zeigen. [[lessons/chat-sessions-multiturn-persistenz]] · [[lessons/auto-friction-error-only-push]]
 
-## Nachtrag (2026-07-04, Commit `92bd8a3`): eigene Befehle überleben die Kappung
+## Nachtrag (2026-07-04, Commit `93b9169`): eigene Befehle überleben die Kappung
 Folgebefund beim Live-Test: tippt man „/d", zeigt der Composer nur die ersten `cap`=8 Treffer — und
 `/dream` (ein PROJEKT-Befehl) fiel raus, weil Built-ins die Liste füllten. Fix:
 - `orderCommands(fromInit, custom)` ([catalog.ts](src/main/catalog.ts) ~190) stellt die eigenen

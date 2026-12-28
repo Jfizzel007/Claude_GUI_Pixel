@@ -37,7 +37,7 @@ mit dem Lesson-Body **überschrieben** (stiller Datenverlust). Pfad-Traversal wa
 Der Agent-Aufruf von `merke_global` im echten Chat (braucht Login) wurde nicht live getrieben; Schreiblogik +
 Wiring sind voll getestet/reviewt, die Cross-Projekt-Sichtbarkeit ist 7.20 (separat bewiesen).
 
-## Nachtrag (2026-07-04, Commit `c166d55`): `recall` — die LESE-Hälfte ist jetzt da
+## Nachtrag (2026-07-04, Commit `5b90dc9`): `recall` — die LESE-Hälfte ist jetzt da
 Cross-Check-Befund #4 (23.06.) geschlossen: `merke_global` schrieb, aber nichts zog gezielt Wissen
 (`search_brain.py` hatte 0 Code-Aufrufer). Neu im selben MCP: **`mcp__gehirn__recall`** — deterministisches
 Term-Scoring (Titel/Slug gewichtet, Spam-Kappung max 5/Term) über **globale app-brain-Lessons + Projekt-vault**

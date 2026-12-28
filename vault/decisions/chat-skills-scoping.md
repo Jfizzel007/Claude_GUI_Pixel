@@ -5,7 +5,7 @@ tags: [skills, slash-commands, chat, permissions, sicherheit, daily-driver, meil
 
 # Decision: Skills im Dashboard-Chat — Scoping (Meilenstein „vollwertige Claude-Code-Oberfläche")
 
-- **Datum:** 2026-06-27 · **Status:** umgesetzt (Commit `37e79e4`), Live-Gate (echter Skill-Aufruf mit Login) offen.
+- **Datum:** 2026-06-27 · **Status:** umgesetzt (Commit `3720777`), Live-Gate (echter Skill-Aufruf mit Login) offen.
 - **Kontext:** `Verbesserungen.md` → Meilenstein-Backlog (2026-06-24). Der Chat ignorierte Skills/„/dream",
   weil (a) das restriktive `tools:`-Array das `Skill`-Tool ausschloss und (b) keine `skills`-Allowlist gesetzt war.
 

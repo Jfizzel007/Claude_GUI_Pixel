@@ -11,7 +11,7 @@ Blöcke, Ordnerwahl für den Arbeitsbereich, Permission-Schalter. Danach stufenw
 Tool-Schieber, Obsidian-„Gehirn", Charaktere, Training-Tab mit XP-System, CachyOS-Validierung.
 
 ## Nicht-Ziele (vorerst)
-- Keine öffentliche Version / kein Vertrieb (privates Repo, nur für Jfizzel007).
+- Keine öffentliche Version / kein Vertrieb (persönliches Projekt).
 - **Kein OS-Fork** — Windows- und Linux-Version sind dasselbe Repo
   ([[decisions/cross-platform-ein-codebase]]).
 - Kein Nachbau IDE-spezifischer VS-Code-Features 1:1 — stattdessen eigene GUI-Äquivalente
@@ -31,4 +31,4 @@ Tool-Schieber, Obsidian-„Gehirn", Charaktere, Training-Tab mit XP-System, Cach
 Jfizzel007 persönlich. **Aktive Entwicklung: Windows 11** (Ordner `Claude_GUI_Pixel_W`, seit 2026-06-13);
 CachyOS folgt nach der Linux-Installation (Laptop wird formatiert — GitHub ist das Backup).
 Scaffold ursprünglich am 2026-06-11 erstellt. Repo:
-`https://github.com/Jfizzel007/Claude_GUI_Pixel` (privat).
+`https://github.com/Jfizzel007/Claude_GUI_Pixel`.
