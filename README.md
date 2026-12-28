@@ -6,6 +6,10 @@ Ich wollte bei einer längeren Aufgabe auf einen Blick sehen, woran der Agent ar
 
 [Builds für Windows und Ubuntu](https://github.com/Jfizzel007/Claude_GUI_Pixel/actions) · [Ablauf im Quellcode](src/main/selfsteer-agentic.ts) · [Tests für Git und Freigaben](src/main/selfsteer.test.ts)
 
+![Dashboard mit Chat, Arbeitsordner, Rechten und zwei Agenten im Cross-Check](docs/screenshot-dashboard.png)
+
+![Änderungsansicht mit geänderten Dateien und Git-Diff eines Demo-Projekts](docs/screenshot-aenderungen.png)
+
 ## So prüfe ich eine Änderung
 
 Im Modus **Self-Steering** arbeitet der Agent in einer separaten Arbeitskopie des Git-Projekts. So kann ich während des Laufs im ursprünglichen Projekt weiterarbeiten.
